@@ -36,15 +36,21 @@ const userSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: ['active', 'blocked', 'unverified'],
-      default: 'unverified',
+      default() {
+        return this.role === 'user' ? 'unverified' : undefined;
+      },
     },
     isBlocked: {
       type: Boolean,
-      default: false,
+      default() {
+        return this.role === 'user' ? false : undefined;
+      },
     },
     mustChangePassword: {
       type: Boolean,
-      default: false,
+      default() {
+        return this.role === 'user' ? false : undefined;
+      },
     },
     passwordChangedAt: {
       type: Date,
@@ -52,14 +58,21 @@ const userSchema = new mongoose.Schema(
     },
     walletBalance: {
       type: Number,
-      default: 0,
-    },
-    wishlist: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Product',
+      default() {
+        return this.role === 'user' ? 0 : undefined;
       },
-    ],
+    },
+    wishlist: {
+      type: [
+        {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'Product',
+        },
+      ],
+      default() {
+        return this.role === 'user' ? [] : undefined;
+      },
+    },
     referralCode: {
       type: String,
       unique: true,
@@ -67,9 +80,16 @@ const userSchema = new mongoose.Schema(
     referredBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      default: null,
+      default() {
+        return this.role === 'user' ? null : undefined;
+      },
     },
-    googleId: { type: String, default: null },
+    googleId: {
+      type: String,
+      default() {
+        return this.role === 'user' ? null : undefined;
+      },
+    },
   },
   { timestamps: true }
 );
@@ -78,7 +98,7 @@ userSchema.index({ role: 1, isBlocked: 1, createdAt: -1 });
 userSchema.index({ googleId: 1 }, { sparse: true });
 
 userSchema.pre('save', async function () {
-  if (!this.referralCode) {
+  if (this.role === 'user' && !this.referralCode) {
     this.referralCode = 'MOB-' + crypto.randomBytes(3).toString('hex').toUpperCase();
   }
 });

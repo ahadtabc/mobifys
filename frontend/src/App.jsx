@@ -1,23 +1,36 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  Link,
+  Outlet,
+  useLocation,
+} from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import axiosInstance from './api/axiosInstance';
 import { setAdmin, setAuthInitialized, setUser } from './redux/slices/authSlice';
+import mobifysLogo from './assets/mobifys-logo.png';
 
-// Core User Shell & Entry Pages
+// Eagerly loaded shell & primary landing page only
 import UserLayout from './components/user/UserLayout';
 import HomePage from './pages/user/HomePage';
-import UserLogin from './pages/user/UserLogin';
-import UserSignup from './pages/user/UserSignup';
-import UserProfile from './pages/user/UserProfile';
 
-// Lazy-loaded Secondary User Pages
+// Lazy-loaded User Auth & Account Pages
+const UserLogin = lazy(() => import('./pages/user/UserLogin'));
+const UserSignup = lazy(() => import('./pages/user/UserSignup'));
 const VerifyEmailOtp = lazy(() => import('./pages/user/VerifyEmailOtp'));
 const UserForgotPassword = lazy(() => import('./pages/user/UserForgotPassword'));
+const UserProfile = lazy(() => import('./pages/user/UserProfile'));
 const UserComingSoon = lazy(() => import('./pages/user/UserComingSoon'));
 const EditProfile = lazy(() => import('./pages/user/EditProfile'));
 const ManageAddresses = lazy(() => import('./pages/user/ManageAddresses'));
 const AddressFormPage = lazy(() => import('./pages/user/AddressFormPage'));
+const ContactPage = lazy(() => import('./pages/user/ContactPage'));
+const AboutPage = lazy(() => import('./pages/user/AboutPage'));
+const PrivacyPolicyPage = lazy(() => import('./pages/shared/PrivacyPolicyPage'));
+const TermsPage = lazy(() => import('./pages/shared/TermsPage'));
 
 // Lazy-loaded Admin Console Bundle
 const AdminLayout = lazy(() => import('./components/admin/AdminLayout'));
@@ -25,153 +38,207 @@ const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'));
 const AdminForgotPassword = lazy(() => import('./pages/admin/AdminForgotPassword'));
 const UsersList = lazy(() => import('./pages/admin/UsersList'));
 const UserDetails = lazy(() => import('./pages/admin/UserDetails'));
+const CategoriesList = lazy(() => import('./pages/admin/CategoriesList'));
+const CategoryFormPage = lazy(() => import('./pages/admin/CategoryFormPage'));
+const CategoryDetails = lazy(() => import('./pages/admin/CategoryDetails'));
+const ProductsList = lazy(() => import('./pages/admin/ProductsList'));
+const ProductFormPage = lazy(() => import('./pages/admin/ProductFormPage'));
+const AdminProfile = lazy(() => import('./pages/admin/AdminProfile'));
+
+const FALLBACK_STYLE = {
+  minHeight: 'calc(100vh - 120px)',
+  padding: '48px 24px',
+  textAlign: 'center',
+  fontSize: '13px',
+  color: '#6b7280',
+};
 
 function RouteFallback() {
+  return <div style={FALLBACK_STYLE}>Loading...</div>;
+}
+
+function ProtectedUserRoute() {
+  const { user, initialized } = useSelector((state) => state.auth);
+  const location = useLocation();
+
+  if (!initialized) return <RouteFallback />;
+  return user ? (
+    <Outlet />
+  ) : (
+    <Navigate to="/login" state={{ from: location }} replace />
+  );
+}
+
+function ProtectedAdminRoute() {
+  const { admin, initialized } = useSelector((state) => state.auth);
+  const location = useLocation();
+
+  if (!initialized) return <RouteFallback />;
+  return admin ? (
+    <Outlet />
+  ) : (
+    <Navigate to="/admin/login" state={{ from: location }} replace />
+  );
+}
+
+function AdminLegalShell() {
+  const { admin, initialized } = useSelector((state) => state.auth);
+
+  if (!initialized) return <RouteFallback />;
+  if (admin) return <AdminLayout />;
+
   return (
-    <div
-      style={{
-        minHeight: 'calc(100vh - 120px)',
-        padding: '48px 24px',
-        textAlign: 'center',
-        fontSize: '13px',
-        color: '#6b7280',
-      }}
-    >
-      Loading...
+    <div className="admin-legal-public-shell">
+      <header className="admin-legal-public-header">
+        <Link to="/admin/login" className="admin-legal-public-brand">
+          <div className="admin-legal-public-icon">
+            <img src={mobifysLogo} alt="Mobifys" />
+          </div>
+          <span className="admin-legal-public-title">
+            mobifys<span style={{ color: '#ff5521' }}>.</span>
+          </span>
+        </Link>
+        <span className="admin-legal-public-subtitle">ADMIN CONSOLE</span>
+      </header>
+      <main className="admin-legal-public-main">
+        <Outlet />
+      </main>
     </div>
   );
 }
 
-function ProtectedUserRoute({ children }) {
-  const { user, initialized } = useSelector((state) => state.auth);
-  if (!initialized) return <RouteFallback />;
-  return user ? children : <Navigate to="/login" replace />;
-}
+function AuthInitializer({ children }) {
+  const dispatch = useDispatch();
+  const { initialized } = useSelector((state) => state.auth);
 
-function ProtectedAdminRoute({ children }) {
-  const { admin, initialized } = useSelector((state) => state.auth);
-  if (!initialized) return <RouteFallback />;
-  return admin ? children : <Navigate to="/admin/login" replace />;
+  useEffect(() => {
+    if (initialized) return;
+
+    const controller = new AbortController();
+    const isAdminPath = window.location.pathname.startsWith('/admin');
+    const endpoint = isAdminPath ? '/admin/auth/me' : '/user/auth/me';
+
+    axiosInstance
+      .get(endpoint, { signal: controller.signal })
+      .then((res) => {
+        if (isAdminPath && res.data?.admin) {
+          dispatch(setAdmin(res.data.admin));
+        } else if (!isAdminPath && res.data?.user) {
+          dispatch(setUser(res.data.user));
+        }
+      })
+      .catch((err) => {
+        if (err.name !== 'CanceledError') {
+          // Unauthenticated or network error; auth state stays null
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          dispatch(setAuthInitialized());
+        }
+      });
+
+    return () => controller.abort();
+  }, [dispatch, initialized]);
+
+  return children;
 }
 
 export default function App() {
-  const dispatch = useDispatch();
-
-  useEffect(() => {
-    let active = true;
-
-    Promise.allSettled([
-      axiosInstance.get('/user/auth/me'),
-      axiosInstance.get('/admin/auth/me'),
-    ]).then(([userRes, adminRes]) => {
-      if (!active) return;
-      if (userRes.status === 'fulfilled') {
-        dispatch(setUser(userRes.value.data.user));
-      }
-      if (adminRes.status === 'fulfilled') {
-        dispatch(setAdmin(adminRes.value.data.admin));
-      }
-      dispatch(setAuthInitialized());
-    });
-
-    return () => {
-      active = false;
-    };
-  }, [dispatch]);
-
   return (
     <BrowserRouter>
-      <Suspense fallback={<RouteFallback />}>
-        <Routes>
-          {/* User Storefront Routes */}
-          <Route path="/" element={<UserLayout />}>
-            <Route index element={<HomePage />} />
-            <Route path="login" element={<UserLogin />} />
-            <Route path="signup" element={<UserSignup />} />
-            <Route path="verify-otp" element={<VerifyEmailOtp />} />
-            <Route path="forgot-password" element={<UserForgotPassword />} />
+      <AuthInitializer>
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            {/* User Storefront Routes */}
+            <Route path="/" element={<UserLayout />}>
+              <Route index element={<HomePage />} />
+              <Route path="login" element={<UserLogin />} />
+              <Route path="signup" element={<UserSignup />} />
+              <Route path="verify-otp" element={<VerifyEmailOtp />} />
+              <Route path="forgot-password" element={<UserForgotPassword />} />
+              <Route path="contact" element={<ContactPage />} />
+              <Route path="about" element={<AboutPage />} />
+              <Route path="privacy-policy" element={<PrivacyPolicyPage audience="user" />} />
+              <Route path="terms" element={<TermsPage audience="user" />} />
 
-            {/* Protected User Profile & Address Routes */}
-            <Route
-              path="profile"
-              element={
-                <ProtectedUserRoute>
-                  <UserProfile />
-                </ProtectedUserRoute>
-              }
-            />
-            <Route
-              path="profile/orders"
-              element={
-                <ProtectedUserRoute>
-                  <UserComingSoon title="My Orders" />
-                </ProtectedUserRoute>
-              }
-            />
-            <Route
-              path="profile/wishlist"
-              element={
-                <ProtectedUserRoute>
-                  <UserComingSoon title="My Wishlist" />
-                </ProtectedUserRoute>
-              }
-            />
-            <Route
-              path="profile/edit"
-              element={
-                <ProtectedUserRoute>
-                  <EditProfile />
-                </ProtectedUserRoute>
-              }
-            />
-            <Route
-              path="profile/addresses"
-              element={
-                <ProtectedUserRoute>
-                  <ManageAddresses />
-                </ProtectedUserRoute>
-              }
-            />
-            <Route
-              path="profile/addresses/new"
-              element={
-                <ProtectedUserRoute>
-                  <AddressFormPage />
-                </ProtectedUserRoute>
-              }
-            />
-            <Route
-              path="profile/addresses/edit/:id"
-              element={
-                <ProtectedUserRoute>
-                  <AddressFormPage />
-                </ProtectedUserRoute>
-              }
-            />
-          </Route>
+              {/* Single Grouped Guard for all Protected User Routes */}
+              <Route element={<ProtectedUserRoute />}>
+                <Route path="profile" element={<UserProfile />} />
+                <Route
+                  path="profile/orders"
+                  element={<UserComingSoon title="My Orders" />}
+                />
+                <Route
+                  path="profile/wishlist"
+                  element={<UserComingSoon title="My Wishlist" />}
+                />
+                <Route path="profile/edit" element={<EditProfile />} />
+                <Route path="profile/addresses" element={<ManageAddresses />} />
+                <Route
+                  path="profile/addresses/new"
+                  element={<AddressFormPage />}
+                />
+                <Route
+                  path="profile/addresses/edit/:id"
+                  element={<AddressFormPage />}
+                />
+              </Route>
 
-          {/* Admin Console Routes */}
-          <Route path="/admin/login" element={<AdminLogin />} />
-          <Route path="/admin/forgot-password" element={<AdminForgotPassword />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Route>
 
-          <Route
-            path="/admin"
-            element={
-              <ProtectedAdminRoute>
-                <AdminLayout />
-              </ProtectedAdminRoute>
-            }
-          >
-            <Route index element={<Navigate to="users" replace />} />
-            <Route path="dashboard" element={<div>Dashboard Overview</div>} />
-            <Route path="users" element={<UsersList />} />
-            <Route path="users/:id" element={<UserDetails />} />
-            <Route path="customers" element={<Navigate to="/admin/users" replace />} />
-            <Route path="customers/:id" element={<UserDetails />} />
-            <Route path="*" element={<div>Module coming soon</div>} />
-          </Route>
-        </Routes>
-      </Suspense>
+            {/* Admin Auth Routes */}
+            <Route path="/admin/login" element={<AdminLogin />} />
+            <Route
+              path="/admin/forgot-password"
+              element={<AdminForgotPassword />}
+            />
+
+            {/* Admin Legal Routes (accessible both logged-in and from Admin Auth) */}
+            <Route element={<AdminLegalShell />}>
+              <Route
+                path="/admin/privacy-policy"
+                element={<PrivacyPolicyPage audience="admin" />}
+              />
+              <Route path="/admin/terms" element={<TermsPage audience="admin" />} />
+            </Route>
+
+            {/* Protected Admin Console Routes */}
+            <Route element={<ProtectedAdminRoute />}>
+              <Route path="/admin" element={<AdminLayout />}>
+                <Route index element={<Navigate to="users" replace />} />
+                <Route
+                  path="dashboard"
+                  element={<div>Dashboard Overview</div>}
+                />
+                <Route path="users" element={<UsersList />} />
+                <Route path="users/:id" element={<UserDetails />} />
+                <Route
+                  path="customers"
+                  element={<Navigate to="/admin/users" replace />}
+                />
+                <Route path="customers/:id" element={<UserDetails />} />
+                <Route path="profile" element={<AdminProfile />} />
+                <Route path="categories" element={<CategoriesList />} />
+                <Route path="categories/new" element={<CategoryFormPage />} />
+                <Route
+                  path="categories/edit/:id"
+                  element={<CategoryFormPage />}
+                />
+                <Route path="categories/:id" element={<CategoryDetails />} />
+                <Route path="products" element={<ProductsList />} />
+                <Route path="products/new" element={<ProductFormPage />} />
+                <Route
+                  path="products/edit/:id"
+                  element={<ProductFormPage />}
+                />
+                <Route path="*" element={<div>Module coming soon</div>} />
+              </Route>
+            </Route>
+          </Routes>
+        </Suspense>
+      </AuthInitializer>
     </BrowserRouter>
   );
 }

@@ -45,9 +45,17 @@ export default function AdminLayout() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const currentPage = navItems.find(
-    (item) => pathname === item.path || pathname.startsWith(`${item.path}/`),
-  )?.name || 'Dashboard';
+  const currentPage =
+    navItems.find(
+      (item) => pathname === item.path || pathname.startsWith(`${item.path}/`),
+    )?.name ||
+    (pathname.startsWith('/admin/profile')
+      ? 'Admin Profile'
+      : pathname.startsWith('/admin/privacy-policy')
+        ? 'Privacy Policy'
+        : pathname.startsWith('/admin/terms')
+          ? 'Terms of Service'
+          : 'Dashboard');
 
   const adminName = admin?.name || 'Admin User';
   const adminInitials = adminName
@@ -139,6 +147,28 @@ export default function AdminLayout() {
             );
           })}
         </nav>
+
+        <div className="sidebar-legal-footer">
+          <NavLink
+            to="/admin/privacy-policy"
+            onClick={() => setIsMobileNavOpen(false)}
+            className={({ isActive }) =>
+              isActive ? 'sidebar-legal-link active' : 'sidebar-legal-link'
+            }
+          >
+            Privacy Policy
+          </NavLink>
+          <span aria-hidden="true">•</span>
+          <NavLink
+            to="/admin/terms"
+            onClick={() => setIsMobileNavOpen(false)}
+            className={({ isActive }) =>
+              isActive ? 'sidebar-legal-link active' : 'sidebar-legal-link'
+            }
+          >
+            Terms
+          </NavLink>
+        </div>
       </aside>
 
       <div className="admin-main-wrapper">
@@ -164,14 +194,19 @@ export default function AdminLayout() {
           </nav>
 
           <div className="topbar-actions">
-            <div className="admin-profile-pill">
+            <button
+              type="button"
+              className="admin-profile-pill"
+              onClick={() => navigate('/admin/profile')}
+              aria-label="Edit admin profile"
+            >
               {admin?.profileImage ? (
                 <img src={admin.profileImage} alt="" className="admin-avatar-circle" />
               ) : (
                 <span className="admin-avatar-circle">{adminInitials}</span>
               )}
               <span className="admin-profile-name">{adminName}</span>
-            </div>
+            </button>
 
             <span className="admin-topbar-divider" aria-hidden="true" />
 

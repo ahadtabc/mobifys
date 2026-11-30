@@ -301,7 +301,14 @@ export default function UserSignup() {
                 onChange={(e) => setAgreed(e.target.checked)}
               />
               <span>
-                I agree to mobifys <strong>Terms of Service</strong>, <strong>Privacy Policy</strong>
+                I agree to mobifys{' '}
+                <Link to="/terms" className="orange-link">
+                  Terms of Service
+                </Link>
+                ,{' '}
+                <Link to="/privacy-policy" className="orange-link">
+                  Privacy Policy
+                </Link>
               </span>
             </label>
             {showFieldError('agreed') && (

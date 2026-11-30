@@ -152,6 +152,18 @@
   background-color: #ffffff;
 }
 
+.input-wrapper.has-error input {
+  border-color: var(--danger-text);
+  background-color: #fffafa;
+}
+
+.field-error-text {
+  margin-top: 5px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--danger-text);
+}
+
 .password-toggle-btn {
   position: absolute;
   right: 12px;
@@ -215,6 +227,25 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.admin-auth-footer-links {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.admin-auth-footer-links a:hover {
+  color: var(--primary);
+}
+
+.admin-legal-public-main {
+  flex: 1;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 32px 24px 56px;
 }
 
 @media (max-width: 480px) {

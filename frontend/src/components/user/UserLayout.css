@@ -640,6 +640,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 20px;
   font-size: 12px;
 }
 
@@ -648,11 +649,27 @@
   display: flex;
   align-items: center;
   gap: 24px;
+  white-space: nowrap;
+}
+
+.subnav-left {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.subnav-left::-webkit-scrollbar {
+  display: none;
+}
+
+.subnav-right {
+  flex-shrink: 0;
 }
 
 .categories-pill {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 6px;
   padding: 5px 12px;
   border-radius: 8px;
@@ -666,12 +683,28 @@
   font-weight: 500;
 }
 
-.subnav-link:hover {
+.subnav-link:hover,
+.subnav-link.active {
   color: var(--primary);
 }
 
 .subnav-right .subnav-link {
   color: var(--text-light);
+}
+
+.subnav-right .subnav-link:hover,
+.subnav-right .subnav-link.active {
+  color: var(--primary);
+}
+
+.footer-legal-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.footer-legal-links a:hover {
+  color: #ffffff;
 }
 
 .store-main {
