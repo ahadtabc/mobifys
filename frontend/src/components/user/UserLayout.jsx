@@ -1,4 +1,4 @@
-import { Link, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -27,6 +27,7 @@ import './UserLayout.css';
 export default function UserLayout() {
   const { user } = useSelector((state) => state.auth);
   const [defaultAddress, setDefaultAddress] = useState(null);
+  const [subnavCategories, setSubnavCategories] = useState([]);
   const displayedAddress = user?._id ? defaultAddress : null;
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
@@ -73,6 +74,30 @@ export default function UserLayout() {
       window.removeEventListener('addresses-updated', fetchDefaultAddress);
     };
   }, [user?._id]);
+
+  useEffect(() => {
+    let active = true;
+    const fetchStorefrontCategories = async () => {
+      try {
+        const { data } = await axiosInstance.get('/user/categories');
+        if (active && Array.isArray(data?.categories)) {
+          setSubnavCategories(data.categories);
+        }
+      } catch {
+        // Keep existing subnav state if categories fetch fails
+      }
+    };
+
+    fetchStorefrontCategories();
+    window.addEventListener('focus', fetchStorefrontCategories);
+    window.addEventListener('categories-updated', fetchStorefrontCategories);
+
+    return () => {
+      active = false;
+      window.removeEventListener('focus', fetchStorefrontCategories);
+      window.removeEventListener('categories-updated', fetchStorefrontCategories);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isAccountMenuOpen && !isLogoutModalOpen) return undefined;
@@ -323,14 +348,29 @@ export default function UserLayout() {
               <span className="categories-pill">
                 <Menu size={14} /> Categories ›
               </span>
-              <Link to="/" className="subnav-link">Humanoids</Link>
-              <Link to="/" className="subnav-link">Vacuums</Link>
-              <Link to="/" className="subnav-link">Pets</Link>
-              <Link to="/" className="subnav-link">Toys</Link>
+              {subnavCategories.map((category) => (
+                <Link
+                  key={category._id}
+                  to={`/?category=${encodeURIComponent(category.slug)}`}
+                  className="subnav-link"
+                >
+                  {category.name}
+                </Link>
+              ))}
             </div>
             <div className="subnav-right">
-              <Link to="/" className="subnav-link">Contact</Link>
-              <Link to="/" className="subnav-link">About Us</Link>
+              <NavLink
+                to="/contact"
+                className={({ isActive }) => `subnav-link${isActive ? ' active' : ''}`}
+              >
+                Contact
+              </NavLink>
+              <NavLink
+                to="/about"
+                className={({ isActive }) => `subnav-link${isActive ? ' active' : ''}`}
+              >
+                About Us
+              </NavLink>
             </div>
           </div>
         </nav>
@@ -429,7 +469,11 @@ export default function UserLayout() {
 
         <div className="store-footer-bottom">
           <div>© 2026 mobifys. All rights reserved.</div>
-          <div>Privacy Policy • Terms</div>
+          <div className="footer-legal-links">
+            <Link to="/privacy-policy">Privacy Policy</Link>
+            <span aria-hidden="true">•</span>
+            <Link to="/terms">Terms</Link>
+          </div>
           <div className="payment-badges">
             <span className="payment-badge">UPI</span>
             <span className="payment-badge">RUPAY</span>

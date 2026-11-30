@@ -93,6 +93,27 @@
   color: #ffffff;
 }
 
+.sidebar-legal-footer {
+  margin-top: auto;
+  padding: 14px 20px 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.sidebar-legal-link {
+  color: #9ca3af;
+  transition: color 0.15s ease;
+}
+
+.sidebar-legal-link:hover,
+.sidebar-legal-link.active {
+  color: #ffffff;
+}
+
 .admin-main-wrapper {
   flex: 1;
   display: flex;
@@ -175,6 +196,7 @@
   color: var(--text-dark);
   font-size: 12px;
   font-weight: 600;
+  cursor: pointer;
   box-shadow: 0 2px 6px rgba(17, 24, 39, 0.06);
   transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
 }

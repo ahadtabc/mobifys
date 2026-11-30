@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { MapPin, Save, Home, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '../../api/axiosInstance';
+import MobifysSelect from '../../components/MobifysSelect';
 import './AddressFormPage.css';
 
 const ADDRESS_LABELS = ['Home', 'Work', 'Other'];
@@ -336,21 +337,20 @@ export default function AddressFormPage() {
 
           <div className={`edit-field-group ${showFieldError('state') ? 'has-error' : ''}`}>
             <label htmlFor="address-state">State *</label>
-            <select
+            <MobifysSelect
               id="address-state"
+              variant="field"
               value={form.state}
-              onChange={(e) => setForm({ ...form, state: e.target.value })}
+              onChange={(nextState) => setForm({ ...form, state: nextState })}
               onBlur={() => handleBlur('state')}
-              className="edit-input"
-              aria-invalid={Boolean(showFieldError('state'))}
-            >
-              <option value="">Select State</option>
-              {INDIAN_STATES.map((stateName) => (
-                <option key={stateName} value={stateName}>
-                  {stateName}
-                </option>
-              ))}
-            </select>
+              hasError={Boolean(showFieldError('state'))}
+              placeholder="Select State"
+              ariaLabel="Select state or union territory"
+              options={INDIAN_STATES.map((stateName) => ({
+                value: stateName,
+                label: stateName,
+              }))}
+            />
             {showFieldError('state') && (
               <p className="address-field-error">{validationErrors.state}</p>
             )}

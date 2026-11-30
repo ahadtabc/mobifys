@@ -5,7 +5,7 @@ import Otp from '../models/Otp.js';
 import ApiError from '../utils/ApiError.js';
 import { uploadToS3, deleteFromS3 } from './s3Service.js';
 import { createAndSendOtp, verifyOtpCode } from './otpService.js';
-import { revokeAllUserTokens } from './tokenService.js';
+import { getScopeForRole, revokeAllUserTokens } from './tokenService.js';
 import { normalizeEmail } from '../validators/authValidator.js';
 
 const CURRENT_EMAIL_WINDOW_MS = 15 * 60 * 1000;
@@ -167,7 +167,7 @@ export const changeAccountPassword = async ({ userId, currentPassword, newPasswo
   user.passwordHash = await bcrypt.hash(newPassword, 10);
   user.passwordChangedAt = new Date();
   await user.save();
-  await revokeAllUserTokens(user._id, 'user');
+  await revokeAllUserTokens(user._id, getScopeForRole(user.role));
 
   return user;
 };
