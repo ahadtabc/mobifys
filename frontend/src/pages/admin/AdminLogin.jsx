@@ -7,27 +7,8 @@ import toast from 'react-hot-toast';
 import axiosInstance from '../../api/axiosInstance';
 import { setAdmin } from '../../redux/slices/authSlice';
 import mobifysLogo from '../../assets/mobifys-logo.png';
+import { EMAIL_MAX_LENGTH, emailRules, toastFirstFormError } from '../../utils/formValidation';
 import './AdminLogin.css';
-
-const EMAIL_MAX_LENGTH = 100;
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-const emailRules = (requiredMessage) => ({
-  required: requiredMessage,
-  maxLength: {
-    value: EMAIL_MAX_LENGTH,
-    message: `Email address must not exceed ${EMAIL_MAX_LENGTH} characters`,
-  },
-  pattern: {
-    value: EMAIL_REGEX,
-    message: 'Enter a valid email address',
-  },
-});
-
-const toastFirstFormError = (errors) => {
-  const firstError = Object.values(errors)[0];
-  if (firstError?.message) toast.error(firstError.message);
-};
 
 export default function AdminLogin() {
   const [showPassword, setShowPassword] = useState(false);

@@ -1,13 +1,17 @@
 .otp-inputs {
   display: grid;
-  grid-template-columns: repeat(6, minmax(42px, 56px));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   justify-content: center;
   gap: 10px;
   width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
 }
 
 .otp-inputs input {
   width: 100%;
+  min-width: 0;
+  display: block;
   height: 56px;
   padding: 0;
   border: 1px solid var(--border-color);
@@ -35,7 +39,6 @@
 
 @media (max-width: 420px) {
   .otp-inputs {
-    grid-template-columns: repeat(6, minmax(38px, 48px));
     gap: 6px;
   }
 

@@ -1,9 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Check, ZoomIn } from 'lucide-react';
 import './ImageCropperModal.css';
 
 export default function ImageCropperModal({ file, onCancel, onCropped }) {
-  const [imageSrc, setImageSrc] = useState('');
+  if (!file) return null;
+  const fileKey = `${file.name}-${file.size}-${file.lastModified}`;
+  return (
+    <ImageCropperDialog
+      key={fileKey}
+      file={file}
+      onCancel={onCancel}
+      onCropped={onCropped}
+    />
+  );
+}
+
+function ImageCropperDialog({ file, onCancel, onCropped }) {
+  const imageSrc = useMemo(() => URL.createObjectURL(file), [file]);
   const [imgDimensions, setImgDimensions] = useState({ width: 1, height: 1 });
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -15,15 +28,8 @@ export default function ImageCropperModal({ file, onCancel, onCropped }) {
   const imgRef = useRef(null);
 
   useEffect(() => {
-    if (!file) return undefined;
-    const url = URL.createObjectURL(file);
-    setImageSrc(url);
-    setZoom(1);
-    setOffset({ x: 0, y: 0 });
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
-
-  if (!file) return null;
+    return () => URL.revokeObjectURL(imageSrc);
+  }, [imageSrc]);
 
   const viewportW = 320;
   const viewportH = aspectRatio === '4:3' ? 240 : 320;

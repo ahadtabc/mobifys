@@ -15,13 +15,13 @@ const seedData = async () => {
       admin = await User.create({
         name: 'Admin User',
         email: adminEmail,
-        phone: '+91 907-424-3208',
+        phone: '+91 9074243208',
         passwordHash,
         role: 'admin',
       });
-      console.log('Super Admin created: admin@mobifys.in / Admin@123');
+      console.log('Admin created: admin@mobifys.in / Admin@123');
     } else {
-      if (!['admin', 'super_admin'].includes(admin.role)) {
+      if (admin.role !== 'admin') {
         throw new Error(`${adminEmail} exists but is not an administrator`);
       }
       console.log('Admin already exists.');

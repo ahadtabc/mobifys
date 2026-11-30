@@ -216,6 +216,7 @@
 
 .sort-control-group {
   margin-left: auto;
+  flex-shrink: 0;
 }
 
 .table-card {
@@ -444,6 +445,10 @@
   .sort-control-group {
     width: 100%;
     margin-left: 0;
+  }
+
+  .sort-select {
+    flex: 1;
   }
 
   .pagination-footer {

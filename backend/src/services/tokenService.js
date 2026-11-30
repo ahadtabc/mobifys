@@ -28,7 +28,7 @@ const SCOPE_CONFIG = {
     refreshCookieName: 'mobifys_admin_refresh_token',
     refreshCookiePath: '/api/admin/auth',
     audience: 'mobifys-admin',
-    allowedRoles: ['admin', 'super_admin'],
+    allowedRoles: ['admin'],
   },
 };
 
@@ -39,8 +39,7 @@ const UNIT_MS = {
   d: 24 * 60 * 60 * 1000,
 };
 
-export const getScopeForRole = (role) =>
-  role === 'admin' || role === 'super_admin' ? 'admin' : 'user';
+export const getScopeForRole = (role) => (role === 'admin' ? 'admin' : 'user');
 
 export const getScopeConfig = (scope) => {
   const cfg = SCOPE_CONFIG[scope];
@@ -260,8 +259,19 @@ export const rotateRefreshToken = async ({ req, res, scope }) => {
   }
 
   if (existingRecord.revokedAt) {
+    const blockedUser = await User.findById(existingRecord.userId)
+      .select('isBlocked status')
+      .lean();
     await revokeFamily(existingRecord.familyId);
     clearAuthCookies(res, scope);
+    if (blockedUser && (blockedUser.isBlocked || blockedUser.status === 'blocked')) {
+      return {
+        ok: false,
+        status: 403,
+        code: 'ACCOUNT_BLOCKED',
+        message: 'Your account has been blocked. Contact Mobifys support.',
+      };
+    }
     return { ok: false, status: 401, message: 'Session invalidated for security, please log in again' };
   }
 
@@ -288,12 +298,13 @@ export const rotateRefreshToken = async ({ req, res, scope }) => {
     return { ok: false, status: 401, message: 'Account not found' };
   }
 
-  if (user.isBlocked) {
+  if (user.isBlocked || user.status === 'blocked') {
     await revokeAllUserTokens(user._id, scope);
     clearAuthCookies(res, scope);
     return {
       ok: false,
       status: 403,
+      code: 'ACCOUNT_BLOCKED',
       message: 'Your account has been blocked. Contact Mobifys support.',
     };
   }

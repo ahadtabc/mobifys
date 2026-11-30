@@ -1,6 +1,12 @@
 import mongoose from 'mongoose';
 import crypto from 'crypto';
 
+const userOnlyDefault = (factory) =>
+  function () {
+    if (this.role !== 'user') return undefined;
+    return typeof factory === 'function' ? factory() : factory;
+  };
+
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -30,7 +36,7 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['user', 'admin', 'super_admin'],
+      enum: ['user', 'admin'],
       default: 'user',
     },
     status: {
@@ -42,15 +48,7 @@ const userSchema = new mongoose.Schema(
     },
     isBlocked: {
       type: Boolean,
-      default() {
-        return this.role === 'user' ? false : undefined;
-      },
-    },
-    mustChangePassword: {
-      type: Boolean,
-      default() {
-        return this.role === 'user' ? false : undefined;
-      },
+      default: userOnlyDefault(false),
     },
     passwordChangedAt: {
       type: Date,
@@ -58,9 +56,7 @@ const userSchema = new mongoose.Schema(
     },
     walletBalance: {
       type: Number,
-      default() {
-        return this.role === 'user' ? 0 : undefined;
-      },
+      default: userOnlyDefault(0),
     },
     wishlist: {
       type: [
@@ -69,26 +65,21 @@ const userSchema = new mongoose.Schema(
           ref: 'Product',
         },
       ],
-      default() {
-        return this.role === 'user' ? [] : undefined;
-      },
+      default: userOnlyDefault(() => []),
     },
     referralCode: {
       type: String,
       unique: true,
+      sparse: true,
     },
     referredBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      default() {
-        return this.role === 'user' ? null : undefined;
-      },
+      default: userOnlyDefault(null),
     },
     googleId: {
       type: String,
-      default() {
-        return this.role === 'user' ? null : undefined;
-      },
+      default: userOnlyDefault(null),
     },
   },
   { timestamps: true }
@@ -98,9 +89,20 @@ userSchema.index({ role: 1, isBlocked: 1, createdAt: -1 });
 userSchema.index({ googleId: 1 }, { sparse: true });
 
 userSchema.pre('save', async function () {
-  if (this.role === 'user' && !this.referralCode) {
-    this.referralCode = 'MOB-' + crypto.randomBytes(3).toString('hex').toUpperCase();
+  if (this.role === 'user') {
+    if (!this.referralCode) {
+      this.referralCode = 'MOB-' + crypto.randomBytes(3).toString('hex').toUpperCase();
+    }
+    return;
   }
+
+  // Admins do not store user-only referral, wallet, wishlist, block, or SSO fields
+  this.referralCode = undefined;
+  this.referredBy = undefined;
+  this.isBlocked = undefined;
+  this.walletBalance = undefined;
+  this.wishlist = undefined;
+  this.googleId = undefined;
 });
 
 const User = mongoose.model('User', userSchema);
