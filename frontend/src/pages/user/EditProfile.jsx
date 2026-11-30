@@ -60,7 +60,6 @@ export default function EditProfile() {
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
-
   useEffect(() => {
     axiosInstance
       .get('/user/profile')

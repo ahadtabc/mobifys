@@ -1,5 +1,5 @@
 import asyncHandler from '../../utils/asyncHandler.js';
-import { sanitizeUser } from '../../utils/serializers.js';
+import { sanitizeAdmin, sanitizeUser } from '../../utils/serializers.js';
 import { requireFields, validatePasswordPair } from '../../validators/authValidator.js';
 import issueAuthTokens from '../../services/tokenService.js';
 import {
@@ -101,7 +101,9 @@ export const verifyEmailChange = asyncHandler(async (req, res) => {
     success: true,
     message: 'Email address updated and verified!',
     email: user.email,
-    user: sanitizeUser(user),
+    ...(req.user.role === 'admin' || req.user.role === 'super_admin'
+      ? { admin: sanitizeAdmin(user) }
+      : { user: sanitizeUser(user) }),
   });
 });
 

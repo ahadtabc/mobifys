@@ -1,17 +1,49 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, X, RotateCw, Eye, Ban, CheckCircle, Users, UserCheck } from 'lucide-react';
+import { useForm, useWatch } from 'react-hook-form';
+import {
+  Search,
+  X,
+  RotateCw,
+  Eye,
+  Ban,
+  CheckCircle,
+  Users,
+  UserCheck,
+  ArrowUpDown,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '../../api/axiosInstance';
 import BlockConfirmModal from '../../components/admin/BlockConfirmModal';
+import MobifysSelect from '../../components/MobifysSelect';
 import './UsersList.css';
+
+const SORT_OPTIONS = [
+  { value: 'latest', label: 'Latest Registered' },
+  { value: 'oldest', label: 'Oldest Registered' },
+  { value: 'name_asc', label: 'Name (A–Z)' },
+  { value: 'name_desc', label: 'Name (Z–A)' },
+  { value: 'wallet_desc', label: 'Wallet (High–Low)' },
+  { value: 'wallet_asc', label: 'Wallet (Low–High)' },
+];
 
 export default function UsersList() {
   const [users, setUsers] = useState([]);
-  const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('latest');
   const [page, setPage] = useState(1);
+
+  const {
+    register: registerSearch,
+    control: searchControl,
+    handleSubmit: handleSearchFormSubmit,
+    reset: resetSearchForm,
+  } = useForm({
+    defaultValues: { search: '' },
+  });
+
+  const watchedSearch = useWatch({ control: searchControl, name: 'search', defaultValue: '' });
   const [pagination, setPagination] = useState({
     currentPage: 1,
     totalPages: 1,
@@ -33,14 +65,15 @@ export default function UsersList() {
       params: {
         search: appliedSearch,
         status: statusFilter,
+        sort: sortBy,
         page,
         limit: 10,
       },
     });
     return data;
-  }, [appliedSearch, statusFilter, page]);
+  }, [appliedSearch, statusFilter, sortBy, page]);
 
-  const applyCustomersResponse = useCallback((data) => {
+  const applyUsersResponse = useCallback((data) => {
     setUsers(data.users);
     setPagination(data.pagination);
     if (data.stats) setStats(data.stats);
@@ -50,7 +83,7 @@ export default function UsersList() {
     let active = true;
     fetchUsers()
       .then((data) => {
-        if (active) applyCustomersResponse(data);
+        if (active) applyUsersResponse(data);
       })
       .catch((err) => {
         if (active) {
@@ -64,13 +97,13 @@ export default function UsersList() {
     return () => {
       active = false;
     };
-  }, [fetchUsers, applyCustomersResponse]);
+  }, [fetchUsers, applyUsersResponse]);
 
   const handleRefresh = async () => {
     try {
       setLoading(true);
       const data = await fetchUsers();
-      applyCustomersResponse(data);
+      applyUsersResponse(data);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to refresh users');
     } finally {
@@ -78,14 +111,13 @@ export default function UsersList() {
     }
   };
 
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
+  const handleSearchSubmit = handleSearchFormSubmit(({ search }) => {
     setPage(1);
-    setAppliedSearch(searchInput.trim());
-  };
+    setAppliedSearch(search.trim());
+  });
 
   const handleClearSearch = () => {
-    setSearchInput('');
+    resetSearchForm({ search: '' });
     setAppliedSearch('');
     setPage(1);
   };
@@ -101,7 +133,7 @@ export default function UsersList() {
       setSelectedUser(null);
       setLoading(true);
       const refreshed = await fetchUsers();
-      applyCustomersResponse(refreshed);
+      applyUsersResponse(refreshed);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Action failed');
     } finally {
@@ -119,22 +151,22 @@ export default function UsersList() {
       .slice(0, 2);
 
   return (
-    <div className="customers-page">
+    <div className="users-page">
       <div className="page-header">
         <h1>Users</h1>
         <p>
-          Manage registered users, search accounts, and control access (sorted latest first).
+          Manage registered users, search accounts, and control access.
         </p>
       </div>
 
-      <div className="customer-stats-grid">
+      <div className="user-stats-grid">
         <button
           type="button"
           onClick={() => {
             setStatusFilter('all');
             setPage(1);
           }}
-          className={`customer-stat-card ${statusFilter === 'all' ? 'is-selected' : ''}`}
+          className={`user-stat-card ${statusFilter === 'all' ? 'is-selected' : ''}`}
         >
           <div className="stat-icon-box total">
             <Users size={18} />
@@ -151,7 +183,7 @@ export default function UsersList() {
             setStatusFilter('active');
             setPage(1);
           }}
-          className={`customer-stat-card ${statusFilter === 'active' ? 'is-selected' : ''}`}
+          className={`user-stat-card ${statusFilter === 'active' ? 'is-selected' : ''}`}
         >
           <div className="stat-icon-box active">
             <UserCheck size={18} />
@@ -168,7 +200,7 @@ export default function UsersList() {
             setStatusFilter('blocked');
             setPage(1);
           }}
-          className={`customer-stat-card ${statusFilter === 'blocked' ? 'is-selected' : ''}`}
+          className={`user-stat-card ${statusFilter === 'blocked' ? 'is-selected' : ''}`}
         >
           <div className="stat-icon-box blocked">
             <Ban size={18} />
@@ -186,12 +218,11 @@ export default function UsersList() {
             <Search className="search-icon" size={16} />
             <input
               type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search by name, email, or phone..."
               className="search-input"
+              {...registerSearch('search')}
             />
-            {(searchInput || appliedSearch) && (
+            {(watchedSearch || appliedSearch) && (
               <button
                 type="button"
                 onClick={handleClearSearch}
@@ -207,30 +238,31 @@ export default function UsersList() {
             Search
           </button>
 
-          <select
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
-              setPage(1);
-            }}
-            className="status-select"
-          >
-            <option value="all">All</option>
-            <option value="active">Active</option>
-            <option value="blocked">Blocked</option>
-          </select>
 
           <button type="button" onClick={handleRefresh} title="Refresh" className="btn-refresh">
             <RotateCw size={15} />
           </button>
         </div>
 
-        <div className="sort-hint">Sort By : Latest Registered Users First</div>
+        <MobifysSelect
+          id="users-sort-select"
+          className="sort-control-group"
+          value={sortBy}
+          onChange={(nextSort) => {
+            setSortBy(nextSort);
+            setPage(1);
+          }}
+          options={SORT_OPTIONS}
+          prefix="Sort by:"
+          leadingIcon={ArrowUpDown}
+          align="right"
+          ariaLabel="Sort users"
+        />
       </div>
 
       <div className="table-card">
         <div className="table-scroll">
-          <table className="customers-table">
+          <table className="users-table">
             <thead>
               <tr>
                 <th>User</th>

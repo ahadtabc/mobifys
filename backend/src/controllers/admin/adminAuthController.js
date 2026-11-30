@@ -10,6 +10,7 @@ import {
   resetAdminAccountPassword,
   sendAdminForgotPasswordOtp,
   updateAdminAccountPassword,
+  updateAdminAccountProfile,
   verifyAdminResetOtp,
 } from '../../services/adminAuthService.js';
 
@@ -85,10 +86,27 @@ export const updateAdminPassword = asyncHandler(async (req, res) => {
   });
 });
 
+export const updateAdminProfile = asyncHandler(async (req, res) => {
+  const { name, phone, removeProfileImage } = req.body;
+  const admin = await updateAdminAccountProfile({
+    adminId: req.user._id,
+    name,
+    phone,
+    file: req.file,
+    removeProfileImage,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: 'Admin profile updated successfully',
+    admin: sanitizeAdmin(admin),
+  });
+});
+
 export const getAdminMe = asyncHandler(async (req, res) => {
   res.status(200).json({
     success: true,
-    admin: req.user,
+    admin: sanitizeAdmin(req.user),
   });
 });
 

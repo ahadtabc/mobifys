@@ -8,24 +8,40 @@ const seedData = async () => {
     await connectDB();
 
     const adminEmail = 'admin@mobifys.in';
-    const existingAdmin = await User.findOne({ email: adminEmail });
+    let admin = await User.findOne({ email: adminEmail });
 
-    if (!existingAdmin) {
+    if (!admin) {
       const passwordHash = await bcrypt.hash('Admin@123', 10);
-      await User.create({
+      admin = await User.create({
         name: 'Admin User',
         email: adminEmail,
         phone: '+91 907-424-3208',
         passwordHash,
-        role: 'super_admin',
-        status: 'active',
-        isBlocked: false,
-        mustChangePassword: false,
+        role: 'admin',
       });
       console.log('Super Admin created: admin@mobifys.in / Admin@123');
     } else {
-      console.log('Super Admin already exists.');
+      if (!['admin', 'super_admin'].includes(admin.role)) {
+        throw new Error(`${adminEmail} exists but is not an administrator`);
+      }
+      console.log('Admin already exists.');
     }
+
+    await User.collection.updateOne(
+      { _id: admin._id },
+      {
+        $unset: {
+          referralCode: '',
+          isBlocked: '',
+          mustChangePassword: '',
+          googleId: '',
+          wishlist: '',
+          referredBy: '',
+          walletBalance: '',
+          status: '',
+        },
+      }
+    );
 
     process.exit(0);
   } catch (error) {
