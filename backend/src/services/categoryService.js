@@ -210,6 +210,6 @@ export const listStorefrontCategories = async () =>
     isListed: true,
     storefrontIndexing: true,
   })
-    .select('_id name slug image')
+    .select('_id name slug description image')
     .sort({ createdAt: 1 })
     .lean();

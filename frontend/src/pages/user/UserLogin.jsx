@@ -6,7 +6,7 @@ import { Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance, { API_BASE_URL } from '../../api/axiosInstance';
 import { setUser } from '../../redux/slices/authSlice';
-import { emailRules, toastFirstFormError } from '../../utils/formValidation';
+import { emailRules, toastAuthError, toastFirstFormError } from '../../utils/formValidation';
 import './UserLogin.css';
 
 export default function UserLogin() {
@@ -55,7 +55,7 @@ export default function UserLogin() {
         toast.error(err.response.data.message);
         navigate('/verify-otp', { state: { email: cleanEmail } });
       } else {
-        toast.error(err.response?.data?.message || 'Sign in failed');
+        toastAuthError(err, 'Sign in failed');
       }
     }
   };

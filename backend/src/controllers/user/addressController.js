@@ -1,9 +1,10 @@
 import asyncHandler from '../../utils/asyncHandler.js';
 import { validateObjectId } from '../../validators/authValidator.js';
-import { validateAddressPayload } from '../../validators/addressValidator.js';
+import { validateIndianPin, validateAddressPayload } from '../../validators/addressValidator.js';
 import {
   createUserAddress,
   listUserAddresses,
+  lookupIndianPincode,
   softDeleteUserAddress,
   updateUserAddress,
 } from '../../services/addressService.js';
@@ -11,6 +12,15 @@ import {
 export const getAddresses = asyncHandler(async (req, res) => {
   const addresses = await listUserAddresses(req.user._id);
   res.status(200).json({ success: true, addresses });
+});
+
+export const lookupPincode = asyncHandler(async (req, res) => {
+  const pin = validateIndianPin(req.params.pin);
+  const details = await lookupIndianPincode(pin);
+  res.status(200).json({
+    success: true,
+    ...details,
+  });
 });
 
 export const addAddress = asyncHandler(async (req, res) => {

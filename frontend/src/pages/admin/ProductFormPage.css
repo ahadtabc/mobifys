@@ -78,16 +78,41 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  cursor: grab;
+  user-select: none;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+}
+
+.gallery-slot-card:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.gallery-slot-card:active {
+  cursor: grabbing;
 }
 
 .gallery-slot-card.is-cover {
   border: 2px solid var(--primary);
 }
 
+.gallery-slot-card.is-dragging {
+  opacity: 0.45;
+  transform: scale(0.97);
+}
+
+.gallery-slot-card.is-drag-over {
+  border: 2px dashed var(--primary);
+  background-color: #fff5f0;
+  transform: scale(1.02);
+  box-shadow: 0 10px 24px rgba(255, 87, 34, 0.14);
+}
+
 .gallery-cover-tag {
   position: absolute;
   top: 8px;
   left: 8px;
+  z-index: 2;
   padding: 2px 7px;
   border-radius: 5px;
   background-color: var(--primary);
@@ -96,10 +121,40 @@
   font-weight: 800;
 }
 
+.gallery-order-tag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background-color: rgba(17, 24, 39, 0.72);
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.gallery-drag-handle {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
 .gallery-slot-img {
   width: 100%;
   height: 135px;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: 10px;
   background-color: #ffffff;
 }
@@ -176,46 +231,4 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--text-dark);
-}
-
-.variants-modal-card {
-  width: 100%;
-  max-width: 780px;
-  max-height: 90vh;
-  overflow-y: auto;
-  background: #ffffff;
-  border-radius: 18px;
-  padding: 24px;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.variants-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-.variants-table th {
-  text-align: left;
-  padding: 8px;
-  font-size: 10px;
-  text-transform: uppercase;
-  color: var(--text-light);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.variants-table td {
-  padding: 8px 6px;
-  border-bottom: 1px solid #f3f4f6;
-}
-
-.variants-table input {
-  width: 100%;
-  padding: 7px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  font-size: 12px;
 }

@@ -8,6 +8,7 @@ import {
   PASSWORD_MAX_LENGTH,
   confirmPasswordRules,
   minLengthPasswordRules,
+  toastAuthError,
   toastFirstFormError,
 } from '../../utils/formValidation';
 import './UserForgotPassword.css';
@@ -53,7 +54,7 @@ export default function UserResetPassword() {
       toast.success(data.message);
       navigate('/login', { replace: true });
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Password reset failed');
+      toastAuthError(err, 'Password reset failed');
     }
   };
 

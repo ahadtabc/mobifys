@@ -147,13 +147,49 @@ export const updateAdminProduct = async ({ productId, body, files = [] }) => {
     ? await Promise.all(files.map((file) => uploadToS3(file, 'products')))
     : [];
 
-  const finalImages = [...retainedImages, ...newUploadedUrls];
+  let finalImages = [...retainedImages, ...newUploadedUrls];
+  if (body.imageOrder !== undefined) {
+    try {
+      const parsedOrder =
+        typeof body.imageOrder === 'string'
+          ? JSON.parse(body.imageOrder)
+          : body.imageOrder;
+
+      if (Array.isArray(parsedOrder)) {
+        const ordered = [];
+        const usedExisting = new Set();
+        const usedNew = new Set();
+
+        for (const entry of parsedOrder) {
+          if (entry?.type === 'existing' && typeof entry.url === 'string') {
+            if (retainedImages.includes(entry.url) && !usedExisting.has(entry.url)) {
+              usedExisting.add(entry.url);
+              ordered.push(entry.url);
+            }
+          } else if (entry?.type === 'new' && Number.isInteger(entry.index)) {
+            const uploadedUrl = newUploadedUrls[entry.index];
+            if (uploadedUrl && !usedNew.has(entry.index)) {
+              usedNew.add(entry.index);
+              ordered.push(uploadedUrl);
+            }
+          }
+        }
+
+        if (ordered.length > 0) {
+          finalImages = ordered;
+        }
+      }
+    } catch {
+      await Promise.all(newUploadedUrls.map((url) => deleteFromS3(url).catch(() => {})));
+      throw new ApiError(400, 'Invalid imageOrder payload');
+    }
+  }
   if (finalImages.length < 3) {
     await Promise.all(newUploadedUrls.map((url) => deleteFromS3(url).catch(() => {})));
     throw new ApiError(400, 'Product must have at least 3 images');
   }
 
-  const removedUrls = product.images.filter((url) => !retainedImages.includes(url));
+  const removedUrls = product.images.filter((url) => !finalImages.includes(url));
   await Promise.all(removedUrls.map((url) => deleteFromS3(url).catch(() => {})));
 
   Object.assign(product, validated);
