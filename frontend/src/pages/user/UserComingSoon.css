@@ -1,7 +1,7 @@
 .user-coming-soon {
-  max-width: 1120px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 32px 24px;
+  padding: 28px 24px;
   font-size: 14px;
   color: var(--text-muted);
 }

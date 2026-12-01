@@ -1,6 +1,7 @@
 import express from 'express';
 import {
   getAddresses,
+  lookupPincode,
   addAddress,
   updateAddress,
   deleteAddress,
@@ -12,6 +13,7 @@ const router = express.Router();
 router.use(protectUser);
 
 router.get('/', getAddresses);
+router.get('/pincode/:pin', lookupPincode);
 router.post('/', addAddress);
 router.put('/:id', updateAddress);
 router.delete('/:id', deleteAddress);

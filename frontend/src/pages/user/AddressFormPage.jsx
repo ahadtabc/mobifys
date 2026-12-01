@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { MapPin, Save, Home, ChevronRight } from 'lucide-react';
+import { MapPin, Save, Home, ChevronRight, Search, Loader2, CheckCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '../../api/axiosInstance';
 import MobifysSelect from '../../components/MobifysSelect';
@@ -32,6 +32,10 @@ export default function AddressFormPage() {
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [pendingAddressValues, setPendingAddressValues] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [pinLookupLoading, setPinLookupLoading] = useState(false);
+  const [pinLookupStatus, setPinLookupStatus] = useState(null);
+  const lastResolvedPinRef = useRef('');
+  const lookupAbortRef = useRef(null);
 
   const {
     register,
@@ -39,6 +43,9 @@ export default function AddressFormPage() {
     handleSubmit,
     reset,
     getValues,
+    setValue,
+    setError,
+    clearErrors,
     formState: { errors },
   } = useForm({
     defaultValues: {
@@ -56,6 +63,13 @@ export default function AddressFormPage() {
   });
 
   const watchedLabel = useWatch({ control, name: 'label', defaultValue: 'Home' });
+  const watchedPin = useWatch({ control, name: 'pin', defaultValue: '' });
+
+  useEffect(() => {
+    return () => {
+      lookupAbortRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     if (!isEdit) return;
@@ -64,13 +78,15 @@ export default function AddressFormPage() {
       .then(({ data }) => {
         const found = data.addresses.find((a) => a._id === id);
         if (found) {
+          const existingPin = extractPinDigits(found.pin);
+          lastResolvedPinRef.current = existingPin;
           reset({
             label: found.label || 'Home',
             address: found.address || '',
             street: found.street || '',
             city: found.city || '',
             state: found.state || '',
-            pin: extractPinDigits(found.pin),
+            pin: existingPin,
             phone: extractIndianDigits(found.phone),
             isDefault: Boolean(found.isDefault),
           });
@@ -80,6 +96,58 @@ export default function AddressFormPage() {
         if (!err?.isBlockedLogout) toast.error('Failed to load address');
       });
   }, [id, isEdit, reset]);
+
+  const lookupPinDetails = async (pinValue) => {
+    const cleanPin = extractPinDigits(pinValue);
+    if (!/^[1-9]\d{5}$/.test(cleanPin)) {
+      return;
+    }
+
+    lookupAbortRef.current?.abort();
+    const controller = new AbortController();
+    lookupAbortRef.current = controller;
+
+    try {
+      setPinLookupLoading(true);
+      setPinLookupStatus({ type: 'loading', message: 'Looking up city and state...' });
+
+      const { data } = await axiosInstance.get(`/user/addresses/pincode/${cleanPin}`, {
+        signal: controller.signal,
+      });
+
+      if (data.city) {
+        setValue('city', data.city, { shouldValidate: true, shouldDirty: true });
+      }
+      if (data.state && INDIAN_STATES.includes(data.state)) {
+        setValue('state', data.state, { shouldValidate: true, shouldDirty: true });
+      }
+
+      clearErrors('pin');
+      const locationLabel = [data.area, data.city, data.state].filter(Boolean).join(', ');
+      setPinLookupStatus({
+        type: 'success',
+        message: locationLabel ? `Detected: ${locationLabel}` : 'PIN code verified',
+      });
+      toast.success(
+        `PIN verified: ${[data.city, data.state].filter(Boolean).join(', ')}`,
+        { id: 'pincode-lookup' }
+      );
+    } catch (err) {
+      if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') {
+        return;
+      }
+      const message = err.response?.data?.message || 'Could not look up PIN code';
+      if (err.response?.status === 404) {
+        setError('pin', { type: 'manual', message });
+      }
+      setPinLookupStatus({ type: 'error', message });
+      toast.error(message, { id: 'pincode-lookup' });
+    } finally {
+      if (lookupAbortRef.current === controller) {
+        setPinLookupLoading(false);
+      }
+    }
+  };
 
   useEffect(() => {
     if (!showUpdateModal) return undefined;
@@ -177,8 +245,8 @@ export default function AddressFormPage() {
           {isEdit ? 'Edit Delivery Address' : 'Add New Address'}
         </h1>
         <p>
-          Enter your complete flat/building, street address, town/city, state, 6-digit PIN code,
-          and Indian mobile number.
+          Enter your complete flat/building, street address, 6-digit PIN code (to auto-fill
+          town/city and state), and Indian mobile number.
         </p>
       </div>
 
@@ -213,6 +281,109 @@ export default function AddressFormPage() {
             {...register('street', streetRules())}
           />
           {errors.street && <p className="address-field-error">{errors.street.message}</p>}
+        </div>
+
+        <div className="two-col-fields">
+          <div className={`edit-field-group ${errors.pin ? 'has-error' : ''}`}>
+            <label htmlFor="address-pin">PIN Code *</label>
+            <div className="address-pin-wrap">
+              <Controller
+                name="pin"
+                control={control}
+                rules={pinRules()}
+                render={({ field }) => (
+                  <input
+                    id="address-pin"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={field.value}
+                    onChange={(e) => {
+                      const cleanPin = extractPinDigits(e.target.value);
+                      field.onChange(cleanPin);
+                      if (cleanPin.length < 6) {
+                        lookupAbortRef.current?.abort();
+                        lastResolvedPinRef.current = '';
+                        setPinLookupLoading(false);
+                        setPinLookupStatus(null);
+                      } else if (
+                        /^[1-9]\d{5}$/.test(cleanPin) &&
+                        cleanPin !== lastResolvedPinRef.current
+                      ) {
+                        lastResolvedPinRef.current = cleanPin;
+                        void lookupPinDetails(cleanPin);
+                      }
+                    }}
+                    onBlur={field.onBlur}
+                    ref={field.ref}
+                    placeholder="679338"
+                    className="edit-input address-pin-input"
+                    aria-invalid={Boolean(errors.pin)}
+                  />
+                )}
+              />
+              <button
+                type="button"
+                className="address-pin-lookup-btn"
+                onClick={() => {
+                  lastResolvedPinRef.current = watchedPin;
+                  void lookupPinDetails(watchedPin);
+                }}
+                disabled={pinLookupLoading || !/^[1-9]\d{5}$/.test(watchedPin)}
+                title="Auto-fill city and state from PIN code"
+                aria-label="Lookup PIN code"
+              >
+                {pinLookupLoading ? (
+                  <Loader2 size={15} className="address-pin-spin" />
+                ) : (
+                  <Search size={15} />
+                )}
+              </button>
+            </div>
+            {errors.pin && <p className="address-field-error">{errors.pin.message}</p>}
+            {!errors.pin && pinLookupStatus && (
+              <p
+                className={`address-pin-hint ${
+                  pinLookupStatus.type === 'success'
+                    ? 'is-success'
+                    : pinLookupStatus.type === 'error'
+                      ? 'is-error'
+                      : ''
+                }`}
+              >
+                {pinLookupStatus.type === 'success' && <CheckCircle2 size={12} />}
+                <span>{pinLookupStatus.message}</span>
+              </p>
+            )}
+          </div>
+
+          <div className={`edit-field-group ${errors.phone ? 'has-error' : ''}`}>
+            <label htmlFor="address-phone">Phone Number *</label>
+            <div className="address-phone-wrap">
+              <span className="address-phone-prefix">+91</span>
+              <Controller
+                name="phone"
+                control={control}
+                rules={indianPhoneRules({ requiredMessage: 'Contact phone is required' })}
+                render={({ field }) => (
+                  <input
+                    id="address-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    value={field.value}
+                    onChange={(e) => field.onChange(extractIndianDigits(e.target.value))}
+                    onBlur={field.onBlur}
+                    ref={field.ref}
+                    placeholder="9847012345"
+                    className="edit-input address-phone-input"
+                    aria-invalid={Boolean(errors.phone)}
+                  />
+                )}
+              />
+            </div>
+            {errors.phone && <p className="address-field-error">{errors.phone.message}</p>}
+          </div>
         </div>
 
         <div className="two-col-fields">
@@ -254,61 +425,6 @@ export default function AddressFormPage() {
               )}
             />
             {errors.state && <p className="address-field-error">{errors.state.message}</p>}
-          </div>
-        </div>
-
-        <div className="two-col-fields">
-          <div className={`edit-field-group ${errors.pin ? 'has-error' : ''}`}>
-            <label htmlFor="address-pin">PIN Code *</label>
-            <Controller
-              name="pin"
-              control={control}
-              rules={pinRules()}
-              render={({ field }) => (
-                <input
-                  id="address-pin"
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={field.value}
-                  onChange={(e) => field.onChange(extractPinDigits(e.target.value))}
-                  onBlur={field.onBlur}
-                  ref={field.ref}
-                  placeholder="679338"
-                  className="edit-input"
-                  aria-invalid={Boolean(errors.pin)}
-                />
-              )}
-            />
-            {errors.pin && <p className="address-field-error">{errors.pin.message}</p>}
-          </div>
-
-          <div className={`edit-field-group ${errors.phone ? 'has-error' : ''}`}>
-            <label htmlFor="address-phone">Phone Number *</label>
-            <div className="address-phone-wrap">
-              <span className="address-phone-prefix">+91</span>
-              <Controller
-                name="phone"
-                control={control}
-                rules={indianPhoneRules({ requiredMessage: 'Contact phone is required' })}
-                render={({ field }) => (
-                  <input
-                    id="address-phone"
-                    type="tel"
-                    inputMode="numeric"
-                    maxLength={10}
-                    value={field.value}
-                    onChange={(e) => field.onChange(extractIndianDigits(e.target.value))}
-                    onBlur={field.onBlur}
-                    ref={field.ref}
-                    placeholder="9847012345"
-                    className="edit-input address-phone-input"
-                    aria-invalid={Boolean(errors.phone)}
-                  />
-                )}
-              />
-            </div>
-            {errors.phone && <p className="address-field-error">{errors.phone.message}</p>}
           </div>
         </div>
 

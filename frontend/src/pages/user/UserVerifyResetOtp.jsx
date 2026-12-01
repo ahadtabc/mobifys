@@ -5,7 +5,7 @@ import { ShieldCheck, ArrowRight, ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '../../api/axiosInstance';
 import OtpInput from '../../components/OtpInput';
-import { otpRules, toastFirstFormError } from '../../utils/formValidation';
+import { otpRules, toastAuthError, toastFirstFormError } from '../../utils/formValidation';
 import './UserForgotPassword.css';
 
 export default function UserVerifyResetOtp() {
@@ -48,7 +48,7 @@ export default function UserVerifyResetOtp() {
       toast.success(data.message);
       setTimer(120);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not send reset code');
+      toastAuthError(err, 'Could not send reset code');
     } finally {
       setResending(false);
     }
@@ -66,7 +66,7 @@ export default function UserVerifyResetOtp() {
         replace: true,
       });
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Invalid OTP');
+      toastAuthError(err, 'Invalid OTP');
     }
   };
 

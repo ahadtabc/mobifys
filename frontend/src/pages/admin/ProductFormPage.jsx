@@ -7,13 +7,13 @@ import {
   Upload,
   Crop,
   Trash2,
-  Plus,
   Layers,
-  X,
+  GripVertical,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '../../api/axiosInstance';
 import ImageCropperModal from '../../components/admin/ImageCropperModal';
+import ProductVariantsModal from '../../components/admin/ProductVariantsModal';
 import MobifysSelect from '../../components/MobifysSelect';
 import { toastFirstFormError } from '../../utils/formValidation';
 import './CategoryFormPage.css';
@@ -31,7 +31,26 @@ export default function ProductFormPage() {
   const [gallery, setGallery] = useState([]);
   const [cropQueue, setCropQueue] = useState([]);
   const [recropIndex, setRecropIndex] = useState(null);
+  const [draggedIndex, setDraggedIndex] = useState(null);
+  const [dragOverIndex, setDragOverIndex] = useState(null);
   const fileInputRef = useRef(null);
+  const cropSeqRef = useRef(0);
+  const draggedIndexRef = useRef(null);
+  const galleryRef = useRef([]);
+
+  useEffect(() => {
+    galleryRef.current = gallery;
+  }, [gallery]);
+
+  useEffect(() => {
+    return () => {
+      galleryRef.current.forEach((item) => {
+        if (item?.url?.startsWith('blob:')) {
+          URL.revokeObjectURL(item.url);
+        }
+      });
+    };
+  }, []);
 
   // Variants modal
   const [variants, setVariants] = useState([]);
@@ -65,8 +84,13 @@ export default function ProductFormPage() {
 
   const watchedRegular = Number(useWatch({ control, name: 'regularPrice', defaultValue: 0 })) || 0;
   const watchedSale = Number(useWatch({ control, name: 'salePrice', defaultValue: 0 })) || 0;
+  const watchedStock = parseInt(useWatch({ control, name: 'stock', defaultValue: 0 }), 10) || 0;
+  const watchedSku = useWatch({ control, name: 'sku', defaultValue: '' }) || '';
+  const watchedCategoryId = useWatch({ control, name: 'category', defaultValue: '' }) || '';
   const watchedIsListed = useWatch({ control, name: 'isListed', defaultValue: true });
   const watchedIsFeatured = useWatch({ control, name: 'isFeatured', defaultValue: false });
+  const selectedCategoryName =
+    categories.find((cat) => cat._id === watchedCategoryId)?.name || '';
 
   const savingsAmount = Math.max(0, watchedRegular - watchedSale);
   const discountPct =
@@ -134,30 +158,44 @@ export default function ProductFormPage() {
       return;
     }
 
+    const queuedItems = validImages.slice(0, remainingSlots).map((file, idx) => {
+      cropSeqRef.current += 1;
+      return {
+        id: `crop-${cropSeqRef.current}-${idx}`,
+        file,
+      };
+    });
+
     setRecropIndex(null);
-    setCropQueue(validImages.slice(0, remainingSlots));
+    setCropQueue(queuedItems);
   };
 
   const handleCroppedResult = (croppedFile, previewUrl) => {
-    const originalFile = cropQueue[0];
+    const activeItem = cropQueue[0];
+    const originalFile = activeItem?.file || croppedFile;
 
     if (recropIndex !== null) {
       setGallery((prev) =>
-        prev.map((item, idx) =>
-          idx === recropIndex
-            ? { ...item, url: previewUrl, file: croppedFile, sourceFile: originalFile }
-            : item
-        )
+        prev.map((item, idx) => {
+          if (idx !== recropIndex) return item;
+          if (item.url?.startsWith('blob:')) {
+            URL.revokeObjectURL(item.url);
+          }
+          return { ...item, url: previewUrl, file: croppedFile, sourceFile: originalFile };
+        })
       );
       setRecropIndex(null);
       setCropQueue([]);
       return;
     }
 
+    cropSeqRef.current += 1;
+    const slotId = `new-${cropSeqRef.current}`;
+
     setGallery((prev) => [
       ...prev,
       {
-        id: `new-${Date.now()}-${Math.random()}`,
+        id: slotId,
         url: previewUrl,
         file: croppedFile,
         sourceFile: originalFile,
@@ -177,36 +215,120 @@ export default function ProductFormPage() {
       toast('Upload a replacement image to crop existing server images');
       return;
     }
+    cropSeqRef.current += 1;
     setRecropIndex(index);
-    setCropQueue([target.sourceFile]);
-  };
-
-  const handleRemoveSlot = (index) => {
-    setGallery((prev) => prev.filter((_, idx) => idx !== index));
-  };
-
-  const addVariantRow = () => {
-    setVariants((prev) => [
-      ...prev,
+    setCropQueue([
       {
-        color: '',
-        tier: 'Standard',
-        sku: '',
-        regularPrice: watchedRegular || 0,
-        salePrice: watchedSale || 0,
-        stock: 5,
+        id: `recrop-${index}-${cropSeqRef.current}`,
+        file: target.sourceFile,
       },
     ]);
   };
 
-  const updateVariantField = (idx, key, val) => {
-    setVariants((prev) =>
-      prev.map((item, i) => (i === idx ? { ...item, [key]: val } : item))
-    );
+  const handleRemoveSlot = (index) => {
+    setGallery((prev) => {
+      const removed = prev[index];
+      if (removed?.url?.startsWith('blob:')) {
+        URL.revokeObjectURL(removed.url);
+      }
+      return prev.filter((_, idx) => idx !== index);
+    });
   };
 
-  const removeVariantRow = (idx) => {
-    setVariants((prev) => prev.filter((_, i) => i !== idx));
+  const moveGalleryItem = (fromIndex, toIndex) => {
+    if (
+      fromIndex === null ||
+      toIndex === null ||
+      fromIndex === toIndex ||
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= gallery.length ||
+      toIndex >= gallery.length
+    ) {
+      return;
+    }
+    setGallery((prev) => {
+      if (
+        fromIndex < 0 ||
+        toIndex < 0 ||
+        fromIndex >= prev.length ||
+        toIndex >= prev.length
+      ) {
+        return prev;
+      }
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      return next;
+    });
+  };
+
+  const handleGalleryDragStart = (event, index) => {
+    if (event.target.closest('button')) {
+      event.preventDefault();
+      return;
+    }
+    draggedIndexRef.current = index;
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', String(index));
+    // Defer visual dimming one frame so the browser captures an opaque drag preview
+    requestAnimationFrame(() => {
+      if (draggedIndexRef.current === index) {
+        setDraggedIndex(index);
+        setDragOverIndex(index);
+      }
+    });
+  };
+
+  const handleGalleryDragEnter = (event, index) => {
+    event.preventDefault();
+    if (dragOverIndex !== index) {
+      setDragOverIndex(index);
+    }
+  };
+
+  const handleGalleryDragOver = (event, index) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    if (dragOverIndex !== index) {
+      setDragOverIndex(index);
+    }
+  };
+
+  const handleGalleryDragLeave = (event, index) => {
+    if (!event.currentTarget.contains(event.relatedTarget) && dragOverIndex === index) {
+      setDragOverIndex(null);
+    }
+  };
+
+  const handleGalleryDrop = (event, targetIndex) => {
+    event.preventDefault();
+    const rawFrom = event.dataTransfer.getData('text/plain');
+    const parsedFrom = rawFrom !== '' ? Number.parseInt(rawFrom, 10) : draggedIndexRef.current;
+    const fromIndex = Number.isInteger(parsedFrom) ? parsedFrom : draggedIndexRef.current;
+
+    moveGalleryItem(fromIndex, targetIndex);
+
+    draggedIndexRef.current = null;
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+  };
+
+  const handleGalleryDragEnd = () => {
+    draggedIndexRef.current = null;
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+  };
+
+  const handleGalleryKeyDown = (event, index) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === 'ArrowLeft' && index > 0) {
+      event.preventDefault();
+      moveGalleryItem(index, index - 1);
+    } else if (event.key === 'ArrowRight' && index < gallery.length - 1) {
+      event.preventDefault();
+      moveGalleryItem(index, index + 1);
+    }
   };
 
   const onSubmit = async (values) => {
@@ -238,7 +360,14 @@ export default function ProductFormPage() {
 
       if (isEdit) {
         const existingUrls = gallery.filter((g) => !g.file).map((g) => g.url);
+        let newFileIdx = 0;
+        const imageOrder = gallery.map((item) =>
+          item.file
+            ? { type: 'new', index: newFileIdx++ }
+            : { type: 'existing', url: item.url }
+        );
         formData.append('existingImages', JSON.stringify(existingUrls));
+        formData.append('imageOrder', JSON.stringify(imageOrder));
       }
 
       gallery.forEach((item) => {
@@ -270,6 +399,7 @@ export default function ProductFormPage() {
   }
 
   return (
+    <>
     <form
       onSubmit={handleSubmit(onSubmit, toastFirstFormError)}
       className="prod-form-page"
@@ -480,7 +610,7 @@ export default function ProductFormPage() {
             <div>
               <h2>Product Media &amp; Gallery (Minimum 3 Required)</h2>
               <p className="cat-section-sub">
-                Each uploaded photo is cropped &amp; resized before upload to S3
+                Each photo is cropped before upload • Drag cards to reorder (first image is cover)
               </p>
             </div>
           </div>
@@ -499,10 +629,39 @@ export default function ProductFormPage() {
           {gallery.map((item, idx) => (
             <div
               key={item.id}
-              className={`gallery-slot-card ${idx === 0 ? 'is-cover' : ''}`}
+              draggable
+              tabIndex={0}
+              aria-label={`Product image ${idx + 1}${idx === 0 ? ' (Cover)' : ''}. Drag or use left and right arrow keys to reorder.`}
+              onDragStart={(e) => handleGalleryDragStart(e, idx)}
+              onDragEnter={(e) => handleGalleryDragEnter(e, idx)}
+              onDragOver={(e) => handleGalleryDragOver(e, idx)}
+              onDragLeave={(e) => handleGalleryDragLeave(e, idx)}
+              onDrop={(e) => handleGalleryDrop(e, idx)}
+              onDragEnd={handleGalleryDragEnd}
+              onKeyDown={(e) => handleGalleryKeyDown(e, idx)}
+              className={`gallery-slot-card ${idx === 0 ? 'is-cover' : ''} ${
+                draggedIndex === idx ? 'is-dragging' : ''
+              } ${
+                dragOverIndex === idx && draggedIndex !== null && draggedIndex !== idx
+                  ? 'is-drag-over'
+                  : ''
+              }`}
+              title="Drag to reorder"
             >
-              {idx === 0 && <span className="gallery-cover-tag">COVER</span>}
-              <img src={item.url} alt={`Product ${idx + 1}`} className="gallery-slot-img" />
+              {idx === 0 ? (
+                <span className="gallery-cover-tag">#1 COVER</span>
+              ) : (
+                <span className="gallery-order-tag">#{idx + 1}</span>
+              )}
+              <span className="gallery-drag-handle" aria-hidden="true">
+                <GripVertical size={13} />
+              </span>
+              <img
+                src={item.url}
+                alt={`Product ${idx + 1}`}
+                className="gallery-slot-img"
+                draggable={false}
+              />
               <div className="gallery-slot-actions">
                 {item.sourceFile && (
                   <button
@@ -525,10 +684,16 @@ export default function ProductFormPage() {
           ))}
 
           {gallery.length < 8 && (
-            <label className="gallery-add-tile">
-              <Upload size={22} color="#ff5722" />
-              <strong>Add &amp; Crop Images</strong>
-              <span>Select 1 or more photos (PNG, JPG, WebP)</span>
+            <>
+              <button
+                type="button"
+                className="gallery-add-tile"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload size={22} color="#ff5722" />
+                <strong>Add &amp; Crop Images</strong>
+                <span>Select 1 or more photos (PNG, JPG, WebP)</span>
+              </button>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -537,7 +702,7 @@ export default function ProductFormPage() {
                 onChange={handleFilesSelected}
                 style={{ display: 'none' }}
               />
-            </label>
+            </>
           )}
         </div>
       </div>
@@ -615,7 +780,9 @@ export default function ProductFormPage() {
               <div className="variant-chip-list">
                 {variants.map((v, idx) => (
                   <span key={idx} className="variant-chip">
-                    {v.color || 'Default'} ({v.tier || 'Standard'}) • {v.stock} units
+                    {[v.color || 'Default', v.tier || 'Standard'].join(' · ')} — ₹
+                    {Number(v.salePrice || watchedSale || 0).toLocaleString('en-IN')} ({v.stock}{' '}
+                    units)
                   </span>
                 ))}
               </div>
@@ -674,144 +841,32 @@ export default function ProductFormPage() {
           </button>
         </div>
       </div>
+    </form>
 
-      {/* Image Cropper Modal */}
+      {/* Image Cropper Modal (outside <form> to isolate events cleanly) */}
       <ImageCropperModal
-        file={cropQueue[0] || null}
+        file={cropQueue[0]?.file || null}
+        cropKey={cropQueue[0]?.id || ''}
+        queueCount={cropQueue.length}
         onCancel={handleCancelCrop}
         onCropped={handleCroppedResult}
       />
 
-      {/* Variants Matrix Modal (matching Figma) */}
-      {showVariantsModal && (
-        <div
-          className="crop-modal-backdrop"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowVariantsModal(false);
-          }}
-        >
-          <div className="variants-modal-card" role="dialog" aria-modal="true">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
-                <h3 style={{ fontSize: '18px', fontWeight: 700 }}>Color &amp; Tier Package Variants</h3>
-                <p style={{ fontSize: '12px', color: '#6b7280' }}>
-                  Configure finish colors, tiers, pricing, and stock allocation
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowVariantsModal(false)}
-                className="crop-modal-close"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div style={{ overflowX: 'auto' }}>
-              <table className="variants-table">
-                <thead>
-                  <tr>
-                    <th>Finish / Color</th>
-                    <th>Tier</th>
-                    <th>Variant SKU</th>
-                    <th>MRP (₹)</th>
-                    <th>Sale (₹)</th>
-                    <th>Stock</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {variants.map((v, idx) => (
-                    <tr key={idx}>
-                      <td>
-                        <input
-                          type="text"
-                          value={v.color}
-                          placeholder="Ceramic White"
-                          onChange={(e) => updateVariantField(idx, 'color', e.target.value)}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          type="text"
-                          value={v.tier}
-                          placeholder="Standard / Pro"
-                          onChange={(e) => updateVariantField(idx, 'tier', e.target.value)}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          type="text"
-                          value={v.sku}
-                          placeholder="RB-7F4A-WHT"
-                          onChange={(e) => updateVariantField(idx, 'sku', e.target.value)}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          type="number"
-                          value={v.regularPrice}
-                          onChange={(e) => updateVariantField(idx, 'regularPrice', e.target.value)}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          type="number"
-                          value={v.salePrice}
-                          onChange={(e) => updateVariantField(idx, 'salePrice', e.target.value)}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          type="number"
-                          value={v.stock}
-                          onChange={(e) => updateVariantField(idx, 'stock', e.target.value)}
-                        />
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          onClick={() => removeVariantRow(idx)}
-                          className="cat-action-btn delete"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <button
-                type="button"
-                onClick={addVariantRow}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#ff5722',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                }}
-              >
-                <Plus size={14} /> Add Variant Combination
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowVariantsModal(false)}
-                className="btn-add-category"
-              >
-                <Check size={14} /> Save Variants
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </form>
+      {/* Product Variants Modal */}
+      <ProductVariantsModal
+        isOpen={showVariantsModal}
+        variants={variants}
+        baseRegularPrice={watchedRegular}
+        baseSalePrice={watchedSale}
+        baseStock={watchedStock}
+        baseSku={watchedSku}
+        categoryName={selectedCategoryName}
+        onClose={() => setShowVariantsModal(false)}
+        onSave={(nextVariants) => {
+          setVariants(nextVariants);
+          setShowVariantsModal(false);
+        }}
+      />
+    </>
   );
 }

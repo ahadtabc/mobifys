@@ -1,3 +1,4 @@
+
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -19,21 +20,30 @@ import {
   Copy,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+
 import axiosInstance from '../../api/axiosInstance';
 import { logoutUserState } from '../../redux/slices/authSlice';
+import { setCartData } from '../../redux/slices/cartSlice';
+
 import mobifysLogo from '../../assets/mobifys-logo.png';
 import './UserLayout.css';
 
 export default function UserLayout() {
   const { user } = useSelector((state) => state.auth);
+  const { totalItems = 0 } = useSelector((state) => state.cart);
+
   const [defaultAddress, setDefaultAddress] = useState(null);
   const [subnavCategories, setSubnavCategories] = useState([]);
-  const displayedAddress = user?._id ? defaultAddress : null;
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const displayedAddress = user?._id ? defaultAddress : null;
+
   const accountMenuRef = useRef(null);
   const accountMenuTriggerRef = useRef(null);
+
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
@@ -46,21 +56,71 @@ export default function UserLayout() {
         .slice(0, 2)
     : '';
 
+  // Search products.
+  const handleSearch = (event) => {
+    event.preventDefault();
+
+    const query = searchQuery.trim();
+
+    if (!query) {
+      navigate('/products');
+      return;
+    }
+
+    navigate(`/products?search=${encodeURIComponent(query)}`);
+  };
+
+  // Hydrate cart whenever an authenticated user is available.
+  useEffect(() => {
+    if (!user?._id) {
+      dispatch(setCartData({ items: [] }));
+      return undefined;
+    }
+
+    let active = true;
+
+    const fetchCart = async () => {
+      try {
+        const { data } = await axiosInstance.get('/user/cart');
+
+        if (active && data?.cart) {
+          dispatch(setCartData(data.cart));
+        }
+      } catch (err) {
+        if (active && !err?.isBlockedLogout) {
+          toast.error('Could not load your cart');
+        }
+      }
+    };
+
+    fetchCart();
+
+    return () => {
+      active = false;
+    };
+  }, [user?._id, dispatch]);
+
+  // Fetch default delivery address.
   useEffect(() => {
     if (!user?._id) {
       return undefined;
     }
 
     let active = true;
+
     const fetchDefaultAddress = async () => {
       try {
         const { data } = await axiosInstance.get('/user/addresses');
+
         if (active) {
-          setDefaultAddress(data.addresses.find((address) => address.isDefault) || null);
+          setDefaultAddress(
+            data.addresses.find((address) => address.isDefault) || null
+          );
         }
       } catch (err) {
         if (active) {
           setDefaultAddress(null);
+
           if (!err?.isBlockedLogout) {
             toast.error('Could not load your delivery address');
           }
@@ -69,6 +129,7 @@ export default function UserLayout() {
     };
 
     fetchDefaultAddress();
+
     window.addEventListener('addresses-updated', fetchDefaultAddress);
 
     return () => {
@@ -77,38 +138,51 @@ export default function UserLayout() {
     };
   }, [user?._id]);
 
+  // Fetch storefront categories.
   useEffect(() => {
     let active = true;
+
     const fetchStorefrontCategories = async () => {
       try {
         const { data } = await axiosInstance.get('/user/categories');
+
         if (active && Array.isArray(data?.categories)) {
           setSubnavCategories(data.categories);
         }
       } catch {
-        // Keep existing subnav state if categories fetch fails
+        // Keep existing categories if the request fails.
       }
     };
 
     fetchStorefrontCategories();
+
     window.addEventListener('focus', fetchStorefrontCategories);
     window.addEventListener('categories-updated', fetchStorefrontCategories);
 
     return () => {
       active = false;
+
       window.removeEventListener('focus', fetchStorefrontCategories);
       window.removeEventListener('categories-updated', fetchStorefrontCategories);
     };
   }, []);
 
+  // Close account menu and logout modal.
   useEffect(() => {
-    if (!isAccountMenuOpen && !isLogoutModalOpen) return undefined;
+    if (!isAccountMenuOpen && !isLogoutModalOpen) {
+      return undefined;
+    }
 
     const handlePointerDown = (event) => {
-      if (isAccountMenuOpen && !isLogoutModalOpen && !accountMenuRef.current?.contains(event.target)) {
+      if (
+        isAccountMenuOpen &&
+        !isLogoutModalOpen &&
+        !accountMenuRef.current?.contains(event.target)
+      ) {
         setIsAccountMenuOpen(false);
       }
     };
+
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
         if (isLogoutModalOpen) {
@@ -122,31 +196,47 @@ export default function UserLayout() {
 
     document.addEventListener('pointerdown', handlePointerDown);
     document.addEventListener('keydown', handleKeyDown);
+
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isAccountMenuOpen, isLogoutModalOpen]);
 
+  // Listen for logout confirmation requests.
   useEffect(() => {
     const openLogoutConfirmation = () => {
       setIsAccountMenuOpen(false);
       setIsLogoutModalOpen(true);
     };
 
-    window.addEventListener('open-user-logout-confirmation', openLogoutConfirmation);
+    window.addEventListener(
+      'open-user-logout-confirmation',
+      openLogoutConfirmation
+    );
+
     return () => {
-      window.removeEventListener('open-user-logout-confirmation', openLogoutConfirmation);
+      window.removeEventListener(
+        'open-user-logout-confirmation',
+        openLogoutConfirmation
+      );
     };
   }, []);
 
+  // Logout handler.
   const handleLogout = async () => {
     try {
       setIsLoggingOut(true);
+
       await axiosInstance.post('/user/auth/logout');
+
       dispatch(logoutUserState());
+      dispatch(setCartData({ items: [] }));
+
       setIsAccountMenuOpen(false);
       setIsLogoutModalOpen(false);
+      setDefaultAddress(null);
+
       toast.success('Signed out');
       navigate('/login');
     } catch {
@@ -156,8 +246,11 @@ export default function UserLayout() {
     }
   };
 
-  const closeAccountMenu = () => setIsAccountMenuOpen(false);
+  const closeAccountMenu = () => {
+    setIsAccountMenuOpen(false);
+  };
 
+  // Copy referral code.
   const handleCopyReferralCode = async () => {
     if (!user?.referralCode) return;
 
@@ -171,36 +264,62 @@ export default function UserLayout() {
 
   return (
     <div className="store-shell">
+      {/* HEADER */}
       <header className="store-header">
         <div className="store-topbar">
+          {/* BRAND */}
           <Link to="/" className="store-brand">
             <div className="store-brand-badge">
-              <img src={mobifysLogo} alt="" />
+              <img src={mobifysLogo} alt="Mobifys logo" />
             </div>
+
             <span className="store-brand-name">
               mobifys<span className="store-brand-dot">.</span>
             </span>
           </Link>
 
-          <div className="store-search-bar">
+          {/* SEARCH BAR */}
+          <form className="store-search-bar" onSubmit={handleSearch}>
             <input
-              type="text"
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Search humanoid, vacuum, pets, AI robots..."
+              aria-label="Search products"
             />
-            <button type="button" className="store-search-btn">
+
+            <button
+              type="submit"
+              className="store-search-btn"
+              aria-label="Search"
+            >
               <Search size={15} />
             </button>
-          </div>
+          </form>
 
+          {/* DELIVERY AND HEADER ACTIONS */}
           <div className="store-delivery-actions">
             <Link
               to={user ? '/profile/addresses' : '/login'}
               className="store-deliver-box"
-              title={displayedAddress ? `${[displayedAddress.address, displayedAddress.street, displayedAddress.city, displayedAddress.state].filter(Boolean).join(', ')} ${displayedAddress.pin}` : 'Set delivery address'}
+              title={
+                displayedAddress
+                  ? `${[
+                      displayedAddress.address,
+                      displayedAddress.street,
+                      displayedAddress.city,
+                      displayedAddress.state,
+                    ]
+                      .filter(Boolean)
+                      .join(', ')} ${displayedAddress.pin || ''}`
+                  : 'Set delivery address'
+              }
             >
               <MapPin size={16} color="#ff5722" />
+
               <div>
                 <div className="store-deliver-label">DELIVER TO</div>
+
                 <div className="store-deliver-city">
                   {displayedAddress
                     ? `${displayedAddress.city} · ${displayedAddress.pin}`
@@ -211,14 +330,26 @@ export default function UserLayout() {
               </div>
             </Link>
 
-            <span className="store-header-divider" aria-hidden="true" />
+            <span
+              className="store-header-divider"
+              aria-hidden="true"
+            />
 
             <div className="store-header-actions">
-              <Link to="/profile" className="header-icon-btn" title="Wishlist">
+              {/* WISHLIST */}
+              <Link
+                to="/profile/wishlist"
+                className="header-icon-btn"
+                title="Wishlist"
+              >
                 <Heart size={20} />
-                <span className="icon-count-badge">{user?.wishlist?.length || 0}</span>
+
+                <span className="icon-count-badge">
+                  {user?.wishlist?.length || 0}
+                </span>
               </Link>
 
+              {/* ACCOUNT MENU */}
               {user ? (
                 <div className="account-menu-wrap" ref={accountMenuRef}>
                   <button
@@ -227,16 +358,30 @@ export default function UserLayout() {
                     className="btn-account-pill"
                     aria-expanded={isAccountMenuOpen}
                     aria-controls="account-menu-panel"
-                    onClick={() => setIsAccountMenuOpen((isOpen) => !isOpen)}
+                    onClick={() =>
+                      setIsAccountMenuOpen((isOpen) => !isOpen)
+                    }
                   >
                     {user.profileImage ? (
-                      <img src={user.profileImage} alt="" className="account-pill-avatar" />
+                      <img
+                        src={user.profileImage}
+                        alt=""
+                        className="account-pill-avatar"
+                      />
                     ) : (
-                      <span className="account-pill-avatar">{initials}</span>
+                      <span className="account-pill-avatar">
+                        {initials}
+                      </span>
                     )}
-                    <span className="account-pill-name">{user.name}</span>
+
+                    <span className="account-pill-name">
+                      {user.name}
+                    </span>
+
                     <ChevronDown
-                      className={`account-pill-chevron${isAccountMenuOpen ? ' is-open' : ''}`}
+                      className={`account-pill-chevron${
+                        isAccountMenuOpen ? ' is-open' : ''
+                      }`}
                       size={14}
                     />
                   </button>
@@ -255,42 +400,73 @@ export default function UserLayout() {
                             className="account-menu-avatar"
                           />
                         ) : (
-                          <span className="account-menu-avatar">{initials}</span>
+                          <span className="account-menu-avatar">
+                            {initials}
+                          </span>
                         )}
+
                         <div className="account-menu-identity-copy">
                           <strong>{user.name}</strong>
                           <span>{user.email}</span>
                         </div>
                       </div>
 
-                      <nav className="account-menu-links" aria-label="Account options">
+                      <nav
+                        className="account-menu-links"
+                        aria-label="Account options"
+                      >
                         <Link to="/profile" onClick={closeAccountMenu}>
                           <User size={19} />
                           <span>My Profile</span>
                         </Link>
-                        <Link to="/profile/orders" onClick={closeAccountMenu}>
+
+                        <Link
+                          to="/profile/orders"
+                          onClick={closeAccountMenu}
+                        >
                           <Package size={19} />
                           <span>My Orders</span>
                         </Link>
-                        <Link to="/profile/wishlist" onClick={closeAccountMenu}>
+
+                        <Link
+                          to="/profile/wishlist"
+                          onClick={closeAccountMenu}
+                        >
                           <Heart size={19} />
                           <span>My Wishlist</span>
+
                           {user.wishlist?.length > 0 && (
-                            <span className="account-menu-badge">{user.wishlist.length}</span>
+                            <span className="account-menu-badge">
+                              {user.wishlist.length}
+                            </span>
                           )}
                         </Link>
-                        <Link to="/profile#wallet-section" onClick={closeAccountMenu}>
+
+                        <Link
+                          to="/profile#wallet-section"
+                          onClick={closeAccountMenu}
+                        >
                           <Wallet size={19} />
                           <span>My Wallet</span>
+
                           <strong className="account-menu-value">
-                            ₹{(user.walletBalance || 0).toLocaleString('en-IN')}.00
+                            ₹
+                            {(user.walletBalance || 0).toLocaleString(
+                              'en-IN'
+                            )}
+                            .00
                           </strong>
                         </Link>
+
                         <div className="account-menu-referral-option">
-                          <Link to="/profile#referral-section" onClick={closeAccountMenu}>
+                          <Link
+                            to="/profile#referral-section"
+                            onClick={closeAccountMenu}
+                          >
                             <Gift size={19} />
                             <span>Refer &amp; Earn</span>
                           </Link>
+
                           {user.referralCode && (
                             <button
                               type="button"
@@ -304,11 +480,14 @@ export default function UserLayout() {
                             </button>
                           )}
                         </div>
-                      
-                        <a href="mailto:support@mobifys.in" onClick={closeAccountMenu}>
+
+                        <Link
+                          to="/contact"
+                          onClick={closeAccountMenu}
+                        >
                           <Headset size={19} />
                           <span>Support</span>
-                        </a>
+                        </Link>
                       </nav>
 
                       <div className="account-menu-footer">
@@ -327,49 +506,73 @@ export default function UserLayout() {
                   )}
                 </div>
               ) : (
-                <Link to="/login" className="btn-account-pill btn-account-login">
+                <Link
+                  to="/login"
+                  className="btn-account-pill btn-account-login"
+                >
                   <User size={15} />
                   <span>Login</span>
                 </Link>
               )}
 
-              <Link to="/" className="header-icon-btn header-cart-btn">
-                <div style={{ position: 'relative', display: 'flex' }}>
+              {/* CART */}
+              <Link
+                to="/cart"
+                className="header-icon-btn header-cart-btn"
+                title="Shopping Cart"
+                aria-label={`Cart, ${totalItems} items`}
+              >
+                <div className="header-cart-icon">
                   <ShoppingCart size={20} />
-                  <span className="icon-count-badge">0</span>
+
+                  <span className="icon-count-badge">
+                    {totalItems}
+                  </span>
                 </div>
+
                 <span>Cart</span>
               </Link>
             </div>
           </div>
         </div>
 
+        {/* CATEGORY NAVIGATION */}
         <nav className="store-subnav">
           <div className="store-subnav-inner">
             <div className="subnav-left">
               <span className="categories-pill">
-                <Menu size={14} /> Categories ›
+                <Menu size={14} />
+                Categories ›
               </span>
+
               {subnavCategories.map((category) => (
                 <Link
                   key={category._id}
-                  to={`/?category=${encodeURIComponent(category.slug)}`}
+                  to={`/products?category=${encodeURIComponent(
+                    category.slug
+                  )}`}
                   className="subnav-link"
                 >
                   {category.name}
                 </Link>
               ))}
             </div>
+
             <div className="subnav-right">
               <NavLink
                 to="/contact"
-                className={({ isActive }) => `subnav-link${isActive ? ' active' : ''}`}
+                className={({ isActive }) =>
+                  `subnav-link${isActive ? ' active' : ''}`
+                }
               >
                 Contact
               </NavLink>
+
               <NavLink
                 to="/about"
-                className={({ isActive }) => `subnav-link${isActive ? ' active' : ''}`}
+                className={({ isActive }) =>
+                  `subnav-link${isActive ? ' active' : ''}`
+                }
               >
                 About Us
               </NavLink>
@@ -378,12 +581,15 @@ export default function UserLayout() {
         </nav>
       </header>
 
-      {/* Logout confirmation modal */}
+      {/* LOGOUT CONFIRMATION MODAL */}
       {isLogoutModalOpen && (
         <div
           className="account-logout-backdrop"
           onClick={(event) => {
-            if (event.target === event.currentTarget && !isLoggingOut) {
+            if (
+              event.target === event.currentTarget &&
+              !isLoggingOut
+            ) {
               setIsLogoutModalOpen(false);
             }
           }}
@@ -398,8 +604,13 @@ export default function UserLayout() {
             <div className="account-logout-icon">
               <LogOut size={23} />
             </div>
+
             <h2 id="account-logout-title">Sign out?</h2>
-            <p id="account-logout-description">Are you sure you want to sign out?</p>
+
+            <p id="account-logout-description">
+              Are you sure you want to sign out?
+            </p>
+
             <div className="account-logout-actions">
               <button
                 type="button"
@@ -409,6 +620,7 @@ export default function UserLayout() {
               >
                 Cancel
               </button>
+
               <button
                 type="button"
                 className="account-logout-confirm"
@@ -422,31 +634,39 @@ export default function UserLayout() {
         </div>
       )}
 
+      {/* MAIN PAGE CONTENT */}
       <main className="store-main">
         <Outlet />
       </main>
 
+      {/* FOOTER */}
       <footer className="store-footer">
         <div className="store-footer-grid">
           <div>
             <div className="store-brand">
               <div className="store-brand-badge">
-                <img src={mobifysLogo} alt="" />
+                <img src={mobifysLogo} alt="Mobifys logo" />
               </div>
-              <span className="store-brand-name" style={{ color: '#ffffff' }}>
+
+              <span
+                className="store-brand-name"
+                style={{ color: '#ffffff' }}
+              >
                 mobifys<span className="store-brand-dot">.</span>
               </span>
             </div>
+
             <p className="footer-tagline">
-              Smart robots for a smarter future. India's premier robotics marketplace delivering
-              engineering excellence.
+              Smart robots for a smarter future. India's premier
+              robotics marketplace delivering engineering excellence.
             </p>
           </div>
 
           <div>
             <h4 className="footer-col-title">EXPLORE</h4>
+
             <ul className="footer-links-list">
-              <li>Humanoid & Quadruped</li>
+              <li>Humanoid &amp; Quadruped</li>
               <li>Cleaning Vacuums</li>
               <li>AI Desktop Pets</li>
               <li>Flash Deals</li>
@@ -455,15 +675,21 @@ export default function UserLayout() {
 
           <div>
             <h4 className="footer-col-title">CONTACT</h4>
+
             <ul className="footer-links-list">
               <li>
-                <Mail size={14} color="#ff5722" /> support@mobifys.in
+                <Mail size={14} color="#ff5722" />
+                <Link to="/contact">support@mobifys.in</Link>
               </li>
+
               <li>
-                <Clock size={14} color="#ff5722" /> Mon-Sat 9AM-8PM IST
+                <Clock size={14} color="#ff5722" />
+                Mon-Sat 9AM-8PM IST
               </li>
+
               <li>
-                <MapPin size={14} color="#ff5722" /> Cochin, Kerala, India
+                <MapPin size={14} color="#ff5722" />
+                Cochin, Kerala, India
               </li>
             </ul>
           </div>
@@ -471,11 +697,13 @@ export default function UserLayout() {
 
         <div className="store-footer-bottom">
           <div>© 2026 mobifys. All rights reserved.</div>
+
           <div className="footer-legal-links">
             <Link to="/privacy-policy">Privacy Policy</Link>
             <span aria-hidden="true">•</span>
             <Link to="/terms">Terms</Link>
           </div>
+
           <div className="payment-badges">
             <span className="payment-badge">UPI</span>
             <span className="payment-badge">RUPAY</span>

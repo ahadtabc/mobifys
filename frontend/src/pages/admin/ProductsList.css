@@ -63,8 +63,8 @@
   height: 40px;
   border-radius: 12px;
   border: 1px solid #ffe4d6;
-  background-color: var(--primary-light);
-  object-fit: cover;
+  background-color: #ffffff;
+  object-fit: contain;
   flex-shrink: 0;
 }
 

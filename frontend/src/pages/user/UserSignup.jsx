@@ -16,6 +16,7 @@ import {
   nameRules,
   normalizeText,
   strongPasswordRules,
+  toastAuthError,
   toastFirstFormError,
 } from '../../utils/formValidation';
 import './UserSignup.css';
@@ -62,7 +63,7 @@ export default function UserSignup() {
       toast.success(data.message);
       navigate('/verify-otp', { state: { email: data.email } });
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Registration failed');
+      toastAuthError(err, 'Registration failed');
     }
   };
 

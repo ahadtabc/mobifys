@@ -1,0 +1,61 @@
+import asyncHandler from '../../utils/asyncHandler.js';
+import {
+  addItemToCart,
+  getUserCart,
+  removeCartItem,
+  updateCartItemQuantity,
+} from '../../services/cartService.js';
+
+export const getCart = asyncHandler(async (req, res) => {
+  const cart = await getUserCart(req.user._id);
+  res.status(200).json({
+    success: true,
+    cart,
+  });
+});
+
+export const addToCart = asyncHandler(async (req, res) => {
+  const { productId, quantity, selectedColor, selectedTier } = req.body;
+  const { cart, wishlist } = await addItemToCart({
+    userId: req.user._id,
+    productId,
+    quantity,
+    selectedColor,
+    selectedTier,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: 'Added to cart',
+    cart,
+    wishlist,
+  });
+});
+
+export const updateCartQuantity = asyncHandler(async (req, res) => {
+  const { productId, action, quantity } = req.body;
+  const cart = await updateCartItemQuantity({
+    userId: req.user._id,
+    productId,
+    action,
+    quantity,
+  });
+
+  res.status(200).json({
+    success: true,
+    cart,
+  });
+});
+
+export const deleteCartItem = asyncHandler(async (req, res) => {
+  const cart = await removeCartItem({
+    userId: req.user._id,
+    productId: req.params.productId,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: 'Removed from cart',
+    cart,
+  });
+});

@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 import axiosInstance from '../../api/axiosInstance';
 import { setUser } from '../../redux/slices/authSlice';
 import OtpInput from '../../components/OtpInput';
-import { otpRules, toastFirstFormError } from '../../utils/formValidation';
+import { otpRules, toastAuthError, toastFirstFormError } from '../../utils/formValidation';
 import './VerifyEmailOtp.css';
 
 export default function VerifyEmailOtp() {
@@ -51,7 +51,7 @@ export default function VerifyEmailOtp() {
       toast.success(data.message);
       setVerified(true);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'OTP verification failed');
+      toastAuthError(err, 'OTP verification failed');
     }
   };
 
@@ -64,7 +64,7 @@ export default function VerifyEmailOtp() {
       toast.success(data.message);
       setTimer(120);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to resend OTP');
+      toastAuthError(err, 'Failed to resend OTP');
     }
   };
 

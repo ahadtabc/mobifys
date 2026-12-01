@@ -1,114 +1,317 @@
+
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useSelector } from 'react-redux';
-import { ArrowRight, Bot, Sparkles, ShieldCheck, Cpu } from 'lucide-react';
+import { useSelector, useDispatch } from 'react-redux';
+import {
+  ArrowRight,
+  Bot,
+  Sparkles,
+  ShieldCheck,
+  Cpu,
+  ShoppingCart,
+  Loader2,
+  PackageSearch,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+
+import { setCartData } from '../../redux/slices/cartSlice';
+import { setUser } from '../../redux/slices/authSlice';
+import api from '../../api/axiosInstance';
+import HeroCarousel from '../../components/user/HeroCarousel';
+import ProductCard from '../../components/user/ProductCard';
+
 import './HomePage.css';
 
-const featuredRobots = [
-  {
-    id: '1',
-    tag: 'Humanoid',
-    name: 'Tesla Optimus (Gen 2)',
-    desc: 'Ceramic White • Standard Kinetic Config',
-    price: '₹4,47,998',
-  },
-  {
-    id: '2',
-    tag: 'AI Companion',
-    name: 'EMO AI Desktop Pet',
-    desc: 'Matte Black & Cyber Purple • Smart Voice',
-    price: '₹4,999',
-  },
-  {
-    id: '3',
-    tag: 'Quadruped',
-    name: 'Boston Dynamics Spot',
-    desc: 'Industrial Yellow • Enterprise SLAM Suite',
-    price: '₹4,89,999',
-  },
-  {
-    id: '4',
-    tag: 'Smart Vacuum',
-    name: 'Robolta R6 Pro',
-    desc: 'Matte Gold & Black • 8000Pa Auto-Wash',
-    price: '₹39,999',
-  },
-];
+const categoryIcons = [Bot, Sparkles, Cpu, ShieldCheck];
+
+const getCategoryId = (category) =>
+  category?._id || category?.id || category?.slug;
+
+const getCategoryName = (category) =>
+  category?.name || category?.title || 'Category';
+
+const getCategorySlug = (category) =>
+  category?.slug || category?.name || category?.title;
+
+const getProducts = (response) => {
+  const data = response?.data;
+
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.products)) return data.products;
+  if (Array.isArray(data?.data)) return data.data;
+  if (Array.isArray(data?.data?.products)) return data.data.products;
+
+  return [];
+};
+
+const getCategories = (response) => {
+  const data = response?.data;
+
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.categories)) return data.categories;
+  if (Array.isArray(data?.data)) return data.data;
+  if (Array.isArray(data?.data?.categories)) return data.data.categories;
+
+  return [];
+};
 
 export default function HomePage() {
+  const dispatch = useDispatch();
+
   const { user } = useSelector((state) => state.auth);
+
+  const [categories, setCategories] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [failedImages, setFailedImages] = useState({});
+
+  const [loadingCategories, setLoadingCategories] = useState(true);
+  const [loadingProducts, setLoadingProducts] = useState(true);
+
+  // Fetch live categories and products.
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchCategories = async () => {
+      try {
+        setLoadingCategories(true);
+
+        const response = await api.get('/user/categories');
+
+        if (isMounted) {
+          setCategories(getCategories(response));
+        }
+      } catch (error) {
+        console.error('Failed to fetch categories:', error);
+
+        if (isMounted) {
+          setCategories([]);
+        }
+      } finally {
+        if (isMounted) {
+          setLoadingCategories(false);
+        }
+      }
+    };
+
+    const fetchProducts = async () => {
+      try {
+        setLoadingProducts(true);
+
+        const response = await api.get('/products?limit=8');
+
+        if (isMounted) {
+          setProducts(getProducts(response));
+        }
+      } catch (error) {
+        console.error('Failed to fetch products:', error);
+
+        if (isMounted) {
+          setProducts([]);
+        }
+      } finally {
+        if (isMounted) {
+          setLoadingProducts(false);
+        }
+      }
+    };
+
+    fetchCategories();
+    fetchProducts();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Add product to cart.
+  const handleAddToCart = async (product) => {
+    if (!user?._id) {
+      toast('Please login to add products to your cart.');
+      return;
+    }
+
+    try {
+      const response = await api.post('/user/cart/add', {
+        productId: product._id,
+        quantity: 1,
+      });
+
+      const cart = response?.data?.cart;
+
+      if (cart) {
+        dispatch(setCartData(cart));
+      }
+
+      if (response?.data?.wishlist) {
+        dispatch(setUser({ ...user, wishlist: response.data.wishlist }));
+      }
+
+      toast.success('Product added to cart!');
+    } catch (error) {
+      console.error('Add to cart error:', error);
+
+      toast.error(
+        error?.response?.data?.message ||
+          'Unable to add product to cart.'
+      );
+    }
+  };
+
+  // Interactive 3D tilt & parallax on category cards (mouse pointer only).
+  const handleCategoryPointerMove = (event) => {
+    if (event.pointerType && event.pointerType !== 'mouse') return;
+
+    const card = event.currentTarget;
+    const rect = card.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const x = Math.min(Math.max((event.clientX - rect.left) / rect.width, 0), 1);
+    const y = Math.min(Math.max((event.clientY - rect.top) / rect.height, 0), 1);
+
+    const rotateY = (x - 0.5) * 16;
+    const rotateX = (0.5 - y) * 16;
+    const shiftX = (x - 0.5) * 10;
+    const shiftY = (y - 0.5) * 10;
+
+    card.classList.add('is-tilting');
+    card.style.setProperty('--rx', `${rotateX.toFixed(2)}deg`);
+    card.style.setProperty('--ry', `${rotateY.toFixed(2)}deg`);
+    card.style.setProperty('--tx', `${shiftX.toFixed(2)}px`);
+    card.style.setProperty('--ty', `${shiftY.toFixed(2)}px`);
+    card.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
+    card.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
+  };
+
+  const handleCategoryPointerLeave = (event) => {
+    const card = event.currentTarget;
+    card.classList.remove('is-tilting');
+    card.style.removeProperty('--rx');
+    card.style.removeProperty('--ry');
+    card.style.removeProperty('--tx');
+    card.style.removeProperty('--ty');
+    card.style.removeProperty('--mx');
+    card.style.removeProperty('--my');
+  };
 
   return (
     <div className="home-container">
-      <section className="hero-banner">
-        <span className="hero-eyebrow">NEXT-GEN ROBOTICS MARKETPLACE</span>
-        <h1>Smart Robots for a Smarter Future.</h1>
-        <p>
-          Explore autonomous humanoids, intelligent cleaning vacuums, and interactive AI desktop
-          companions engineered for modern homes and labs.
-        </p>
-        <div className="hero-cta-row">
-          {user ? (
-            <Link to="/profile" className="btn-hero-primary">
-              Go to My Profile <ArrowRight size={16} />
+
+      {/* Hero 3D Robotics Showcase (Humanoids & AI Toys) */}
+      <HeroCarousel />
+
+      {/* Categories Section */}
+      <section className="home-section">
+
+        <div className="section-header section-header-centered">
+          <div>
+            <h2>Categories</h2>
+            <p>Discover robots for every purpose.</p>
+          </div>
+        </div>
+
+        {loadingCategories ? (
+          <div className="home-loading">
+            <Loader2 className="loading-spinner" size={28} />
+            <p>Loading categories...</p>
+          </div>
+        ) : categories.length > 0 ? (
+          <div className="categories-grid">
+            {categories.map((category, index) => {
+              const Icon =
+                categoryIcons[index % categoryIcons.length];
+
+              const categoryId = getCategoryId(category) || index;
+              const categorySlug = getCategorySlug(category);
+              const categoryName = getCategoryName(category);
+              const showImage = Boolean(category?.image) && !failedImages[categoryId];
+
+              return (
+                <Link
+                  to={`/products?category=${encodeURIComponent(categorySlug)}`}
+                  key={categoryId}
+                  className="category-card"
+                  onPointerMove={handleCategoryPointerMove}
+                  onPointerLeave={handleCategoryPointerLeave}
+                  onBlur={handleCategoryPointerLeave}
+                >
+                  <span className="category-card-sheen" aria-hidden="true" />
+                  {showImage ? (
+                    <div className="category-image-wrapper">
+                      <img
+                        src={category.image}
+                        alt={categoryName}
+                        className="category-image"
+                        loading="lazy"
+                        onError={() =>
+                          setFailedImages((prev) => ({
+                            ...prev,
+                            [categoryId]: true,
+                          }))
+                        }
+                      />
+                    </div>
+                  ) : (
+                    <div className="category-icon">
+                      <Icon size={25} />
+                    </div>
+                  )}
+
+                  <h3>{categoryName}</h3>
+                </Link>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="home-empty">
+            <PackageSearch size={32} />
+            <p>No categories available right now.</p>
+          </div>
+        )}
+      </section>
+
+      {/* Products Section */}
+      <section className="home-section">
+
+        <div className="section-header">
+          <div>
+            <h2>Featured Robotics Fleet</h2>
+            <p>Check out our latest robotics products.</p>
+          </div>
+
+          <Link to="/products" className="section-link">
+            View All
+            <ArrowRight size={15} />
+          </Link>
+        </div>
+
+        {loadingProducts ? (
+          <div className="home-loading">
+            <Loader2 className="loading-spinner" size={28} />
+            <p>Loading products...</p>
+          </div>
+        ) : products.length > 0 ? (
+          <div className="products-grid">
+            {products.map((product) => (
+              <ProductCard
+                key={product._id}
+                product={product}
+                onAddToCart={() => handleAddToCart(product)}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="home-empty">
+            <ShoppingCart size={32} />
+
+            <p>No products available right now.</p>
+
+            <Link to="/products" className="empty-shop-link">
+              Browse Products
             </Link>
-          ) : (
-            <>
-              <Link to="/signup" className="btn-hero-primary">
-                Create Mobifys Account <ArrowRight size={16} />
-              </Link>
-              <Link to="/login" className="btn-hero-secondary">
-                Sign In to Portal
-              </Link>
-            </>
-          )}
-        </div>
+          </div>
+        )}
       </section>
 
-      <section>
-        <div className="section-header">
-          <h2>Explore Categories</h2>
-        </div>
-        <div className="categories-grid">
-          <div className="category-card">
-            <Bot size={22} color="#ff5722" style={{ marginBottom: '10px' }} />
-            <h3>Humanoids</h3>
-            <p>Bipedal autonomous assistant robots</p>
-          </div>
-          <div className="category-card">
-            <Sparkles size={22} color="#ff5722" style={{ marginBottom: '10px' }} />
-            <h3>Cleaning Vacuums</h3>
-            <p>LiDAR-guided robotic floor care</p>
-          </div>
-          <div className="category-card">
-            <Cpu size={22} color="#ff5722" style={{ marginBottom: '10px' }} />
-            <h3>AI Desktop Pets</h3>
-            <p>Interactive expressive desk companions</p>
-          </div>
-          <div className="category-card">
-            <ShieldCheck size={22} color="#ff5722" style={{ marginBottom: '10px' }} />
-            <h3>STEM & Robotics Toys</h3>
-            <p>Programmable kits for creators</p>
-          </div>
-        </div>
-      </section>
-
-      <section>
-        <div className="section-header">
-          <h2>Featured Robotics Fleet</h2>
-        </div>
-        <div className="products-grid">
-          {featuredRobots.map((item) => (
-            <div key={item.id} className="product-card">
-              <span className="product-tag">{item.tag}</span>
-              <h3>{item.name}</h3>
-              <p className="product-desc">{item.desc}</p>
-              <div className="product-price-row">
-                <span className="product-price">{item.price}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

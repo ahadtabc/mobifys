@@ -3,7 +3,12 @@ import { useForm } from 'react-hook-form';
 import { Mail, KeyRound, ArrowRight, ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '../../api/axiosInstance';
-import { EMAIL_MAX_LENGTH, emailRules, toastFirstFormError } from '../../utils/formValidation';
+import {
+  EMAIL_MAX_LENGTH,
+  emailRules,
+  toastAuthError,
+  toastFirstFormError,
+} from '../../utils/formValidation';
 import './UserForgotPassword.css';
 
 export default function UserForgotPassword() {
@@ -31,7 +36,7 @@ export default function UserForgotPassword() {
         state: { email: data.email || cleanEmail },
       });
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not send reset code');
+      toastAuthError(err, 'Could not send reset code');
     }
   };
 

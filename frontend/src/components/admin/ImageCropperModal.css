@@ -13,11 +13,12 @@
 .crop-modal-card {
   width: 100%;
   max-width: 520px;
+  max-height: 92vh;
+  overflow-y: auto;
   background: #ffffff;
   border-radius: 18px;
   border: 1px solid var(--border-color);
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
-  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
@@ -28,12 +29,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
 }
 
 .crop-modal-header h3 {
   font-size: 15px;
   font-weight: 700;
   color: var(--text-dark);
+}
+
+.crop-queue-badge {
+  display: inline-block;
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--primary);
 }
 
 .crop-modal-close {
@@ -43,6 +53,7 @@
   display: flex;
   padding: 4px;
   border-radius: 8px;
+  cursor: pointer;
 }
 
 .crop-modal-close:hover {
@@ -61,13 +72,12 @@
 
 .crop-viewport {
   position: relative;
-  width: 320px;
-  height: 320px;
-  max-width: 100%;
+  width: min(320px, 100%);
+  aspect-ratio: 1 / 1;
   overflow: hidden;
   border: 2px solid var(--primary);
   border-radius: 12px;
-  background: #0b0f19;
+  background: #ffffff;
   cursor: grab;
   user-select: none;
   touch-action: none;
@@ -78,7 +88,57 @@
 }
 
 .crop-viewport.ratio-4-3 {
-  height: 240px;
+  aspect-ratio: 4 / 3;
+}
+
+.crop-stage-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.crop-grid-guides {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.crop-grid-guides span {
+  position: absolute;
+  background: rgba(15, 23, 42, 0.14);
+}
+
+.crop-grid-guides span:nth-child(1) {
+  left: 33.33%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.crop-grid-guides span:nth-child(2) {
+  left: 66.66%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.crop-grid-guides span:nth-child(3) {
+  top: 33.33%;
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.crop-grid-guides span:nth-child(4) {
+  top: 66.66%;
+  left: 0;
+  right: 0;
+  height: 1px;
 }
 
 .crop-stage-hint {
@@ -114,6 +174,9 @@
 }
 
 .crop-ratio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 5px 12px;
   border-radius: 8px;
   border: 1px solid var(--border-color);
@@ -121,6 +184,12 @@
   font-size: 11px;
   font-weight: 700;
   color: #4b5563;
+  cursor: pointer;
+}
+
+.crop-ratio-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .crop-ratio-btn.active {

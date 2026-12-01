@@ -113,6 +113,16 @@ export function toastFirstFormError(errors) {
   }
 }
 
+export function toastAuthError(error, fallbackMessage) {
+  const resData = error?.response?.data;
+  const message = resData?.message || fallbackMessage;
+  if (resData?.authProvider === 'google') {
+    toast.error(message, { id: 'google-sso-notice', duration: 4500 });
+    return;
+  }
+  toast.error(message);
+}
+
 export const nameRules = (requiredMessage = 'Full name is required') => ({
   validate: (value) => {
     const clean = normalizeText(value);
