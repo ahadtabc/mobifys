@@ -4,12 +4,25 @@ dotenv.config();
 
 const MIN_SECRET_LENGTH = 32;
 
+const parseCsv = (value = '') =>
+  value
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+const clientUrls = parseCsv(process.env.CLIENT_URL).map((url) => url.replace(/\/+$/, ''));
+
+const port = Number(process.env.PORT) || 3001;
+const isProd = process.env.NODE_ENV === 'production';
+
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
-  isProd: process.env.NODE_ENV === 'production',
-  port: Number(process.env.PORT) || 3001,
+  isProd,
+  port,
   mongoUri: process.env.MONGO_URI || '',
-  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  clientUrl: clientUrls[0] || '',
+  clientUrls,
+  corsAllowedHosts: parseCsv(process.env.CORS_ALLOWED_HOSTS),
 
   jwt: {
     userAccessSecret: process.env.JWT_USER_ACCESS_SECRET || '',
@@ -38,8 +51,18 @@ export const env = {
   google: {
     clientId: process.env.GOOGLE_CLIENT_ID || '',
     clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
-    callbackUrl: process.env.GOOGLE_CALLBACK_URL || '/api/user/auth/google/callback',
+    callbackUrl:
+      process.env.GOOGLE_CALLBACK_URL ||
+      (isProd
+        ? '/api/user/auth/google/callback'
+        : `http://localhost:${port}/api/user/auth/google/callback`),
   },
+};
+
+export const resolveClientBaseUrl = (req) => {
+  if (env.clientUrl) return env.clientUrl;
+  if (req?.get?.('x-forwarded-host')) return '';
+  return env.isProd ? '' : 'http://localhost:5173';
 };
 
 /**

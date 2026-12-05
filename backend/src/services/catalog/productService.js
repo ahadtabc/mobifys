@@ -1,0 +1,258 @@
+import Product from '../../models/Product.js';
+import Category from '../../models/Category.js';
+import ApiError from '../../utils/ApiError.js';
+import { uploadToS3, deleteFromS3 } from '../common/s3Service.js';
+import { validateProductPayload } from '../../validators/productValidator.js';
+
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+export const listAdminProducts = async ({
+  page = 1,
+  limit = 10,
+  search = '',
+  category = 'all',
+  stockStatus = 'all',
+}) => {
+  const parsedPage = Math.max(1, parseInt(page, 10) || 1);
+  const parsedLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
+  const cleanSearch = typeof search === 'string' ? search.trim() : '';
+
+  const query = { isDeleted: false };
+
+  if (cleanSearch) {
+    const regex = { $regex: escapeRegex(cleanSearch), $options: 'i' };
+    query.$or = [{ name: regex }, { brand: regex }, { sku: regex }];
+  }
+
+  if (category && category !== 'all') {
+    query.category = category;
+  }
+
+  if (stockStatus === 'in_stock') {
+    query.stock = { $gt: 5 };
+  } else if (stockStatus === 'low_stock') {
+    query.stock = { $gt: 0, $lte: 5 };
+  } else if (stockStatus === 'out_of_stock') {
+    query.stock = 0;
+  }
+
+  const skip = (parsedPage - 1) * parsedLimit;
+
+  const [totalProducts, products] = await Promise.all([
+    Product.countDocuments(query),
+    Product.find(query)
+      .populate('category', 'name slug isListed')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(parsedLimit)
+      .lean(),
+  ]);
+
+  const totalPages = Math.ceil(totalProducts / parsedLimit) || 1;
+
+  return {
+    products,
+    pagination: {
+      currentPage: parsedPage,
+      totalPages,
+      totalProducts,
+      limit: parsedLimit,
+      showingFrom: totalProducts === 0 ? 0 : skip + 1,
+      showingTo: Math.min(skip + parsedLimit, totalProducts),
+    },
+  };
+};
+
+export const getAdminProductById = async (productId) => {
+  const product = await Product.findOne({ _id: productId, isDeleted: false })
+    .populate('category', 'name slug')
+    .lean();
+
+  if (!product) {
+    throw new ApiError(404, 'Product not found');
+  }
+  return product;
+};
+
+const parseJsonPayload = (value, fieldLabel) => {
+  if (value === undefined) return undefined;
+  try {
+    return typeof value === 'string' ? JSON.parse(value) : value;
+  } catch {
+    throw new ApiError(400, `Invalid ${fieldLabel} payload`);
+  }
+};
+
+const resolveProductMedia = async ({ body, files = [], currentImages = [] }) => {
+  let retainedImages = [...currentImages];
+  const parsedExisting = parseJsonPayload(body.existingImages, 'existingImages');
+  if (Array.isArray(parsedExisting)) {
+    retainedImages = parsedExisting.filter((url) => currentImages.includes(url));
+  }
+
+  const newUploadedUrls = files.length
+    ? await Promise.all(files.map((file) => uploadToS3(file, 'products')))
+    : [];
+
+  let orderedEntries = [
+    ...retainedImages.map((url) => ({ url, color: '' })),
+    ...newUploadedUrls.map((url) => ({ url, color: '' })),
+  ];
+
+  const parsedOrder = parseJsonPayload(body.imageOrder, 'imageOrder');
+  if (Array.isArray(parsedOrder)) {
+    const ordered = [];
+    const usedExisting = new Set();
+    const usedNew = new Set();
+
+    for (const entry of parsedOrder) {
+      const entryColor = typeof entry?.color === 'string' ? entry.color.trim() : '';
+      if (entry?.type === 'existing' && typeof entry.url === 'string') {
+        if (retainedImages.includes(entry.url) && !usedExisting.has(entry.url)) {
+          usedExisting.add(entry.url);
+          ordered.push({ url: entry.url, color: entryColor });
+        }
+      } else if (entry?.type === 'new' && Number.isInteger(entry.index)) {
+        const uploadedUrl = newUploadedUrls[entry.index];
+        if (uploadedUrl && !usedNew.has(entry.index)) {
+          usedNew.add(entry.index);
+          ordered.push({ url: uploadedUrl, color: entryColor });
+        }
+      }
+    }
+
+    if (ordered.length > 0) {
+      orderedEntries = ordered;
+    }
+  }
+
+  const finalImages = orderedEntries.map((item) => item.url);
+  if (finalImages.length < 3) {
+    await Promise.all(newUploadedUrls.map((url) => deleteFromS3(url).catch(() => {})));
+    throw new ApiError(400, 'Please upload at least 3 cropped product images');
+  }
+
+  const parsedColorMeta = parseJsonPayload(body.colorMeta, 'colorMeta');
+  const colorGroupMap = new Map();
+
+  if (Array.isArray(parsedColorMeta)) {
+    parsedColorMeta.forEach((meta) => {
+      const colorName = typeof meta?.color === 'string' ? meta.color.trim() : '';
+      if (!colorName) return;
+      const key = colorName.toLowerCase();
+      if (!colorGroupMap.has(key)) {
+        colorGroupMap.set(key, {
+          color: colorName,
+          hex: typeof meta?.hex === 'string' ? meta.hex.trim() : '',
+          images: [],
+        });
+      }
+    });
+  }
+
+  orderedEntries.forEach(({ url, color }) => {
+    if (!color) return;
+    const key = color.toLowerCase();
+    if (!colorGroupMap.has(key)) {
+      colorGroupMap.set(key, { color, hex: '', images: [] });
+    }
+    colorGroupMap.get(key).images.push(url);
+  });
+
+  return {
+    finalImages,
+    colorImages: Array.from(colorGroupMap.values()),
+  };
+};
+
+export const createAdminProduct = async ({ body, files = [] }) => {
+  const validated = validateProductPayload(body, { partial: false });
+
+  const categoryExists = await Category.findOne({
+    _id: validated.category,
+    isDeleted: false,
+  })
+    .select('_id')
+    .lean();
+
+  if (!categoryExists) {
+    throw new ApiError(404, 'Selected category does not exist');
+  }
+
+  const { finalImages, colorImages } = await resolveProductMedia({
+    body,
+    files,
+    currentImages: [],
+  });
+
+  return Product.create({
+    ...validated,
+    images: finalImages,
+    colorImages,
+  });
+};
+
+export const updateAdminProduct = async ({ productId, body, files = [] }) => {
+  const product = await Product.findOne({ _id: productId, isDeleted: false });
+  if (!product) {
+    throw new ApiError(404, 'Product not found');
+  }
+
+  const validated = validateProductPayload(body, { partial: true });
+
+  if (validated.category) {
+    const categoryExists = await Category.findOne({
+      _id: validated.category,
+      isDeleted: false,
+    })
+      .select('_id')
+      .lean();
+    if (!categoryExists) {
+      throw new ApiError(404, 'Selected category does not exist');
+    }
+  }
+
+  const nextRegular = validated.regularPrice ?? product.regularPrice;
+  const nextSale = validated.salePrice ?? product.salePrice;
+  if (nextSale > nextRegular) {
+    throw new ApiError(400, 'Sale price cannot exceed Regular price (MRP)');
+  }
+
+  const { finalImages, colorImages } = await resolveProductMedia({
+    body,
+    files,
+    currentImages: product.images || [],
+  });
+
+  const removedUrls = product.images.filter((url) => !finalImages.includes(url));
+  await Promise.all(removedUrls.map((url) => deleteFromS3(url).catch(() => {})));
+
+  Object.assign(product, validated);
+  product.images = finalImages;
+  product.colorImages = colorImages;
+  await product.save();
+
+  return product;
+};
+
+export const toggleAdminProductStatus = async (productId) => {
+  const product = await Product.findOne({ _id: productId, isDeleted: false });
+  if (!product) {
+    throw new ApiError(404, 'Product not found');
+  }
+
+  product.isListed = !product.isListed;
+  await product.save();
+  return product;
+};
+
+export const softDeleteAdminProduct = async (productId) => {
+  const product = await Product.findOne({ _id: productId, isDeleted: false });
+  if (!product) {
+    throw new ApiError(404, 'Product not found');
+  }
+
+  product.isDeleted = true;
+  product.isListed = false;
+  await product.save();
+};

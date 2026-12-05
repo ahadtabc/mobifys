@@ -1,0 +1,288 @@
+/* ==============================
+   Signup Split Studio Overrides
+============================== */
+
+.signup-split-stage {
+  padding: 28px 24px 36px;
+}
+
+.signup-split-card {
+  max-width: 960px;
+  grid-template-columns: 4.1fr 7.9fr;
+}
+
+.signup-form-pane {
+  padding: 28px 34px 24px;
+}
+
+.signup-form-header {
+  margin-bottom: 16px;
+}
+
+.signup-card-form {
+  gap: 12px;
+}
+
+.signup-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  align-items: start;
+}
+
+.signup-col-span-2 {
+  grid-column: 1 / -1;
+}
+
+.signup-input-pill input {
+  height: 43px;
+}
+
+.signup-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  padding-right: 4px;
+}
+
+.signup-label-row .login-field-label {
+  margin-bottom: 0;
+}
+
+.signup-char-count {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.signup-phone-pill .signup-country-code {
+  position: absolute;
+  left: 42px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: #475569;
+  padding-right: 10px;
+  border-right: 1px solid #cbd5e1;
+  pointer-events: none;
+}
+
+.signup-phone-pill input {
+  padding: 0 18px 0 90px;
+}
+
+.signup-password-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: -2px;
+}
+
+.signup-strength-bars {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0 2px;
+}
+
+.signup-strength-segment {
+  height: 3px;
+  border-radius: 9999px;
+  background-color: #e2e8f0;
+  transition: background-color 0.2s ease;
+}
+
+.signup-strength-bars.is-weak .signup-strength-segment.is-filled {
+  background-color: #f97316;
+}
+
+.signup-strength-bars.is-medium .signup-strength-segment.is-filled {
+  background-color: var(--primary);
+}
+
+.signup-strength-bars.is-strong .signup-strength-segment.is-filled {
+  background-color: #10b981;
+}
+
+.signup-password-rules {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 8px;
+}
+
+.signup-rule-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 9999px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748b;
+  white-space: nowrap;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.signup-rule-badge {
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+  background-color: #e2e8f0;
+  color: #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.signup-rule-chip.met {
+  background-color: #fff7ed;
+  border-color: rgba(255, 87, 34, 0.35);
+  color: #c2410c;
+  font-weight: 600;
+}
+
+.signup-rule-chip.met .signup-rule-badge {
+  background-color: var(--primary);
+  color: #ffffff;
+  transform: scale(1.04);
+}
+
+.signup-terms-wrapper {
+  padding-top: 2px;
+}
+
+.signup-terms-row {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 4px;
+  font-size: 12.5px;
+  color: #475569;
+  line-height: 1.4;
+  cursor: pointer;
+  user-select: none;
+}
+
+.signup-terms-box {
+  flex-shrink: 0;
+}
+
+.signup-actions-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 14px;
+  margin-top: 2px;
+}
+
+.signup-submit-pill {
+  margin-top: 0;
+  height: 45px;
+}
+
+.signup-google-pill {
+  height: 45px;
+}
+
+.signup-sso-divider {
+  margin: 0;
+  gap: 0;
+}
+
+.signup-sso-divider::before,
+.signup-sso-divider::after {
+  display: none;
+}
+
+.signup-switch-footer {
+  margin-top: 14px;
+}
+
+@media (max-width: 880px) {
+  .signup-split-card {
+    max-width: 620px;
+    grid-template-columns: 1fr;
+  }
+
+  .signup-split-card .split-bot-panel {
+    border-right: none;
+    border-bottom: 1px solid #ffedd5;
+    padding: 16px 22px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 16px;
+  }
+
+  .signup-split-card .split-bot-svg {
+    width: 84px;
+    height: 84px;
+  }
+
+  .signup-split-card .split-bot-meta {
+    align-items: flex-start;
+    text-align: left;
+  }
+}
+
+@media (max-width: 640px) {
+  .signup-split-stage {
+    padding: 18px 14px 28px;
+  }
+
+  .signup-form-pane {
+    padding: 24px 20px 22px;
+  }
+
+  .signup-form-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .signup-col-span-2 {
+    grid-column: auto;
+  }
+
+  .signup-password-rules {
+    gap: 6px;
+  }
+
+  .signup-terms-row {
+    align-items: flex-start;
+  }
+
+  .signup-terms-box {
+    margin-top: 2px;
+  }
+
+  .signup-actions-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .signup-sso-divider {
+    gap: 12px;
+    margin: 2px 0;
+  }
+
+  .signup-sso-divider::before,
+  .signup-sso-divider::after {
+    display: block;
+  }
+}

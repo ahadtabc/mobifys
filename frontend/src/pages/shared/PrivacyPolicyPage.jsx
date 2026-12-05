@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { ArrowLeft, Shield } from 'lucide-react';
-import '../user/StoreInfoPages.css';
+import '@/styles/infoPages.css';
 
 const USER_SECTIONS = [
   {
@@ -75,7 +75,7 @@ export default function PrivacyPolicyPage({ audience = 'user' }) {
   const { admin } = useSelector((state) => state.auth);
   const sections = isAdmin ? ADMIN_SECTIONS : USER_SECTIONS;
 
-  const backTarget = isAdmin ? (admin ? '/admin/users' : '/admin/login') : '/';
+  const backTarget = isAdmin ? (admin ? '/admin/dashboard' : '/admin/login') : '/';
   const backLabel = isAdmin ? (admin ? 'Back to Console' : 'Back to Admin Sign In') : 'Back to Store';
   const termsTarget = isAdmin ? '/admin/terms' : '/terms';
 

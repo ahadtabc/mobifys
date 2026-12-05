@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { ArrowLeft, FileText } from 'lucide-react';
-import '../user/StoreInfoPages.css';
+import '@/styles/infoPages.css';
 
 const USER_TERMS = [
   {
@@ -72,7 +72,7 @@ export default function TermsPage({ audience = 'user' }) {
   const { admin } = useSelector((state) => state.auth);
   const sections = isAdmin ? ADMIN_TERMS : USER_TERMS;
 
-  const backTarget = isAdmin ? (admin ? '/admin/users' : '/admin/login') : '/';
+  const backTarget = isAdmin ? (admin ? '/admin/dashboard' : '/admin/login') : '/';
   const backLabel = isAdmin ? (admin ? 'Back to Console' : 'Back to Admin Sign In') : 'Back to Store';
   const privacyTarget = isAdmin ? '/admin/privacy-policy' : '/privacy-policy';
 

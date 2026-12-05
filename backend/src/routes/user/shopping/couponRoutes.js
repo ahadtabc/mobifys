@@ -1,0 +1,13 @@
+import express from 'express';
+import {
+  applyCoupon,
+  getAvailableCoupons,
+} from '../../../controllers/user/shopping/couponController.js';
+import { protectUser } from '../../../middlewares/authMiddleware.js';
+
+const router = express.Router();
+
+router.get('/available', getAvailableCoupons);
+router.post('/apply', protectUser, applyCoupon);
+
+export default router;

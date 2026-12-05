@@ -1,0 +1,535 @@
+/* ================================
+   INFINITE EDGE-LESS HERO SHELL
+================================ */
+
+.hero-showcase-section {
+  position: relative;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-top: -28px;
+  min-height: clamp(350px, calc(100vh - 230px), 455px);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: hidden;
+  user-select: none;
+  cursor: grab;
+  background-color: var(--bg-page, #f8f9fa);
+  transition: background 0.6s ease;
+}
+
+.hero-showcase-section:active {
+  cursor: grabbing;
+}
+
+.hero-showcase-atmosphere {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  transition: background 0.6s ease;
+}
+
+/* Seamless 4-edge background dissolve placed BEHIND the 3D robot canvas so robot feet stay 100% visible */
+.hero-showcase-section::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(248, 249, 250, 0.55) 0%,
+      rgba(248, 249, 250, 0) 9%,
+      rgba(248, 249, 250, 0) 76%,
+      rgba(248, 249, 250, 0.72) 91%,
+      var(--bg-page, #f8f9fa) 100%
+    ),
+    linear-gradient(
+      90deg,
+      var(--bg-page, #f8f9fa) 0%,
+      rgba(248, 249, 250, 0) 7%,
+      rgba(248, 249, 250, 0) 93%,
+      var(--bg-page, #f8f9fa) 100%
+    );
+}
+
+.hero-showcase-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.hero-showcase-canvas canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hero-showcase-overlay {
+  position: relative;
+  z-index: 3;
+  max-width: 1440px;
+  margin: 0 auto;
+  min-height: clamp(350px, calc(100vh - 230px), 455px);
+  padding: 28px 76px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+/* Modern Side Slide Switch Buttons */
+.hero-side-switch-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.74);
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.hero-side-switch-btn.is-prev {
+  left: clamp(12px, 1.8vw, 24px);
+}
+
+.hero-side-switch-btn.is-next {
+  right: clamp(12px, 1.8vw, 24px);
+}
+
+.hero-side-switch-btn:hover {
+  background: #ffffff;
+  color: var(--primary, #ff5722);
+  border-color: rgba(255, 87, 34, 0.28);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+  transform: translateY(-50%) scale(1.06);
+}
+
+.hero-side-switch-btn:active {
+  transform: translateY(-50%) scale(0.97);
+}
+
+.hero-side-switch-btn:focus-visible {
+  outline: 2px solid var(--primary, #ff5722);
+  outline-offset: 2px;
+}
+
+.hero-showcase-copy {
+  max-width: 440px;
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hero-showcase-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+  color: #334155;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.hero-showcase-title {
+  display: flex;
+  flex-direction: column;
+  font-size: 50px;
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+
+.hero-title-lead {
+  font-weight: 850;
+  color: #0f172a;
+}
+
+.hero-title-accent {
+  display: inline-block;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+  font-weight: 500;
+  background: linear-gradient(110deg, #0f172a 0%, #334155 65%, #64748b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero-title-period {
+  color: var(--primary, #ff5722);
+  -webkit-text-fill-color: var(--primary, #ff5722);
+  font-weight: 850;
+}
+
+.hero-showcase-subtitle {
+  font-size: 14px;
+  line-height: 1.65;
+  max-width: 375px;
+  color: #475569;
+}
+
+/* ================================
+   THEME 1: HUMANOID ARCHITECTURAL STUDIO
+================================ */
+
+.hero-showcase-section.is-humanoid-theme {
+  background: radial-gradient(
+    95% 88% at 54% 46%,
+    #e9eff7 0%,
+    #eff3f8 52%,
+    var(--bg-page, #f8f9fa) 100%
+  );
+}
+
+.is-humanoid-theme .hero-showcase-atmosphere {
+  background:
+    radial-gradient(660px circle at 64% 46%, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 68%),
+    radial-gradient(460px circle at 72% 62%, rgba(255, 87, 34, 0.08) 0%, rgba(255, 87, 34, 0) 65%),
+    radial-gradient(500px circle at 18% 28%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0) 70%);
+}
+
+.is-humanoid-theme .hero-showcase-overlay {
+  background: radial-gradient(
+    540px ellipse at 18% 50%,
+    rgba(248, 249, 250, 0.76) 0%,
+    rgba(248, 249, 250, 0.4) 52%,
+    rgba(248, 249, 250, 0) 100%
+  );
+}
+
+.hero-humanoid-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--primary, #ff5722);
+  box-shadow: 0 0 10px rgba(255, 87, 34, 0.55);
+  animation: hero-dot-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes hero-dot-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 0.65;
+  }
+}
+
+/* ================================
+   THEME 2: AI TOYS SUNLIT PASTEL PLAYGROUND
+================================ */
+
+.hero-showcase-section.is-toys-theme {
+  background:
+    radial-gradient(
+      96% 88% at 54% 44%,
+      #fff1eb 0%,
+      #fce7f3 34%,
+      #ede9fe 64%,
+      var(--bg-page, #f8f9fa) 100%
+    );
+}
+
+.is-toys-theme .hero-showcase-atmosphere {
+  background:
+    radial-gradient(620px circle at 66% 46%, rgba(255, 255, 255, 0.78) 0%, transparent 66%),
+    radial-gradient(540px circle at 22% 28%, rgba(251, 146, 60, 0.14) 0%, transparent 65%),
+    radial-gradient(500px circle at 78% 72%, rgba(56, 189, 248, 0.18) 0%, transparent 68%);
+}
+
+.hero-toys-aurora {
+  position: absolute;
+  inset: -16%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 32% at 62% 34%, rgba(192, 132, 252, 0.22) 0%, transparent 70%),
+    radial-gradient(34% 30% at 32% 72%, rgba(45, 212, 191, 0.18) 0%, transparent 72%);
+  filter: blur(34px);
+  animation: hero-toys-aurora-drift 11s ease-in-out infinite alternate;
+}
+
+@keyframes hero-toys-aurora-drift {
+  0% {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(3%, 2%, 0) scale(1.06);
+  }
+}
+
+.is-toys-theme .hero-showcase-overlay {
+  background: radial-gradient(
+    540px ellipse at 16% 48%,
+    rgba(255, 245, 241, 0.72) 0%,
+    rgba(255, 245, 241, 0.34) 56%,
+    rgba(255, 245, 241, 0) 100%
+  );
+}
+
+/* ================================
+   THEME 3: QUADRUPEDS ALL-TERRAIN STUDIO
+================================ */
+
+.hero-showcase-section.is-quadrupeds-theme {
+  background: radial-gradient(
+    96% 88% at 54% 46%,
+    #eef3f8 0%,
+    #f6f2ea 48%,
+    #ebf1f6 76%,
+    var(--bg-page, #f8f9fa) 100%
+  );
+}
+
+.is-quadrupeds-theme .hero-showcase-atmosphere {
+  background:
+    radial-gradient(640px circle at 65% 46%, rgba(255, 255, 255, 0.86) 0%, transparent 66%),
+    radial-gradient(500px circle at 22% 30%, rgba(245, 158, 11, 0.12) 0%, transparent 65%),
+    radial-gradient(520px circle at 78% 70%, rgba(14, 165, 233, 0.13) 0%, transparent 68%);
+}
+
+.hero-quad-aurora {
+  position: absolute;
+  inset: -14%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(36% 32% at 64% 38%, rgba(245, 158, 11, 0.16) 0%, transparent 72%),
+    radial-gradient(34% 30% at 34% 70%, rgba(56, 189, 248, 0.14) 0%, transparent 72%);
+  filter: blur(32px);
+  animation: hero-toys-aurora-drift 12s ease-in-out infinite alternate;
+}
+
+.is-quadrupeds-theme .hero-showcase-overlay {
+  background: radial-gradient(
+    540px ellipse at 17% 49%,
+    rgba(248, 249, 250, 0.78) 0%,
+    rgba(248, 249, 250, 0.38) 54%,
+    rgba(248, 249, 250, 0) 100%
+  );
+}
+
+/* ================================
+   THEME 4: VACUUMS PLATINUM AQUA & CHAMPAGNE STUDIO
+================================ */
+
+.hero-showcase-section.is-vacuums-theme {
+  background: radial-gradient(
+    96% 88% at 56% 46%,
+    #e5eff6 0%,
+    #edf3f8 46%,
+    #f5f2eb 76%,
+    var(--bg-page, #f8f9fa) 100%
+  );
+}
+
+.is-vacuums-theme .hero-showcase-atmosphere {
+  background:
+    radial-gradient(620px circle at 64% 48%, rgba(255, 255, 255, 0.92) 0%, transparent 66%),
+    radial-gradient(500px circle at 24% 32%, rgba(8, 145, 178, 0.14) 0%, transparent 64%),
+    radial-gradient(500px circle at 78% 72%, rgba(217, 119, 6, 0.11) 0%, transparent 68%);
+}
+
+.hero-vacuums-aurora {
+  position: absolute;
+  inset: -14%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(36% 32% at 64% 36%, rgba(14, 165, 233, 0.16) 0%, transparent 72%),
+    radial-gradient(34% 30% at 34% 72%, rgba(217, 119, 6, 0.12) 0%, transparent 72%);
+  filter: blur(32px);
+  animation: hero-toys-aurora-drift 12s ease-in-out infinite alternate;
+}
+
+.is-vacuums-theme .hero-showcase-overlay {
+  background: radial-gradient(
+    540px ellipse at 17% 49%,
+    rgba(244, 247, 250, 0.84) 0%,
+    rgba(244, 247, 250, 0.42) 54%,
+    rgba(248, 249, 250, 0) 100%
+  );
+}
+
+/* Clean borderless bottom indicator pills */
+.hero-toys-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  pointer-events: auto;
+}
+
+.hero-toys-pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  background: rgba(15, 23, 42, 0.22);
+  cursor: pointer;
+  transition:
+    width 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.25s ease,
+    transform 0.2s ease;
+}
+
+.hero-toys-pill-dot:hover {
+  background: rgba(15, 23, 42, 0.5);
+  transform: scale(1.2);
+}
+
+.hero-toys-pill-dot.is-active {
+  width: 26px;
+  background: var(--unit-accent, #0f172a);
+}
+
+/* ================================
+   RESPONSIVE LAYOUT
+================================ */
+
+@media (max-width: 900px) {
+  .hero-showcase-section,
+  .hero-showcase-overlay {
+    min-height: 400px;
+  }
+
+  .hero-showcase-overlay {
+    padding: 24px 66px 32px;
+  }
+
+  .hero-side-switch-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .hero-showcase-title {
+    font-size: 40px;
+  }
+}
+
+@media (max-width: 768px) {
+  .hero-showcase-section {
+    margin-top: -20px;
+  }
+}
+
+@media (max-width: 720px) {
+  .hero-showcase-section,
+  .hero-showcase-overlay {
+    min-height: 550px;
+  }
+
+  .hero-showcase-overlay {
+    padding: 28px 20px 36px;
+    justify-content: flex-start;
+  }
+
+  .hero-side-switch-btn {
+    top: 58%;
+    width: 36px;
+    height: 36px;
+  }
+
+  .hero-side-switch-btn.is-prev {
+    left: 10px;
+  }
+
+  .hero-side-switch-btn.is-next {
+    right: 10px;
+  }
+
+  .is-humanoid-theme .hero-showcase-overlay {
+    background: linear-gradient(
+      180deg,
+      rgba(248, 249, 250, 0.85) 0%,
+      rgba(248, 249, 250, 0.45) 38%,
+      rgba(248, 249, 250, 0) 70%
+    );
+  }
+
+  .is-toys-theme .hero-showcase-overlay {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 241, 235, 0.88) 0%,
+      rgba(252, 231, 243, 0.45) 38%,
+      rgba(248, 249, 250, 0) 72%
+    );
+  }
+
+  .is-quadrupeds-theme .hero-showcase-overlay {
+    background: linear-gradient(
+      180deg,
+      rgba(246, 242, 234, 0.88) 0%,
+      rgba(238, 243, 248, 0.45) 38%,
+      rgba(248, 249, 250, 0) 72%
+    );
+  }
+
+  .is-vacuums-theme .hero-showcase-overlay {
+    background: linear-gradient(
+      180deg,
+      rgba(236, 246, 251, 0.88) 0%,
+      rgba(243, 248, 252, 0.45) 38%,
+      rgba(248, 249, 250, 0) 72%
+    );
+  }
+
+  .hero-showcase-copy {
+    margin: 0;
+    max-width: 100%;
+    gap: 10px;
+  }
+
+  .hero-showcase-title {
+    font-size: 32px;
+  }
+
+  .hero-showcase-subtitle {
+    font-size: 13px;
+  }
+
+  .hero-toys-dots {
+    margin: auto auto 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-humanoid-dot,
+  .hero-toys-aurora,
+  .hero-quad-aurora,
+  .hero-vacuums-aurora {
+    animation: none;
+  }
+}

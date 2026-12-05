@@ -9,9 +9,27 @@ const productVariantSchema = new mongoose.Schema(
     regularPrice: { type: Number, min: 0, default: 0 },
     salePrice: { type: Number, min: 0, default: 0 },
     stock: { type: Number, min: 0, default: 0 },
+    maxOrderQuantity: { type: Number, min: 1, default: 5 },
     isFeatured: { type: Boolean, default: false },
   },
   { _id: true }
+);
+
+const colorImageGroupSchema = new mongoose.Schema(
+  {
+    color: { type: String, trim: true, required: true },
+    hex: { type: String, trim: true, default: '' },
+    images: { type: [String], default: [] },
+  },
+  { _id: false }
+);
+
+const tierDescriptionSchema = new mongoose.Schema(
+  {
+    tier: { type: String, trim: true, required: true },
+    description: { type: String, trim: true, default: '' },
+  },
+  { _id: false }
 );
 
 const reviewSchema = new mongoose.Schema(
@@ -59,6 +77,10 @@ const productSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    tierDescriptions: {
+      type: [tierDescriptionSchema],
+      default: [],
+    },
     highlights: {
       type: [String],
       default: [],
@@ -94,6 +116,10 @@ const productSchema = new mongoose.Schema(
         validator: (arr) => Array.isArray(arr) && arr.length >= 3,
         message: 'At least 3 product images are required',
       },
+    },
+    colorImages: {
+      type: [colorImageGroupSchema],
+      default: [],
     },
     variants: {
       type: [productVariantSchema],
@@ -137,10 +163,50 @@ productSchema.index(
   { unique: true, partialFilterExpression: { isDeleted: false } }
 );
 
+const toSkuToken = (value = '') => {
+  const words = String(value)
+    .toUpperCase()
+    .split(/[^A-Z0-9]+/)
+    .filter(Boolean);
+  if (words.length === 0) return '';
+  if (words.length === 1) return words[0].slice(0, 3);
+  return words
+    .slice(0, 2)
+    .map((word) => word.slice(0, 2))
+    .join('');
+};
+
 productSchema.pre('validate', function () {
   if (!this.sku) {
     this.sku = 'MB-' + crypto.randomBytes(3).toString('hex').toUpperCase();
   }
+
+  if (Array.isArray(this.variants) && this.variants.length > 0) {
+    const usedSkus = new Set(
+      this.variants
+        .map((v) => (v?.sku ? String(v.sku).trim().toUpperCase() : ''))
+        .filter(Boolean)
+    );
+
+    this.variants.forEach((variant) => {
+      if (!variant || String(variant.sku || '').trim()) return;
+      const parts = [
+        this.sku,
+        toSkuToken(variant.color),
+        toSkuToken(variant.tier),
+      ].filter(Boolean);
+      const baseCode = parts.join('-') || this.sku;
+      let candidate = baseCode;
+      let suffix = 2;
+      while (usedSkus.has(candidate)) {
+        candidate = `${baseCode}-${suffix}`;
+        suffix += 1;
+      }
+      usedSkus.add(candidate);
+      variant.sku = candidate;
+    });
+  }
+
   if (this.regularPrice > 0 && this.salePrice >= 0) {
     const diff = Math.max(0, this.regularPrice - this.salePrice);
     this.discountPercentage = Math.round((diff / this.regularPrice) * 100);

@@ -4,7 +4,7 @@ import { store } from '../redux/store';
 import { logoutAdminState, logoutUserState } from '../redux/slices/authSlice';
 
 export const API_BASE_URL =
-  import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+  import.meta.env.VITE_API_URL || '/api';
 
 const axiosInstance = axios.create({
   baseURL: API_BASE_URL,

@@ -6,6 +6,7 @@ export const sanitizeUser = (user) => ({
   profileImage: user.profileImage,
   walletBalance: user.walletBalance,
   referralCode: user.referralCode,
+  wishlist: user.wishlist || [],
 });
 
 export const sanitizeAdmin = (admin) => ({

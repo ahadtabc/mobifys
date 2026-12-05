@@ -12,11 +12,35 @@ configurePassport();
 
 const app = express();
 
+const isAllowedOriginHost = (origin) => {
+  if (!env.corsAllowedHosts.length) return false;
+  try {
+    const { hostname } = new URL(origin);
+    return env.corsAllowedHosts.some((rule) =>
+      rule.startsWith('.')
+        ? hostname.endsWith(rule) || hostname === rule.slice(1)
+        : hostname === rule
+    );
+  } catch {
+    return false;
+  }
+};
+
 // Core middleware
+app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(
   cors({
-    origin: env.clientUrl,
+    origin: (origin, callback) => {
+      if (
+        !origin ||
+        env.clientUrls.includes(origin) ||
+        (!env.isProd && isAllowedOriginHost(origin))
+      ) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
     credentials: true,
   })
 );

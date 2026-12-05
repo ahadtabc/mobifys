@@ -1,0 +1,377 @@
+import Cart from '../../models/Cart.js';
+import Product from '../../models/Product.js';
+import User from '../../models/User.js';
+import ApiError from '../../utils/ApiError.js';
+import { validateObjectId } from '../../validators/authValidator.js';
+import { validateCouponForCartItems } from '../shopping/couponService.js';
+
+const findMatchingVariant = (product, selectedColor = '', selectedTier = '') => {
+  const variants = Array.isArray(product?.variants) ? product.variants : [];
+  if (variants.length === 0) return null;
+
+  const cleanColor = String(selectedColor || '').trim();
+  const cleanTier = String(selectedTier || '').trim();
+
+  if (cleanColor && cleanTier) {
+    const exact = variants.find(
+      (v) => v.color === cleanColor && v.tier === cleanTier
+    );
+    if (exact) return exact;
+  }
+
+  if (cleanTier) {
+    const byTier = variants.find((v) => v.tier === cleanTier);
+    if (byTier) return byTier;
+  }
+
+  if (cleanColor) {
+    const byColor = variants.find((v) => v.color === cleanColor);
+    if (byColor) return byColor;
+  }
+
+  return null;
+};
+
+const resolveItemMetrics = (product, selectedColor = '', selectedTier = '') => {
+  const variant = findMatchingVariant(product, selectedColor, selectedTier);
+  const stock =
+    variant && variant.stock !== undefined && variant.stock !== null
+      ? Number(variant.stock)
+      : Number(product.stock ?? 0);
+  const regularPrice =
+    variant && Number(variant.regularPrice) > 0
+      ? Number(variant.regularPrice)
+      : Number(product.regularPrice || 0);
+  const salePrice =
+    variant && Number(variant.salePrice) > 0
+      ? Number(variant.salePrice)
+      : Number(product.salePrice || 0);
+  const maxOrderQuantity =
+    variant && variant.maxOrderQuantity !== undefined && variant.maxOrderQuantity !== null
+      ? Number(variant.maxOrderQuantity)
+      : Number(product.maxOrderQuantity || 5);
+
+  return {
+    stock,
+    regularPrice,
+    salePrice,
+    maxOrderQuantity,
+    sku: variant?.sku || product.sku || '',
+  };
+};
+
+const buildCartPayload = async (userId) => {
+  const cart = await Cart.findOne({ userId })
+    .populate({
+      path: 'items.product',
+      select:
+        'name slug sku brand category regularPrice salePrice discountPercentage stock maxOrderQuantity images variants isListed isDeleted',
+      populate: {
+        path: 'category',
+        select: 'name slug isListed isDeleted',
+      },
+    })
+    .lean();
+
+  if (!cart || !Array.isArray(cart.items)) {
+    return {
+      items: [],
+      totalItems: 0,
+      subtotalMrp: 0,
+      subtotalSale: 0,
+      totalDiscount: 0,
+      hasUnavailableItems: false,
+      canCheckout: false,
+    };
+  }
+
+  let totalItems = 0;
+  let subtotalMrp = 0;
+  let subtotalSale = 0;
+  let hasUnavailableItems = false;
+
+  const formattedItems = cart.items
+    .filter((item) => item.product)
+    .map((item) => {
+      const p = item.product;
+      const metrics = resolveItemMetrics(p, item.selectedColor, item.selectedTier);
+      const isCategoryActive = Boolean(
+        p.category && !p.category.isDeleted && p.category.isListed
+      );
+      const isAvailable = Boolean(!p.isDeleted && p.isListed && isCategoryActive);
+      const isOutOfStock = !isAvailable || metrics.stock <= 0;
+      const exceedsStock = isAvailable && item.quantity > metrics.stock;
+      const maxOrderQty = metrics.maxOrderQuantity || 5;
+      const maxAllowed = Math.max(1, Math.min(metrics.stock || 1, maxOrderQty));
+      const exceedsMaxLimit = isAvailable && item.quantity > maxOrderQty;
+
+      if (isOutOfStock || exceedsStock || exceedsMaxLimit) {
+        hasUnavailableItems = true;
+      }
+
+      const lineMrp = metrics.regularPrice * item.quantity;
+      const lineSale = metrics.salePrice * item.quantity;
+
+      totalItems += item.quantity;
+      if (!isOutOfStock) {
+        subtotalMrp += lineMrp;
+        subtotalSale += lineSale;
+      }
+
+      return {
+        _id: item._id,
+        product: {
+          ...p,
+          stock: metrics.stock,
+          regularPrice: metrics.regularPrice,
+          salePrice: metrics.salePrice,
+          sku: metrics.sku,
+        },
+        quantity: item.quantity,
+        selectedColor: item.selectedColor || '',
+        selectedTier: item.selectedTier || '',
+        isAvailable,
+        isOutOfStock,
+        exceedsStock,
+        exceedsMaxLimit,
+        maxAllowed,
+        lineMrp,
+        lineSale,
+        lineSavings: Math.max(0, lineMrp - lineSale),
+      };
+    });
+
+  const totalDiscount = Math.max(0, subtotalMrp - subtotalSale);
+  const canCheckout = formattedItems.length > 0 && !hasUnavailableItems;
+
+  return {
+    items: formattedItems,
+    totalItems,
+    subtotalMrp,
+    subtotalSale,
+    totalDiscount,
+    hasUnavailableItems,
+    canCheckout,
+  };
+};
+
+export const getUserCart = async (userId) => buildCartPayload(userId);
+
+export const addItemToCart = async ({
+  userId,
+  productId,
+  quantity = 1,
+  selectedColor = '',
+  selectedTier = '',
+}) => {
+  validateObjectId(productId, 'Product');
+  const addQty = Math.max(1, parseInt(quantity, 10) || 1);
+
+  const product = await Product.findById(productId)
+    .populate('category', 'isListed isDeleted')
+    .lean();
+
+  if (
+    !product ||
+    product.isDeleted ||
+    !product.isListed ||
+    !product.category ||
+    product.category.isDeleted ||
+    !product.category.isListed
+  ) {
+    throw new ApiError(410, 'This product is currently unavailable or unlisted', {
+      code: 'PRODUCT_UNAVAILABLE',
+    });
+  }
+
+  let cart = await Cart.findOne({ userId });
+  if (!cart) {
+    cart = new Cart({ userId, items: [] });
+  }
+
+  const existingIndex = cart.items.findIndex(
+    (item) => item.product.toString() === product._id.toString()
+  );
+
+  const existingItem = existingIndex > -1 ? cart.items[existingIndex] : null;
+  const fallbackVariant =
+    Array.isArray(product.variants) && product.variants.length > 0
+      ? product.variants.find((v) => (v.stock ?? product.stock ?? 0) > 0) ||
+        product.variants[0]
+      : null;
+
+  const nextColor =
+    selectedColor || existingItem?.selectedColor || fallbackVariant?.color || '';
+  const nextTier =
+    selectedTier || existingItem?.selectedTier || fallbackVariant?.tier || '';
+  const metrics = resolveItemMetrics(product, nextColor, nextTier);
+
+  if (metrics.stock <= 0) {
+    throw new ApiError(400, 'This product is currently out of stock');
+  }
+
+  const maxOrderQty = metrics.maxOrderQuantity || 5;
+  const maxLimit = Math.min(metrics.stock, maxOrderQty);
+
+  if (existingIndex > -1) {
+    const currentQty = cart.items[existingIndex].quantity;
+    if (currentQty >= maxLimit) {
+      throw new ApiError(
+        400,
+        metrics.stock < maxOrderQty
+          ? `Only ${metrics.stock} unit(s) available in stock`
+          : `Maximum ${maxLimit} units allowed per order`
+      );
+    }
+    cart.items[existingIndex].quantity = Math.min(maxLimit, currentQty + addQty);
+    if (selectedColor) cart.items[existingIndex].selectedColor = selectedColor;
+    if (selectedTier) cart.items[existingIndex].selectedTier = selectedTier;
+  } else {
+    if (addQty > maxLimit) {
+      throw new ApiError(400, `You can add up to ${maxLimit} unit(s) of this product`);
+    }
+    cart.items.push({
+      product: product._id,
+      quantity: addQty,
+      selectedColor: nextColor,
+      selectedTier: nextTier || 'Standard',
+    });
+  }
+
+  await cart.save();
+
+  // Automatically remove product from user's wishlist when added to cart
+  const updatedUser = await User.findByIdAndUpdate(
+    userId,
+    { $pull: { wishlist: product._id } },
+    { new: true }
+  )
+    .select('wishlist')
+    .lean();
+
+  const cartData = await buildCartPayload(userId);
+  return {
+    cart: cartData,
+    wishlist: updatedUser?.wishlist || [],
+  };
+};
+
+export const updateCartItemQuantity = async ({ userId, productId, action, quantity }) => {
+  validateObjectId(productId, 'Product');
+
+  const cart = await Cart.findOne({ userId });
+  if (!cart) {
+    throw new ApiError(404, 'Cart not found');
+  }
+
+  const itemIndex = cart.items.findIndex(
+    (item) => item.product.toString() === productId.toString()
+  );
+  if (itemIndex === -1) {
+    throw new ApiError(404, 'Item not found in cart');
+  }
+
+  const product = await Product.findById(productId)
+    .populate('category', 'isListed isDeleted')
+    .lean();
+
+  if (
+    !product ||
+    product.isDeleted ||
+    !product.isListed ||
+    !product.category ||
+    product.category.isDeleted ||
+    !product.category.isListed
+  ) {
+    throw new ApiError(410, 'This product is no longer available. Please remove it from your cart.', {
+      code: 'PRODUCT_UNAVAILABLE',
+    });
+  }
+
+  const cartItem = cart.items[itemIndex];
+  const metrics = resolveItemMetrics(
+    product,
+    cartItem.selectedColor,
+    cartItem.selectedTier
+  );
+
+  if (metrics.stock <= 0) {
+    throw new ApiError(400, 'This product is out of stock. Please remove it to proceed.');
+  }
+
+  const currentQty = cartItem.quantity;
+  let nextQty = currentQty;
+
+  if (action === 'increment') {
+    nextQty = currentQty + 1;
+  } else if (action === 'decrement') {
+    nextQty = currentQty - 1;
+  } else if (quantity !== undefined) {
+    nextQty = parseInt(quantity, 10);
+  }
+
+  if (!Number.isInteger(nextQty) || nextQty < 1) {
+    throw new ApiError(400, 'Quantity cannot be less than 1');
+  }
+
+  const maxOrderLimit = metrics.maxOrderQuantity || 5;
+  if (nextQty > metrics.stock) {
+    throw new ApiError(400, `Only ${metrics.stock} unit(s) available in stock`);
+  }
+  if (nextQty > maxOrderLimit) {
+    throw new ApiError(400, `Maximum ${maxOrderLimit} units allowed per order`);
+  }
+
+  cart.items[itemIndex].quantity = nextQty;
+  await cart.save();
+
+  return buildCartPayload(userId);
+};
+
+export const removeCartItem = async ({ userId, productId }) => {
+  validateObjectId(productId, 'Product');
+
+  await Cart.updateOne(
+    { userId },
+    { $pull: { items: { product: productId } } }
+  );
+
+  return buildCartPayload(userId);
+};
+
+export const validateCartForCheckout = async ({ userId, couponCode = '' }) => {
+  const cart = await buildCartPayload(userId);
+
+  if (!cart.items.length) {
+    throw new ApiError(400, 'Your cart is empty');
+  }
+
+  if (cart.hasUnavailableItems || !cart.canCheckout) {
+    throw new ApiError(
+      400,
+      'Some items in your cart are out of stock, unavailable, or exceed stock limits. Please update your cart before checkout.'
+    );
+  }
+
+  let appliedCoupon = null;
+  let couponDiscount = 0;
+  let finalTotal = cart.subtotalSale;
+
+  if (couponCode && String(couponCode).trim()) {
+    const couponResult = await validateCouponForCartItems({
+      code: couponCode,
+      items: cart.items,
+      subtotalSale: cart.subtotalSale,
+    });
+    appliedCoupon = couponResult.coupon;
+    couponDiscount = couponResult.discountAmount;
+    finalTotal = couponResult.finalTotal;
+  }
+
+  return {
+    cart,
+    coupon: appliedCoupon,
+    couponDiscount,
+    finalTotal,
+  };
+};

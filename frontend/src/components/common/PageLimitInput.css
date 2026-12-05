@@ -1,0 +1,46 @@
+.page-limit-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.page-limit-ghost-input {
+  width: 36px;
+  height: 24px;
+  padding: 0 4px;
+  border: none;
+  border-bottom: 1.5px solid var(--border-color);
+  border-radius: 5px 5px 0 0;
+  background-color: transparent;
+  color: var(--text-dark);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  -moz-appearance: textfield;
+}
+
+.page-limit-ghost-input::-webkit-outer-spin-button,
+.page-limit-ghost-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.page-limit-ghost-input:hover {
+  border-bottom-color: #ffb99f;
+}
+
+.page-limit-ghost-input:focus {
+  outline: none;
+  border-bottom-color: var(--primary);
+  background-color: rgba(255, 87, 34, 0.06);
+}
+
+.page-limit-ghost-suffix {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}

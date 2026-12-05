@@ -12,6 +12,6 @@ export {
   rotateRefreshToken,
   verifyAccessToken,
   verifyRefreshToken,
-} from '../services/tokenService.js';
+} from '../services/auth/tokenService.js';
 
 export { assertAuthEnv } from '../config/env.js';

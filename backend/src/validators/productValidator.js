@@ -50,6 +50,21 @@ export const validateProductPayload = (body = {}, { partial = false } = {}) => {
     cleaned.description = typeof body.description === 'string' ? body.description.trim() : '';
   }
 
+  if (body.tierDescriptions !== undefined) {
+    const rawTierDescriptions = parseJsonArray(body.tierDescriptions, []);
+    cleaned.tierDescriptions = rawTierDescriptions
+      .filter((entry) => entry && String(entry.tier || '').trim())
+      .map((entry) => ({
+        tier: String(entry.tier || '').trim(),
+        description: String(entry.description || '').trim(),
+      }));
+
+    if (!cleaned.description && cleaned.tierDescriptions.length > 0) {
+      cleaned.description =
+        cleaned.tierDescriptions.find((t) => t.description)?.description || '';
+    }
+  }
+
   if (body.highlights !== undefined) {
     cleaned.highlights = parseJsonArray(body.highlights, [])
       .map((item) => String(item).trim())
@@ -108,15 +123,44 @@ export const validateProductPayload = (body = {}, { partial = false } = {}) => {
     const rawVariants = parseJsonArray(body.variants, []);
     cleaned.variants = rawVariants
       .filter((v) => v && (v.color || v.tier))
-      .map((v) => ({
-        color: String(v.color || '').trim(),
-        tier: String(v.tier || '').trim(),
-        sku: String(v.sku || '').trim().toUpperCase(),
-        regularPrice: Number(v.regularPrice) || cleaned.regularPrice || 0,
-        salePrice: Number(v.salePrice) || cleaned.salePrice || 0,
-        stock: Math.max(0, parseInt(v.stock, 10) || 0),
-        isFeatured: Boolean(v.isFeatured),
-      }));
+      .map((v) => {
+        const label = [v.color, v.tier].filter(Boolean).join(' · ') || 'Variant';
+        const regPrice = Number(v.regularPrice) || cleaned.regularPrice || 0;
+        const sPrice = Number(v.salePrice) || cleaned.salePrice || 0;
+        if (regPrice > 0 && sPrice > regPrice) {
+          throw new ApiError(400, `Variant "${label}" sale price cannot exceed MRP`);
+        }
+
+        const vStock =
+          v.stock !== undefined && v.stock !== ''
+            ? Number(v.stock)
+            : (cleaned.stock ?? 0);
+        if (!Number.isInteger(vStock) || vStock < 0) {
+          throw new ApiError(400, `Variant "${label}" stock must be a non-negative whole number`);
+        }
+
+        const vMaxQty =
+          v.maxOrderQuantity !== undefined && v.maxOrderQuantity !== ''
+            ? Number(v.maxOrderQuantity)
+            : (cleaned.maxOrderQuantity ?? 5);
+        if (!Number.isInteger(vMaxQty) || vMaxQty < 1 || vMaxQty > 20) {
+          throw new ApiError(
+            400,
+            `Variant "${label}" max order quantity must be between 1 and 20`
+          );
+        }
+
+        return {
+          color: String(v.color || '').trim(),
+          tier: String(v.tier || '').trim(),
+          sku: String(v.sku || '').trim().toUpperCase(),
+          regularPrice: regPrice,
+          salePrice: sPrice,
+          stock: vStock,
+          maxOrderQuantity: vMaxQty,
+          isFeatured: Boolean(v.isFeatured),
+        };
+      });
   }
 
   return cleaned;

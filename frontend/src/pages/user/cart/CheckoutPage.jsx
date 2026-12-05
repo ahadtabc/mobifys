@@ -1,0 +1,258 @@
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
+import {
+  ChevronRight,
+  MapPin,
+  ShieldCheck,
+  CheckCircle2,
+  ArrowLeft,
+  Lock,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import axiosInstance from '@/api/axiosInstance';
+import { setCartData } from '@/redux/slices/cartSlice';
+import './cartShared.css';
+
+export default function CheckoutPage() {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const initialCouponCode = location.state?.coupon?.code || '';
+
+  const [loading, setLoading] = useState(true);
+  const [verifiedData, setVerifiedData] = useState(null);
+  const [addresses, setAddresses] = useState([]);
+  const [selectedAddressId, setSelectedAddressId] = useState('');
+
+  useEffect(() => {
+    let active = true;
+
+    Promise.all([
+      axiosInstance.post('/user/cart/validate-checkout', {
+        couponCode: initialCouponCode,
+      }),
+      axiosInstance.get('/user/addresses'),
+    ])
+      .then(([checkoutRes, addrRes]) => {
+        if (!active) return;
+        dispatch(setCartData(checkoutRes.data.cart));
+        setVerifiedData(checkoutRes.data);
+        const list = addrRes.data.addresses || [];
+        setAddresses(list);
+        const def = list.find((a) => a.isDefault) || list[0];
+        if (def?._id) setSelectedAddressId(def._id);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+        toast.error(
+          err.response?.data?.message ||
+            'Checkout blocked: please review unavailable or out-of-stock items in your cart.'
+        );
+        navigate('/cart', { replace: true });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [dispatch, navigate, initialCouponCode]);
+
+  if (loading || !verifiedData) {
+    return (
+      <div className="cart-page">
+        <div className="cart-loading-card">Verifying cart inventory and pricing...</div>
+      </div>
+    );
+  }
+
+  const { cart, coupon, couponDiscount = 0, finalTotal } = verifiedData;
+
+  return (
+    <div className="cart-page">
+      <nav className="cart-breadcrumb" aria-label="Breadcrumb">
+        <Link to="/">Home</Link>
+        <ChevronRight size={13} />
+        <Link to="/cart">My Cart</Link>
+        <ChevronRight size={13} />
+        <strong>Checkout</strong>
+      </nav>
+
+      <div className="cart-header-row">
+        <h1>Delivery &amp; Checkout Verification</h1>
+        <div className="cart-stepper">
+          <span>1 Cart</span>
+          <span>—</span>
+          <span className="cart-step-active">
+            <span className="cart-step-num">2</span> Delivery &amp; Payment
+          </span>
+          <span>—</span>
+          <span>3 Confirmation</span>
+        </div>
+      </div>
+
+      <div className="cart-layout-grid">
+        <div className="cart-items-col">
+          <div className="cart-address-banner" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <MapPin size={16} color="#ff5722" />
+                <strong style={{ fontSize: '14px' }}>Select Delivery Address</strong>
+              </div>
+              <Link to="/profile/addresses/new" className="cart-address-edit-link">
+                + Add Address
+              </Link>
+            </div>
+
+            {addresses.length === 0 ? (
+              <p style={{ fontSize: '12px', color: '#6b7280', marginTop: '6px' }}>
+                No saved addresses found. Add a delivery address before placing an order.
+              </p>
+            ) : (
+              <div style={{ display: 'grid', gap: '8px', marginTop: '10px' }}>
+                {addresses.map((addr) => (
+                  <label
+                    key={addr._id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '10px',
+                      padding: '10px 12px',
+                      borderRadius: '10px',
+                      border: `1px solid ${selectedAddressId === addr._id ? '#ff5722' : '#e5e7eb'}`,
+                      backgroundColor: selectedAddressId === addr._id ? '#fff7f2' : '#ffffff',
+                      cursor: 'pointer',
+                      fontSize: '12px',
+                    }}
+                  >
+                    <input
+                      type="radio"
+                      name="checkout-address"
+                      checked={selectedAddressId === addr._id}
+                      onChange={() => setSelectedAddressId(addr._id)}
+                      style={{ marginTop: '3px', accentColor: '#ff5722' }}
+                    />
+                    <div>
+                      <strong>{addr.name}</strong> {addr.phone && `• ${addr.phone}`}
+                      <div style={{ color: '#4b5563', marginTop: '2px' }}>
+                        {[addr.address, addr.street, addr.city, addr.state, addr.pin]
+                          .filter(Boolean)
+                          .join(', ')}
+                      </div>
+                    </div>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {cart.items.map((item) => (
+            <div key={item._id || item.product._id} className="cart-item-card">
+              <img
+                src={item.product.images?.[0]}
+                alt={item.product.name}
+                className="cart-item-thumb"
+              />
+              <div className="cart-item-info">
+                <div className="cart-item-top-row">
+                  <span className="cart-item-category">
+                    {item.product.category?.name || item.product.brand || 'ROBOTICS'}
+                  </span>
+                  <span className="cart-stock-badge success">
+                    <CheckCircle2 size={11} style={{ verticalAlign: '-1px', marginRight: '3px' }} />
+                    Stock Verified ({item.quantity} unit{item.quantity > 1 ? 's' : ''})
+                  </span>
+                </div>
+                <div className="cart-item-title">{item.product.name}</div>
+                {(item.selectedColor || item.selectedTier) && (
+                  <div className="cart-item-variant">
+                    {item.selectedColor && <span>Color: {item.selectedColor}</span>}
+                    {item.selectedTier && <span>• Tier: {item.selectedTier}</span>}
+                  </div>
+                )}
+                <div className="cart-item-price">
+                  ₹{Number(item.lineSale).toLocaleString('en-IN')}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <aside className="cart-summary-card">
+          <div className="cart-summary-header">
+            <h2>Checkout Summary</h2>
+            <span className="cart-items-count-pill">{cart.totalItems} Items</span>
+          </div>
+
+          <div className="cart-summary-rows">
+            <div className="cart-summary-row">
+              <span>Subtotal (MRP)</span>
+              <strong>₹{cart.subtotalMrp.toLocaleString('en-IN')}</strong>
+            </div>
+            <div className="cart-summary-row">
+              <span>Catalog Discount</span>
+              <strong className="cart-text-success">
+                −₹{cart.totalDiscount.toLocaleString('en-IN')}
+              </strong>
+            </div>
+            {couponDiscount > 0 && (
+              <div className="cart-summary-row">
+                <span>Coupon ({coupon?.code})</span>
+                <strong className="cart-text-success">
+                  −₹{couponDiscount.toLocaleString('en-IN')}
+                </strong>
+              </div>
+            )}
+            <div className="cart-summary-row">
+              <span>Shipping</span>
+              <strong className="cart-text-success">FREE</strong>
+            </div>
+          </div>
+
+          <div className="cart-grand-total-row">
+            <div>
+              <strong className="cart-grand-total-label">Payable Total</strong>
+              <div className="cart-grand-total-note">Inventory locked &amp; verified</div>
+            </div>
+            <span className="cart-grand-total-value">
+              ₹{Number(finalTotal ?? cart.subtotalSale).toLocaleString('en-IN')}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            disabled={!selectedAddressId}
+            onClick={() =>
+              toast.success('Order placement & payment gateway connect in Module 18')
+            }
+            className="btn-checkout-primary"
+          >
+            <Lock size={14} /> Continue to Payment
+          </button>
+
+          <Link
+            to="/cart"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '6px',
+              fontSize: '12px',
+              fontWeight: 600,
+              color: '#6b7280',
+            }}
+          >
+            <ArrowLeft size={13} /> Back to Cart
+          </Link>
+
+          <div className="cart-trust-strip" style={{ gridTemplateColumns: '1fr' }}>
+            <div className="cart-trust-card" style={{ flexDirection: 'row', justifyContent: 'center' }}>
+              <ShieldCheck size={15} />
+              <span>All cart items verified in stock and listed</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

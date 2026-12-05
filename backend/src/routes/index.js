@@ -1,31 +1,23 @@
 import express from 'express';
-import adminAuthRoutes from './admin/adminAuthRoutes.js';
-import adminProfileRoutes from './admin/adminProfileRoutes.js';
-import userManagementRoutes from './admin/userManagementRoutes.js';
-import categoryRoutes from './admin/categoryRoutes.js';
-import productRoutes from './admin/productRoutes.js';
-import userAuthRoutes from './user/authRoutes.js';
-import userProfileRoutes from './user/profileRoutes.js';
-import userAddressRoutes from './user/addressRoutes.js';
-import userCategoryRoutes from './user/categoryRoutes.js';
+import adminRoutes from './admin/index.js';
+import userRoutes from './user/index.js';
+import userProductRoutes from './user/catalog/productRoutes.js';
 
 const router = express.Router();
 
+// Health Check
 router.get('/health', (req, res) => {
-  res.json({ success: true, message: 'Mobifys API is running' });
+  res.json({
+    success: true,
+    message: 'Mobifys API is running',
+  });
 });
 
-// Admin APIs
-router.use('/admin/auth', adminAuthRoutes);
-router.use('/admin/profile', adminProfileRoutes);
-router.use('/admin/users', userManagementRoutes);
-router.use('/admin/categories', categoryRoutes);
-router.use('/admin/products', productRoutes);
+// Admin & User APIs
+router.use('/admin', adminRoutes);
+router.use('/user', userRoutes);
 
-// User APIs
-router.use('/user/auth', userAuthRoutes);
-router.use('/user/profile', userProfileRoutes);
-router.use('/user/addresses', userAddressRoutes);
-router.use('/user/categories', userCategoryRoutes);
+// Public Storefront Product Alias
+router.use('/products', userProductRoutes);
 
 export default router;

@@ -1,0 +1,22 @@
+import express from 'express';
+import authRoutes from './auth/authRoutes.js';
+import profileRoutes from './account/profileRoutes.js';
+import addressRoutes from './account/addressRoutes.js';
+import categoryRoutes from './catalog/categoryRoutes.js';
+import productRoutes from './catalog/productRoutes.js';
+import cartRoutes from './shopping/cartRoutes.js';
+import wishlistRoutes from './shopping/wishlistRoutes.js';
+import couponRoutes from './shopping/couponRoutes.js';
+
+const router = express.Router();
+
+router.use('/auth', authRoutes);
+router.use('/profile', profileRoutes);
+router.use('/addresses', addressRoutes);
+router.use('/categories', categoryRoutes);
+router.use('/products', productRoutes);
+router.use('/cart', cartRoutes);
+router.use('/wishlist', wishlistRoutes);
+router.use('/coupons', couponRoutes);
+
+export default router;

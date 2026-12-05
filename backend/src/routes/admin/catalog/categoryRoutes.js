@@ -1,0 +1,24 @@
+import express from 'express';
+import {
+  createCategory,
+  deleteCategory,
+  getCategories,
+  getCategoryById,
+  toggleCategoryStatus,
+  updateCategory,
+} from '../../../controllers/admin/catalog/categoryController.js';
+import { protectAdmin, adminOnly } from '../../../middlewares/authMiddleware.js';
+import upload from '../../../middlewares/uploadMiddleware.js';
+
+const router = express.Router();
+
+router.use(protectAdmin, adminOnly);
+
+router.get('/', getCategories);
+router.get('/:id', getCategoryById);
+router.post('/', upload.single('image'), createCategory);
+router.put('/:id', upload.single('image'), updateCategory);
+router.patch('/:id/toggle-status', toggleCategoryStatus);
+router.delete('/:id', deleteCategory);
+
+export default router;

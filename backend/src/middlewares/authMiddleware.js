@@ -5,7 +5,7 @@ import {
   isTokenIssuedBeforePasswordChange,
   revokeAllUserTokens,
   verifyAccessToken,
-} from '../services/tokenService.js';
+} from '../services/auth/tokenService.js';
 
 const extractAccessToken = (req, cookieName) => {
   if (req.cookies?.[cookieName]) {

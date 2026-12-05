@@ -1,0 +1,65 @@
+import asyncHandler from '../../../utils/asyncHandler.js';
+import { sanitizeAdmin } from '../../../utils/serializers.js';
+import { requireFields, validatePasswordPair } from '../../../validators/authValidator.js';
+import issueAuthTokens from '../../../services/auth/tokenService.js';
+import {
+  updateAdminAccountPassword,
+  updateAdminAccountProfile,
+} from '../../../services/auth/adminAuthService.js';
+import { updateProfileDetails } from '../../../services/account/profileService.js';
+
+export const getAdminProfile = asyncHandler(async (req, res) => {
+  res.status(200).json({ success: true, admin: sanitizeAdmin(req.user) });
+});
+
+export const updateAdminProfile = asyncHandler(async (req, res) => {
+  const { name, phone, removeProfileImage } = req.body;
+  const admin = await updateProfileDetails({
+    userId: req.user._id,
+    name,
+    phone,
+    file: req.file,
+    removeProfileImage,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: 'Profile updated successfully',
+    admin: sanitizeAdmin(admin),
+  });
+});
+
+export const updateAdminAuthProfile = asyncHandler(async (req, res) => {
+  const { name, phone, removeProfileImage } = req.body;
+  const admin = await updateAdminAccountProfile({
+    adminId: req.user._id,
+    name,
+    phone,
+    file: req.file,
+    removeProfileImage,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: 'Admin profile updated successfully',
+    admin: sanitizeAdmin(admin),
+  });
+});
+
+export const updateAdminPassword = asyncHandler(async (req, res) => {
+  const { currentPassword, newPassword, confirmPassword } = req.body;
+  requireFields([currentPassword, newPassword, confirmPassword], 'All password fields are required');
+  validatePasswordPair(newPassword, confirmPassword);
+
+  const admin = await updateAdminAccountPassword({
+    adminId: req.user._id,
+    currentPassword,
+    newPassword,
+  });
+  await issueAuthTokens({ req, res, user: admin, keepSignedIn: false });
+
+  res.status(200).json({
+    success: true,
+    message: 'Admin password updated successfully',
+  });
+});

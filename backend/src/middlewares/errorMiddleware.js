@@ -1,3 +1,4 @@
+
 export const notFound = (req, res, next) => {
   const error = new Error(`Route Not Found - ${req.originalUrl}`);
   res.status(404);
@@ -5,7 +6,9 @@ export const notFound = (req, res, next) => {
 };
 
 export const errorHandler = (err, req, res, next) => {
-  let statusCode = err.statusCode || (res.statusCode === 200 ? 500 : res.statusCode);
+  let statusCode =
+    err.statusCode || (res.statusCode === 200 ? 500 : res.statusCode);
+
   let message = err.message || 'Internal Server Error';
 
   if (err.name === 'CastError') {
@@ -35,6 +38,15 @@ export const errorHandler = (err, req, res, next) => {
 
   if (err.needsVerification) {
     payload.needsVerification = true;
+  }
+
+  if (err.authProvider) {
+    payload.authProvider = err.authProvider;
+  }
+
+  // Include error code if it is a string
+  if (err.code && typeof err.code === 'string') {
+    payload.code = err.code;
   }
 
   res.status(statusCode).json(payload);
