@@ -1,0 +1,23 @@
+  develop[m
+  feature/admin-backend[m
+  feature/backend-core-models[m
+  feature/module-16-admin-user-management[m
+  feature/module-16-user-auth[m
+  feature/module-16-user-forgot-password[m
+  feature/module-16-user-home-page[m
+  feature/module-16-user-otp[m
+  feature/module-16-user-profile[m
+  feature/module-16-user-sso[m
+  feature/module-17-category-product[m
+  feature/module-17-user-storefront[m
+* [32mfeature/module-18-checkout-orders[m
+  feature/user-backend[m
+  feature/user-frontend[m
+  main[m
+  [31mremotes/origin/HEAD[m -> origin/main
+  [31mremotes/origin/develop[m
+  [31mremotes/origin/feature/module-17-category-product[m
+  [31mremotes/origin/feature/module-17-user-storefront[m
+  [31mremotes/origin/feature/user-backend[m
+  [31mremotes/origin/feature/user-frontend[m
+  [31mremotes/origin/main[m

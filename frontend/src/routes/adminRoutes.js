@@ -127,6 +127,28 @@ export const adminRouteConfig = [
             ),
           },
 
+          // Inventory Management
+          {
+            path: 'inventory',
+            Component: lazy(
+              () => import('@/pages/admin/inventory/InventoryPage')
+            ),
+          },
+
+          // Order Management
+          {
+            path: 'orders',
+            Component: lazy(
+              () => import('@/pages/admin/orders/OrdersListPage')
+            ),
+          },
+          {
+            path: 'orders/:orderId',
+            Component: lazy(
+              () => import('@/pages/admin/orders/OrderDetailsPage')
+            ),
+          },
+
           // Coupon Management
           {
             path: 'coupons',

@@ -1,0 +1,111 @@
+.admin-orders-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.admin-stat-box {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 14px 18px;
+}
+
+.admin-stat-box span {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.admin-stat-box strong {
+  display: block;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin-top: 4px;
+}
+
+.admin-order-id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 800;
+  font-size: 0.88rem;
+  color: #0f172a;
+}
+
+.admin-order-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-order-status.pending,
+.admin-order-status.confirmed {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.admin-order-status.shipped,
+.admin-order-status.out-for-delivery {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.admin-order-status.delivered {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.admin-order-status.cancelled {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.admin-order-status.return-requested,
+.admin-order-status.returned {
+  background: #f3e8ff;
+  color: #6b21a8;
+}
+
+.admin-order-detail-grid {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.admin-detail-panel {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 18px;
+}
+
+.admin-status-control-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-status-control-box select,
+.admin-status-control-box input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 920px) {
+  .admin-order-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
