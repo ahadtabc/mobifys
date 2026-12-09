@@ -5,6 +5,7 @@ export default function OrbitLoader({
   size = 'md',
   label = '',
   fullPage = false,
+  section = false,
   inline = false,
   tone = 'brand',
   delayMs = 0,
@@ -21,19 +22,22 @@ export default function OrbitLoader({
     return () => clearTimeout(timer);
   }, [delayMs]);
 
-  if (!visible) {
-    return null;
-  }
-
   const rootClass = [
     'orbit-loader-wrap',
     fullPage ? 'is-full-page' : '',
+    section ? 'is-section' : '',
     inline ? 'is-inline' : '',
     `tone-${tone}`,
     className,
   ]
     .filter(Boolean)
     .join(' ');
+
+  if (!visible) {
+    return fullPage || section ? (
+      <span className={rootClass} aria-hidden="true" />
+    ) : null;
+  }
 
   return (
     <span className={rootClass} role="status" aria-live="polite">

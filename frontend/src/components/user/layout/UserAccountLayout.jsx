@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import {
@@ -14,6 +14,7 @@ import {
   Menu,
   X,
 } from 'lucide-react';
+import OrbitLoader from '@/components/common/OrbitLoader';
 import './UserAccountLayout.css';
 
 const accountNavItems = [
@@ -179,7 +180,9 @@ export default function UserAccountLayout() {
         </div>
 
         <div className="account-content-area">
-          <Outlet />
+          <Suspense fallback={<OrbitLoader section delayMs={150} />}>
+            <Outlet />
+          </Suspense>
         </div>
       </div>
     </div>

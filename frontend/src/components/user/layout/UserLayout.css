@@ -8,6 +8,7 @@
   display: flex;
   flex-direction: column;
   background-color: var(--bg-page);
+  overflow-x: clip;
 }
 
 .store-header {
@@ -28,9 +29,9 @@
   margin: 0 auto;
   padding: 14px 24px;
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  grid-template-columns: max-content minmax(0, 500px) 1fr;
   align-items: center;
-  gap: clamp(20px, 2vw, 36px);
+  gap: clamp(16px, 2vw, 28px);
 }
 
 .store-topbar .store-brand {
@@ -93,6 +94,10 @@
   line-height: 1;
 }
 
+.store-footer .store-brand {
+  margin-left: 0;
+}
+
 .store-footer .store-brand-badge {
   width: 40px;
   height: 40px;
@@ -123,8 +128,8 @@
 .store-search-bar {
   width: 100%;
   min-width: 0;
-  max-width: 600px;
-  justify-self: center;
+  max-width: 500px;
+  justify-self: start;
   position: relative;
   display: flex;
   align-items: center;
@@ -148,6 +153,51 @@
   outline: none;
   border-color: var(--primary);
   background-color: #ffffff;
+}
+
+.store-search-animated-placeholder {
+  position: absolute;
+  left: 18px;
+  right: 72px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  color: #9ca3af;
+  white-space: nowrap;
+  overflow: hidden;
+  user-select: none;
+}
+
+.store-search-typed {
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.store-search-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 14px;
+  margin-left: 1.5px;
+  background-color: var(--primary);
+  animation: store-search-blink 0.9s steps(2, start) infinite;
+}
+
+@keyframes store-search-blink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .store-search-caret {
+    display: none;
+  }
 }
 
 .store-search-clear-btn {
@@ -194,7 +244,7 @@
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: clamp(24px, 3vw, 48px);
+  gap: clamp(14px, 1.6vw, 24px);
   margin-right: 0;
   justify-self: end;
 }
@@ -228,7 +278,7 @@
 }
 
 .store-deliver-city {
-  max-width: 180px;
+  max-width: 135px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -245,7 +295,7 @@
 .store-header-actions {
   display: flex;
   align-items: center;
-  gap: clamp(24px, 2.5vw, 40px);
+  gap: clamp(14px, 1.5vw, 24px);
   flex-shrink: 0;
 }
 
@@ -315,7 +365,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: 210px;
+  max-width: 175px;
   padding: 5px 12px 5px 6px;
   border: 1px solid #e5e7eb;
   border-radius: 999px;
@@ -911,6 +961,16 @@
   gap: 8px;
 }
 
+.footer-links-list a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.footer-links-list a:hover {
+  color: #ffffff;
+}
+
 .footer-legal-links {
   display: inline-flex;
   align-items: center;
@@ -938,61 +998,55 @@
   gap: 16px;
   font-size: 11px;
 }
-
-.payment-badges {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  justify-self: end;
-  gap: 8px;
-}
-
-.payment-badge {
-  min-height: 24px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 9px;
-  border-radius: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.03);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  line-height: 1;
-  color: #d1d5db;
-}
-
 /* ==============================
    Responsive: Tablet
 ============================== */
 
-@media (max-width: 960px) {
+@media (max-width: 1140px) {
   .store-topbar {
     grid-template-columns: 1fr auto;
     padding: 12px 18px;
     gap: 12px 16px;
   }
 
+  .store-search-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    max-width: 620px;
+    justify-self: center;
+  }
+
+  .store-delivery-actions {
+    width: auto;
+    justify-self: end;
+  }
+
+  .store-deliver-box {
+    margin-right: 0;
+  }
+}
+
+@media (max-width: 960px) {
   .store-subnav-inner {
     padding: 9px 18px;
   }
 
   .store-footer-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 28px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 32px;
     padding: 36px 18px 28px;
+  }
+
+  .store-footer-grid > div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .footer-tagline {
+    max-width: 460px;
   }
 
   .store-footer-bottom {
     padding: 16px 18px;
-  }
-
-  .store-search-bar {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    max-width: none;
   }
 
   .store-delivery-actions {
@@ -1001,11 +1055,6 @@
 
   .store-header-actions {
     gap: 16px;
-  }
-
-  .store-footer-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 28px;
   }
 }
 
@@ -1016,6 +1065,11 @@
 @media (max-width: 640px) {
   .store-topbar {
     padding: 10px 14px;
+    gap: 10px 12px;
+  }
+
+  .store-search-bar {
+    max-width: none;
   }
 
   .store-header-divider,
@@ -1040,11 +1094,18 @@
     padding: 8px 14px;
     overflow-x: auto;
     scrollbar-width: none;
-    gap: 16px;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    gap: 12px;
   }
 
   .store-subnav-inner::-webkit-scrollbar {
     display: none;
+  }
+
+  .subnav-left {
+    overflow-x: visible;
+    flex: 0 0 auto;
   }
 
   .subnav-left,
@@ -1053,10 +1114,15 @@
     white-space: nowrap;
   }
 
+  .subnav-link,
+  .categories-pill {
+    scroll-snap-align: start;
+  }
+
   .store-footer-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 28px 14px 22px;
-    gap: 24px;
+    gap: 24px 18px;
   }
 
   .store-footer-bottom {
@@ -1124,16 +1190,64 @@
   }
 
   .account-menu-panel {
-    right: -44px;
+    right: -34px;
   }
 
   .account-menu-tail {
-    right: 62px;
+    right: 52px;
   }
 
   .account-logout-actions button {
     min-width: 0;
     flex: 1;
     padding: 0 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .store-topbar {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .store-header .store-brand {
+    gap: 7px;
+  }
+
+  .store-header .store-brand-badge {
+    width: 28px;
+    height: 28px;
+  }
+
+  .store-header .store-brand-name {
+    font-size: 17px;
+  }
+
+  .store-header-actions {
+    gap: 10px;
+  }
+
+  .store-search-bar input {
+    padding: 9px 64px 9px 14px;
+    font-size: 12.5px;
+  }
+
+  .store-search-animated-placeholder {
+    left: 14px;
+    right: 64px;
+    font-size: 12.5px;
+  }
+
+  .account-menu-panel {
+    right: -28px;
+  }
+
+  .account-menu-tail {
+    right: 46px;
+  }
+
+  .store-footer-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
   }
 }

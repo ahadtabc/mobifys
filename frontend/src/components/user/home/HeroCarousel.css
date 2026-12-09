@@ -6,7 +6,7 @@
   position: relative;
   width: 100vw;
   margin-left: calc(50% - 50vw);
-  margin-top: -28px;
+  margin-top: -24px;
   min-height: clamp(350px, calc(100vh - 230px), 455px);
   border: none;
   border-radius: 0;
@@ -73,33 +73,44 @@
   max-width: 1440px;
   margin: 0 auto;
   min-height: clamp(350px, calc(100vh - 230px), 455px);
-  padding: 28px 76px 32px;
+  padding: 28px 24px 32px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   pointer-events: none;
 }
 
-/* Modern Side Slide Switch Buttons */
-.hero-side-switch-btn {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 4;
+.hero-showcase-bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+
+/* Variant 09: Auto-Progress Ring Switch Buttons */
+.hero-switch-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.hero-ring-switch-btn {
+  position: relative;
   width: 42px;
   height: 42px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.92);
-  background: rgba(255, 255, 255, 0.74);
+  background: rgba(255, 255, 255, 0.84);
   color: #0f172a;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   cursor: pointer;
-  pointer-events: auto;
   transition:
     background-color 0.2s ease,
     color 0.2s ease,
@@ -108,29 +119,60 @@
     transform 0.2s ease;
 }
 
-.hero-side-switch-btn.is-prev {
-  left: clamp(12px, 1.8vw, 24px);
+.hero-ring-switch-btn.is-next {
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
 }
 
-.hero-side-switch-btn.is-next {
-  right: clamp(12px, 1.8vw, 24px);
-}
-
-.hero-side-switch-btn:hover {
+.hero-ring-switch-btn:hover {
   background: #ffffff;
   color: var(--primary, #ff5722);
-  border-color: rgba(255, 87, 34, 0.28);
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
-  transform: translateY(-50%) scale(1.06);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+  transform: scale(1.06);
 }
 
-.hero-side-switch-btn:active {
-  transform: translateY(-50%) scale(0.97);
+.hero-ring-switch-btn:active {
+  transform: scale(0.96);
 }
 
-.hero-side-switch-btn:focus-visible {
+.hero-ring-switch-btn:focus-visible {
   outline: 2px solid var(--primary, #ff5722);
   outline-offset: 2px;
+}
+
+.hero-ring-progress {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.hero-ring-track {
+  fill: none;
+  stroke: #e2e8f0;
+  stroke-width: 2;
+}
+
+.hero-ring-fill {
+  fill: none;
+  stroke: var(--primary, #ff5722);
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: hero-ring-countdown 7s linear forwards;
+}
+
+@keyframes hero-ring-countdown {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 .hero-showcase-copy {
@@ -419,6 +461,20 @@
    RESPONSIVE LAYOUT
 ================================ */
 
+@media (max-width: 1024px) {
+  .hero-showcase-overlay {
+    padding: 24px 20px 30px;
+  }
+
+  .hero-showcase-copy {
+    max-width: 360px;
+  }
+
+  .hero-showcase-title {
+    font-size: clamp(34px, 4.4vw, 44px);
+  }
+}
+
 @media (max-width: 900px) {
   .hero-showcase-section,
   .hero-showcase-overlay {
@@ -426,16 +482,20 @@
   }
 
   .hero-showcase-overlay {
-    padding: 24px 66px 32px;
+    padding: 24px 18px 28px;
   }
 
-  .hero-side-switch-btn {
+  .hero-showcase-copy {
+    max-width: 320px;
+  }
+
+  .hero-ring-switch-btn {
     width: 38px;
     height: 38px;
   }
 
   .hero-showcase-title {
-    font-size: 40px;
+    font-size: clamp(32px, 4.4vw, 38px);
   }
 }
 
@@ -448,26 +508,12 @@
 @media (max-width: 720px) {
   .hero-showcase-section,
   .hero-showcase-overlay {
-    min-height: 550px;
+    min-height: clamp(440px, 64svh, 510px);
   }
 
   .hero-showcase-overlay {
-    padding: 28px 20px 36px;
+    padding: 24px 16px 20px;
     justify-content: flex-start;
-  }
-
-  .hero-side-switch-btn {
-    top: 58%;
-    width: 36px;
-    height: 36px;
-  }
-
-  .hero-side-switch-btn.is-prev {
-    left: 10px;
-  }
-
-  .hero-side-switch-btn.is-next {
-    right: 10px;
   }
 
   .is-humanoid-theme .hero-showcase-overlay {
@@ -513,15 +559,50 @@
   }
 
   .hero-showcase-title {
-    font-size: 32px;
+    font-size: clamp(28px, 8vw, 34px);
   }
 
   .hero-showcase-subtitle {
     font-size: 13px;
+    max-width: 100%;
+  }
+
+  .hero-showcase-bottom-bar {
+    margin-top: auto;
   }
 
   .hero-toys-dots {
-    margin: auto auto 0;
+    min-height: 36px;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-showcase-section {
+    margin-top: -16px;
+  }
+
+  .hero-showcase-section,
+  .hero-showcase-overlay {
+    min-height: clamp(410px, 58svh, 465px);
+  }
+
+  .hero-showcase-overlay {
+    padding: 20px 14px 18px;
+  }
+
+  .hero-ring-switch-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .hero-switch-pair {
+    gap: 8px;
+  }
+
+  .hero-showcase-subtitle {
+    font-size: 12.5px;
+    line-height: 1.55;
   }
 }
 
@@ -529,7 +610,8 @@
   .hero-humanoid-dot,
   .hero-toys-aurora,
   .hero-quad-aurora,
-  .hero-vacuums-aurora {
+  .hero-vacuums-aurora,
+  .hero-ring-fill {
     animation: none;
   }
 }

@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import User from '../../models/User.js';
 import ApiError from '../../utils/ApiError.js';
 import { createAndSendOtp, verifyOtpCode } from '../common/otpService.js';
-import { syncProfileImage } from '../common/s3Service.js';
+import { syncProfileImage } from '../common/r2Service.js';
 import { revokeAllUserTokens } from '../auth/tokenService.js';
 import {
   normalizeEmail,

@@ -1,0 +1,77 @@
+import crypto from 'crypto';
+import path from 'path';
+import fs from 'fs/promises';
+import { deleteR2Object, hasValidR2Config, putR2Object } from '../../config/r2.js';
+import { env } from '../../config/env.js';
+
+const extractObjectKey = (fileUrl = '') => {
+  if (!fileUrl) return '';
+  if (env.r2.publicUrl && fileUrl.startsWith(`${env.r2.publicUrl}/`)) {
+    return fileUrl.slice(env.r2.publicUrl.length + 1);
+  }
+  if (fileUrl.includes('.r2.dev/')) {
+    return fileUrl.split('.r2.dev/')[1];
+  }
+  return '';
+};
+
+export const uploadToR2 = async (file, folder = 'profiles') => {
+  const ext = path.extname(file.originalname || '');
+  const randomName = `${crypto.randomBytes(16).toString('hex')}${ext}`;
+
+  if (!hasValidR2Config()) {
+    const localDir = path.join(process.cwd(), 'uploads', folder);
+    await fs.mkdir(localDir, { recursive: true });
+    await fs.writeFile(path.join(localDir, randomName), file.buffer);
+    return `/uploads/${folder}/${randomName}`;
+  }
+
+  const key = `${folder}/${randomName}`;
+  await putR2Object({
+    key,
+    body: file.buffer,
+    contentType: file.mimetype || 'application/octet-stream',
+  });
+
+  return `${env.r2.publicUrl}/${key}`;
+};
+
+export const deleteFromR2 = async (fileUrl) => {
+  if (!fileUrl) return;
+
+  if (fileUrl.includes('/uploads/')) {
+    const relPath = fileUrl.split('/uploads/')[1];
+    const fullPath = path.join(process.cwd(), 'uploads', relPath);
+    await fs.unlink(fullPath).catch(() => {});
+    return;
+  }
+
+  if (!hasValidR2Config()) return;
+
+  const key = extractObjectKey(fileUrl);
+  if (!key) return;
+
+  await deleteR2Object({ key });
+};
+
+export const syncProfileImage = async ({
+  currentImageUrl = '',
+  file,
+  removeImage = false,
+  folder = 'profiles',
+}) => {
+  if (file) {
+    const nextImageUrl = await uploadToR2(file, folder);
+    if (currentImageUrl) {
+      await deleteFromR2(currentImageUrl).catch(() => {});
+    }
+    return nextImageUrl;
+  }
+
+  if (removeImage && currentImageUrl) {
+    await deleteFromR2(currentImageUrl).catch(() => {});
+    return '';
+  }
+
+  return currentImageUrl;
+};

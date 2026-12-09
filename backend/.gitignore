@@ -10,7 +10,7 @@ node_modules/
 logs/
 *.log
 
-# Local file storage (S3 is used in production, this is only for local testing)
+# Local file storage (Cloudflare R2 is used in production, this is only for local testing)
 uploads/
 tmp/
 

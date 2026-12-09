@@ -133,6 +133,12 @@ export const adminRouteConfig = [
             Component: lazy(() => import('@/pages/admin/coupons/CouponsPage')),
           },
 
+          // Product Reviews
+          {
+            path: 'reviews',
+            Component: lazy(() => import('@/pages/admin/reviews/ReviewsPage')),
+          },
+
           // Admin Fallback
           {
             path: '*',

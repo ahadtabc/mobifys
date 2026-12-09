@@ -4,6 +4,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { User, Phone, Save, Upload, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
+import ImagePreviewModal from '@/components/admin/modals/ImagePreviewModal';
 import { setUser } from '@/redux/slices/authSlice';
 import {
   NAME_MAX_LENGTH,
@@ -36,6 +37,7 @@ export default function UserProfile() {
   const [previewUrl, setPreviewUrl] = useState(authUser?.profileImage || '');
   const [imageFile, setImageFile] = useState(null);
   const [removeProfileImage, setRemoveProfileImage] = useState(false);
+  const [showImagePreview, setShowImagePreview] = useState(false);
   const [showRemoveImageModal, setShowRemoveImageModal] = useState(false);
   const [showSaveProfileModal, setShowSaveProfileModal] = useState(false);
   const [pendingProfileValues, setPendingProfileValues] = useState(null);
@@ -234,11 +236,20 @@ export default function UserProfile() {
         <div className="account-identity-box">
           <div className="account-avatar-preview-wrap">
             {previewUrl ? (
-              <img
-                src={previewUrl}
-                alt={watchedName || profile.name || 'User'}
-                className="account-identity-avatar"
-              />
+              <button
+                type="button"
+                className="account-avatar-preview-btn"
+                onClick={() => setShowImagePreview(true)}
+                title="Click to preview image"
+                aria-label="Preview profile image"
+              >
+                <img
+                  src={previewUrl}
+                  alt={watchedName || profile.name || 'User'}
+                  referrerPolicy="no-referrer"
+                  className="account-identity-avatar"
+                />
+              </button>
             ) : (
               <div className="account-identity-avatar">
                 {getInitials(watchedName || profile.name)}
@@ -420,6 +431,12 @@ export default function UserProfile() {
           </div>
         </div>
       )}
+      <ImagePreviewModal
+        imageUrl={showImagePreview ? previewUrl : ''}
+        title={watchedName || profile.name || 'My Profile'}
+        subtitle={profile.email}
+        onClose={() => setShowImagePreview(false)}
+      />
     </div>
   );
 }

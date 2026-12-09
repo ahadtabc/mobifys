@@ -282,6 +282,22 @@
   gap: 12px;
 }
 
+.user-avatar-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 50%;
+  display: inline-flex;
+  flex-shrink: 0;
+  cursor: zoom-in;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.user-avatar-btn:hover {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 3px var(--primary-light);
+}
+
 .user-avatar-img,
 .user-avatar-initials {
   width: 36px;

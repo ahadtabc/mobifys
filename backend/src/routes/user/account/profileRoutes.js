@@ -3,13 +3,11 @@ import {
   getUserProfile,
   updateUserProfile,
   changeUserPassword,
-} from '../../../controllers/user/account/profileController.js';
-import {
   requestCurrentEmailOtp,
   verifyCurrentEmail,
   requestEmailChangeOtp,
   verifyEmailChange,
-} from '../../../controllers/shared/emailChangeController.js';
+} from '../../../controllers/user/account/profileController.js';
 import { protectUser } from '../../../middlewares/authMiddleware.js';
 import upload from '../../../middlewares/uploadMiddleware.js';
 

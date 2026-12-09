@@ -1,6 +1,6 @@
 
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   Search,
@@ -27,6 +27,7 @@ import { logoutUserState } from '@/redux/slices/authSlice';
 import { setCartData } from '@/redux/slices/cartSlice';
 
 import mobifysLogo from '@/assets/mobifys-logo.png';
+import OrbitLoader from '@/components/common/OrbitLoader';
 import './UserLayout.css';
 
 const AUTH_SUBNAV_HIDDEN_PATHS = new Set([
@@ -37,6 +38,15 @@ const AUTH_SUBNAV_HIDDEN_PATHS = new Set([
   '/forgot-password/verify-otp',
   '/reset-password',
 ]);
+
+const FALLBACK_SEARCH_PRODUCTS = [
+  'Tesla Optimus',
+  'Unitree Go2 Pro Dog',
+  'Boston Dynamics Spot',
+  'Narwal Freo Z Ultra',
+  'Eilik Desktop Companion',
+  'Figure 02 Commercial',
+];
 
 export default function UserLayout() {
   const { user } = useSelector((state) => state.auth);
@@ -64,6 +74,9 @@ export default function UserLayout() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [searchQuery, setSearchQuery] = useState(urlSearchQuery);
   const [prevUrlSearch, setPrevUrlSearch] = useState(urlSearchQuery);
+  const [searchProductNames, setSearchProductNames] = useState(FALLBACK_SEARCH_PRODUCTS);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [typedState, setTypedState] = useState({ index: 0, subIndex: 0, deleting: false });
 
   if (urlSearchQuery !== prevUrlSearch) {
     setPrevUrlSearch(urlSearchQuery);
@@ -218,6 +231,77 @@ export default function UserLayout() {
     };
   }, []);
 
+  // Fetch live storefront product names for animated search placeholder.
+  useEffect(() => {
+    let active = true;
+    axiosInstance
+      .get('/products', { params: { limit: 15 } })
+      .then(({ data }) => {
+        if (!active || !Array.isArray(data?.products)) return;
+        const names = data.products
+          .map((p) => String(p?.name || '').trim())
+          .filter(Boolean);
+        if (names.length > 0) {
+          setSearchProductNames(names);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Typing animation loop for navbar search placeholder.
+  useEffect(() => {
+    if (searchQuery || isSearchFocused || searchProductNames.length === 0) {
+      return undefined;
+    }
+
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    ) {
+      return undefined;
+    }
+
+    const currentName =
+      searchProductNames[typedState.index % searchProductNames.length] || '';
+
+    let delay = typedState.deleting ? 38 : 72;
+    if (!typedState.deleting && typedState.subIndex >= currentName.length) {
+      delay = 1400;
+    } else if (typedState.deleting && typedState.subIndex === 0) {
+      delay = 260;
+    }
+
+    const timer = setTimeout(() => {
+      setTypedState((prev) => {
+        const word =
+          searchProductNames[prev.index % searchProductNames.length] || '';
+
+        if (!prev.deleting) {
+          if (prev.subIndex < word.length) {
+            return { ...prev, subIndex: prev.subIndex + 1 };
+          }
+          return { ...prev, deleting: true };
+        }
+
+        if (prev.subIndex > 0) {
+          return { ...prev, subIndex: prev.subIndex - 1 };
+        }
+
+        return {
+          index: (prev.index + 1) % searchProductNames.length,
+          subIndex: 0,
+          deleting: false,
+        };
+      });
+    }, delay);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery, isSearchFocused, searchProductNames, typedState]);
+
   // Close account menu and logout modal.
   useEffect(() => {
     if (!isAccountMenuOpen && !isLogoutModalOpen) {
@@ -335,9 +419,32 @@ export default function UserLayout() {
               type="text"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Search humanoid, vacuum, pets, AI robots..."
+              onFocus={() => setIsSearchFocused(true)}
+              onBlur={() => setIsSearchFocused(false)}
+              placeholder={isSearchFocused ? 'Search products...' : ''}
               aria-label="Search products"
             />
+
+            {!searchQuery && !isSearchFocused && (
+              <span className="store-search-animated-placeholder" aria-hidden="true">
+                <span className="store-search-prefix">Search&nbsp;</span>
+                <span className="store-search-typed">
+                  {(() => {
+                    const currentWord =
+                      searchProductNames[
+                        typedState.index % searchProductNames.length
+                      ] || '';
+                    const reducedMotion =
+                      typeof window !== 'undefined' &&
+                      window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+                    return reducedMotion
+                      ? currentWord
+                      : currentWord.slice(0, typedState.subIndex);
+                  })()}
+                </span>
+                <span className="store-search-caret" />
+              </span>
+            )}
 
             {searchQuery && (
               <button
@@ -724,7 +831,9 @@ export default function UserLayout() {
 
       {/* MAIN PAGE CONTENT */}
       <main className="store-main">
-        <Outlet />
+        <Suspense fallback={<OrbitLoader fullPage delayMs={200} />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       {/* FOOTER */}
@@ -754,10 +863,18 @@ export default function UserLayout() {
             <h4 className="footer-col-title">EXPLORE</h4>
 
             <ul className="footer-links-list">
-              <li>Humanoid &amp; Quadruped</li>
-              <li>Cleaning Vacuums</li>
-              <li>AI Desktop Pets</li>
-              <li>Flash Deals</li>
+              <li>
+                <Link to="/products">All Robotics</Link>
+              </li>
+              <li>
+                <Link to="/products?category=humanoids">Humanoid &amp; Quadruped</Link>
+              </li>
+              <li>
+                <Link to="/products?category=vacuums">Cleaning Vacuums</Link>
+              </li>
+              <li>
+                <Link to="/products?category=ai-toys">AI Desktop Pets</Link>
+              </li>
             </ul>
           </div>
 
@@ -790,13 +907,6 @@ export default function UserLayout() {
             <Link to="/privacy-policy">Privacy Policy</Link>
             <span aria-hidden="true">•</span>
             <Link to="/terms">Terms</Link>
-          </div>
-
-          <div className="payment-badges">
-            <span className="payment-badge">UPI</span>
-            <span className="payment-badge">RUPAY</span>
-            <span className="payment-badge">VISA</span>
-            <span className="payment-badge">MASTERCARD</span>
           </div>
         </div>
       </footer>

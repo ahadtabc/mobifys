@@ -116,14 +116,7 @@ export default function MyWallet() {
           </div>
         </div>
 
-        <div className="account-inline-action-row">
-          <Link to="/cart" className="btn-account-outline">
-            Go to Cart <ArrowRight size={14} />
-          </Link>
-          <Link to="/profile/referral" className="btn-account-outline">
-            Refer &amp; Earn <ArrowRight size={14} />
-          </Link>
-        </div>
+        
       </div>
     </div>
   );

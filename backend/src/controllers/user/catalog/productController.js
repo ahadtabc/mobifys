@@ -19,6 +19,7 @@ export const getCatalogProducts = asyncHandler(async (req, res) => {
     maxPrice: req.query.maxPrice,
     sort: req.query.sort,
     featuredOnly: req.query.featured,
+    ids: req.query.ids,
   });
 
   res.status(200).json({

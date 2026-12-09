@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import Product from '../../models/Product.js';
 import User from '../../models/User.js';
 import ApiError from '../../utils/ApiError.js';
+import { attachVariantsToProducts } from '../catalog/variantService.js';
 
 export const getUserWishlist = async (userId) => {
   const user = await User.findById(userId)
@@ -17,7 +18,8 @@ export const getUserWishlist = async (userId) => {
     throw new ApiError(404, 'User not found');
   }
 
-  return (user.wishlist || []).filter(Boolean);
+  const activeWishlist = (user.wishlist || []).filter(Boolean);
+  return attachVariantsToProducts(activeWishlist);
 };
 
 export const toggleWishlistItem = async ({ userId, productId }) => {

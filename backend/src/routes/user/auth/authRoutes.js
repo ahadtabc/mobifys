@@ -14,7 +14,7 @@ import {
   googleAuthCallback,
 } from '../../../controllers/user/auth/authController.js';
 import { protectUser } from '../../../middlewares/authMiddleware.js';
-import { resolveClientBaseUrl } from '../../../config/env.js';
+import { resolveClientBaseUrl, resolveGoogleCallbackUrl } from '../../../config/env.js';
 
 const router = express.Router();
 
@@ -29,14 +29,19 @@ router.post('/reset-password', resetUserPassword);
 router.get('/me', protectUser, getUserMe);
 router.post('/logout', logoutUser);
 
-router.get(
-  '/google',
-  passport.authenticate('google', { scope: ['profile', 'email'], session: false })
-);
+router.get('/google', (req, res, next) => {
+  const callbackURL = resolveGoogleCallbackUrl(req);
+  return passport.authenticate('google', {
+    scope: ['profile', 'email'],
+    session: false,
+    callbackURL,
+  })(req, res, next);
+});
 
 router.get('/google/callback', (req, res, next) => {
   const clientBaseUrl = resolveClientBaseUrl(req);
-  passport.authenticate('google', { session: false }, (err, user) => {
+  const callbackURL = resolveGoogleCallbackUrl(req);
+  passport.authenticate('google', { session: false, callbackURL }, (err, user) => {
     if (err || !user) {
       return res.redirect(`${clientBaseUrl}/login?error=sso_failed`);
     }

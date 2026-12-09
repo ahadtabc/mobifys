@@ -13,8 +13,8 @@
 I have attached the complete Mobifys.store project export (MOBIFYS_GEMINI_PROMPT.md), including the full directory structure, git repository state, architecture summary, database schemas, sanitized catalog data snapshot, API routes, frontend routes, and every source code file verbatim.
 
 Please read the entire attached file carefully and confirm you understand:
-1. The Express 5 + MongoDB (Mongoose 9) backend organized into role/feature folders (controllers/admin|user|shared, routes/admin|user, services/auth|account|catalog|shopping|common, middlewares, validators, templates, and 8 models: User, Address, Category, Product, Cart, Coupon, Otp, RefreshToken) with scoped user/admin HttpOnly JWT cookies + rotating refresh tokens, OTP verification via Nodemailer, Google OAuth 2.0, AWS S3 / local /uploads fallback, Category/Product/Coupon CRUD, Storefront catalog, Cart, Checkout validation, Wishlist toggle, Reviews, and India Post PIN code lookup.
-2. The React 19 (Vite 8) + Redux Toolkit + React Router 7 + React Hook Form + Three.js frontend (User Storefront & Admin Console): route configs in routes/ (RouteGuards, userRoutes, adminRoutes), precision white subnav in UserLayout with search clear button, animated LoginMascots, 3D HeroCarousel (humanoids, quadrupeds, vacuums, toys), ProductListingPage with Concept 1 collapsible accordion filters (Brand collapsed by default), active filter chips, smart ellipsis pagination, and category not-found handling, ProductDetailsPage with zoom gallery, radio-button Configuration Tiers & Chassis Finish swatches, coupons & reviews, CartPage & CheckoutPage, Wishlist/Wallet/Refer&Earn/Addresses, and Admin Console with ImageCropperModal, ProductFormPage multi-variant matrix, CouponsPage, and shared PageLimitInput across built admin tables.
+1. The Express 5 + MongoDB (Mongoose 9) backend organized into role/feature folders (controllers/admin|user, routes/admin|user, services/auth|account|catalog|shopping|marketing|common, middlewares, validators, templates, and 10 models: Address, Cart, Category, Coupon, DealOfTheDay, Otp, Product, RefreshToken, User, Variant) with scoped user/admin HttpOnly JWT cookies + rotating refresh tokens, OTP verification via Nodemailer, Google OAuth 2.0, zero-dependency Cloudflare R2 object storage (AWS4-HMAC-SHA256 in config/r2.js + services/common/r2Service.js + local /uploads fallback), Category/Product/Variant/Review/Coupon/DealOfTheDay CRUD, Storefront catalog, Cart, Checkout validation, Wishlist toggle, Reviews, and India Post PIN code lookup.
+2. The React 19 (Vite 8) + Redux Toolkit + React Router 7 + React Hook Form + Three.js frontend (User Storefront & Admin Console): route configs in routes/ (RouteGuards, userRoutes, adminRoutes), precision white subnav & responsive mobile menu/footer in UserLayout, animated LoginMascots, 3D HeroCarousel (humanoids, quadrupeds, vacuums, toys with Variant 09 7s countdown switch buttons), HomePage 2x2 mobile category cards & DealOfTheDayBanner (Variant 01 Obsidian Spotlight above Recently Viewed), ProductListingPage with Concept 1 collapsible accordion filters, active filter chips, smart ellipsis pagination, ProductDetailsPage with Variant 05 3D gallery switch, ?color=&tier= deep linking, 0-star kinetic wave review rating & coupons copy, CartPage & CheckoutPage, Wishlist/Wallet/Refer&Earn/Addresses, OtpVerifiedPanel 3s countdown, and Admin Console with UsersListPage/UserDetailsPage (UserAvatar + ImagePreviewModal), ImageCropperModal, ProductFormPage multi-variant matrix, CouponsPage, ReviewsPage, shared PageLimitInput, and Top Spotlight Bento DealOfTheDayModal (Variant 02).
 3. Follow the exact conventions, file structure, validators, API paths, and styling already used in this codebase.
 
 Wait for my next instruction before generating code, or ask clarifying questions if needed.
@@ -25,33 +25,30 @@ Wait for my next instruction before generating code, or ask clarifying questions
 ## Complete Project Overview
 
 - **Project Name**: `mobifys.store` (Module 16 + Module 17 — User Storefront & Admin Console)
-- **Generated At**: `2026-12-05T06:49:11.142Z`
-- **Exported Source / Config / Docs Files**: 188 files (1079.1 KB)
-- **Static Image Assets**: 25 static image assets
+- **Generated At**: `2026-12-09T08:41:59.863Z`
+- **Exported Source / Config / Docs Files**: 238 files (1552.7 KB)
+- **Static Image / Asset Files**: 2 static asset files
 - **Excluded Intentionally**:
   - `backend/.env` (private credentials & secrets excluded — `backend/.env.example` is included verbatim)
   - `node_modules/`, `frontend/dist/`, `.git/`, `package-lock.json`, `backend/uploads/`, and `MOBIFYS_GEMINI_PROMPT.md` itself
   - Sensitive user PII / password hashes / OTPs / refresh tokens (sanitized database summary & catalog data only)
 - **Architecture Summary**:
-  - **Backend**: Node.js (ES Modules), Express 5, Mongoose 9, Passport Google OAuth 2.0, Nodemailer, AWS S3 SDK v3 (with local `/uploads` fallback), `bcryptjs`, `jsonwebtoken`.
-  - **Frontend**: React 19, Vite 8, Three.js (`HeroCarousel` WebGL 3D showcase), React Router 7 (`useRoutes` configs), Redux Toolkit (`authSlice`, `cartSlice`), Axios (single-flight token refresh + `ACCOUNT_BLOCKED` guard), React Hook Form, Lucide React, React Hot Toast, `react-easy-crop`, `react-inner-image-zoom`, modular CSS.
+  - **Backend**: Node.js (ES Modules), Express 5, Mongoose 9, Passport Google OAuth 2.0, Nodemailer, Cloudflare R2 zero-dependency request signing (`config/r2.js` + `r2Service.js` with local `/uploads` fallback), `bcryptjs`, `jsonwebtoken`, `multer`.
+  - **Frontend**: React 19, Vite 8, Three.js (`HeroCarousel` WebGL 3D showcase), React Router 7 (`useRoutes` configs), Redux Toolkit (`authSlice`, `cartSlice`), Axios (single-flight token refresh + `ACCOUNT_BLOCKED` guard), React Hook Form, Lucide React, React Hot Toast (`zIndex: 2000`), `react-easy-crop`, `react-inner-image-zoom`, modular CSS + Tailwind CSS v4.
   - **Module 16 (Auth, Account & User Management)**:
     - Scoped HttpOnly cookies (`mobifys_user_*` / `mobifys_admin_*`) with rotating `RefreshToken` families & `passwordChangedAt` invalidation.
     - Blocked-user enforcement (`403 ACCOUNT_BLOCKED`) with live `SessionMonitor` logout.
-    - Animated `LoginMascots` on User Auth, split Forgot Password flow, Google OAuth 2.0 SSO, 2-step OTP email change, Profile & Address CRUD with India Post PIN code lookup.
-  - **Module 17 (Catalog, Variants, Coupons, Cart, Wishlist, 3D Hero & Storefront)**:
-    - Admin Category, Product, User & Coupon CRUD (`Category`, `Product`, `Coupon`), `ImageCropperModal` (1000×1000 / 1000×750 WebP/PNG), drag-and-drop image reordering, color/tier variant matrix, and shared `PageLimitInput` (`1–100`) across built admin tables.
-    - Storefront `UserLayout` with white precision pill subnav + header search clear button, `HeroCarousel` Three.js 3D scenes (`createHumanoidScene`, `createQuadrupedScene`, `createToysScene`, `createVacuumsScene`), `HomePage` 3D category cards & Featured Robotics Fleet.
-    - Storefront `ProductListingPage` with Concept 1 collapsible accordion filters (Brand collapsed by default), active filter chips, smart ellipsis pagination, and category not-found / out-of-range states.
-    - Storefront `ProductDetailsPage` with hover zoom gallery, radio-button Chassis Finish & Configuration Tier cards, coupons copy, highlights, reviews, related items, and automatic `410 PRODUCT_UNAVAILABLE` redirect.
-    - Storefront `CartPage`, `CheckoutPage`, `WishlistPage`, `WalletPage`, and `ReferAndEarnPage`, plus `Working.md` full architecture walkthrough.
+    - Animated `LoginMascots`, `OtpVerifiedPanel` 3s countdown & animated check UI on signup/reset verification, Google OAuth 2.0 SSO, 2-step OTP email update, Profile & Address CRUD with India Post PIN lookup, plus `UserAvatar` & `ImagePreviewModal` lightbox in Admin User Management.
+  - **Module 17 (Catalog, Variants, Deals, Reviews, Coupons, Cart, Wishlist, 3D Hero & Storefront)**:
+    - Admin Category, Product, Variant, Review, Coupon & Deal of the Day CRUD (`Category`, `Product`, `Variant`, `Review`, `Coupon`, `DealOfTheDay`), `ImageCropperModal`, color/tier variant matrix, shared `PageLimitInput`, and `DealOfTheDayModal` (Variant 02 Top Spotlight Bento Workspace with product search, category filter, Base vs Variant/Color/Image scoping, discount slider, quick countdown presets, and Live Variant 01 Preview).
+    - Storefront `UserLayout` with responsive header/footer and precision subnav, `HeroCarousel` Three.js 3D scenes with Variant 09 7s countdown switch buttons, `HomePage` 2x2 mobile category grid & `DealOfTheDayBanner` (Variant 01) above Recently Viewed, `ProductListingPage` accordion filters, `ProductDetailsPage` Variant 05 3D ceramic gallery nav buttons + 0-star kinetic wave review rating + `?color=&tier=` variant deep linking, `CartPage`, `CheckoutPage`, `WishlistPage`, `WalletPage`, and `ReferAndEarnPage`.
 
 ---
 
 ## Git Repository Information
 
-- **Current Branch**: `feature/module-17-category-product`
-- **HEAD Commit**: `cb0a2c766fd43f80bf4f0ce0374998ea685f1f14`
+- **Current Branch**: `feature/module-17-user-storefront`
+- **HEAD Commit**: `e85985de5edf01207a38d351e751807987e46d97`
 - **Remote**:
 ```text
 origin	https://github.com/ahadtabc/mobifys.git (fetch)
@@ -60,225 +57,131 @@ origin	https://github.com/ahadtabc/mobifys.git (push)
 - **Working Tree Changes (`git status --short`)**:
 ```text
 M MOBIFYS_GEMINI_PROMPT.md
+ M README.md
+ M Working.md
  M backend/.env.example
- M backend/src/app.js
+ M backend/.gitignore
+ M backend/README.md
+ M backend/package-lock.json
+ M backend/package.json
  M backend/src/config/env.js
- M backend/src/config/passport.js
- D backend/src/controllers/admin/adminAuthController.js
- D backend/src/controllers/admin/adminProfileController.js
- D backend/src/controllers/admin/categoryController.js
- D backend/src/controllers/admin/productController.js
- D backend/src/controllers/admin/userManagementController.js
- D backend/src/controllers/user/addressController.js
- D backend/src/controllers/user/authController.js
- D backend/src/controllers/user/categoryController.js
- D backend/src/controllers/user/profileController.js
- M backend/src/middlewares/authMiddleware.js
- M backend/src/middlewares/errorMiddleware.js
+ D backend/src/config/s3.js
+ D backend/src/controllers/shared/emailChangeController.js
+ M backend/src/controllers/user/account/profileController.js
+ M backend/src/controllers/user/catalog/productController.js
+ M backend/src/models/Cart.js
  M backend/src/models/Product.js
- D backend/src/routes/admin/adminAuthRoutes.js
- D backend/src/routes/admin/adminProfileRoutes.js
- D backend/src/routes/admin/categoryRoutes.js
- D backend/src/routes/admin/productRoutes.js
- D backend/src/routes/admin/userManagementRoutes.js
- M backend/src/routes/index.js
- D backend/src/routes/user/addressRoutes.js
- D backend/src/routes/user/authRoutes.js
- D backend/src/routes/user/categoryRoutes.js
- D backend/src/routes/user/profileRoutes.js
- D backend/src/services/addressService.js
- D backend/src/services/adminAuthService.js
- D backend/src/services/categoryService.js
- D backend/src/services/emailService.js
- D backend/src/services/otpService.js
- D backend/src/services/productService.js
- D backend/src/services/profileService.js
- D backend/src/services/s3Service.js
- D backend/src/services/tokenService.js
- D backend/src/services/userAuthService.js
- D backend/src/services/userManagementService.js
- M backend/src/utils/generateToken.js
- M backend/src/utils/serializers.js
- M backend/src/validators/productValidator.js
- D docs/tasks/module-16/01-admin-signin.md
- D docs/tasks/module-16/02-admin-user-management.md
- D docs/tasks/module-16/03-user-home-page.md
- D docs/tasks/module-16/04-user-auth.md
- D docs/tasks/module-16/05-user-otp.md
- D docs/tasks/module-16/06-user-sso.md
- D docs/tasks/module-16/07-user-forgot-password.md
- D docs/tasks/module-16/README.md
+ M backend/src/routes/admin/index.js
+ M backend/src/routes/user/account/profileRoutes.js
+ M backend/src/routes/user/auth/authRoutes.js
+ M backend/src/routes/user/index.js
+ M backend/src/services/account/profileService.js
+ M backend/src/services/auth/adminAuthService.js
+ M backend/src/services/auth/tokenService.js
+ M backend/src/services/catalog/categoryService.js
+ M backend/src/services/catalog/productService.js
+ M backend/src/services/catalog/storeProductService.js
+ M backend/src/services/common/emailService.js
+ D backend/src/services/common/s3Service.js
+ M backend/src/services/shopping/cartService.js
+ M backend/src/services/shopping/couponService.js
+ M backend/src/services/shopping/wishlistService.js
+ M backend/src/templates/emailTemplates.js
  M frontend/index.html
- M frontend/package-lock.json
- M frontend/package.json
- M frontend/src/App.jsx
- M frontend/src/api/axiosInstance.js
- D frontend/src/components/MobifysSelect.css
- D frontend/src/components/MobifysSelect.jsx
- D frontend/src/components/OtpInput.css
- D frontend/src/components/OtpInput.jsx
- D frontend/src/components/admin/AdminLayout.css
- D frontend/src/components/admin/AdminLayout.jsx
- D frontend/src/components/admin/BlockConfirmModal.css
- D frontend/src/components/admin/BlockConfirmModal.jsx
- D frontend/src/components/admin/ImageCropperModal.css
- D frontend/src/components/admin/ImageCropperModal.jsx
- D frontend/src/components/user/UserLayout.css
- D frontend/src/components/user/UserLayout.jsx
- D frontend/src/pages/admin/AdminDashboard.jsx
- D frontend/src/pages/admin/AdminForgotPassword.css
- D frontend/src/pages/admin/AdminForgotPassword.jsx
- D frontend/src/pages/admin/AdminLogin.css
- D frontend/src/pages/admin/AdminLogin.jsx
- D frontend/src/pages/admin/AdminProfile.css
- D frontend/src/pages/admin/AdminProfile.jsx
- D frontend/src/pages/admin/CategoriesList.css
- D frontend/src/pages/admin/CategoriesList.jsx
- D frontend/src/pages/admin/CategoryDetails.css
- D frontend/src/pages/admin/CategoryDetails.jsx
- D frontend/src/pages/admin/CategoryFormPage.css
- D frontend/src/pages/admin/CategoryFormPage.jsx
- D frontend/src/pages/admin/ProductFormPage.css
- D frontend/src/pages/admin/ProductFormPage.jsx
- D frontend/src/pages/admin/ProductsList.css
- D frontend/src/pages/admin/ProductsList.jsx
- D frontend/src/pages/admin/UserDetails.css
- D frontend/src/pages/admin/UserDetails.jsx
- D frontend/src/pages/admin/UsersList.css
- D frontend/src/pages/admin/UsersList.jsx
- M frontend/src/pages/shared/PrivacyPolicyPage.jsx
- M frontend/src/pages/shared/TermsPage.jsx
- D frontend/src/pages/user/AboutPage.jsx
- D frontend/src/pages/user/AddressFormPage.css
- D frontend/src/pages/user/AddressFormPage.jsx
- D frontend/src/pages/user/ContactPage.jsx
- D frontend/src/pages/user/EditProfile.css
- D frontend/src/pages/user/EditProfile.jsx
- D frontend/src/pages/user/HomePage.css
- D frontend/src/pages/user/HomePage.jsx
- D frontend/src/pages/user/ManageAddresses.css
- D frontend/src/pages/user/ManageAddresses.jsx
- D frontend/src/pages/user/StoreInfoPages.css
- D frontend/src/pages/user/UserComingSoon.css
- D frontend/src/pages/user/UserComingSoon.jsx
- D frontend/src/pages/user/UserForgotPassword.css
- D frontend/src/pages/user/UserForgotPassword.jsx
- D frontend/src/pages/user/UserLogin.css
- D frontend/src/pages/user/UserLogin.jsx
- D frontend/src/pages/user/UserProfile.css
- D frontend/src/pages/user/UserProfile.jsx
- D frontend/src/pages/user/UserResetPassword.jsx
- D frontend/src/pages/user/UserSignup.css
- D frontend/src/pages/user/UserSignup.jsx
- D frontend/src/pages/user/UserVerifyResetOtp.jsx
- D frontend/src/pages/user/VerifyEmailOtp.css
- D frontend/src/pages/user/VerifyEmailOtp.jsx
- M frontend/src/redux/store.js
- M frontend/src/utils/formValidation.js
- M frontend/vite.config.js
-?? Working.md
-?? backend/src/controllers/admin/account/
-?? backend/src/controllers/admin/auth/
-?? backend/src/controllers/admin/catalog/
-?? backend/src/controllers/admin/marketing/
-?? backend/src/controllers/admin/users/
-?? backend/src/controllers/shared/
-?? backend/src/controllers/user/account/
-?? backend/src/controllers/user/auth/
-?? backend/src/controllers/user/catalog/
-?? backend/src/controllers/user/shopping/
-?? backend/src/models/Cart.js
-?? backend/src/models/Coupon.js
-?? backend/src/routes/admin/account/
-?? backend/src/routes/admin/auth/
-?? backend/src/routes/admin/catalog/
-?? backend/src/routes/admin/index.js
-?? backend/src/routes/admin/marketing/
-?? backend/src/routes/admin/users/
-?? backend/src/routes/user/account/
-?? backend/src/routes/user/auth/
-?? backend/src/routes/user/catalog/
-?? backend/src/routes/user/index.js
-?? backend/src/routes/user/shopping/
-?? backend/src/services/account/
-?? backend/src/services/auth/
-?? backend/src/services/catalog/
-?? backend/src/services/common/
-?? backend/src/services/shopping/
-?? frontend/jsconfig.json
-?? frontend/src/assets/humanoids/
-?? frontend/src/assets/quadrupeds/
-?? frontend/src/assets/toys/
-?? frontend/src/assets/vacuums/
-?? frontend/src/components/admin/layout/
-?? frontend/src/components/admin/modals/
-?? frontend/src/components/common/
-?? frontend/src/components/user/catalog/
-?? frontend/src/components/user/home/
-?? frontend/src/components/user/layout/
-?? frontend/src/data/
-?? frontend/src/pages/admin/auth/
-?? frontend/src/pages/admin/categories/
-?? frontend/src/pages/admin/coupons/
-?? frontend/src/pages/admin/products/
-?? frontend/src/pages/admin/profile/
-?? frontend/src/pages/admin/users/
-?? frontend/src/pages/user/account/
-?? frontend/src/pages/user/auth/
-?? frontend/src/pages/user/cart/
-?? frontend/src/pages/user/catalog/
-?? frontend/src/pages/user/info/
-?? frontend/src/redux/slices/cartSlice.js
-?? frontend/src/routes/
-?? frontend/src/styles/
-?? frontend/src/utils/colorSwatches.js
-```
-- **All Branches (Local & Remote)**:
-```text
-develop
-  feature/admin-backend
-  feature/backend-core-models
-  feature/module-16-admin-user-management
-  feature/module-16-user-auth
-  feature/module-16-user-forgot-password
-  feature/module-16-user-home-page
-  feature/module-16-user-otp
-  feature/module-16-user-profile
-  feature/module-16-user-sso
-* feature/module-17-category-product
-  feature/user-backend
-  feature/user-frontend
-  main
-  remotes/origin/HEAD -> origin/main
-  remotes/origin/develop
-  remotes/origin/feature/module-16-admin-signin
-  remotes/origin/feature/module-17-category-product
-  remotes/origin/feature/user-backend
-  remotes/origin/feature/user-frontend
-  remotes/origin/main
-```
-- **Recent Commit History (Last 20 Commits)**:
-```text
-cb0a2c7 chore: sync origin/develop with unified develop branch
-e5e6dc6 chore: merge main (Module 16 final fixes) into feature/module-17-category-product
-1395a54 feat(module-17): implement category & product management, admin profile, and store/legal pages
-6464e4e merge(admin-catalog): integrate category and product management into develop
-1987f57 feat(admin-catalog): add category and product management with image cropper
-f5e991b feat:Completed all requirement of Module 16 Final Commit
-992e6cb Bugs:fixed v3
-05690b3 feat:React Hook form implemented
-126f931 chore: merge develop into main for Module 16 completion
-10c0657 Bugs: UI and ReadMe Updated
-7620523 feat: complete Module 16 with Google OAuth SSO, OTP auth, profile S3 upload, and admin user management
-1be3db9 fix:password icon and address default select
-4e20e4c fix: configure email OTP delivery and local/S3 image upload fallback
-30f78d0 feat(user): implement user storefront, auth with OTP/SSO, profile S3 upload, and address management
-5791f87 feat: complete admin console UI with separated CSS and user backend APIs
-d59ef45 feat: complete backend MVC setup, admin console UI, and user auth APIs
-608c338 feat(user): implement user auth, otp verification, sso, profile s3 upload, and address crud
-9092941 chore: initialize backend and frontend project dependencies
-29528d5 chore: initial repository setup with gitignore and readme
-85b7b13 feat(admin-auth): add user model and admin seed script
+ D frontend/jsconfig.json
+ D frontend/public/favicon.svg
+ D frontend/src/assets/humanoids/humanoid-1.png
+ D frontend/src/assets/humanoids/humanoid-2.png
+ D frontend/src/assets/humanoids/humanoid-3.png
+ D frontend/src/assets/humanoids/humanoid-4.png
+ D frontend/src/assets/humanoids/humanoid-5.png
+ D frontend/src/assets/humanoids/humanoid-6.png
+ D frontend/src/assets/humanoids/humanoid-7.png
+ D frontend/src/assets/humanoids/humanoid-8.png
+ D frontend/src/assets/humanoids/humanoid-9.png
+ D frontend/src/assets/quadrupeds/quadruped-1.jpg
+ D frontend/src/assets/quadrupeds/quadruped-2.jpg
+ D frontend/src/assets/quadrupeds/quadruped-3.jpg
+ D frontend/src/assets/quadrupeds/quadruped-4.png
+ D frontend/src/assets/quadrupeds/quadruped-5.png
+ D frontend/src/assets/toys/toy-1.png
+ D frontend/src/assets/toys/toy-2.png
+ D frontend/src/assets/toys/toy-3.png
+ D frontend/src/assets/toys/toy-4.png
+ D frontend/src/assets/toys/toy-5.webp
+ D frontend/src/assets/toys/toy-6.png
+ D frontend/src/assets/vacuums/vacuum-1.jpg
+ D frontend/src/assets/vacuums/vacuum-2.png
+ D frontend/src/assets/vacuums/vacuum-3.png
+ D frontend/src/assets/vacuums/vacuum-4.webp
+ M frontend/src/components/admin/layout/AdminLayout.jsx
+ M frontend/src/components/common/OrbitLoader.css
+ M frontend/src/components/common/OrbitLoader.jsx
+ M frontend/src/components/user/ProductCard.css
+ M frontend/src/components/user/ProductCard.jsx
+ M frontend/src/components/user/catalog/ProductCard.css
+ M frontend/src/components/user/catalog/ProductCard.jsx
+ M frontend/src/components/user/home/HeroCarousel.css
+ M frontend/src/components/user/home/HeroCarousel.jsx
+ M frontend/src/components/user/home/heroScenes/createHumanoidScene.js
+ M frontend/src/components/user/home/heroScenes/createQuadrupedScene.js
+ M frontend/src/components/user/home/heroScenes/createToysScene.js
+ M frontend/src/components/user/home/heroScenes/createVacuumsScene.js
+ M frontend/src/components/user/home/heroScenes/sceneUtils.js
+ M frontend/src/components/user/layout/UserAccountLayout.jsx
+ M frontend/src/components/user/layout/UserLayout.css
+ M frontend/src/components/user/layout/UserLayout.jsx
+ M frontend/src/data/heroShowcases.js
+ M frontend/src/main.jsx
+ M frontend/src/pages/admin/coupons/CouponsPage.jsx
+ M frontend/src/pages/admin/products/ProductsListPage.css
+ M frontend/src/pages/admin/products/ProductsListPage.jsx
+ M frontend/src/pages/admin/users/UserDetailsPage.css
+ M frontend/src/pages/admin/users/UserDetailsPage.jsx
+ M frontend/src/pages/admin/users/UsersListPage.css
+ M frontend/src/pages/admin/users/UsersListPage.jsx
+ M frontend/src/pages/user/account/AccountSecurityPage.jsx
+ M frontend/src/pages/user/account/ProfilePage.jsx
+ M frontend/src/pages/user/account/ReferAndEarnPage.jsx
+ M frontend/src/pages/user/account/WalletPage.jsx
+ M frontend/src/pages/user/account/accountShared.css
+ M frontend/src/pages/user/auth/VerifyEmailOtpPage.jsx
+ M frontend/src/pages/user/auth/VerifyResetOtpPage.jsx
+ M frontend/src/pages/user/auth/userAuth.css
+ M frontend/src/pages/user/catalog/HomePage.css
+ M frontend/src/pages/user/catalog/HomePage.jsx
+ M frontend/src/pages/user/catalog/ProductDetailsPage.css
+ M frontend/src/pages/user/catalog/ProductDetailsPage.jsx
+ M frontend/src/pages/user/catalog/ProductListingPage.css
+ M frontend/src/routes/RouteGuards.jsx
+ M frontend/src/routes/adminRoutes.js
+?? Pending.js
+?? backend/src/config/r2.js
+?? backend/src/controllers/admin/catalog/reviewController.js
+?? backend/src/controllers/admin/marketing/dealController.js
+?? backend/src/controllers/user/marketing/
+?? backend/src/models/DealOfTheDay.js
+?? backend/src/models/Variant.js
+?? backend/src/routes/admin/catalog/reviewRoutes.js
+?? backend/src/routes/admin/marketing/dealRoutes.js
+?? backend/src/routes/user/marketing/
+?? backend/src/services/catalog/reviewService.js
+?? backend/src/services/catalog/variantService.js
+?? backend/src/services/common/r2Service.js
+?? backend/src/services/marketing/
+?? frontend/public/mobifys-logo.png
+?? frontend/src/components/admin/modals/DealOfTheDayModal.css
+?? frontend/src/components/admin/modals/DealOfTheDayModal.jsx
+?? frontend/src/components/admin/modals/ImagePreviewModal.css
+?? frontend/src/components/admin/modals/ImagePreviewModal.jsx
+?? frontend/src/components/user/home/DealOfTheDayBanner.css
+?? frontend/src/components/user/home/DealOfTheDayBanner.jsx
+?? frontend/src/pages/admin/coupons/CouponsPage.css
+?? frontend/src/pages/admin/reviews/
+?? frontend/src/pages/admin/users/UserAvatar.jsx
+?? frontend/src/pages/user/auth/OtpVerifiedPanel.jsx
+?? frontend/src/utils/recentlyViewed.js
+?? test.js
 ```
 
 ---
@@ -289,76 +192,95 @@ d59ef45 feat: complete backend MVC setup, admin console UI, and user auth APIs
 
 - `.gitattributes` (0.3 KB)
 - `.gitignore` (0.1 KB)
-- `backend/.env.example` (1.5 KB)
+- `backend/.env.example` (1.7 KB)
 - `backend/.gitignore` (0.2 KB)
-- `backend/package.json` (0.8 KB)
+- `backend/package.json` (0.7 KB)
 - `backend/README.md` (2.5 KB)
 - `backend/seedAdmin.js` (1.2 KB)
 - `backend/server.js` (0.3 KB)
 - `backend/src/app.js` (1.6 KB)
 - `backend/src/config/db.js` (0.4 KB)
-- `backend/src/config/env.js` (3.0 KB)
+- `backend/src/config/env.js` (5.9 KB)
 - `backend/src/config/passport.js` (1.9 KB)
-- `backend/src/config/s3.js` (0.3 KB)
+- `backend/src/config/r2.js` (3.3 KB)
 - `backend/src/controllers/admin/account/adminProfileController.js` (2.0 KB)
 - `backend/src/controllers/admin/auth/adminAuthController.js` (2.9 KB)
 - `backend/src/controllers/admin/catalog/categoryController.js` (2.2 KB)
 - `backend/src/controllers/admin/catalog/productController.js` (2.1 KB)
+- `backend/src/controllers/admin/catalog/reviewController.js` (1.0 KB)
 - `backend/src/controllers/admin/marketing/couponController.js` (1.6 KB)
+- `backend/src/controllers/admin/marketing/dealController.js` (1.3 KB)
 - `backend/src/controllers/admin/users/userManagementController.js` (1.2 KB)
-- `backend/src/controllers/shared/emailChangeController.js` (2.3 KB)
 - `backend/src/controllers/user/account/addressController.js` (1.9 KB)
-- `backend/src/controllers/user/account/profileController.js` (1.5 KB)
+- `backend/src/controllers/user/account/profileController.js` (3.5 KB)
 - `backend/src/controllers/user/auth/authController.js` (4.8 KB)
+- `backend/src/controllers/user/cartController.js` (1.3 KB)
 - `backend/src/controllers/user/catalog/categoryController.js` (0.3 KB)
 - `backend/src/controllers/user/catalog/productController.js` (1.6 KB)
+- `backend/src/controllers/user/marketing/dealController.js` (0.3 KB)
+- `backend/src/controllers/user/productController.js` (1.5 KB)
 - `backend/src/controllers/user/shopping/cartController.js` (1.7 KB)
 - `backend/src/controllers/user/shopping/couponController.js` (0.8 KB)
 - `backend/src/controllers/user/shopping/wishlistController.js` (0.7 KB)
+- `backend/src/controllers/user/wishlistController.js` (0.7 KB)
 - `backend/src/middlewares/authMiddleware.js` (2.1 KB)
 - `backend/src/middlewares/errorMiddleware.js` (1.3 KB)
 - `backend/src/middlewares/uploadMiddleware.js` (0.4 KB)
 - `backend/src/models/Address.js` (1.3 KB)
-- `backend/src/models/Cart.js` (0.9 KB)
+- `backend/src/models/Cart.js` (1.0 KB)
 - `backend/src/models/Category.js` (1.0 KB)
 - `backend/src/models/Coupon.js` (1.5 KB)
+- `backend/src/models/DealOfTheDay.js` (2.0 KB)
 - `backend/src/models/Otp.js` (0.9 KB)
-- `backend/src/models/Product.js` (5.3 KB)
+- `backend/src/models/Product.js` (3.8 KB)
 - `backend/src/models/RefreshToken.js` (1.2 KB)
 - `backend/src/models/User.js` (2.4 KB)
+- `backend/src/models/Variant.js` (2.1 KB)
 - `backend/src/routes/admin/account/adminProfileRoutes.js` (0.5 KB)
 - `backend/src/routes/admin/auth/adminAuthRoutes.js` (1.1 KB)
 - `backend/src/routes/admin/catalog/categoryRoutes.js` (0.7 KB)
 - `backend/src/routes/admin/catalog/productRoutes.js` (0.7 KB)
-- `backend/src/routes/admin/index.js` (0.7 KB)
+- `backend/src/routes/admin/catalog/reviewRoutes.js` (0.4 KB)
+- `backend/src/routes/admin/index.js` (0.9 KB)
 - `backend/src/routes/admin/marketing/couponRoutes.js` (0.5 KB)
+- `backend/src/routes/admin/marketing/dealRoutes.js` (0.5 KB)
 - `backend/src/routes/admin/users/userManagementRoutes.js` (0.4 KB)
 - `backend/src/routes/index.js` (0.5 KB)
 - `backend/src/routes/user/account/addressRoutes.js` (0.5 KB)
 - `backend/src/routes/user/account/profileRoutes.js` (0.9 KB)
-- `backend/src/routes/user/auth/authRoutes.js` (1.4 KB)
+- `backend/src/routes/user/auth/authRoutes.js` (1.6 KB)
+- `backend/src/routes/user/cartRoutes.js` (0.5 KB)
 - `backend/src/routes/user/catalog/categoryRoutes.js` (0.2 KB)
 - `backend/src/routes/user/catalog/productRoutes.js` (0.5 KB)
-- `backend/src/routes/user/index.js` (0.8 KB)
+- `backend/src/routes/user/index.js` (0.9 KB)
+- `backend/src/routes/user/marketing/dealRoutes.js` (0.2 KB)
+- `backend/src/routes/user/productRoutes.js` (0.5 KB)
 - `backend/src/routes/user/shopping/cartRoutes.js` (0.6 KB)
 - `backend/src/routes/user/shopping/couponRoutes.js` (0.4 KB)
 - `backend/src/routes/user/shopping/wishlistRoutes.js` (0.4 KB)
+- `backend/src/routes/user/wishlistRoutes.js` (0.3 KB)
 - `backend/src/services/account/addressService.js` (5.2 KB)
 - `backend/src/services/account/profileService.js` (5.0 KB)
 - `backend/src/services/account/userManagementService.js` (3.3 KB)
 - `backend/src/services/auth/adminAuthService.js` (3.4 KB)
-- `backend/src/services/auth/tokenService.js` (9.7 KB)
+- `backend/src/services/auth/tokenService.js` (10.3 KB)
 - `backend/src/services/auth/userAuthService.js` (7.2 KB)
+- `backend/src/services/cartService.js` (7.1 KB)
 - `backend/src/services/catalog/categoryService.js` (6.6 KB)
-- `backend/src/services/catalog/productService.js` (7.5 KB)
-- `backend/src/services/catalog/storeProductService.js` (9.5 KB)
-- `backend/src/services/common/emailService.js` (1.1 KB)
+- `backend/src/services/catalog/productService.js` (8.7 KB)
+- `backend/src/services/catalog/reviewService.js` (6.0 KB)
+- `backend/src/services/catalog/storeProductService.js` (10.5 KB)
+- `backend/src/services/catalog/variantService.js` (4.8 KB)
+- `backend/src/services/common/emailService.js` (1.8 KB)
 - `backend/src/services/common/otpService.js` (1.5 KB)
-- `backend/src/services/common/s3Service.js` (2.2 KB)
-- `backend/src/services/shopping/cartService.js` (10.6 KB)
-- `backend/src/services/shopping/couponService.js` (10.2 KB)
-- `backend/src/services/shopping/wishlistService.js` (1.6 KB)
-- `backend/src/templates/emailTemplates.js` (1.5 KB)
+- `backend/src/services/common/r2Service.js` (2.0 KB)
+- `backend/src/services/marketing/dealService.js` (6.4 KB)
+- `backend/src/services/shopping/cartService.js` (11.3 KB)
+- `backend/src/services/shopping/couponService.js` (11.8 KB)
+- `backend/src/services/shopping/wishlistService.js` (1.7 KB)
+- `backend/src/services/storeProductService.js` (8.9 KB)
+- `backend/src/services/wishlistService.js` (1.5 KB)
+- `backend/src/templates/emailTemplates.js` (4.6 KB)
 - `backend/src/utils/ApiError.js` (0.2 KB)
 - `backend/src/utils/asyncHandler.js` (0.1 KB)
 - `backend/src/utils/generateToken.js` (0.4 KB)
@@ -370,40 +292,55 @@ d59ef45 feat: complete backend MVC setup, admin console UI, and user auth APIs
 - `CONTRIBUTING.md` (6.8 KB)
 - `frontend/.gitignore` (0.2 KB)
 - `frontend/eslint.config.js` (0.6 KB)
-- `frontend/index.html` (0.6 KB)
-- `frontend/jsconfig.json` (0.1 KB)
+- `frontend/index.html` (0.7 KB)
 - `frontend/package.json` (1.0 KB)
-- `frontend/public/favicon.svg` (9.3 KB)
 - `frontend/README.md` (1.0 KB)
 - `frontend/src/api/axiosInstance.js` (2.9 KB)
 - `frontend/src/App.jsx` (3.2 KB)
 - `frontend/src/components/admin/layout/AdminLayout.css` (8.8 KB)
-- `frontend/src/components/admin/layout/AdminLayout.jsx` (8.7 KB)
+- `frontend/src/components/admin/layout/AdminLayout.jsx` (8.9 KB)
 - `frontend/src/components/admin/modals/BlockConfirmModal.jsx` (2.0 KB)
+- `frontend/src/components/admin/modals/DealOfTheDayModal.css` (16.9 KB)
+- `frontend/src/components/admin/modals/DealOfTheDayModal.jsx` (49.2 KB)
 - `frontend/src/components/admin/modals/ImageCropperModal.css` (2.8 KB)
 - `frontend/src/components/admin/modals/ImageCropperModal.jsx` (10.4 KB)
+- `frontend/src/components/admin/modals/ImagePreviewModal.css` (1.9 KB)
+- `frontend/src/components/admin/modals/ImagePreviewModal.jsx` (1.7 KB)
+- `frontend/src/components/admin/ProductVariantsModal.css` (11.3 KB)
+- `frontend/src/components/admin/ProductVariantsModal.jsx` (33.1 KB)
 - `frontend/src/components/common/MobifysSelect.css` (3.8 KB)
 - `frontend/src/components/common/MobifysSelect.jsx` (3.8 KB)
-- `frontend/src/components/common/OrbitLoader.css` (2.3 KB)
-- `frontend/src/components/common/OrbitLoader.jsx` (1.1 KB)
+- `frontend/src/components/common/OrbitLoader.css` (2.5 KB)
+- `frontend/src/components/common/OrbitLoader.jsx` (1.3 KB)
 - `frontend/src/components/common/OtpInput.css` (0.9 KB)
 - `frontend/src/components/common/OtpInput.jsx` (2.8 KB)
 - `frontend/src/components/common/PageLimitInput.css` (1.0 KB)
 - `frontend/src/components/common/PageLimitInput.jsx` (1.6 KB)
-- `frontend/src/components/user/catalog/ProductCard.css` (6.6 KB)
-- `frontend/src/components/user/catalog/ProductCard.jsx` (7.8 KB)
-- `frontend/src/components/user/home/HeroCarousel.css` (11.8 KB)
-- `frontend/src/components/user/home/HeroCarousel.jsx` (6.6 KB)
-- `frontend/src/components/user/home/heroScenes/createHumanoidScene.js` (9.2 KB)
-- `frontend/src/components/user/home/heroScenes/createQuadrupedScene.js` (10.8 KB)
-- `frontend/src/components/user/home/heroScenes/createToysScene.js` (11.9 KB)
-- `frontend/src/components/user/home/heroScenes/createVacuumsScene.js` (15.5 KB)
-- `frontend/src/components/user/home/heroScenes/sceneUtils.js` (3.4 KB)
+- `frontend/src/components/user/catalog/ProductCard.css` (7.3 KB)
+- `frontend/src/components/user/catalog/ProductCard.jsx` (8.1 KB)
+- `frontend/src/components/user/HeroCarousel.css` (15.2 KB)
+- `frontend/src/components/user/HeroCarousel.jsx` (6.2 KB)
+- `frontend/src/components/user/heroScenes/createHumanoidScene.js` (9.2 KB)
+- `frontend/src/components/user/heroScenes/createQuadrupedScene.js` (10.8 KB)
+- `frontend/src/components/user/heroScenes/createToysScene.js` (11.9 KB)
+- `frontend/src/components/user/heroScenes/createVacuumsScene.js` (15.5 KB)
+- `frontend/src/components/user/heroScenes/sceneUtils.js` (3.4 KB)
+- `frontend/src/components/user/home/DealOfTheDayBanner.css` (8.6 KB)
+- `frontend/src/components/user/home/DealOfTheDayBanner.jsx` (9.3 KB)
+- `frontend/src/components/user/home/HeroCarousel.css` (13.2 KB)
+- `frontend/src/components/user/home/HeroCarousel.jsx` (8.9 KB)
+- `frontend/src/components/user/home/heroScenes/createHumanoidScene.js` (9.1 KB)
+- `frontend/src/components/user/home/heroScenes/createQuadrupedScene.js` (10.6 KB)
+- `frontend/src/components/user/home/heroScenes/createToysScene.js` (12.1 KB)
+- `frontend/src/components/user/home/heroScenes/createVacuumsScene.js` (15.4 KB)
+- `frontend/src/components/user/home/heroScenes/sceneUtils.js` (4.3 KB)
 - `frontend/src/components/user/layout/UserAccountLayout.css` (4.8 KB)
-- `frontend/src/components/user/layout/UserAccountLayout.jsx` (5.9 KB)
-- `frontend/src/components/user/layout/UserLayout.css` (19.8 KB)
-- `frontend/src/components/user/layout/UserLayout.jsx` (23.7 KB)
-- `frontend/src/data/heroShowcases.js` (6.3 KB)
+- `frontend/src/components/user/layout/UserAccountLayout.jsx` (6.0 KB)
+- `frontend/src/components/user/layout/UserLayout.css` (21.4 KB)
+- `frontend/src/components/user/layout/UserLayout.jsx` (27.3 KB)
+- `frontend/src/components/user/ProductCard.css` (7.0 KB)
+- `frontend/src/components/user/ProductCard.jsx` (7.9 KB)
+- `frontend/src/data/heroShowcases.js` (5.8 KB)
 - `frontend/src/index.css` (0.8 KB)
 - `frontend/src/main.jsx` (1.1 KB)
 - `frontend/src/pages/admin/auth/adminAuth.css` (4.3 KB)
@@ -414,56 +351,69 @@ d59ef45 feat: complete backend MVC setup, admin console UI, and user auth APIs
 - `frontend/src/pages/admin/categories/CategoryDetailsPage.css` (1.5 KB)
 - `frontend/src/pages/admin/categories/CategoryDetailsPage.jsx` (8.1 KB)
 - `frontend/src/pages/admin/categories/CategoryFormPage.jsx` (13.7 KB)
-- `frontend/src/pages/admin/coupons/CouponsPage.jsx` (18.0 KB)
+- `frontend/src/pages/admin/coupons/CouponsPage.css` (8.5 KB)
+- `frontend/src/pages/admin/coupons/CouponsPage.jsx` (33.7 KB)
 - `frontend/src/pages/admin/products/ProductFormPage.css` (17.3 KB)
 - `frontend/src/pages/admin/products/ProductFormPage.jsx` (83.5 KB)
-- `frontend/src/pages/admin/products/ProductsListPage.css` (2.7 KB)
-- `frontend/src/pages/admin/products/ProductsListPage.jsx` (15.7 KB)
+- `frontend/src/pages/admin/products/ProductsListPage.css` (3.5 KB)
+- `frontend/src/pages/admin/products/ProductsListPage.jsx` (16.2 KB)
 - `frontend/src/pages/admin/profile/AdminProfilePage.css` (7.7 KB)
 - `frontend/src/pages/admin/profile/AdminProfilePage.jsx` (19.5 KB)
-- `frontend/src/pages/admin/users/UserDetailsPage.css` (3.3 KB)
-- `frontend/src/pages/admin/users/UserDetailsPage.jsx` (4.8 KB)
-- `frontend/src/pages/admin/users/UsersListPage.css` (7.6 KB)
+- `frontend/src/pages/admin/reviews/ReviewsPage.css` (4.5 KB)
+- `frontend/src/pages/admin/reviews/ReviewsPage.jsx` (21.2 KB)
+- `frontend/src/pages/admin/users/UserAvatar.jsx` (1.4 KB)
+- `frontend/src/pages/admin/users/UserDetailsPage.css` (3.8 KB)
+- `frontend/src/pages/admin/users/UserDetailsPage.jsx` (5.2 KB)
+- `frontend/src/pages/admin/users/UsersListPage.css` (7.9 KB)
 - `frontend/src/pages/admin/users/UsersListPage.jsx` (12.2 KB)
 - `frontend/src/pages/shared/PrivacyPolicyPage.jsx` (5.3 KB)
 - `frontend/src/pages/shared/TermsPage.jsx` (4.9 KB)
-- `frontend/src/pages/user/account/AccountSecurityPage.jsx` (20.1 KB)
-- `frontend/src/pages/user/account/accountShared.css` (12.0 KB)
+- `frontend/src/pages/user/account/AccountSecurityPage.jsx` (25.0 KB)
+- `frontend/src/pages/user/account/accountShared.css` (15.1 KB)
 - `frontend/src/pages/user/account/addresses/AddressFormPage.css` (4.8 KB)
 - `frontend/src/pages/user/account/addresses/AddressFormPage.jsx` (16.4 KB)
 - `frontend/src/pages/user/account/addresses/ManageAddressesPage.css` (3.6 KB)
 - `frontend/src/pages/user/account/addresses/ManageAddressesPage.jsx` (6.9 KB)
 - `frontend/src/pages/user/account/ComingSoonPage.jsx` (1.1 KB)
-- `frontend/src/pages/user/account/ProfilePage.jsx` (13.2 KB)
-- `frontend/src/pages/user/account/ReferAndEarnPage.jsx` (4.7 KB)
-- `frontend/src/pages/user/account/WalletPage.jsx` (4.0 KB)
+- `frontend/src/pages/user/account/ProfilePage.jsx` (13.9 KB)
+- `frontend/src/pages/user/account/ReferAndEarnPage.jsx` (4.5 KB)
+- `frontend/src/pages/user/account/WalletPage.jsx` (3.7 KB)
 - `frontend/src/pages/user/account/WishlistPage.jsx` (7.6 KB)
 - `frontend/src/pages/user/auth/ForgotPasswordPage.jsx` (3.2 KB)
 - `frontend/src/pages/user/auth/LoginMascots.jsx` (7.4 KB)
 - `frontend/src/pages/user/auth/LoginPage.css` (9.8 KB)
 - `frontend/src/pages/user/auth/LoginPage.jsx` (9.9 KB)
+- `frontend/src/pages/user/auth/OtpVerifiedPanel.jsx` (2.2 KB)
 - `frontend/src/pages/user/auth/ResetPasswordPage.jsx` (5.7 KB)
 - `frontend/src/pages/user/auth/SignupPage.css` (4.7 KB)
 - `frontend/src/pages/user/auth/SignupPage.jsx` (19.1 KB)
-- `frontend/src/pages/user/auth/userAuth.css` (4.4 KB)
-- `frontend/src/pages/user/auth/VerifyEmailOtpPage.jsx` (4.4 KB)
-- `frontend/src/pages/user/auth/VerifyResetOtpPage.jsx` (4.6 KB)
+- `frontend/src/pages/user/auth/userAuth.css` (7.2 KB)
+- `frontend/src/pages/user/auth/VerifyEmailOtpPage.jsx` (5.2 KB)
+- `frontend/src/pages/user/auth/VerifyResetOtpPage.jsx` (5.4 KB)
 - `frontend/src/pages/user/cart/CartPage.jsx` (20.7 KB)
 - `frontend/src/pages/user/cart/cartShared.css` (12.9 KB)
 - `frontend/src/pages/user/cart/CheckoutPage.jsx` (9.4 KB)
-- `frontend/src/pages/user/catalog/HomePage.css` (8.6 KB)
-- `frontend/src/pages/user/catalog/HomePage.jsx` (8.8 KB)
-- `frontend/src/pages/user/catalog/ProductDetailsPage.css` (21.7 KB)
-- `frontend/src/pages/user/catalog/ProductDetailsPage.jsx` (31.4 KB)
-- `frontend/src/pages/user/catalog/ProductListingPage.css` (13.6 KB)
+- `frontend/src/pages/user/CartPage.css` (3.7 KB)
+- `frontend/src/pages/user/CartPage.jsx` (14.3 KB)
+- `frontend/src/pages/user/catalog/HomePage.css` (10.5 KB)
+- `frontend/src/pages/user/catalog/HomePage.jsx` (11.6 KB)
+- `frontend/src/pages/user/catalog/ProductDetailsPage.css` (27.0 KB)
+- `frontend/src/pages/user/catalog/ProductDetailsPage.jsx` (39.7 KB)
+- `frontend/src/pages/user/catalog/ProductListingPage.css` (13.7 KB)
 - `frontend/src/pages/user/catalog/ProductListingPage.jsx` (29.8 KB)
 - `frontend/src/pages/user/info/AboutPage.jsx` (3.9 KB)
 - `frontend/src/pages/user/info/ContactPage.jsx` (8.8 KB)
+- `frontend/src/pages/user/ProductCard.css` (4.2 KB)
+- `frontend/src/pages/user/ProductCard.jsx` (5.3 KB)
+- `frontend/src/pages/user/ProductDetailsPage.css` (19.6 KB)
+- `frontend/src/pages/user/ProductDetailsPage.jsx` (29.4 KB)
+- `frontend/src/pages/user/ProductListingPage.css` (5.5 KB)
+- `frontend/src/pages/user/ProductListingPage.jsx` (15.1 KB)
 - `frontend/src/redux/slices/authSlice.js` (0.8 KB)
 - `frontend/src/redux/slices/cartSlice.js` (1.2 KB)
 - `frontend/src/redux/store.js` (0.3 KB)
-- `frontend/src/routes/adminRoutes.js` (3.8 KB)
-- `frontend/src/routes/RouteGuards.jsx` (3.2 KB)
+- `frontend/src/routes/adminRoutes.js` (4.0 KB)
+- `frontend/src/routes/RouteGuards.jsx` (3.0 KB)
 - `frontend/src/routes/userRoutes.js` (4.3 KB)
 - `frontend/src/styles/adminConfirmModal.css` (2.1 KB)
 - `frontend/src/styles/adminForm.css` (7.4 KB)
@@ -472,46 +422,26 @@ d59ef45 feat: complete backend MVC setup, admin console UI, and user auth APIs
 - `frontend/src/utils/colorSwatches.js` (2.0 KB)
 - `frontend/src/utils/copyTextToClipboard.js` (0.2 KB)
 - `frontend/src/utils/formValidation.js` (9.0 KB)
+- `frontend/src/utils/recentlyViewed.js` (1.9 KB)
 - `frontend/vite.config.js` (0.9 KB)
-- `README.md` (6.6 KB)
-- `Working.md` (24.7 KB)
+- `Pending.js` (5.6 KB)
+- `README.md` (6.7 KB)
+- `test.js` (0.3 KB)
+- `Working.md` (24.8 KB)
 
-### Static Image Assets
+### Static Asset Files
 
-- `frontend/src/assets/humanoids/humanoid-1.png` (270.4 KB)
-- `frontend/src/assets/humanoids/humanoid-2.png` (351.0 KB)
-- `frontend/src/assets/humanoids/humanoid-3.png` (393.3 KB)
-- `frontend/src/assets/humanoids/humanoid-4.png` (283.3 KB)
-- `frontend/src/assets/humanoids/humanoid-5.png` (264.7 KB)
-- `frontend/src/assets/humanoids/humanoid-6.png` (254.0 KB)
-- `frontend/src/assets/humanoids/humanoid-7.png` (389.0 KB)
-- `frontend/src/assets/humanoids/humanoid-8.png` (468.9 KB)
-- `frontend/src/assets/humanoids/humanoid-9.png` (374.2 KB)
+- `frontend/public/mobifys-logo.png` (2.9 KB)
 - `frontend/src/assets/mobifys-logo.png` (2.9 KB)
-- `frontend/src/assets/quadrupeds/quadruped-1.jpg` (40.5 KB)
-- `frontend/src/assets/quadrupeds/quadruped-2.jpg` (239.1 KB)
-- `frontend/src/assets/quadrupeds/quadruped-3.jpg` (229.9 KB)
-- `frontend/src/assets/quadrupeds/quadruped-4.png` (97.2 KB)
-- `frontend/src/assets/quadrupeds/quadruped-5.png` (111.9 KB)
-- `frontend/src/assets/toys/toy-1.png` (207.1 KB)
-- `frontend/src/assets/toys/toy-2.png` (317.1 KB)
-- `frontend/src/assets/toys/toy-3.png` (423.3 KB)
-- `frontend/src/assets/toys/toy-4.png` (531.1 KB)
-- `frontend/src/assets/toys/toy-5.webp` (61.9 KB)
-- `frontend/src/assets/toys/toy-6.png` (222.6 KB)
-- `frontend/src/assets/vacuums/vacuum-1.jpg` (211.6 KB)
-- `frontend/src/assets/vacuums/vacuum-2.png` (461.1 KB)
-- `frontend/src/assets/vacuums/vacuum-3.png` (216.2 KB)
-- `frontend/src/assets/vacuums/vacuum-4.webp` (86.0 KB)
 
 ---
 
 ## Database & Catalog Data Snapshot (Sanitized — Zero PII/Secrets)
 
-- **MongoDB Collections**: `addresses`, `carts`, `categories`, `coupons`, `otps`, `products`, `refreshtokens`, `users`
-- **Collection Counts**: `categories`: 4, `products`: 4, `users`: 3, `carts`: 0, `addresses`: 1
+- **MongoDB Collections**: `addresses`, `carts`, `categories`, `coupons`, `dealofthedays`, `otps`, `products`, `refreshtokens`, `users`, `variants`
+- **Collection Counts**: `addresses`: 6, `carts`: 2, `categories`: 6, `coupons`: 9, `dealofthedays`: 2, `otps`: 0, `products`: 27, `refreshtokens`: 331, `users`: 13, `variants`: 108
 
-### Categories Data (`categories` collection)
+### categories Data (`categories` collection)
 
 ```json
 [
@@ -520,353 +450,366 @@ d59ef45 feat: complete backend MVC setup, admin console UI, and user auth APIs
     "name": "Humanoids",
     "slug": "humanoids",
     "description": "Bipedal autonomous assistant robots",
-    "image": "https://mobifys-media-2026.s3.ap-southeast-2.amazonaws.com/categories/1b3701f346281c894f0d08ae9f8a6dac.jpg",
+    "image": "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/categories/1b3701f346281c894f0d08ae9f8a6dac.jpg",
     "isListed": true,
+    "storefrontIndexing": true,
     "isDeleted": false,
     "createdAt": "2026-11-29T10:31:07.597Z",
-    "updatedAt": "2026-12-01T04:12:41.107Z"
+    "updatedAt": "2026-12-01T04:12:41.107Z",
+    "__v": 0
   },
   {
     "_id": "6b0bff1cbd11ea0fab1a10ad",
     "name": "Vaccums",
-    "slug": "vacuums",
+    "slug": "vaccums",
     "description": "LiDAR-guided robotic floor care",
-    "image": "https://mobifys-media-2026.s3.ap-southeast-2.amazonaws.com/categories/2a0af2c8b3100f21360dc3f6342cdeb3.jpg",
+    "image": "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/categories/2a0af2c8b3100f21360dc3f6342cdeb3.jpg",
     "isListed": true,
+    "storefrontIndexing": true,
     "isDeleted": false,
     "createdAt": "2026-11-29T10:31:56.849Z",
-    "updatedAt": "2026-12-01T04:12:58.955Z"
+    "updatedAt": "2026-12-05T09:46:09.678Z",
+    "__v": 0
   },
   {
     "_id": "6b0bfff3bd11ea0fab1a10ae",
     "name": "Quadrupeds",
     "slug": "quadrupeds",
     "description": "Interactive expressive desk companions",
-    "image": "https://mobifys-media-2026.s3.ap-southeast-2.amazonaws.com/categories/01602f188ca83792bb6ef5d4aa674e2d.jpg",
+    "image": "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/categories/01602f188ca83792bb6ef5d4aa674e2d.jpg",
     "isListed": true,
+    "storefrontIndexing": true,
     "isDeleted": false,
     "createdAt": "2026-11-29T10:35:31.536Z",
-    "updatedAt": "2026-12-01T11:10:09.854Z"
+    "updatedAt": "2026-12-01T11:10:09.854Z",
+    "__v": 0
   },
   {
     "_id": "6b0c0078bd11ea0fab1a10b0",
     "name": "Toys",
     "slug": "toys",
     "description": "Interactive toys for kids",
-    "image": "https://mobifys-media-2026.s3.ap-southeast-2.amazonaws.com/categories/39dac4a2efa348b7b875296617218098.jpg",
+    "image": "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/categories/39dac4a2efa348b7b875296617218098.jpg",
     "isListed": true,
+    "storefrontIndexing": true,
     "isDeleted": false,
     "createdAt": "2026-11-29T10:37:44.745Z",
-    "updatedAt": "2026-12-01T04:13:18.401Z"
+    "updatedAt": "2026-12-01T04:13:18.401Z",
+    "__v": 0
+  },
+  {
+    "_id": "6b13d8d60f5f6153373ab0f4",
+    "name": "test",
+    "slug": "test",
+    "description": "adadasd",
+    "image": "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/categories/9906b6cdf5e31a017000da92eda3be8f.jpg",
+    "isListed": false,
+    "storefrontIndexing": true,
+    "isDeleted": true,
+    "createdAt": "2026-12-05T09:26:46.896Z",
+    "updatedAt": "2026-12-05T09:27:18.431Z",
+    "__v": 0
+  },
+  {
+    "_id": "6b16477fb9fcc437bb79f5a5",
+    "name": "Industry",
+    "slug": "industry",
+    "description": "test",
+    "image": "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/categories/bceeb5cacd323107fb92ce6dc37209bc.jpg",
+    "isListed": false,
+    "storefrontIndexing": true,
+    "isDeleted": true,
+    "createdAt": "2026-12-07T05:43:27.513Z",
+    "updatedAt": "2026-12-07T12:16:48.266Z",
+    "__v": 0
   }
 ]
 ```
 
-### Products Data (`products` collection)
+### products Data (`products` collection)
 
 ```json
 [
   {
-    "_id": "6b0eaecdf14a55569413ee83",
-    "name": "Miko 3",
-    "slug": "miko-3-kf1s",
-    "sku": "MB-C9B6DD",
-    "brand": "MIKO",
-    "category": "6b0c0078bd11ea0fab1a10b0",
-    "description": "Miko 3 is an AI-powered companion robot that turns STEAM learning into play for children aged 5–12. Its expressive HD touchscreen, wide-angle camera and dual MEMS microphones let it recognise faces, hear clearly and respond with natural conversation, while time-of-flight and odometric sensors help it move safely around the home. With 300+ games, stories, coding activities and eight languages — all ad-free and parent-controlled — Miko 3 grows with your child and keeps screen time purposeful.",
-    "highlights": [
-      "AI companion for ages 5–12 with 300+ games, stories and STEAM activities",
-      "4.46-inch HD IPS touchscreen with expressive face animations",
-      "Wide-angle HD camera, dual MEMS microphones and ToF obstacle sensing",
-      "Speaks 8 languages and adapts conversations to your child",
-      "5–7 hours of active play with 3 rubberised wheels for smooth indoor movement",
-      "Ad-free, parent-controlled experience with kidSAFE-certified privacy"
-    ],
-    "regularPrice": 24999,
-    "salePrice": 19999,
-    "discountPercentage": 20,
-    "stock": 10,
-    "maxOrderQuantity": 5,
-    "images": [
-      "https://mobifys-media-2026.s3.ap-southeast-2.amazonaws.com/products/ea54e0e36d1b392121510ebcc4f23395.webp",
-      "https://mobifys-media-2026.s3.ap-southeast-2.amazonaws.com/products/2e6109260e7aceaa54e82ea0114145bb.webp",
-      "https://mobifys-media-2026.s3.ap-southeast-2.amazonaws.com/products/510efee114f935df65133ec7ac367d41.webp",
-      "https://mobifys-media-2026.s3.ap-southeast-2.amazonaws.com/products/7928f46a6dd1ee27d6c1e2346cbe1d3e.webp"
-    ],
-    "variants": [
-      {
-        "color": "Martian Red",
-        "tier": "Standard",
-        "sku": "",
-        "regularPrice": 24999,
-        "salePrice": 19999,
-        "stock": 5,
-        "isFeatured": false,
-        "_id": "6b0eb20cf14a55569413ee8f"
-      },
-      {
-        "color": "Pixie Blue",
-        "tier": "Standard",
-        "sku": "",
-        "regularPrice": 24999,
-        "salePrice": 19999,
-        "stock": 5,
-        "isFeatured": false,
-        "_id": "6b0eb20cf14a55569413ee90"
-      },
-      {
-        "color": "Martian Red",
-        "tier": "Pro",
-        "sku": "",
-        "regularPrice": 29999,
-        "salePrice": 24999,
-        "stock": 5,
-        "isFeatured": false,
-        "_id": "6b0eb20cf14a55569413ee91"
-      },
-      {
-        "color": "Pixie Blue",
-        "tier": "Pro",
-        "sku": "",
-        "regularPrice": 29999,
-        "salePrice": 24999,
-        "stock": 5,
-        "isFeatured": false,
-        "_id": "6b0eb20cf14a55569413ee92"
-      }
-    ],
-    "isFeatured": false,
-    "isListed": true,
-    "isDeleted": false,
-    "ratingsAverage": 0,
-    "ratingsCount": 0,
-    "reviews": [],
-    "createdAt": "2026-12-01T11:26:05.592Z",
-    "updatedAt": "2026-12-01T11:39:56.083Z"
-  },
-  {
-    "_id": "6b0eae21f14a55569413ee81",
-    "name": "ROBOLTA R6 Pro",
-    "slug": "robolta-r6-pro-liar",
-    "sku": "MB-129618",
-    "brand": "ROBOLTA",
-    "category": "6b0bff1cbd11ea0fab1a10ad",
-    "description": "The Robolta R6 Pro is a fully self-maintaining robot vacuum and mop built for Indian homes. 12,000 Pa Hyper Suction lifts dust, pet hair and embedded dirt from tile, marble and carpet, while LiDAR 3.0 mapping plans efficient room-by-room routes. Its 6-in-1 dock washes and hot-air dries the mop, empties the dustbin and refills the clean-water tank, so daily cleaning stays hands-free. App control, multi-floor maps and Alexa/Google voice support make it easy to schedule a spotless home.",
-    "highlights": [
-      "12,000 Pa Hyper Suction for dust, pet hair and deep carpet dirt",
-      "LiDAR 3.0 + SLAM navigation with room-by-room and no-go zone control",
-      "6-in-1 self-maintaining dock washes, hot-air dries, empties and refills",
-      "4 L clean / 3 L dirty water tanks for large Indian homes",
-      "Up to 3+ hours runtime at under 68 dB in quiet mode",
-      "App, Alexa and Google Assistant control with multi-floor mapping"
-    ],
-    "regularPrice": 125000,
-    "salePrice": 54999,
-    "discountPercentage": 56,
-    "stock": 10,
-    "maxOrderQuantity": 5,
-    "images": [
-      "https://mobifys-media-2026.s3.ap-southeast-2.amazonaws.com/products/3a50df059a760032f9b6a01ab90f8c11.webp",
-      "https://mobifys-media-2026.s3.ap-southeast-2.amazonaws.com/products/63cb2abba8bf68c859bf474ad9021a1d.webp",
-      "https://mobifys-media-2026.s3.ap-southeast-2.amazonaws.com/products/04b115a13b4ba044b6c53a26fb45d853.webp",
-      "https://mobifys-media-2026.s3.ap-southeast-2.amazonaws.com/products/44a280b4605b8932d3e0bf7377934cce.webp"
-    ],
-    "variants": [
-      {
-        "color": "Ceramic White",
-        "tier": "Standard",
-        "sku": "",
-        "regularPrice": 59999,
-        "salePrice": 44999,
-        "stock": 5,
-        "isFeatured": false,
-        "_id": "6b0eb23ef14a55569413ee94"
-      },
-      {
-        "color": "Obsidian Black",
-        "tier": "Standard",
-        "sku": "",
-        "regularPrice": 59999,
-        "salePrice": 44999,
-        "stock": 5,
-        "isFeatured": false,
-        "_id": "6b0eb23ef14a55569413ee95"
-      },
-      {
-        "color": "Ceramic White",
-        "tier": "Pro",
-        "sku": "",
-        "regularPrice": 125000,
-        "salePrice": 54999,
-        "stock": 5,
-        "isFeatured": false,
-        "_id": "6b0eb23ef14a55569413ee96"
-      },
-      {
-        "color": "Obsidian Black",
-        "tier": "Pro",
-        "sku": "",
-        "regularPrice": 125000,
-        "salePrice": 54999,
-        "stock": 5,
-        "isFeatured": false,
-        "_id": "6b0eb23ef14a55569413ee97"
-      }
-    ],
-    "isFeatured": false,
-    "isListed": true,
-    "isDeleted": false,
-    "ratingsAverage": 0,
-    "ratingsCount": 0,
-    "reviews": [],
-    "createdAt": "2026-12-01T11:23:13.244Z",
-    "updatedAt": "2026-12-01T11:40:46.950Z"
-  },
-  {
-    "_id": "6b0eacbaf14a55569413ee7e",
-    "name": "Spot",
-    "slug": "spot-mg18",
-    "sku": "MB-DDA86A",
-    "brand": "Boston Dynamics",
-    "category": "6b0bfff3bd11ea0fab1a10ae",
-    "description": "Boston Dynamics Spot is a rugged quadruped mobile robot engineered for autonomous inspection and data collection in demanding environments. It walks at up to 1.6 m/s, climbs ±30° slopes and 300 mm steps, and carries up to 14 kg of cameras, LiDAR, thermal or gas sensors. 360° terrain sensing, IP54 protection and hot-swappable batteries keep it working indoors and out, while Autowalk missions let it repeat routes autonomously. The Pro configuration adds the Spot Arm for physical interaction.",
-    "highlights": [
-      "Quadruped inspection robot with 12 degrees of freedom (18 with Spot Arm)",
-      "14 kg payload platform for thermal, LiDAR, gas and camera sensors",
-      "1.6 m/s top speed; climbs ±30° slopes and 300 mm steps",
-      "360° terrain sensing with 4 m range and IP54 all-weather protection",
-      "90-minute runtime per battery, 60-minute recharge and hot-swappable packs",
-      "Autowalk autonomous missions with repeatable inspection routes"
-    ],
-    "regularPrice": 6499999,
-    "salePrice": 6199999,
-    "discountPercentage": 5,
-    "stock": 10,
-    "maxOrderQuantity": 5,
-    "images": [
-      "https://mobifys-media-2026.s3.ap-southeast-2.amazonaws.com/products/f376da6ba272662de24e18c83c6258f5.webp",
-      "https://mobifys-media-2026.s3.ap-southeast-2.amazonaws.com/products/975c5add1a0d0727bdb4cfdacaf921e6.webp",
-      "https://mobifys-media-2026.s3.ap-southeast-2.amazonaws.com/products/5e1d22f93a86fc15753d13ee2e99668d.webp",
-      "https://mobifys-media-2026.s3.ap-southeast-2.amazonaws.com/products/001b75697d1e34f632a7410a3de42d8c.webp"
-    ],
-    "variants": [
-      {
-        "color": "Industrial Yellow",
-        "tier": "Standard",
-        "sku": "",
-        "regularPrice": 6499999,
-        "salePrice": 6199999,
-        "stock": 5,
-        "isFeatured": false,
-        "_id": "6b0eb26af14a55569413ee99"
-      },
-      {
-        "color": "Obsidian Black",
-        "tier": "Standard",
-        "sku": "",
-        "regularPrice": 6499999,
-        "salePrice": 6199999,
-        "stock": 5,
-        "isFeatured": false,
-        "_id": "6b0eb26af14a55569413ee9a"
-      },
-      {
-        "color": "Industrial Yellow",
-        "tier": "Pro",
-        "sku": "",
-        "regularPrice": 8499999,
-        "salePrice": 7999999,
-        "stock": 5,
-        "isFeatured": false,
-        "_id": "6b0eb26af14a55569413ee9b"
-      },
-      {
-        "color": "Obsidian Black",
-        "tier": "Pro",
-        "sku": "",
-        "regularPrice": 8499999,
-        "salePrice": 7999999,
-        "stock": 5,
-        "isFeatured": false,
-        "_id": "6b0eb26af14a55569413ee9c"
-      }
-    ],
-    "isFeatured": false,
-    "isListed": true,
-    "isDeleted": false,
-    "ratingsAverage": 0,
-    "ratingsCount": 0,
-    "reviews": [],
-    "createdAt": "2026-12-01T11:17:15.000Z",
-    "updatedAt": "2026-12-01T11:41:30.670Z"
-  },
-  {
-    "_id": "6b0ea189c0d6a9fff0e876dc",
-    "name": "Android Kunjappan",
-    "slug": "android-kunjappan-mwjf",
-    "sku": "MB-C57674",
-    "brand": "Vajra Tech",
+    "_id": "6b1128edfddad540d07bf90d",
+    "name": "1X Gamma",
+    "slug": "1x-gamma-lqd3",
+    "sku": "1X-GAMMA",
+    "brand": "1X Technologies",
     "category": "6b0bfeebbd11ea0fab1a10ac",
-    "description": "Android Kunjappan is a full-size service humanoid from Vajra Tech, designed to assist with reception, guided tours, education and light household tasks. It combines natural voice conversation, expressive gestures and an onboard vision system to interact safely with people in real spaces. The Standard edition covers core interaction and mobility, while the Pro edition adds extended battery life, advanced perception and developer access for custom skills.",
+    "description": "Base Model — tendon-driven actuators, compliant joints, camera and force sensing, autonomous navigation, and over-the-air skill updates.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model — tendon-driven actuators, compliant joints, camera and force sensing, autonomous navigation, and over-the-air skill updates."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model — extended battery, advanced object-handling skills, priority software updates, and enhanced safety sensing for homes and service spaces."
+      }
+    ],
     "highlights": [
-      "Full-size humanoid with natural voice conversation and expressive gestures",
-      "Onboard vision and obstacle sensing for safe human-centred navigation",
-      "Assists with reception, guided tours, education and home tasks",
-      "Standard edition for core interaction, mobility and app control",
-      "Pro edition adds extended battery, advanced perception and developer SDK",
-      "Modular service platform with OTA updates and remote diagnostics"
+      "Soft-touch grey and pink polymer suit with compliant joints",
+      "Quiet tendon-driven actuators",
+      "Safe, compliant movement around people, pets and furniture",
+      "Vision and force sensing for object handling",
+      "Autonomous navigation for home environments",
+      "Over-the-air skill updates"
+    ],
+    "regularPrice": 859999,
+    "salePrice": 749999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d1ad3058e3b2c9ae868a82532b56e9c5.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/260d93ebfef049beef99c09919f929df.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/3ed0b1a3f46217a9fbe231d8695c4799.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d7541182d082c3748c4fe548a2cb7db2.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f9e82582886f78c9b321ca2c4e921c47.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/872ac2941654e23713f083654584a8d2.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/a259bb729425841dd366e28625097b4b.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/7045f26ee5d32bb57a9160e9b3b3ed25.png"
+    ],
+    "colorImages": [
+      {
+        "color": "Grey",
+        "hex": "#94a3b8",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d1ad3058e3b2c9ae868a82532b56e9c5.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/260d93ebfef049beef99c09919f929df.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/3ed0b1a3f46217a9fbe231d8695c4799.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d7541182d082c3748c4fe548a2cb7db2.png"
+        ]
+      },
+      {
+        "color": "Pink",
+        "hex": "#ec4899",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f9e82582886f78c9b321ca2c4e921c47.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/872ac2941654e23713f083654584a8d2.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/a259bb729425841dd366e28625097b4b.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/7045f26ee5d32bb57a9160e9b3b3ed25.png"
+        ]
+      }
+    ],
+    "isFeatured": false,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T08:31:41.545Z",
+    "updatedAt": "2026-12-07T07:11:36.553Z",
+    "__v": 3
+  },
+  {
+    "_id": "6b1128f5fddad540d07bf912",
+    "name": "Agility Digit Biped",
+    "slug": "agility-digit-biped-mluv",
+    "sku": "AGR-DIGIT",
+    "brand": "Agility Robotics",
+    "category": "6b0bfeebbd11ea0fab1a10ac",
+    "description": "Base Model — 16 kg payload, digitigrade legs, stair climbing, obstacle stepping, and fleet-management integration.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model — 16 kg payload, digitigrade legs, stair climbing, obstacle stepping, and fleet-management integration."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model — extended battery, advanced perception, and priority fleet software for round-the-clock warehouse work."
+      }
+    ],
+    "highlights": [
+      "16 kg payload for tote and part handling",
+      "Digitigrade legs with reverse-knee agility",
+      "Green and blue shell for high-visibility safety",
+      "Stair climbing and obstacle negotiation",
+      "Fleet management and WMS integration",
+      "Four-hour swappable battery pack"
+    ],
+    "regularPrice": 799999,
+    "salePrice": 699999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/b7fe8d194be755a7f6dd6ebc55f16471.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6ea176ef06c86f77ee783d3a19c36084.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/27523a2dc6e466cce18bda598a3666e7.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/e12817e3c11dd12bb7467d1ace4a4ac7.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/489be761d5396771018513d3658f429f.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/eec49adaf91676a3c24cde3c0d18fecc.png"
+    ],
+    "colorImages": [
+      {
+        "color": "Green",
+        "hex": "#16a34a",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/b7fe8d194be755a7f6dd6ebc55f16471.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6ea176ef06c86f77ee783d3a19c36084.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/27523a2dc6e466cce18bda598a3666e7.png"
+        ]
+      },
+      {
+        "color": "Blue",
+        "hex": "#2563eb",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/e12817e3c11dd12bb7467d1ace4a4ac7.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/489be761d5396771018513d3658f429f.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/eec49adaf91676a3c24cde3c0d18fecc.png"
+        ]
+      }
+    ],
+    "isFeatured": false,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T08:31:49.286Z",
+    "updatedAt": "2026-12-07T07:11:36.576Z",
+    "__v": 3
+  },
+  {
+    "_id": "6b1128fbfddad540d07bf917",
+    "name": "Android Kunjappan Ver 5.25",
+    "slug": "android-kunjappan-ver-525-mkgp",
+    "sku": "MB-C57674",
+    "brand": "Vajra Robotics",
+    "category": "6b0bfeebbd11ea0fab1a10ac",
+    "description": "Base Model — Indic-language assistant, caregiver reminders, tele-consults, fall alerts, and quiet wheeled mobility.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model — Indic-language assistant, caregiver reminders, tele-consults, fall alerts, and quiet wheeled mobility."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model — advanced caregiver protocols, expanded language pack, enhanced safety sensors, and priority support for hospitals and care centres."
+      }
+    ],
+    "highlights": [
+      "Indic-language voice assistant and conversation",
+      "Caregiver protocol for reminders and alerts",
+      "Remote family calling and tele-consult support",
+      "Ceramic-gloss, wipe-clean body shell",
+      "Obstacle-aware mobility with safety sensors",
+      "Designed for homes, clinics and care centres"
     ],
     "regularPrice": 899999,
     "salePrice": 799999,
     "discountPercentage": 11,
-    "stock": 10,
+    "stock": 5,
     "maxOrderQuantity": 5,
     "images": [
-      "https://mobifys-media-2026.s3.ap-southeast-2.amazonaws.com/products/baada983aa7542719d343aa1d9f8ed4f.webp",
-      "https://mobifys-media-2026.s3.ap-southeast-2.amazonaws.com/products/55abf046ee97f39097ce488d59c42fdb.webp",
-      "https://mobifys-media-2026.s3.ap-southeast-2.amazonaws.com/products/806bb34c5f79cffd214637265298c717.webp",
-      "https://mobifys-media-2026.s3.ap-southeast-2.amazonaws.com/products/a2c099c27f2ade05ecb93ff649a4a17e.webp"
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/673d121f7f09c2f160d214a2864cee14.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f254215538b2f1921c17e597638101c2.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/cb011adedcb19a65e275bcacbd363c26.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/dfd1efec754105d0b2bc4ae1317ea24a.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/ad709426f8daf0f43f09a0778734144e.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/376dc5e4f5b9070ddaee8ab59c708db1.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/34e1d4df327e165773ccc6391d1fd81d.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/214b70b720a5c40e0922757171b3a0a4.png"
     ],
-    "variants": [
+    "colorImages": [
       {
-        "color": "Ceramic White",
+        "color": "White",
+        "hex": "#f3f4f6",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/673d121f7f09c2f160d214a2864cee14.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f254215538b2f1921c17e597638101c2.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/cb011adedcb19a65e275bcacbd363c26.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/dfd1efec754105d0b2bc4ae1317ea24a.png"
+        ]
+      },
+      {
+        "color": "Yellow",
+        "hex": "#eab308",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/ad709426f8daf0f43f09a0778734144e.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/376dc5e4f5b9070ddaee8ab59c708db1.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/34e1d4df327e165773ccc6391d1fd81d.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/214b70b720a5c40e0922757171b3a0a4.png"
+        ]
+      }
+    ],
+    "isFeatured": true,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T08:31:55.708Z",
+    "updatedAt": "2026-12-07T07:11:37.279Z",
+    "__v": 4
+  },
+  {
+    "_id": "6b112903fddad540d07bf91c",
+    "name": "Apptronik Apollo",
+    "slug": "apptronik-apollo-l4n6",
+    "sku": "APP-APOLLO",
+    "brand": "Apptronik",
+    "category": "6b0bfeebbd11ea0fab1a10ac",
+    "description": "Base Model — 25 kg payload, force-controlled arms, hot-swappable battery, and depth-camera perception.",
+    "tierDescriptions": [
+      {
         "tier": "Standard",
-        "sku": "MB-C57674-V1",
-        "regularPrice": 899999,
-        "salePrice": 799999,
-        "stock": 5,
-        "isFeatured": false,
-        "_id": "6b0eb280f14a55569413eea1"
+        "description": "Base Model — 25 kg payload, force-controlled arms, hot-swappable battery, and depth-camera perception."
       },
       {
-        "color": "Python Green",
-        "tier": "Standard",
-        "sku": "MB-C57674-V1-COPY",
-        "regularPrice": 899999,
-        "salePrice": 799999,
-        "stock": 5,
-        "isFeatured": false,
-        "_id": "6b0eb280f14a55569413eea2"
-      },
-      {
-        "color": "Python Green",
         "tier": "Pro",
-        "sku": "MB-C57674-V2",
-        "regularPrice": 1029999,
-        "salePrice": 919999,
-        "stock": 5,
-        "isFeatured": false,
-        "_id": "6b0eb280f14a55569413eea3"
+        "description": "Top Model — additional end effectors, extended battery pack, and advanced machine-tending and inspection skills."
+      }
+    ],
+    "highlights": [
+      "25 kg payload with force-controlled arms",
+      "Hot-swappable battery for continuous shifts",
+      "Modular end effectors for varied tasks",
+      "Depth-camera perception and safe navigation",
+      "White and black finish options",
+      "Built for warehouses, plants and labs"
+    ],
+    "regularPrice": 679999,
+    "salePrice": 589999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/9848d7c3ec22a5a6d166e66372424817.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/44a7eb009f510633387ddc145ca4808b.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/9ee967c10c85f66f70a42f15fa82db3c.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/5e8ed433ba7b82bbe972ba7244651cea.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/932c4c0bf57d9b0f1815f0bb14fe151d.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/45eb65498d38607a634e10c1b2c35d47.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/586005004bcfc664d6047f1c8907e6aa.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/108ab77ae05aac5da345c7f04c5a1d2e.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d509e74d9e7d947879a569402c7a3f84.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/866349cdc3edb61066c6d0ffa0088134.png"
+    ],
+    "colorImages": [
+      {
+        "color": "White",
+        "hex": "#f3f4f6",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/9848d7c3ec22a5a6d166e66372424817.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/44a7eb009f510633387ddc145ca4808b.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/9ee967c10c85f66f70a42f15fa82db3c.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/5e8ed433ba7b82bbe972ba7244651cea.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/932c4c0bf57d9b0f1815f0bb14fe151d.png"
+        ]
       },
       {
-        "color": "Ceramic White",
-        "tier": "Pro",
-        "sku": "MB-C57674-V2-COPY",
-        "regularPrice": 1029999,
-        "salePrice": 919999,
-        "stock": 5,
-        "isFeatured": false,
-        "_id": "6b0eb280f14a55569413eea4"
+        "color": "Black",
+        "hex": "#18181b",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/45eb65498d38607a634e10c1b2c35d47.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/586005004bcfc664d6047f1c8907e6aa.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/108ab77ae05aac5da345c7f04c5a1d2e.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d509e74d9e7d947879a569402c7a3f84.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/866349cdc3edb61066c6d0ffa0088134.png"
+        ]
       }
     ],
     "isFeatured": false,
@@ -875,13 +818,3994 @@ d59ef45 feat: complete backend MVC setup, admin console UI, and user auth APIs
     "ratingsAverage": 0,
     "ratingsCount": 0,
     "reviews": [],
-    "createdAt": "2026-12-01T10:29:29.934Z",
-    "updatedAt": "2026-12-01T11:41:52.062Z"
+    "createdAt": "2026-12-03T08:32:03.016Z",
+    "updatedAt": "2026-12-07T07:11:36.596Z",
+    "__v": 3
+  },
+  {
+    "_id": "6b11290bfddad540d07bf921",
+    "name": "Boston Dynamics Atlas",
+    "slug": "boston-dynamics-atlas-k4oh",
+    "sku": "BDA-ATLAS",
+    "brand": "Boston Dynamics",
+    "category": "6b0bfeebbd11ea0fab1a10ac",
+    "description": "Base Model — all-electric Atlas platform with 360° joints, head-mounted perception, whole-body control, and teleoperation tooling.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model — all-electric Atlas platform with 360° joints, head-mounted perception, whole-body control, and teleoperation tooling."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model — expanded sensor suite, advanced autonomy package, and priority access to software upgrades for demanding industrial deployments."
+      }
+    ],
+    "highlights": [
+      "All-electric Atlas platform with 360° rotating joints",
+      "Whole-body control for dynamic balance and recovery",
+      "Head-mounted 3D vision, LiDAR and depth sensing",
+      "Lifts and manipulates heavy industrial payloads",
+      "Rugged silver or white-carbon chassis",
+      "Teleoperation and autonomy SDK ready"
+    ],
+    "regularPrice": 420000,
+    "salePrice": 379999,
+    "discountPercentage": 10,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6468a825c0d0dde067c8a4226fa509d7.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/9c18512e295d540dc8023367fbd19ad4.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/265dd2ef2f2511c31cb6f91773a87141.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/485d40819b1976bc145b27706345bb29.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/cf99bd1dfe9a4c8cdedd9fd880edbc5f.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/fba8937a06a6145cdada0905f3bebb72.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/df3c9a16cdddbb4c1e8507b7a8ea41c1.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/10457fb1e6176631782f7af344b6b30f.png"
+    ],
+    "colorImages": [
+      {
+        "color": "Silver",
+        "hex": "#c0c0c0",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6468a825c0d0dde067c8a4226fa509d7.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/9c18512e295d540dc8023367fbd19ad4.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/265dd2ef2f2511c31cb6f91773a87141.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/485d40819b1976bc145b27706345bb29.png"
+        ]
+      },
+      {
+        "color": "White Carbon",
+        "hex": "#e5e7eb",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/cf99bd1dfe9a4c8cdedd9fd880edbc5f.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/fba8937a06a6145cdada0905f3bebb72.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/df3c9a16cdddbb4c1e8507b7a8ea41c1.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/10457fb1e6176631782f7af344b6b30f.png"
+        ]
+      }
+    ],
+    "isFeatured": false,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T08:32:11.218Z",
+    "updatedAt": "2026-12-07T07:11:36.615Z",
+    "__v": 3
+  },
+  {
+    "_id": "6b112914fddad540d07bf926",
+    "name": "Chitti 1.0 Classic",
+    "slug": "chitti-10-classic-j0yh",
+    "sku": "AIRD-CHITTI-1",
+    "brand": "AIRD Labs",
+    "category": "6b0bfeebbd11ea0fab1a10ac",
+    "description": "Base Model — expressive gestures, head tracking, conversational interaction, and an open control stack for custom behaviours.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model — expressive gestures, head tracking, conversational interaction, and an open control stack for custom behaviours."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model — upgraded high-torque joints, extended demonstration library, and priority support for exhibitions, education, and research."
+      }
+    ],
+    "highlights": [
+      "Silver and gold titanium-alloy body",
+      "Expressive gestures and head tracking",
+      "High-torque joints for carry and demo tasks",
+      "Open control stack for custom behaviours",
+      "Built for exhibitions, education and research",
+      "Conversational voice and vision interaction"
+    ],
+    "regularPrice": 1379999,
+    "salePrice": 1199999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6e863884226772137db13dcf4b390b9d.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/da2468ba50ed11265a06546b7159cec6.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/60ab0f41f81f305b353b5ac4f08f6874.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/a12fc52ad27db2e207e85c285ce40169.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/be39461a93081f1baebb678580654dcb.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6542c02926b954678a5eb9e4bbb1f1bf.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/95e3b24f3038faabe8d8777eb8a47df4.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/671af5724a360107171b55d871beafd7.png"
+    ],
+    "colorImages": [
+      {
+        "color": "Silver",
+        "hex": "#c0c0c0",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6e863884226772137db13dcf4b390b9d.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/da2468ba50ed11265a06546b7159cec6.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/60ab0f41f81f305b353b5ac4f08f6874.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/a12fc52ad27db2e207e85c285ce40169.png"
+        ]
+      },
+      {
+        "color": "Gold",
+        "hex": "#d4af37",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/be39461a93081f1baebb678580654dcb.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6542c02926b954678a5eb9e4bbb1f1bf.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/95e3b24f3038faabe8d8777eb8a47df4.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/671af5724a360107171b55d871beafd7.png"
+        ]
+      }
+    ],
+    "isFeatured": false,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T08:32:20.948Z",
+    "updatedAt": "2026-12-07T07:11:36.633Z",
+    "__v": 3
+  },
+  {
+    "_id": "6b112923fddad540d07bf92b",
+    "name": "Chitti 2.0 Reloaded",
+    "slug": "chitti-20-reloaded-mv27",
+    "sku": "AIRD-CHITTI-2",
+    "brand": "AIRD Labs",
+    "category": "6b0bfeebbd11ea0fab1a10ac",
+    "description": "Base Model — kinetic core, upgraded vision and voice modules, object recognition, and autonomous task sequences.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model — kinetic core, upgraded vision and voice modules, object recognition, and autonomous task sequences."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model — denser actuator package, extended battery, and advanced autonomous workflows for research and light industrial work."
+      }
+    ],
+    "highlights": [
+      "Kinetic core for faster, smoother motion",
+      "Red Alpha and Green Alpha armour",
+      "Upgraded vision and conversational voice",
+      "Autonomous task sequencing and object recognition",
+      "Stronger manipulation with precision control",
+      "Ideal for research, showrooms and light industry"
+    ],
+    "regularPrice": 1699999,
+    "salePrice": 1499999,
+    "discountPercentage": 12,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/8b7e0a13121c35e6b594348eb69466ad.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/3cf38121b7f38c0ab4d60a7da02d6f4a.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/86d4a7d4702ce348c6ef202c3d8a2dbd.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/e75ed16f123891fe9bd2836b34add4b1.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/9a91076c340ae028e8fe42e6c7cdb197.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/db818440897059b04ea5f0e6404bd60e.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/4bdff6c31a5d8ba0772e684a49f8662c.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/79780d813a917e5cc70d6a3367ef7a9e.png"
+    ],
+    "colorImages": [
+      {
+        "color": "Red Alpha",
+        "hex": "#dc2626",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/8b7e0a13121c35e6b594348eb69466ad.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/3cf38121b7f38c0ab4d60a7da02d6f4a.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/86d4a7d4702ce348c6ef202c3d8a2dbd.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/e75ed16f123891fe9bd2836b34add4b1.png"
+        ]
+      },
+      {
+        "color": "Green Alpha",
+        "hex": "#22c55e",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/9a91076c340ae028e8fe42e6c7cdb197.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/db818440897059b04ea5f0e6404bd60e.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/4bdff6c31a5d8ba0772e684a49f8662c.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/79780d813a917e5cc70d6a3367ef7a9e.png"
+        ]
+      }
+    ],
+    "isFeatured": true,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T08:32:35.717Z",
+    "updatedAt": "2026-12-07T07:11:36.650Z",
+    "__v": 4
+  },
+  {
+    "_id": "6b11292dfddad540d07bf930",
+    "name": "Figure 02 Commercial",
+    "slug": "figure-02-commercial-hfh2",
+    "sku": "FIG-02-COMM",
+    "brand": "Figure AI",
+    "category": "6b0bfeebbd11ea0fab1a10ac",
+    "description": "Base Model — 20 kg payload, six RGB-D cameras, onboard vision-language model, and human-speed hands.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model — 20 kg payload, six RGB-D cameras, onboard vision-language model, and human-speed hands."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model — extended battery, fleet-management suite, and advanced force-control skills for high-throughput production lines."
+      }
+    ],
+    "highlights": [
+      "20 kg payload with human-speed hands",
+      "Six RGB-D cameras and onboard AI reasoning",
+      "2.25 kWh battery for full-shift operation",
+      "Navy Blue and Burgandy Red chassis",
+      "Fleet-ready software and remote supervision",
+      "Built for logistics and machine tending"
+    ],
+    "regularPrice": 1249999,
+    "salePrice": 999999,
+    "discountPercentage": 20,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/80fde937641949ca1d1691e076516ceb.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/9e0a54404a77a0663c5fe22727f84cc2.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/326ed7b09098ed0552fc345419ed148b.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/359589118fb4cfc89ee58beeea41e737.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/fed7471c315a4dece6543233380447d0.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d0db17ccf5a60f43d114c96a509149bc.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/1e123bc9c5546a86ae6539948dc8e8de.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f4cc7e0b4a30858fb0c684e71ce61f94.png"
+    ],
+    "colorImages": [
+      {
+        "color": "Navy Blue",
+        "hex": "#1e3a8a",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/80fde937641949ca1d1691e076516ceb.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/9e0a54404a77a0663c5fe22727f84cc2.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/326ed7b09098ed0552fc345419ed148b.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/359589118fb4cfc89ee58beeea41e737.png"
+        ]
+      },
+      {
+        "color": "Burgandy Red",
+        "hex": "#800020",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/fed7471c315a4dece6543233380447d0.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d0db17ccf5a60f43d114c96a509149bc.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/1e123bc9c5546a86ae6539948dc8e8de.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f4cc7e0b4a30858fb0c684e71ce61f94.png"
+        ]
+      }
+    ],
+    "isFeatured": false,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T08:32:45.433Z",
+    "updatedAt": "2026-12-07T07:11:36.813Z",
+    "__v": 3
+  },
+  {
+    "_id": "6b112933fddad540d07bf935",
+    "name": "Honor AI One",
+    "slug": "honor-ai-one-gdmm",
+    "sku": "HON-AI-ONE",
+    "brand": "Honor AI",
+    "category": "6b0bfeebbd11ea0fab1a10ac",
+    "description": "Base Model — far-field microphones, 3D depth camera, on-device AI, and smart-home control.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model — far-field microphones, 3D depth camera, on-device AI, and smart-home control."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model — expanded skill library, premium finish, and advanced hospitality, education, and healthcare assistants."
+      }
+    ],
+    "highlights": [
+      "Ambient AI with voice and gesture understanding",
+      "White and bronze premium finish",
+      "Far-field microphone array and 3D depth camera",
+      "Smart-home and building automation control",
+      "Custom skills for retail, education and care",
+      "Quiet mobility with obstacle avoidance"
+    ],
+    "regularPrice": 629999,
+    "salePrice": 549999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/e0353b985de4657c12a604da380e24b0.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6235472108e13ac5fcee18c33e545f99.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f47f4e0813427b499642fdaad71bb7ae.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/3a3b6bf580373ea8b3b5373177fc1865.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/a878a39cce2e8819b926fe92002457d5.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/b5d53865964231a85f850b36bce56d5e.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/e564cc9e1ee91cdcb80993ed2891f8e8.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/47f3191c288971f2981fb19a40ceac87.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/36ce74d2d439484f34296b577ad9639f.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/247f06b508ebd6930ac76cd461b27eab.png"
+    ],
+    "colorImages": [
+      {
+        "color": "White",
+        "hex": "#f3f4f6",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/e0353b985de4657c12a604da380e24b0.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6235472108e13ac5fcee18c33e545f99.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f47f4e0813427b499642fdaad71bb7ae.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/3a3b6bf580373ea8b3b5373177fc1865.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/a878a39cce2e8819b926fe92002457d5.png"
+        ]
+      },
+      {
+        "color": "Bronze",
+        "hex": "#cd7f32",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/b5d53865964231a85f850b36bce56d5e.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/e564cc9e1ee91cdcb80993ed2891f8e8.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/47f3191c288971f2981fb19a40ceac87.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/36ce74d2d439484f34296b577ad9639f.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/247f06b508ebd6930ac76cd461b27eab.png"
+        ]
+      }
+    ],
+    "isFeatured": false,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T08:32:51.705Z",
+    "updatedAt": "2026-12-07T07:11:36.850Z",
+    "__v": 3
+  },
+  {
+    "_id": "6b112937fddad540d07bf93a",
+    "name": "Tesla Optimus",
+    "slug": "tesla-optimus-tsel",
+    "sku": "TES-OPT-G2",
+    "brand": "Tesla",
+    "category": "6b0bfeebbd11ea0fab1a10ac",
+    "description": "Base Model — 20 kg lift, 8 km/h walking speed, FSD-derived vision, 2.3 kWh battery, and 11-DoF hands for everyday assistance.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model — 20 kg lift, 8 km/h walking speed, FSD-derived vision, 2.3 kWh battery, and 11-DoF hands for everyday assistance."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model — upgraded actuators, extended battery, advanced manipulation skills, and priority software updates for longer shifts."
+      }
+    ],
+    "highlights": [
+      "11-DoF dexterous hands with tactile fingertips",
+      "FSD-derived vision and neural navigation stack",
+      "20 kg payload with 8 km/h walking speed",
+      "2.3 kWh battery for up to 8 hours of work",
+      "Lightweight 57 kg aluminium exoskeleton",
+      "Quiet actuators tuned for home and lab use"
+    ],
+    "regularPrice": 549999,
+    "salePrice": 499999,
+    "discountPercentage": 9,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/4ea7e7d7cb5502f27fb83d8c282657ca.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/27a34028269c5612df90ce922840dd68.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/543075ac41843938f985de8871e1ba00.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/dffdf8aa03e98733c6d67d1933fa0805.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/c502487fb9ca5d9a20fe614ec6848f84.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/2f1b6b4c411c1dd265441e9d8e567bd9.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/86341fdac0c4821f89c904e522a0465d.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/99beb5567c901e33c877774d37562a31.png"
+    ],
+    "colorImages": [
+      {
+        "color": "White",
+        "hex": "#f3f4f6",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/4ea7e7d7cb5502f27fb83d8c282657ca.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/27a34028269c5612df90ce922840dd68.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/543075ac41843938f985de8871e1ba00.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/dffdf8aa03e98733c6d67d1933fa0805.png"
+        ]
+      },
+      {
+        "color": "Grey",
+        "hex": "#94a3b8",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/c502487fb9ca5d9a20fe614ec6848f84.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/2f1b6b4c411c1dd265441e9d8e567bd9.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/86341fdac0c4821f89c904e522a0465d.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/99beb5567c901e33c877774d37562a31.png"
+        ]
+      }
+    ],
+    "isFeatured": false,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T08:32:55.874Z",
+    "updatedAt": "2026-12-07T07:11:36.891Z",
+    "__v": 4
+  },
+  {
+    "_id": "6b11293cfddad540d07bf93f",
+    "name": "Unitree H1 Runner",
+    "slug": "unitree-h1-runner-f7g9",
+    "sku": "UNIT-H1",
+    "brand": "Unitree",
+    "category": "6b0bfeebbd11ea0fab1a10ac",
+    "description": "Base Model — 3.3 m/s sprint, SLAM LiDAR, high-torque knee motors, and an open SDK for locomotion research.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model — 3.3 m/s sprint, SLAM LiDAR, high-torque knee motors, and an open SDK for locomotion research."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model — enhanced compute, extended battery, and advanced gait-tuning tools for logistics and lab deployments."
+      }
+    ],
+    "highlights": [
+      "3.3 m/s top sprint speed",
+      "SLAM LiDAR with depth and IMU fusion",
+      "360 Nm high-torque knee actuators",
+      "Lightweight black or white carbon-fibre frame",
+      "Open SDK for gait and whole-body control",
+      "Stair, slope and uneven-terrain capable"
+    ],
+    "regularPrice": 999999,
+    "salePrice": 849999,
+    "discountPercentage": 15,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d11aabbb3e953e24d3a042c1251e5679.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/38f148bcc91eea7a6e4c3eb5d9efe8a3.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/9f58184c41e43668d4c292aaab8cb208.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/a37a044dd2955d6c3777fca2770208a7.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f1b9a1cead9e13c6f9ee263c655d9e4e.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/85fc4b532dd925afdaeefe4ff232516f.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/a3e817dd9787cb865a562c800d94e641.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/dafb030006d0f98ae3bb41b7b0ce186e.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/b31e9ba034b7a8177daade6ad895db96.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/ce12c8ad5cbb8c8f33b1d0c9608d3b60.png"
+    ],
+    "colorImages": [
+      {
+        "color": "Black Carbon",
+        "hex": "#1f2937",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d11aabbb3e953e24d3a042c1251e5679.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/38f148bcc91eea7a6e4c3eb5d9efe8a3.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/9f58184c41e43668d4c292aaab8cb208.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/a37a044dd2955d6c3777fca2770208a7.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f1b9a1cead9e13c6f9ee263c655d9e4e.png"
+        ]
+      },
+      {
+        "color": "White Carbon",
+        "hex": "#e5e7eb",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/85fc4b532dd925afdaeefe4ff232516f.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/a3e817dd9787cb865a562c800d94e641.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/dafb030006d0f98ae3bb41b7b0ce186e.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/b31e9ba034b7a8177daade6ad895db96.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/ce12c8ad5cbb8c8f33b1d0c9608d3b60.png"
+        ]
+      }
+    ],
+    "isFeatured": false,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T08:33:00.512Z",
+    "updatedAt": "2026-12-07T07:11:36.931Z",
+    "__v": 3
+  },
+  {
+    "_id": "6b11320835b84aea7fd322fd",
+    "name": "Ecovacs T50 Pro",
+    "slug": "ecovacs-t50-pro-ohay",
+    "sku": "ECO-T50-PRO",
+    "brand": "Ecovacs",
+    "category": "6b0bff1cbd11ea0fab1a10ad",
+    "description": "Base Model — 15,000 Pa suction, ZeroTangle 2.0 brush, slim OMNI station, and app/voice control.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model — 15,000 Pa suction, ZeroTangle 2.0 brush, slim OMNI station, and app/voice control."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model — extended battery, advanced mop washing and drying, extra accessories, and priority support."
+      }
+    ],
+    "highlights": [
+      "15,000 Pa powerful suction for dust, hair and deep dirt",
+      "ZeroTangle 2.0 anti-tangle brush for hair-prone homes",
+      "Slim OMNI station with hot-water mop washing and drying",
+      "Auto dust emptying and water tank refilling",
+      "Low-profile body reaches under beds and sofas",
+      "White and Green finishes"
+    ],
+    "regularPrice": 74999,
+    "salePrice": 64999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/50aecb88848601b5bf31a293411bb7b8.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/a43de9d4d435c3e87155c959e6ce7827.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6c947ac4ea15324f5a5cac196ef5f110.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/0d0260e98471250b46a3b72521c6d8c0.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/720a34e981e09efd70dfc035657965d7.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/4bf0bc33cb24f88f22423af737ebde18.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/3554374903a86c4afe58caa628018ea5.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/891add73321dcead417b3b4ddfb46f5a.png"
+    ],
+    "colorImages": [
+      {
+        "color": "White",
+        "hex": "#f3f4f6",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/50aecb88848601b5bf31a293411bb7b8.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/a43de9d4d435c3e87155c959e6ce7827.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6c947ac4ea15324f5a5cac196ef5f110.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/0d0260e98471250b46a3b72521c6d8c0.png"
+        ]
+      },
+      {
+        "color": "Green",
+        "hex": "#16a34a",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/720a34e981e09efd70dfc035657965d7.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/4bf0bc33cb24f88f22423af737ebde18.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/3554374903a86c4afe58caa628018ea5.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/891add73321dcead417b3b4ddfb46f5a.png"
+        ]
+      }
+    ],
+    "isFeatured": true,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T09:10:32.571Z",
+    "updatedAt": "2026-12-07T07:11:36.706Z",
+    "__v": 4
+  },
+  {
+    "_id": "6b11321035b84aea7fd32302",
+    "name": "ILIFE A20 Pro",
+    "slug": "ilife-a20-pro-d6l4",
+    "sku": "ILI-A20-PRO",
+    "brand": "ILIFE",
+    "category": "6b0bff1cbd11ea0fab1a10ad",
+    "description": "Base Model — 4,000 Pa cyclone suction, laser navigation, hybrid mop, and app scheduling.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model — 4,000 Pa cyclone suction, laser navigation, hybrid mop, and app scheduling."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model — extended battery, advanced mapping, extra mop pads and filters, and priority support."
+      }
+    ],
+    "highlights": [
+      "4,000 Pa cyclone suction for dust, crumbs and pet hair",
+      "Laser navigation with room-by-room mapping",
+      "Vacuum and mop hybrid for hard floors",
+      "Slim body reaches under furniture",
+      "App scheduling and voice assistant control",
+      "Brushed Obsidian and Purple finishes"
+    ],
+    "regularPrice": 35999,
+    "salePrice": 29999,
+    "discountPercentage": 17,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/2e2f4e09bb54853beee8c0fbfd0fc23f.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f5eab4d1071e6a94d8ac02e81e487aec.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/88b04b44be5470fbfa236b3f0330e059.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/1db77f0d777c94d7e4d54b67bf0401c6.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/01f12681a8bac0c5b2f192e2ae276e29.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/bb3e5ca4b53a9614e96bcfbc89f62827.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/4c29872385f2e2b89e4e0a4de3ef0fe5.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/a0b4231561a2d79fff5e587f14c8c60a.png"
+    ],
+    "colorImages": [
+      {
+        "color": "Brushed Obsidian",
+        "hex": "#1f2937",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/2e2f4e09bb54853beee8c0fbfd0fc23f.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f5eab4d1071e6a94d8ac02e81e487aec.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/88b04b44be5470fbfa236b3f0330e059.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/1db77f0d777c94d7e4d54b67bf0401c6.png"
+        ]
+      },
+      {
+        "color": "Purple",
+        "hex": "#7c3aed",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/01f12681a8bac0c5b2f192e2ae276e29.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/bb3e5ca4b53a9614e96bcfbc89f62827.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/4c29872385f2e2b89e4e0a4de3ef0fe5.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/a0b4231561a2d79fff5e587f14c8c60a.png"
+        ]
+      }
+    ],
+    "isFeatured": false,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T09:10:40.402Z",
+    "updatedAt": "2026-12-07T07:11:36.672Z",
+    "__v": 3
+  },
+  {
+    "_id": "6b11322035b84aea7fd32307",
+    "name": "Narwal Freo Z Ultra",
+    "slug": "narwal-freo-z-ultra-9ucv",
+    "sku": "NAR-FREO-Z",
+    "brand": "Narwal",
+    "category": "6b0bff1cbd11ea0fab1a10ad",
+    "description": "Base Model — dual RGB AI cameras, 12,000 Pa suction, hot-water mop wash, and auto dust emptying.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model — dual RGB AI cameras, 12,000 Pa suction, hot-water mop wash, and auto dust emptying."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model — extended battery, advanced AI cleaning modes, extra mop pads and detergent, and priority support."
+      }
+    ],
+    "highlights": [
+      "Dual RGB AI cameras for obstacle and pet-mess recognition",
+      "12,000 Pa extreme suction for deep floor and carpet cleaning",
+      "Hot-water mop washing and hot-air drying base station",
+      "Auto dust emptying and clean-water refilling",
+      "AI cleaning modes with app and voice control",
+      "Glacier Silver & White and Gold finishes"
+    ],
+    "regularPrice": 74999,
+    "salePrice": 59999,
+    "discountPercentage": 20,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/854a29e41747c17416fa8db6545f5741.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/2b3c512db691ef5291b84ed73249ccdb.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/422b48c7ba94ab28d2a4d200738f21a6.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f61621149324238183568953b61c7ecf.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/edeef7028b7bfd0a81eb16b81000b876.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d2e80a32606aec14e9cf68904ead9a39.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/89fa001e551fb72e599b1bb10032ef08.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d0810f12a40bd1e7d844fe06e3e5402c.png"
+    ],
+    "colorImages": [
+      {
+        "color": "Glacier Silver & White",
+        "hex": "#c0c0c0",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/854a29e41747c17416fa8db6545f5741.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/2b3c512db691ef5291b84ed73249ccdb.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/422b48c7ba94ab28d2a4d200738f21a6.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f61621149324238183568953b61c7ecf.png"
+        ]
+      },
+      {
+        "color": "Gold & White",
+        "hex": "#d4af37",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/edeef7028b7bfd0a81eb16b81000b876.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d2e80a32606aec14e9cf68904ead9a39.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/89fa001e551fb72e599b1bb10032ef08.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d0810f12a40bd1e7d844fe06e3e5402c.png"
+        ]
+      }
+    ],
+    "isFeatured": true,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T09:10:56.568Z",
+    "updatedAt": "2026-12-07T07:11:36.973Z",
+    "__v": 5
+  },
+  {
+    "_id": "6b11322635b84aea7fd3230c",
+    "name": "Robolta R6 Pro Vacuum",
+    "slug": "robolta-r6-pro-vacuum-fvxi",
+    "sku": "ROB-R6-PRO",
+    "brand": "Robolta",
+    "category": "6b0bff1cbd11ea0fab1a10ad",
+    "description": "Base Model — 6,000 Pa suction, LiDAR SLAM 4.0, Auto-Dock Station, and app/voice control.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model — 6,000 Pa suction, LiDAR SLAM 4.0, Auto-Dock Station, and app/voice control."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model — extended battery, advanced mop washing and drying, multi-floor mapping, and priority support."
+      }
+    ],
+    "highlights": [
+      "6,000 Pa Hyper Suction for dust, pet hair and deep carpet dirt",
+      "LiDAR SLAM 4.0 navigation with room-by-room mapping",
+      "Auto-Dock Station washes, dries, empties and refills automatically",
+      "Vacuum and mop hybrid for tile, marble and carpet",
+      "App, Alexa and Google Assistant control with multi-floor maps",
+      "Matte Gold & Black and Red & White finishes"
+    ],
+    "regularPrice": 49999,
+    "salePrice": 39999,
+    "discountPercentage": 20,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/5efc1f0481dd4689aa8ce28b3df76708.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6218bcc268b605c1cd3e47d7c1415a83.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/2544741530f214478f19f21d8b70575e.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/60085e3e5fa31fb142f3257d4138de92.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/4f5f974e490c499ad08c76a65b5500f2.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/8e905d11f612abc5fab8404bce038253.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/0b9a008a94b1fcf69bf9f64ab44186eb.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/16e950b8eb39b89627115bcbd1615a05.png"
+    ],
+    "colorImages": [
+      {
+        "color": "Matte Gold & Black",
+        "hex": "#b8860b",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/5efc1f0481dd4689aa8ce28b3df76708.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6218bcc268b605c1cd3e47d7c1415a83.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/2544741530f214478f19f21d8b70575e.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/60085e3e5fa31fb142f3257d4138de92.png"
+        ]
+      },
+      {
+        "color": "Red & White",
+        "hex": "#dc2626",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/4f5f974e490c499ad08c76a65b5500f2.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/8e905d11f612abc5fab8404bce038253.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/0b9a008a94b1fcf69bf9f64ab44186eb.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/16e950b8eb39b89627115bcbd1615a05.png"
+        ]
+      }
+    ],
+    "isFeatured": false,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T09:11:02.948Z",
+    "updatedAt": "2026-12-07T07:11:37.019Z",
+    "__v": 3
+  },
+  {
+    "_id": "6b113554e394669dc2ec80d6",
+    "name": "MagicLab MagicDog D1",
+    "slug": "magiclab-magicdog-d1-maib",
+    "sku": "MAG-DOG-D1",
+    "brand": "MagicLab",
+    "category": "6b0bfff3bd11ea0fab1a10ae",
+    "description": "Base Model - 13-DOF MagicDog with LiDAR, 4K head camera, 3.0 m/s speed, and open SDK.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model - 13-DOF MagicDog with LiDAR, 4K head camera, 3.0 m/s speed, and open SDK."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model - adds an extended battery, fast charger, and advanced vision and navigation package."
+      }
+    ],
+    "highlights": [
+      "13 degrees of freedom with 12 aluminium-alloy joint motors",
+      "3.0 m/s top speed and 5 kg payload (10 kg max)",
+      "LiDAR, stereo cameras and a 4K head camera",
+      "8,200 mAh battery for 1.5-3 hours of operation",
+      "Open SDK with C++, Python and ROS 2 support",
+      "Silver & Black and Red finishes"
+    ],
+    "regularPrice": 159999,
+    "salePrice": 129999,
+    "discountPercentage": 19,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/0240666208234d60525f94525e9066dd.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6464baa6c58f98e14d48a94d0a0d0540.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/680492550dee350af2151109f1e4185e.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/7d3b110cad9d68fede03103da117bc39.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/76283b8622114e261b866960396e1cbe.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/63f6de537895ff91061bae4de0bc0ebf.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f7fc0b784ee50bbf1cddcd3c699c050e.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/4d093a65f7e230e70c449cfe1c7e7039.png"
+    ],
+    "colorImages": [
+      {
+        "color": "Silver & Black",
+        "hex": "#9ca3af",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/0240666208234d60525f94525e9066dd.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6464baa6c58f98e14d48a94d0a0d0540.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/680492550dee350af2151109f1e4185e.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/7d3b110cad9d68fede03103da117bc39.png"
+        ]
+      },
+      {
+        "color": "Red",
+        "hex": "#dc2626",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/76283b8622114e261b866960396e1cbe.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/63f6de537895ff91061bae4de0bc0ebf.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f7fc0b784ee50bbf1cddcd3c699c050e.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/4d093a65f7e230e70c449cfe1c7e7039.png"
+        ]
+      }
+    ],
+    "isFeatured": true,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T09:24:36.911Z",
+    "updatedAt": "2026-12-07T07:11:36.781Z",
+    "__v": 4
+  },
+  {
+    "_id": "6b11355be394669dc2ec80db",
+    "name": "Xiaomi CyberDog 2",
+    "slug": "xiaomi-cyberdog-2-b5d1",
+    "sku": "XIA-CYBERDOG-2",
+    "brand": "Xiaomi",
+    "category": "6b0bfff3bd11ea0fab1a10ae",
+    "description": "Base Model - CyberDog 2 with 19 sensors, CyberGear actuators, 1.6 m/s speed, and ROS 2 SDK.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model - CyberDog 2 with 19 sensors, CyberGear actuators, 1.6 m/s speed, and ROS 2 SDK."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model - adds a spare battery, fast charger, and advanced voice and interaction skill pack."
+      }
+    ],
+    "highlights": [
+      "Doberman-inspired silhouette with 12 degrees of freedom",
+      "19 sensors including LiDAR, RealSense D430 and four ToF sensors",
+      "CyberGear micro-actuators for agile, quiet movement",
+      "1.6 m/s walking speed and 1 kg payload",
+      "About 90 minutes of runtime from an 8.9 kg body",
+      "Ubuntu and ROS 2 with open-source SDK"
+    ],
+    "regularPrice": 94999,
+    "salePrice": 79999,
+    "discountPercentage": 16,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/8a0b3effd4dfc99e76deee94cefdf471.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/4dd8cfedc7e982f366785e8f12ec6b49.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/b54ed3b8115be46d5eb4440223d3c99f.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/5ec3ff106e39c5817d1c59dc43bd2c8e.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f087ead13ee5ecde6463e5a4ff722f27.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/0fc7239bef5a8831faf4325e7ac1b8d2.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/41490d8bdd82b75a65d30f2d8b503f49.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/0223d88526404eb171e61c648440cd69.png"
+    ],
+    "colorImages": [
+      {
+        "color": "Shadow Black",
+        "hex": "#111827",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/8a0b3effd4dfc99e76deee94cefdf471.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/4dd8cfedc7e982f366785e8f12ec6b49.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/b54ed3b8115be46d5eb4440223d3c99f.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/5ec3ff106e39c5817d1c59dc43bd2c8e.png"
+        ]
+      },
+      {
+        "color": "Purple",
+        "hex": "#7c3aed",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f087ead13ee5ecde6463e5a4ff722f27.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/0fc7239bef5a8831faf4325e7ac1b8d2.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/41490d8bdd82b75a65d30f2d8b503f49.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/0223d88526404eb171e61c648440cd69.png"
+        ]
+      }
+    ],
+    "isFeatured": false,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T09:24:43.586Z",
+    "updatedAt": "2026-12-07T07:11:36.742Z",
+    "__v": 3
+  },
+  {
+    "_id": "6b113567e394669dc2ec80e0",
+    "name": "Xiaomi CyberDog 1",
+    "slug": "xiaomi-cyberdog-1-coou",
+    "sku": "XIA-CYBERDOG-1",
+    "brand": "Xiaomi",
+    "category": "6b0bfff3bd11ea0fab1a10ae",
+    "description": "Base Model - CyberDog platform with Xavier NX, 11 sensors, 3.2 m/s speed, and ROS 2 SDK.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model - CyberDog platform with Xavier NX, 11 sensors, 3.2 m/s speed, and ROS 2 SDK."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model - adds an extra battery, fast charger, and developer sensor mounting kit."
+      }
+    ],
+    "highlights": [
+      "NVIDIA Jetson Xavier NX with 21 TOPS and 8 GB RAM",
+      "11 high-precision sensors including RealSense D450 depth camera",
+      "3.2 m/s top speed with 32 Nm custom servo motors",
+      "Backflip, roll and dynamic gait capabilities",
+      "128 GB SSD with Ubuntu and ROS 2 support",
+      "Shadow Black and Orange finishes"
+    ],
+    "regularPrice": 54999,
+    "salePrice": 44999,
+    "discountPercentage": 18,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/35b5eaa0f4a3f806275dd0d98b184c80.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/41890627a7a83b0d6a4024a9601b1c2d.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/8fa1be956990c869ecc1942724efdc29.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f120b4bcc47d5353bc1c080bb4f0ba03.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/438e0d466589bd9a868ce5fcd45f323d.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/c537b7c66b8e87693a00dc071b8efd4a.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/5fef14fb1a6557fa0d028a350eda9cc7.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/bc50a3894647eb2c13ec34c29180f43a.png"
+    ],
+    "colorImages": [
+      {
+        "color": "Shadow Black",
+        "hex": "#111827",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/35b5eaa0f4a3f806275dd0d98b184c80.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/41890627a7a83b0d6a4024a9601b1c2d.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/8fa1be956990c869ecc1942724efdc29.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f120b4bcc47d5353bc1c080bb4f0ba03.png"
+        ]
+      },
+      {
+        "color": "Orange",
+        "hex": "#f97316",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/438e0d466589bd9a868ce5fcd45f323d.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/c537b7c66b8e87693a00dc071b8efd4a.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/5fef14fb1a6557fa0d028a350eda9cc7.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/bc50a3894647eb2c13ec34c29180f43a.png"
+        ]
+      }
+    ],
+    "isFeatured": true,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 5,
+    "ratingsCount": 1,
+    "reviews": [
+      {
+        "userId": "6b13c6c6beb8ed4fa89ad8e7",
+        "userName": "QA Audit",
+        "rating": 5,
+        "comment": "Great robot, smooth gait and quick delivery. Test review for design capture.",
+        "_id": "6b16b9cad8841c72271d63fe",
+        "createdAt": "2026-12-07T13:51:06.421Z",
+        "updatedAt": "2026-12-07T13:51:06.421Z"
+      }
+    ],
+    "createdAt": "2026-12-03T09:24:55.110Z",
+    "updatedAt": "2026-12-07T13:51:06.422Z",
+    "__v": 5
+  },
+  {
+    "_id": "6b11356ce394669dc2ec80e5",
+    "name": "Unitree Go2 Pro Dog",
+    "slug": "unitree-go2-pro-dog-9lw6",
+    "sku": "UNI-GO2-PRO",
+    "brand": "Unitree",
+    "category": "6b0bfff3bd11ea0fab1a10ae",
+    "description": "Base Model - Go2 Pro platform with 4D LiDAR, AI follow, 3.5 m/s speed, and 8 kg payload.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model - Go2 Pro platform with 4D LiDAR, AI follow, 3.5 m/s speed, and 8 kg payload."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model - adds an extended battery, fast charging dock, and advanced AI training package."
+      }
+    ],
+    "highlights": [
+      "4D LiDAR with 360-degree terrain mapping and obstacle avoidance",
+      "3.5 m/s top speed; climbs 40-degree slopes and 16 cm steps",
+      "8 kg working payload (10 kg maximum)",
+      "AI follow, voice control and app-based mission planning",
+      "8,000 mAh battery for 1-2 hours of operation",
+      "Wi-Fi 6, Bluetooth 5.2 and 4G/GPS connectivity"
+    ],
+    "regularPrice": 249999,
+    "salePrice": 189999,
+    "discountPercentage": 24,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/2398353630bb4f19b5e4f83ac827badf.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6a08f2e66b27a742cd40e38aa32997a7.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/8c4dd77aedf3c3e1b91cdc8358687c80.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/8a4a053432591f73b3382f901e956be7.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/dc9894b1fc793e5fabe85ff769b7a233.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/b9089ad32a2d4d6652a3fe9100621e8c.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6d69a65b89a23bb78c64288478e2f04d.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/e3470a824973d9857b5f88a86c563dcf.png"
+    ],
+    "colorImages": [
+      {
+        "color": "Arctic Grey & White Alloy",
+        "hex": "#cbd5e1",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/2398353630bb4f19b5e4f83ac827badf.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6a08f2e66b27a742cd40e38aa32997a7.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/8c4dd77aedf3c3e1b91cdc8358687c80.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/8a4a053432591f73b3382f901e956be7.png"
+        ]
+      },
+      {
+        "color": "Blue",
+        "hex": "#2563eb",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/dc9894b1fc793e5fabe85ff769b7a233.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/b9089ad32a2d4d6652a3fe9100621e8c.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6d69a65b89a23bb78c64288478e2f04d.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/e3470a824973d9857b5f88a86c563dcf.png"
+        ]
+      }
+    ],
+    "isFeatured": false,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T09:25:00.915Z",
+    "updatedAt": "2026-12-07T07:11:37.064Z",
+    "__v": 3
+  },
+  {
+    "_id": "6b113572e394669dc2ec80ea",
+    "name": "Boston Dynamics Spot",
+    "slug": "boston-dynamics-spot-l4t4",
+    "sku": "BOS-SPOT",
+    "brand": "Boston Dynamics",
+    "category": "6b0bfff3bd11ea0fab1a10ae",
+    "description": "Explorer - 14 kg dynamic payload, 360-degree SLAM, Autowalk missions, and hot-swappable batteries.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Explorer - 14 kg dynamic payload, 360-degree SLAM, Autowalk missions, and hot-swappable batteries."
+      },
+      {
+        "tier": "Pro",
+        "description": "Explorer Pro - adds the Spot Arm for manipulation, precision inspection, and remote interaction."
+      }
+    ],
+    "highlights": [
+      "Quadruped inspection robot with 12 degrees of freedom (18 with Spot Arm)",
+      "14 kg payload platform for thermal, LiDAR, gas and camera sensors",
+      "1.6 m/s top speed; climbs 30-degree slopes and 300 mm steps",
+      "360-degree terrain sensing with 4 m range and IP54 protection",
+      "90-minute runtime per battery, 60-minute recharge and hot-swappable packs",
+      "Autowalk autonomous missions with repeatable inspection routes"
+    ],
+    "regularPrice": 349999,
+    "salePrice": 289999,
+    "discountPercentage": 17,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/2f995e4d2cf7db1daaa71506ca4f4c3d.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/c73c57d51ea5cda5e6aded9f37ac44c2.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/1d272c2b3da59516a4b5cc95ce7c29a4.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/ec5d6094ceb6010ace54c1baaf529007.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/829356b681944e9124dd489f21429481.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/41f9586d15f48d207485056b1292b380.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/76739cda69c6e8a86e60f9272507686c.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6f64c0085e425af4d352eb925057ea4a.png"
+    ],
+    "colorImages": [
+      {
+        "color": "Industrial Yellow",
+        "hex": "#f5b301",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/2f995e4d2cf7db1daaa71506ca4f4c3d.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/c73c57d51ea5cda5e6aded9f37ac44c2.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/1d272c2b3da59516a4b5cc95ce7c29a4.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/ec5d6094ceb6010ace54c1baaf529007.png"
+        ]
+      },
+      {
+        "color": "White",
+        "hex": "#f8fafc",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/829356b681944e9124dd489f21429481.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/41f9586d15f48d207485056b1292b380.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/76739cda69c6e8a86e60f9272507686c.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6f64c0085e425af4d352eb925057ea4a.png"
+        ]
+      }
+    ],
+    "isFeatured": false,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T09:25:06.741Z",
+    "updatedAt": "2026-12-07T07:11:37.110Z",
+    "__v": 4
+  },
+  {
+    "_id": "6b1137ead3d6dba9b7944a0b",
+    "name": "Eilik Desktop Companion",
+    "slug": "eilik-desktop-companion-4hy2",
+    "sku": "ENE-EILIK",
+    "brand": "Energize Lab",
+    "category": "6b0c0078bd11ea0fab1a10b0",
+    "description": "Base Model - Eilik with OLED face, three touch zones, four servos, and 1,000+ expressions.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model - Eilik with OLED face, three touch zones, four servos, and 1,000+ expressions."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model - adds the AI Station, extra emotion packs, and a travel case."
+      }
+    ],
+    "highlights": [
+      "1.54-inch OLED display with 1,000+ expressions",
+      "Three touch zones on head, belly and back",
+      "Four servos for expressive movement",
+      "Infrared and vibration sensors",
+      "230 g compact body with 450 mAh battery",
+      "About 1.5 hours of play per charge"
+    ],
+    "regularPrice": 5499,
+    "salePrice": 3999,
+    "discountPercentage": 27,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/942cf8e32b9b2c6314baa92775b12298.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/359d35bd48c99df17cad384666b29b95.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/2d582cdc928aa0d10a9a7cc0cbbc773f.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/1c47f776fcc5b2c0f5193589a792b51a.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/7c61600bc0c3c7a6b41edf2da5e59a18.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/5710b0e5612be18627a71b910db40ed7.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/9e72575350c86b45e67f31a44295a60e.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/7c0f33253f2185ad903eaa2b947a2f89.png"
+    ],
+    "colorImages": [
+      {
+        "color": "White & Mint",
+        "hex": "#a7f3d0",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/942cf8e32b9b2c6314baa92775b12298.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/359d35bd48c99df17cad384666b29b95.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/2d582cdc928aa0d10a9a7cc0cbbc773f.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/1c47f776fcc5b2c0f5193589a792b51a.png"
+        ]
+      },
+      {
+        "color": "Green",
+        "hex": "#22c55e",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/7c61600bc0c3c7a6b41edf2da5e59a18.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/5710b0e5612be18627a71b910db40ed7.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/9e72575350c86b45e67f31a44295a60e.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/7c0f33253f2185ad903eaa2b947a2f89.png"
+        ]
+      }
+    ],
+    "isFeatured": false,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T09:35:38.713Z",
+    "updatedAt": "2026-12-07T07:11:18.980Z",
+    "__v": 3
+  },
+  {
+    "_id": "6b1137edd3d6dba9b7944a10",
+    "name": "AIBI Pocket Pet",
+    "slug": "aibi-pocket-pet-lv6h",
+    "sku": "LIV-AIBI",
+    "brand": "LivingAI",
+    "category": "6b0c0078bd11ea0fab1a10b0",
+    "description": "Base Model - AIBI Pocket Pet with animated face, camera, voice commands, and ChatGPT Q&A.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model - AIBI Pocket Pet with animated face, camera, voice commands, and ChatGPT Q&A."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model - adds a charging case, extra accessory pack, and premium AI subscription."
+      }
+    ],
+    "highlights": [
+      "Pocket-sized AI companion with animated expressions",
+      "Camera for face recognition and photography",
+      "Voice commands with ChatGPT-powered online answers",
+      "Weather animations, reminders and touch interaction",
+      "Around 1.5-2 hours of battery life",
+      "White and Yellow finishes"
+    ],
+    "regularPrice": 11999,
+    "salePrice": 8999,
+    "discountPercentage": 25,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/65097283d01ff364f917ddddceb5b5dc.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/4d1ed5db3e2f9f4b92b4383bd05cfa72.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/71c28ab2df3ff1d788821652e5ea1b05.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/31c09b70424bb4f292fc28265d44d389.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d0afbab0131bd2be630b31a166e162c3.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/253bbd3607c0a238e027ee2a6cc5bc14.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/baf21cfbf8b126610246e2ab6736d617.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d0176ee23f397a8680f607ea760febe3.png"
+    ],
+    "colorImages": [
+      {
+        "color": "White",
+        "hex": "#f8fafc",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/65097283d01ff364f917ddddceb5b5dc.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/4d1ed5db3e2f9f4b92b4383bd05cfa72.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/71c28ab2df3ff1d788821652e5ea1b05.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/31c09b70424bb4f292fc28265d44d389.png"
+        ]
+      },
+      {
+        "color": "Yellow",
+        "hex": "#facc15",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d0afbab0131bd2be630b31a166e162c3.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/253bbd3607c0a238e027ee2a6cc5bc14.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/baf21cfbf8b126610246e2ab6736d617.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d0176ee23f397a8680f607ea760febe3.png"
+        ]
+      }
+    ],
+    "isFeatured": false,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T09:35:41.475Z",
+    "updatedAt": "2026-12-07T07:11:36.515Z",
+    "__v": 5
+  },
+  {
+    "_id": "6b1137f1d3d6dba9b7944a15",
+    "name": "Miko 3 AI Robot",
+    "slug": "miko-3-ai-robot-6afa",
+    "sku": "MIK-MIKO3",
+    "brand": "Miko",
+    "category": "6b0c0078bd11ea0fab1a10b0",
+    "description": "Base Model - Miko 3 with touchscreen, HD camera, AI conversations, and STEM apps.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model - Miko 3 with touchscreen, HD camera, AI conversations, and STEM apps."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model - adds Miko Max subscription, a travel case, and an extra content pack."
+      }
+    ],
+    "highlights": [
+      "4.46-inch touchscreen with wide-angle HD camera",
+      "Age-appropriate AI conversations for ages 5-10",
+      "Dual MEMS microphones and time-of-flight sensor",
+      "STEM games, storytelling and drawing activities",
+      "32 GB storage with parental controls",
+      "5-7 hours of active play per charge"
+    ],
+    "regularPrice": 24999,
+    "salePrice": 19999,
+    "discountPercentage": 20,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/8d6a5ca41a7a3e27f3b3493b71359cbf.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/94632e37ec6e678658f3cc4645d0fd44.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d6fa722f39b34f394801697798a5516e.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/72c46536fa64102559408563ffe56561.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/95f0cbd1f6dbdf6c16684c729f845a74.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6b4af51ec6b316f5a688c11897dc159f.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/b6ed83f77778e3b14e3261fcbe01aa0e.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/1955ace21f6f402514817bb53b023930.png"
+    ],
+    "colorImages": [
+      {
+        "color": "Martian Red",
+        "hex": "#dc2626",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/8d6a5ca41a7a3e27f3b3493b71359cbf.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/94632e37ec6e678658f3cc4645d0fd44.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d6fa722f39b34f394801697798a5516e.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/72c46536fa64102559408563ffe56561.png"
+        ]
+      },
+      {
+        "color": "Pixie Blue",
+        "hex": "#2563eb",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/95f0cbd1f6dbdf6c16684c729f845a74.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/6b4af51ec6b316f5a688c11897dc159f.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/b6ed83f77778e3b14e3261fcbe01aa0e.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/1955ace21f6f402514817bb53b023930.png"
+        ]
+      }
+    ],
+    "isFeatured": false,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T09:35:45.688Z",
+    "updatedAt": "2026-12-07T07:11:36.533Z",
+    "__v": 3
+  },
+  {
+    "_id": "6b1137f6d3d6dba9b7944a1a",
+    "name": "MarsCat Cute Caty",
+    "slug": "marscat-cute-caty-6vkt",
+    "sku": "ELE-MARSCAT",
+    "brand": "Elephant Robotics",
+    "category": "6b0c0078bd11ea0fab1a10b0",
+    "description": "Base Model - MarsCat with 12 servo joints, touch sensors, camera vision, and open Python SDK.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model - MarsCat with 12 servo joints, touch sensors, camera vision, and open Python SDK."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model - adds a spare battery, charging dock, and advanced behaviour pack."
+      }
+    ],
+    "highlights": [
+      "12 servo-driven joints for natural feline movement",
+      "Raspberry Pi 4B with open-source Python SDK and ROS support",
+      "Capacitive touch sensors on head, chin and back",
+      "Camera with face detection and object recognition",
+      "Six personalities that develop through interaction",
+      "Wi-Fi and Bluetooth connectivity"
+    ],
+    "regularPrice": 22999,
+    "salePrice": 18999,
+    "discountPercentage": 17,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/c50d5b0d5995b6fd52130608ff6ef23e.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/bd15c82334a6993f7d8a486a2e71a773.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d7199d37a4b14ba6a47bbe878e71f3a0.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/5e9727cfcb76c8a933f39ea716e0fddb.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/98a8ec96171950b7e045371e5325d9fd.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/393d0aae39bfe38f945b393c2ae9e75a.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f495516150f916bcfa3c4a901ea2c090.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/a1f61a050a63a1e17799eec77b91c2f7.png"
+    ],
+    "colorImages": [
+      {
+        "color": "White",
+        "hex": "#f8fafc",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/c50d5b0d5995b6fd52130608ff6ef23e.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/bd15c82334a6993f7d8a486a2e71a773.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d7199d37a4b14ba6a47bbe878e71f3a0.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/5e9727cfcb76c8a933f39ea716e0fddb.png"
+        ]
+      },
+      {
+        "color": "Obsidian Black",
+        "hex": "#111827",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/98a8ec96171950b7e045371e5325d9fd.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/393d0aae39bfe38f945b393c2ae9e75a.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f495516150f916bcfa3c4a901ea2c090.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/a1f61a050a63a1e17799eec77b91c2f7.png"
+        ]
+      }
+    ],
+    "isFeatured": false,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T09:35:50.411Z",
+    "updatedAt": "2026-12-07T07:11:37.156Z",
+    "__v": 3
+  },
+  {
+    "_id": "6b113803d3d6dba9b7944a1f",
+    "name": "Sony Aibo AI Companion Pet",
+    "slug": "sony-aibo-ai-companion-pet-7hwa",
+    "sku": "SON-AIBO",
+    "brand": "Sony",
+    "category": "6b0c0078bd11ea0fab1a10b0",
+    "description": "Base Model - Aibo ERS-1000 with 22 actuators, OLED eyes, SLAM navigation, and AI personality learning.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model - Aibo ERS-1000 with 22 actuators, OLED eyes, SLAM navigation, and AI personality learning."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model - adds the Aibo cloud plan, extra play pack, and premium care bundle."
+      }
+    ],
+    "highlights": [
+      "22 actuators for lifelike movement and gestures",
+      "OLED eyes with expressive emotional range",
+      "Deep neural network that develops a unique personality",
+      "Camera, head/back/chin touch sensors and four microphones",
+      "SLAM room mapping with obstacle avoidance",
+      "About 2 hours of battery and optional LTE connectivity"
+    ],
+    "regularPrice": 29999,
+    "salePrice": 24999,
+    "discountPercentage": 17,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/99e6f49f5885a7c99b6f895f6952e7f5.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/1a09252e562335b9d61b608781d9b0c1.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/3e7080402c611aae60e2b69ab8e9d05e.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/35416aed6eb85cd65af79aeb252c366b.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/4c6c880925f1ff34328fb0d869a4aa66.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/2f6e374cdbefdded1cbaf8e0c3ce619d.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/4f4349a55662157b37bcb3605d654657.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d4d707017c6074e5b7a1945e97d53b8d.png"
+    ],
+    "colorImages": [
+      {
+        "color": "White Porcelain",
+        "hex": "#f1f5f9",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/99e6f49f5885a7c99b6f895f6952e7f5.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/1a09252e562335b9d61b608781d9b0c1.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/3e7080402c611aae60e2b69ab8e9d05e.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/35416aed6eb85cd65af79aeb252c366b.png"
+        ]
+      },
+      {
+        "color": "Bronze",
+        "hex": "#b08d57",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/4c6c880925f1ff34328fb0d869a4aa66.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/2f6e374cdbefdded1cbaf8e0c3ce619d.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/4f4349a55662157b37bcb3605d654657.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d4d707017c6074e5b7a1945e97d53b8d.png"
+        ]
+      }
+    ],
+    "isFeatured": false,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T09:36:03.172Z",
+    "updatedAt": "2026-12-07T07:11:37.200Z",
+    "__v": 3
+  },
+  {
+    "_id": "6b113807d3d6dba9b7944a24",
+    "name": "EMO AI Desktop Pet",
+    "slug": "emo-ai-desktop-pet-fcqy",
+    "sku": "LIV-EMO",
+    "brand": "LivingAI",
+    "category": "6b0c0078bd11ea0fab1a10b0",
+    "description": "Base Model - EMO robot with smart skateboard dock, Indie Voice Pack, 1,000+ facial animations, and face recognition.",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "Base Model - EMO robot with smart skateboard dock, Indie Voice Pack, 1,000+ facial animations, and face recognition."
+      },
+      {
+        "tier": "Pro",
+        "description": "Top Model - adds the Home Station, extra voice packs, and an extended play and dance pack."
+      }
+    ],
+    "highlights": [
+      "1,000+ facial animations and expressive dance routines",
+      "Camera face recognition for up to 10 people",
+      "Four-microphone array with directional voice detection",
+      "Touch sensors and desk-edge detection",
+      "ChatGPT-assisted answers and voice commands",
+      "Smart skateboard charging dock and Bluetooth speaker"
+    ],
+    "regularPrice": 6999,
+    "salePrice": 4999,
+    "discountPercentage": 29,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/5b66d604ff57693d8d8c1defda2858e0.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/478462281cdb7638cd7354cffb5337cb.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/5c712ea56edf52ad79c5ee02867fa616.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/ea0f7af2009a721b2854c3d3e2f235a8.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/51426d1f5f420878371cadbbf28a8f3b.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/154beac8db8974fffdf3c024df9b5203.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f4647b0ac0a17642b89cecd28b07bea0.png",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/3f319b1777c789de998a3211c71868ad.png"
+    ],
+    "colorImages": [
+      {
+        "color": "Navy Blue",
+        "hex": "#1e3a5f",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/5b66d604ff57693d8d8c1defda2858e0.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/478462281cdb7638cd7354cffb5337cb.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/5c712ea56edf52ad79c5ee02867fa616.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/ea0f7af2009a721b2854c3d3e2f235a8.png"
+        ]
+      },
+      {
+        "color": "Emo White",
+        "hex": "#f8fafc",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/51426d1f5f420878371cadbbf28a8f3b.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/154beac8db8974fffdf3c024df9b5203.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/f4647b0ac0a17642b89cecd28b07bea0.png",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/3f319b1777c789de998a3211c71868ad.png"
+        ]
+      }
+    ],
+    "isFeatured": false,
+    "isListed": true,
+    "isDeleted": false,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-03T09:36:07.875Z",
+    "updatedAt": "2026-12-09T04:21:27.759Z",
+    "__v": 5
+  },
+  {
+    "_id": "6b1648f2b9fcc437bb79f5a7",
+    "name": "KUKA Robot",
+    "slug": "kuka-robot-p0cz",
+    "sku": "MB-671074",
+    "brand": "KUKA",
+    "category": "6b16477fb9fcc437bb79f5a5",
+    "description": "test for Std",
+    "tierDescriptions": [
+      {
+        "tier": "Standard",
+        "description": "test for Std"
+      },
+      {
+        "tier": "Pro",
+        "description": "test for Pro"
+      }
+    ],
+    "highlights": [],
+    "regularPrice": 700000,
+    "salePrice": 650000,
+    "discountPercentage": 7,
+    "stock": 2,
+    "maxOrderQuantity": 5,
+    "images": [
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/8dc08e9d0bb7a228ca5f42718cd2819b.webp",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d2cbf4977c23191857ab9907dadd6a69.webp",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/2541b2f980f0d49e3b07e305dfaacfb6.webp",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d79bace9157c110a202b8b62736bebfb.webp",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/19149a4d9ab9262c858609ef472328ac.webp",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/c9ed77fa8e2fff154c4c5d37cbc3659c.webp",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/4df1086793321ec1aa803396280a3a26.webp",
+      "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/a4c1610da0c06d7076c02e52a1b28f74.webp"
+    ],
+    "colorImages": [
+      {
+        "color": "White",
+        "hex": "#fafafa",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/8dc08e9d0bb7a228ca5f42718cd2819b.webp",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d2cbf4977c23191857ab9907dadd6a69.webp",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/2541b2f980f0d49e3b07e305dfaacfb6.webp",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/d79bace9157c110a202b8b62736bebfb.webp"
+        ]
+      },
+      {
+        "color": "Black",
+        "hex": "#050505",
+        "images": [
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/19149a4d9ab9262c858609ef472328ac.webp",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/c9ed77fa8e2fff154c4c5d37cbc3659c.webp",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/4df1086793321ec1aa803396280a3a26.webp",
+          "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/a4c1610da0c06d7076c02e52a1b28f74.webp"
+        ]
+      }
+    ],
+    "isFeatured": false,
+    "isListed": false,
+    "isDeleted": true,
+    "ratingsAverage": 0,
+    "ratingsCount": 0,
+    "reviews": [],
+    "createdAt": "2026-12-07T05:49:38.438Z",
+    "updatedAt": "2026-12-07T12:17:07.904Z",
+    "__v": 0
   }
 ]
 ```
 
----
+### variants Data (`variants` collection)
+
+```json
+[
+  {
+    "_id": "6b112eb441c47d400bfbf29a",
+    "product": "6b1128edfddad540d07bf90d",
+    "color": "Grey",
+    "hex": "#94a3b8",
+    "tier": "Standard",
+    "sku": "1X-GAMMA-GRE-STA",
+    "regularPrice": 859999,
+    "salePrice": 749999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.445Z",
+    "updatedAt": "2026-12-07T03:43:37.445Z"
+  },
+  {
+    "_id": "6b112eb441c47d400bfbf29b",
+    "product": "6b1128edfddad540d07bf90d",
+    "color": "Grey",
+    "hex": "#94a3b8",
+    "tier": "Pro",
+    "sku": "1X-GAMMA-GRE-PRO",
+    "regularPrice": 1031999,
+    "salePrice": 899999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.446Z",
+    "updatedAt": "2026-12-07T03:43:37.446Z"
+  },
+  {
+    "_id": "6b112eb441c47d400bfbf29c",
+    "product": "6b1128edfddad540d07bf90d",
+    "color": "Pink",
+    "hex": "#ec4899",
+    "tier": "Standard",
+    "sku": "1X-GAMMA-PIN-STA",
+    "regularPrice": 859999,
+    "salePrice": 749999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.446Z",
+    "updatedAt": "2026-12-07T03:43:37.446Z"
+  },
+  {
+    "_id": "6b112eb441c47d400bfbf29d",
+    "product": "6b1128edfddad540d07bf90d",
+    "color": "Pink",
+    "hex": "#ec4899",
+    "tier": "Pro",
+    "sku": "1X-GAMMA-PIN-PRO",
+    "regularPrice": 1031999,
+    "salePrice": 899999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.446Z",
+    "updatedAt": "2026-12-07T03:43:37.446Z"
+  },
+  {
+    "_id": "6b112edf41c47d400bfbf2a2",
+    "product": "6b1128f5fddad540d07bf912",
+    "color": "Green",
+    "hex": "#16a34a",
+    "tier": "Standard",
+    "sku": "AGR-DIGIT-GRE-STA",
+    "regularPrice": 799999,
+    "salePrice": 699999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.453Z",
+    "updatedAt": "2026-12-07T03:43:37.453Z"
+  },
+  {
+    "_id": "6b112edf41c47d400bfbf2a3",
+    "product": "6b1128f5fddad540d07bf912",
+    "color": "Green",
+    "hex": "#16a34a",
+    "tier": "Pro",
+    "sku": "AGR-DIGIT-GRE-PRO",
+    "regularPrice": 959999,
+    "salePrice": 839999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.453Z",
+    "updatedAt": "2026-12-07T03:43:37.453Z"
+  },
+  {
+    "_id": "6b112edf41c47d400bfbf2a4",
+    "product": "6b1128f5fddad540d07bf912",
+    "color": "Blue",
+    "hex": "#2563eb",
+    "tier": "Standard",
+    "sku": "AGR-DIGIT-BLU-STA",
+    "regularPrice": 799999,
+    "salePrice": 699999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.453Z",
+    "updatedAt": "2026-12-07T03:43:37.453Z"
+  },
+  {
+    "_id": "6b112edf41c47d400bfbf2a5",
+    "product": "6b1128f5fddad540d07bf912",
+    "color": "Blue",
+    "hex": "#2563eb",
+    "tier": "Pro",
+    "sku": "AGR-DIGIT-BLU-PRO",
+    "regularPrice": 959999,
+    "salePrice": 839999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.453Z",
+    "updatedAt": "2026-12-07T03:43:37.453Z"
+  },
+  {
+    "_id": "6b1583aaa12ee8fd29b43250",
+    "product": "6b1128fbfddad540d07bf917",
+    "color": "White",
+    "hex": "#f3f4f6",
+    "tier": "Standard",
+    "sku": "MB-C57674-WHI-STA",
+    "regularPrice": 899999,
+    "salePrice": 799999,
+    "discountPercentage": 11,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.458Z",
+    "updatedAt": "2026-12-07T03:43:37.458Z"
+  },
+  {
+    "_id": "6b1583aaa12ee8fd29b43251",
+    "product": "6b1128fbfddad540d07bf917",
+    "color": "White",
+    "hex": "#f3f4f6",
+    "tier": "Pro",
+    "sku": "MB-C57674-WHI-PRO",
+    "regularPrice": 1029999,
+    "salePrice": 919999,
+    "discountPercentage": 11,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.458Z",
+    "updatedAt": "2026-12-07T03:43:37.458Z"
+  },
+  {
+    "_id": "6b1583aaa12ee8fd29b43252",
+    "product": "6b1128fbfddad540d07bf917",
+    "color": "Yellow",
+    "hex": "#eab308",
+    "tier": "Standard",
+    "sku": "MB-C57674-YEL-STA",
+    "regularPrice": 899999,
+    "salePrice": 799999,
+    "discountPercentage": 11,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.458Z",
+    "updatedAt": "2026-12-07T03:43:37.458Z"
+  },
+  {
+    "_id": "6b1583aaa12ee8fd29b43253",
+    "product": "6b1128fbfddad540d07bf917",
+    "color": "Yellow",
+    "hex": "#eab308",
+    "tier": "Pro",
+    "sku": "MB-C57674-YEL-PRO",
+    "regularPrice": 1029999,
+    "salePrice": 919999,
+    "discountPercentage": 11,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.458Z",
+    "updatedAt": "2026-12-07T03:43:37.458Z"
+  },
+  {
+    "_id": "6b112e9841c47d400bfbf292",
+    "product": "6b112903fddad540d07bf91c",
+    "color": "White",
+    "hex": "#f3f4f6",
+    "tier": "Standard",
+    "sku": "APP-APOLLO-WHI-STA",
+    "regularPrice": 679999,
+    "salePrice": 589999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.462Z",
+    "updatedAt": "2026-12-07T03:43:37.462Z"
+  },
+  {
+    "_id": "6b112e9841c47d400bfbf293",
+    "product": "6b112903fddad540d07bf91c",
+    "color": "White",
+    "hex": "#f3f4f6",
+    "tier": "Pro",
+    "sku": "APP-APOLLO-WHI-PRO",
+    "regularPrice": 815999,
+    "salePrice": 707999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.462Z",
+    "updatedAt": "2026-12-07T03:43:37.462Z"
+  },
+  {
+    "_id": "6b112e9841c47d400bfbf294",
+    "product": "6b112903fddad540d07bf91c",
+    "color": "Black",
+    "hex": "#18181b",
+    "tier": "Standard",
+    "sku": "APP-APOLLO-BLA-STA",
+    "regularPrice": 679999,
+    "salePrice": 589999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.462Z",
+    "updatedAt": "2026-12-07T03:43:37.462Z"
+  },
+  {
+    "_id": "6b112e9841c47d400bfbf295",
+    "product": "6b112903fddad540d07bf91c",
+    "color": "Black",
+    "hex": "#18181b",
+    "tier": "Pro",
+    "sku": "APP-APOLLO-BLA-PRO",
+    "regularPrice": 815999,
+    "salePrice": 707999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.462Z",
+    "updatedAt": "2026-12-07T03:43:37.462Z"
+  },
+  {
+    "_id": "6b112e6b41c47d400bfbf28a",
+    "product": "6b11290bfddad540d07bf921",
+    "color": "Silver",
+    "hex": "#c0c0c0",
+    "tier": "Standard",
+    "sku": "BDA-ATLAS-SIL-STA",
+    "regularPrice": 420000,
+    "salePrice": 379999,
+    "discountPercentage": 10,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.467Z",
+    "updatedAt": "2026-12-07T03:43:37.467Z"
+  },
+  {
+    "_id": "6b112e6b41c47d400bfbf28b",
+    "product": "6b11290bfddad540d07bf921",
+    "color": "Silver",
+    "hex": "#c0c0c0",
+    "tier": "Pro",
+    "sku": "BDA-ATLAS-SIL-PRO",
+    "regularPrice": 509999,
+    "salePrice": 459999,
+    "discountPercentage": 10,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.467Z",
+    "updatedAt": "2026-12-07T03:43:37.467Z"
+  },
+  {
+    "_id": "6b112e6b41c47d400bfbf28c",
+    "product": "6b11290bfddad540d07bf921",
+    "color": "White Carbon",
+    "hex": "#e5e7eb",
+    "tier": "Standard",
+    "sku": "BDA-ATLAS-WHCA-STA",
+    "regularPrice": 420000,
+    "salePrice": 379999,
+    "discountPercentage": 10,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.467Z",
+    "updatedAt": "2026-12-07T03:43:37.467Z"
+  },
+  {
+    "_id": "6b112e6b41c47d400bfbf28d",
+    "product": "6b11290bfddad540d07bf921",
+    "color": "White Carbon",
+    "hex": "#e5e7eb",
+    "tier": "Pro",
+    "sku": "BDA-ATLAS-WHCA-PRO",
+    "regularPrice": 509999,
+    "salePrice": 459999,
+    "discountPercentage": 10,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.467Z",
+    "updatedAt": "2026-12-07T03:43:37.467Z"
+  },
+  {
+    "_id": "6b112e3541c47d400bfbf282",
+    "product": "6b112914fddad540d07bf926",
+    "color": "Silver",
+    "hex": "#c0c0c0",
+    "tier": "Standard",
+    "sku": "AIRD-CHITTI-1-SIL-STA",
+    "regularPrice": 1379999,
+    "salePrice": 1199999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.470Z",
+    "updatedAt": "2026-12-07T03:43:37.470Z"
+  },
+  {
+    "_id": "6b112e3541c47d400bfbf283",
+    "product": "6b112914fddad540d07bf926",
+    "color": "Silver",
+    "hex": "#c0c0c0",
+    "tier": "Pro",
+    "sku": "AIRD-CHITTI-1-SIL-PRO",
+    "regularPrice": 1655999,
+    "salePrice": 1439999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.470Z",
+    "updatedAt": "2026-12-07T03:43:37.470Z"
+  },
+  {
+    "_id": "6b112e3541c47d400bfbf284",
+    "product": "6b112914fddad540d07bf926",
+    "color": "Gold",
+    "hex": "#d4af37",
+    "tier": "Standard",
+    "sku": "AIRD-CHITTI-1-GOL-STA",
+    "regularPrice": 1379999,
+    "salePrice": 1199999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.470Z",
+    "updatedAt": "2026-12-07T03:43:37.470Z"
+  },
+  {
+    "_id": "6b112e3541c47d400bfbf285",
+    "product": "6b112914fddad540d07bf926",
+    "color": "Gold",
+    "hex": "#d4af37",
+    "tier": "Pro",
+    "sku": "AIRD-CHITTI-1-GOL-PRO",
+    "regularPrice": 1655999,
+    "salePrice": 1439999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.470Z",
+    "updatedAt": "2026-12-07T03:43:37.470Z"
+  },
+  {
+    "_id": "6b1583b8a12ee8fd29b43258",
+    "product": "6b112923fddad540d07bf92b",
+    "color": "Red Alpha",
+    "hex": "#dc2626",
+    "tier": "Standard",
+    "sku": "AIRD-CHITTI-2-REAL-STA",
+    "regularPrice": 1699999,
+    "salePrice": 1499999,
+    "discountPercentage": 12,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.474Z",
+    "updatedAt": "2026-12-07T03:43:37.474Z"
+  },
+  {
+    "_id": "6b1583b8a12ee8fd29b43259",
+    "product": "6b112923fddad540d07bf92b",
+    "color": "Red Alpha",
+    "hex": "#dc2626",
+    "tier": "Pro",
+    "sku": "AIRD-CHITTI-2-REAL-PRO",
+    "regularPrice": 2039999,
+    "salePrice": 1799999,
+    "discountPercentage": 12,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.474Z",
+    "updatedAt": "2026-12-07T03:43:37.474Z"
+  },
+  {
+    "_id": "6b1583b8a12ee8fd29b4325a",
+    "product": "6b112923fddad540d07bf92b",
+    "color": "Green Alpha",
+    "hex": "#22c55e",
+    "tier": "Standard",
+    "sku": "AIRD-CHITTI-2-GRAL-STA",
+    "regularPrice": 1699999,
+    "salePrice": 1499999,
+    "discountPercentage": 12,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.474Z",
+    "updatedAt": "2026-12-07T03:43:37.474Z"
+  },
+  {
+    "_id": "6b1583b8a12ee8fd29b4325b",
+    "product": "6b112923fddad540d07bf92b",
+    "color": "Green Alpha",
+    "hex": "#22c55e",
+    "tier": "Pro",
+    "sku": "AIRD-CHITTI-2-GRAL-PRO",
+    "regularPrice": 2039999,
+    "salePrice": 1799999,
+    "discountPercentage": 12,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.474Z",
+    "updatedAt": "2026-12-07T03:43:37.474Z"
+  },
+  {
+    "_id": "6b112deb41c47d400bfbf272",
+    "product": "6b11292dfddad540d07bf930",
+    "color": "Navy Blue",
+    "hex": "#1e3a8a",
+    "tier": "Standard",
+    "sku": "FIG-02-COMM-NABL-STA",
+    "regularPrice": 1249999,
+    "salePrice": 999999,
+    "discountPercentage": 20,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.478Z",
+    "updatedAt": "2026-12-07T03:43:37.478Z"
+  },
+  {
+    "_id": "6b112deb41c47d400bfbf273",
+    "product": "6b11292dfddad540d07bf930",
+    "color": "Navy Blue",
+    "hex": "#1e3a8a",
+    "tier": "Pro",
+    "sku": "FIG-02-COMM-NABL-PRO",
+    "regularPrice": 1499999,
+    "salePrice": 1199999,
+    "discountPercentage": 20,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.478Z",
+    "updatedAt": "2026-12-07T03:43:37.478Z"
+  },
+  {
+    "_id": "6b112deb41c47d400bfbf274",
+    "product": "6b11292dfddad540d07bf930",
+    "color": "Burgandy Red",
+    "hex": "#800020",
+    "tier": "Standard",
+    "sku": "FIG-02-COMM-BURE-STA",
+    "regularPrice": 1249999,
+    "salePrice": 999999,
+    "discountPercentage": 20,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.478Z",
+    "updatedAt": "2026-12-07T03:43:37.478Z"
+  },
+  {
+    "_id": "6b112deb41c47d400bfbf275",
+    "product": "6b11292dfddad540d07bf930",
+    "color": "Burgandy Red",
+    "hex": "#800020",
+    "tier": "Pro",
+    "sku": "FIG-02-COMM-BURE-PRO",
+    "regularPrice": 1499999,
+    "salePrice": 1199999,
+    "discountPercentage": 20,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.478Z",
+    "updatedAt": "2026-12-07T03:43:37.478Z"
+  },
+  {
+    "_id": "6b112dba41c47d400bfbf26a",
+    "product": "6b112933fddad540d07bf935",
+    "color": "White",
+    "hex": "#f3f4f6",
+    "tier": "Standard",
+    "sku": "HON-AI-ONE-WHI-STA",
+    "regularPrice": 629999,
+    "salePrice": 549999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.481Z",
+    "updatedAt": "2026-12-07T03:43:37.481Z"
+  },
+  {
+    "_id": "6b112dba41c47d400bfbf26b",
+    "product": "6b112933fddad540d07bf935",
+    "color": "White",
+    "hex": "#f3f4f6",
+    "tier": "Pro",
+    "sku": "HON-AI-ONE-WHI-PRO",
+    "regularPrice": 755999,
+    "salePrice": 659999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.481Z",
+    "updatedAt": "2026-12-07T03:43:37.481Z"
+  },
+  {
+    "_id": "6b112dba41c47d400bfbf26c",
+    "product": "6b112933fddad540d07bf935",
+    "color": "Bronze",
+    "hex": "#cd7f32",
+    "tier": "Standard",
+    "sku": "HON-AI-ONE-BRO-STA",
+    "regularPrice": 629999,
+    "salePrice": 549999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.481Z",
+    "updatedAt": "2026-12-07T03:43:37.481Z"
+  },
+  {
+    "_id": "6b112dba41c47d400bfbf26d",
+    "product": "6b112933fddad540d07bf935",
+    "color": "Bronze",
+    "hex": "#cd7f32",
+    "tier": "Pro",
+    "sku": "HON-AI-ONE-BRO-PRO",
+    "regularPrice": 755999,
+    "salePrice": 659999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.481Z",
+    "updatedAt": "2026-12-07T03:43:37.481Z"
+  },
+  {
+    "_id": "6b13c045beb8ed4fa89ad8c7",
+    "product": "6b112937fddad540d07bf93a",
+    "color": "White",
+    "hex": "#f3f4f6",
+    "tier": "Standard",
+    "sku": "TES-OPT-G2-WHI-STA",
+    "regularPrice": 549999,
+    "salePrice": 499999,
+    "discountPercentage": 9,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.485Z",
+    "updatedAt": "2026-12-07T03:43:37.485Z"
+  },
+  {
+    "_id": "6b13c045beb8ed4fa89ad8c8",
+    "product": "6b112937fddad540d07bf93a",
+    "color": "White",
+    "hex": "#f3f4f6",
+    "tier": "Pro",
+    "sku": "TES-OPT-G2-WHI-PRO",
+    "regularPrice": 659999,
+    "salePrice": 599999,
+    "discountPercentage": 9,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.485Z",
+    "updatedAt": "2026-12-07T03:43:37.485Z"
+  },
+  {
+    "_id": "6b13c045beb8ed4fa89ad8c9",
+    "product": "6b112937fddad540d07bf93a",
+    "color": "Grey",
+    "hex": "#94a3b8",
+    "tier": "Standard",
+    "sku": "TES-OPT-G2-GRE-STA",
+    "regularPrice": 549999,
+    "salePrice": 499999,
+    "discountPercentage": 9,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.485Z",
+    "updatedAt": "2026-12-07T03:43:37.485Z"
+  },
+  {
+    "_id": "6b13c045beb8ed4fa89ad8ca",
+    "product": "6b112937fddad540d07bf93a",
+    "color": "Grey",
+    "hex": "#94a3b8",
+    "tier": "Pro",
+    "sku": "TES-OPT-G2-GRE-PRO",
+    "regularPrice": 659999,
+    "salePrice": 599999,
+    "discountPercentage": 9,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.485Z",
+    "updatedAt": "2026-12-07T03:43:37.485Z"
+  },
+  {
+    "_id": "6b112d832953edcb930a4a44",
+    "product": "6b11293cfddad540d07bf93f",
+    "color": "Black Carbon",
+    "hex": "#1f2937",
+    "tier": "Standard",
+    "sku": "UNIT-H1-BLCA-STA",
+    "regularPrice": 999999,
+    "salePrice": 849999,
+    "discountPercentage": 15,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.489Z",
+    "updatedAt": "2026-12-07T03:43:37.489Z"
+  },
+  {
+    "_id": "6b112d832953edcb930a4a45",
+    "product": "6b11293cfddad540d07bf93f",
+    "color": "Black Carbon",
+    "hex": "#1f2937",
+    "tier": "Pro",
+    "sku": "UNIT-H1-BLCA-PRO",
+    "regularPrice": 1199999,
+    "salePrice": 1019999,
+    "discountPercentage": 15,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.489Z",
+    "updatedAt": "2026-12-07T03:43:37.489Z"
+  },
+  {
+    "_id": "6b112d832953edcb930a4a46",
+    "product": "6b11293cfddad540d07bf93f",
+    "color": "White Carbon",
+    "hex": "#e5e7eb",
+    "tier": "Standard",
+    "sku": "UNIT-H1-WHCA-STA",
+    "regularPrice": 999999,
+    "salePrice": 849999,
+    "discountPercentage": 15,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.489Z",
+    "updatedAt": "2026-12-07T03:43:37.489Z"
+  },
+  {
+    "_id": "6b112d832953edcb930a4a47",
+    "product": "6b11293cfddad540d07bf93f",
+    "color": "White Carbon",
+    "hex": "#e5e7eb",
+    "tier": "Pro",
+    "sku": "UNIT-H1-WHCA-PRO",
+    "regularPrice": 1199999,
+    "salePrice": 1019999,
+    "discountPercentage": 15,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.489Z",
+    "updatedAt": "2026-12-07T03:43:37.489Z"
+  },
+  {
+    "_id": "6b158403a12ee8fd29b43268",
+    "product": "6b11320835b84aea7fd322fd",
+    "color": "White",
+    "hex": "#f3f4f6",
+    "tier": "Standard",
+    "sku": "ECO-T50-PRO-WHI-STA",
+    "regularPrice": 74999,
+    "salePrice": 64999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.493Z",
+    "updatedAt": "2026-12-07T03:43:37.493Z"
+  },
+  {
+    "_id": "6b158403a12ee8fd29b43269",
+    "product": "6b11320835b84aea7fd322fd",
+    "color": "White",
+    "hex": "#f3f4f6",
+    "tier": "Pro",
+    "sku": "ECO-T50-PRO-WHI-PRO",
+    "regularPrice": 89999,
+    "salePrice": 77999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.493Z",
+    "updatedAt": "2026-12-07T03:43:37.493Z"
+  },
+  {
+    "_id": "6b158403a12ee8fd29b4326a",
+    "product": "6b11320835b84aea7fd322fd",
+    "color": "Green",
+    "hex": "#16a34a",
+    "tier": "Standard",
+    "sku": "ECO-T50-PRO-GRE-STA",
+    "regularPrice": 74999,
+    "salePrice": 64999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.493Z",
+    "updatedAt": "2026-12-07T03:43:37.493Z"
+  },
+  {
+    "_id": "6b158403a12ee8fd29b4326b",
+    "product": "6b11320835b84aea7fd322fd",
+    "color": "Green",
+    "hex": "#16a34a",
+    "tier": "Pro",
+    "sku": "ECO-T50-PRO-GRE-PRO",
+    "regularPrice": 89999,
+    "salePrice": 77999,
+    "discountPercentage": 13,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.493Z",
+    "updatedAt": "2026-12-07T03:43:37.493Z"
+  },
+  {
+    "_id": "6b113a44f1fb62b1bc26403a",
+    "product": "6b11321035b84aea7fd32302",
+    "color": "Brushed Obsidian",
+    "hex": "#1f2937",
+    "tier": "Standard",
+    "sku": "ILI-A20-PRO-BROB-STA",
+    "regularPrice": 35999,
+    "salePrice": 29999,
+    "discountPercentage": 17,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.497Z",
+    "updatedAt": "2026-12-07T03:43:37.497Z"
+  },
+  {
+    "_id": "6b113a44f1fb62b1bc26403b",
+    "product": "6b11321035b84aea7fd32302",
+    "color": "Brushed Obsidian",
+    "hex": "#1f2937",
+    "tier": "Pro",
+    "sku": "ILI-A20-PRO-BROB-PRO",
+    "regularPrice": 43199,
+    "salePrice": 35999,
+    "discountPercentage": 17,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.497Z",
+    "updatedAt": "2026-12-07T03:43:37.497Z"
+  },
+  {
+    "_id": "6b113a44f1fb62b1bc26403c",
+    "product": "6b11321035b84aea7fd32302",
+    "color": "Purple",
+    "hex": "#7c3aed",
+    "tier": "Standard",
+    "sku": "ILI-A20-PRO-PUR-STA",
+    "regularPrice": 35999,
+    "salePrice": 29999,
+    "discountPercentage": 17,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.497Z",
+    "updatedAt": "2026-12-07T03:43:37.497Z"
+  },
+  {
+    "_id": "6b113a44f1fb62b1bc26403d",
+    "product": "6b11321035b84aea7fd32302",
+    "color": "Purple",
+    "hex": "#7c3aed",
+    "tier": "Pro",
+    "sku": "ILI-A20-PRO-PUR-PRO",
+    "regularPrice": 43199,
+    "salePrice": 35999,
+    "discountPercentage": 17,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.497Z",
+    "updatedAt": "2026-12-07T03:43:37.497Z"
+  },
+  {
+    "_id": "6b113ac2f1fb62b1bc26404a",
+    "product": "6b11322635b84aea7fd3230c",
+    "color": "Matte Gold & Black",
+    "hex": "#b8860b",
+    "tier": "Standard",
+    "sku": "ROB-R6-PRO-MAGO-STA",
+    "regularPrice": 49999,
+    "salePrice": 39999,
+    "discountPercentage": 20,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.505Z",
+    "updatedAt": "2026-12-07T03:43:37.505Z"
+  },
+  {
+    "_id": "6b113ac2f1fb62b1bc26404b",
+    "product": "6b11322635b84aea7fd3230c",
+    "color": "Matte Gold & Black",
+    "hex": "#b8860b",
+    "tier": "Pro",
+    "sku": "ROB-R6-PRO-MAGO-PRO",
+    "regularPrice": 59999,
+    "salePrice": 47999,
+    "discountPercentage": 20,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.505Z",
+    "updatedAt": "2026-12-07T03:43:37.505Z"
+  },
+  {
+    "_id": "6b113ac2f1fb62b1bc26404c",
+    "product": "6b11322635b84aea7fd3230c",
+    "color": "Red & White",
+    "hex": "#dc2626",
+    "tier": "Standard",
+    "sku": "ROB-R6-PRO-REWH-STA",
+    "regularPrice": 49999,
+    "salePrice": 39999,
+    "discountPercentage": 20,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.505Z",
+    "updatedAt": "2026-12-07T03:43:37.505Z"
+  },
+  {
+    "_id": "6b113ac2f1fb62b1bc26404d",
+    "product": "6b11322635b84aea7fd3230c",
+    "color": "Red & White",
+    "hex": "#dc2626",
+    "tier": "Pro",
+    "sku": "ROB-R6-PRO-REWH-PRO",
+    "regularPrice": 59999,
+    "salePrice": 47999,
+    "discountPercentage": 20,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.505Z",
+    "updatedAt": "2026-12-07T03:43:37.505Z"
+  },
+  {
+    "_id": "6b15839da12ee8fd29b43248",
+    "product": "6b113554e394669dc2ec80d6",
+    "color": "Silver & Black",
+    "hex": "#9ca3af",
+    "tier": "Standard",
+    "sku": "MAG-DOG-D1-SIBL-STA",
+    "regularPrice": 159999,
+    "salePrice": 129999,
+    "discountPercentage": 19,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.508Z",
+    "updatedAt": "2026-12-07T03:43:37.508Z"
+  },
+  {
+    "_id": "6b15839da12ee8fd29b43249",
+    "product": "6b113554e394669dc2ec80d6",
+    "color": "Silver & Black",
+    "hex": "#9ca3af",
+    "tier": "Pro",
+    "sku": "MAG-DOG-D1-SIBL-PRO",
+    "regularPrice": 207999,
+    "salePrice": 168999,
+    "discountPercentage": 19,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.508Z",
+    "updatedAt": "2026-12-07T03:43:37.508Z"
+  },
+  {
+    "_id": "6b15839da12ee8fd29b4324a",
+    "product": "6b113554e394669dc2ec80d6",
+    "color": "Red",
+    "hex": "#dc2626",
+    "tier": "Standard",
+    "sku": "MAG-DOG-D1-RED-STA",
+    "regularPrice": 159999,
+    "salePrice": 129999,
+    "discountPercentage": 19,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.508Z",
+    "updatedAt": "2026-12-07T03:43:37.508Z"
+  },
+  {
+    "_id": "6b15839da12ee8fd29b4324b",
+    "product": "6b113554e394669dc2ec80d6",
+    "color": "Red",
+    "hex": "#dc2626",
+    "tier": "Pro",
+    "sku": "MAG-DOG-D1-RED-PRO",
+    "regularPrice": 207999,
+    "salePrice": 168999,
+    "discountPercentage": 19,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.508Z",
+    "updatedAt": "2026-12-07T03:43:37.508Z"
+  },
+  {
+    "_id": "6b1139e5f1fb62b1bc264022",
+    "product": "6b11355be394669dc2ec80db",
+    "color": "Shadow Black",
+    "hex": "#111827",
+    "tier": "Standard",
+    "sku": "XIA-CYBERDOG-2-SHBL-STA",
+    "regularPrice": 94999,
+    "salePrice": 79999,
+    "discountPercentage": 16,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.512Z",
+    "updatedAt": "2026-12-07T03:43:37.512Z"
+  },
+  {
+    "_id": "6b1139e5f1fb62b1bc264023",
+    "product": "6b11355be394669dc2ec80db",
+    "color": "Shadow Black",
+    "hex": "#111827",
+    "tier": "Pro",
+    "sku": "XIA-CYBERDOG-2-SHBL-PRO",
+    "regularPrice": 123499,
+    "salePrice": 103999,
+    "discountPercentage": 16,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.512Z",
+    "updatedAt": "2026-12-07T03:43:37.512Z"
+  },
+  {
+    "_id": "6b1139e5f1fb62b1bc264024",
+    "product": "6b11355be394669dc2ec80db",
+    "color": "Purple",
+    "hex": "#7c3aed",
+    "tier": "Standard",
+    "sku": "XIA-CYBERDOG-2-PUR-STA",
+    "regularPrice": 94999,
+    "salePrice": 79999,
+    "discountPercentage": 16,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.512Z",
+    "updatedAt": "2026-12-07T03:43:37.512Z"
+  },
+  {
+    "_id": "6b1139e5f1fb62b1bc264025",
+    "product": "6b11355be394669dc2ec80db",
+    "color": "Purple",
+    "hex": "#7c3aed",
+    "tier": "Pro",
+    "sku": "XIA-CYBERDOG-2-PUR-PRO",
+    "regularPrice": 123499,
+    "salePrice": 103999,
+    "discountPercentage": 16,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.512Z",
+    "updatedAt": "2026-12-07T03:43:37.512Z"
+  },
+  {
+    "_id": "6b158efca12ee8fd29b43274",
+    "product": "6b113567e394669dc2ec80e0",
+    "color": "Shadow Black",
+    "hex": "#111827",
+    "tier": "Standard",
+    "sku": "XIA-CYBERDOG-1-SHBL-STA",
+    "regularPrice": 54999,
+    "salePrice": 44999,
+    "discountPercentage": 18,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.515Z",
+    "updatedAt": "2026-12-07T03:43:37.515Z"
+  },
+  {
+    "_id": "6b158efca12ee8fd29b43275",
+    "product": "6b113567e394669dc2ec80e0",
+    "color": "Shadow Black",
+    "hex": "#111827",
+    "tier": "Pro",
+    "sku": "XIA-CYBERDOG-1-SHBL-PRO",
+    "regularPrice": 71499,
+    "salePrice": 58499,
+    "discountPercentage": 18,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.515Z",
+    "updatedAt": "2026-12-07T03:43:37.515Z"
+  },
+  {
+    "_id": "6b158efca12ee8fd29b43276",
+    "product": "6b113567e394669dc2ec80e0",
+    "color": "Orange",
+    "hex": "#f97316",
+    "tier": "Standard",
+    "sku": "XIA-CYBERDOG-1-ORA-STA",
+    "regularPrice": 54999,
+    "salePrice": 44999,
+    "discountPercentage": 18,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.515Z",
+    "updatedAt": "2026-12-07T03:43:37.515Z"
+  },
+  {
+    "_id": "6b158efca12ee8fd29b43277",
+    "product": "6b113567e394669dc2ec80e0",
+    "color": "Orange",
+    "hex": "#f97316",
+    "tier": "Pro",
+    "sku": "XIA-CYBERDOG-1-ORA-PRO",
+    "regularPrice": 71499,
+    "salePrice": 58499,
+    "discountPercentage": 18,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.515Z",
+    "updatedAt": "2026-12-07T03:43:37.515Z"
+  },
+  {
+    "_id": "6b11399df1fb62b1bc264012",
+    "product": "6b11356ce394669dc2ec80e5",
+    "color": "Arctic Grey & White Alloy",
+    "hex": "#cbd5e1",
+    "tier": "Standard",
+    "sku": "UNI-GO2-PRO-ARGR-STA",
+    "regularPrice": 249999,
+    "salePrice": 189999,
+    "discountPercentage": 24,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.519Z",
+    "updatedAt": "2026-12-07T03:43:37.519Z"
+  },
+  {
+    "_id": "6b11399df1fb62b1bc264013",
+    "product": "6b11356ce394669dc2ec80e5",
+    "color": "Arctic Grey & White Alloy",
+    "hex": "#cbd5e1",
+    "tier": "Pro",
+    "sku": "UNI-GO2-PRO-ARGR-PRO",
+    "regularPrice": 324999,
+    "salePrice": 246999,
+    "discountPercentage": 24,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.519Z",
+    "updatedAt": "2026-12-07T03:43:37.519Z"
+  },
+  {
+    "_id": "6b11399df1fb62b1bc264014",
+    "product": "6b11356ce394669dc2ec80e5",
+    "color": "Blue",
+    "hex": "#2563eb",
+    "tier": "Standard",
+    "sku": "UNI-GO2-PRO-BLU-STA",
+    "regularPrice": 249999,
+    "salePrice": 189999,
+    "discountPercentage": 24,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.519Z",
+    "updatedAt": "2026-12-07T03:43:37.519Z"
+  },
+  {
+    "_id": "6b11399df1fb62b1bc264015",
+    "product": "6b11356ce394669dc2ec80e5",
+    "color": "Blue",
+    "hex": "#2563eb",
+    "tier": "Pro",
+    "sku": "UNI-GO2-PRO-BLU-PRO",
+    "regularPrice": 324999,
+    "salePrice": 246999,
+    "discountPercentage": 24,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.519Z",
+    "updatedAt": "2026-12-07T03:43:37.519Z"
+  },
+  {
+    "_id": "6b159086a12ee8fd29b4327c",
+    "product": "6b113572e394669dc2ec80ea",
+    "color": "Industrial Yellow",
+    "hex": "#f5b301",
+    "tier": "Standard",
+    "sku": "BOS-SPOT-INYE-STA",
+    "regularPrice": 349999,
+    "salePrice": 289999,
+    "discountPercentage": 17,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.523Z",
+    "updatedAt": "2026-12-07T03:43:37.523Z"
+  },
+  {
+    "_id": "6b159086a12ee8fd29b4327d",
+    "product": "6b113572e394669dc2ec80ea",
+    "color": "Industrial Yellow",
+    "hex": "#f5b301",
+    "tier": "Pro",
+    "sku": "BOS-SPOT-INYE-PRO",
+    "regularPrice": 414999,
+    "salePrice": 336999,
+    "discountPercentage": 19,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.523Z",
+    "updatedAt": "2026-12-07T03:43:37.523Z"
+  },
+  {
+    "_id": "6b159086a12ee8fd29b4327e",
+    "product": "6b113572e394669dc2ec80ea",
+    "color": "White",
+    "hex": "#f8fafc",
+    "tier": "Standard",
+    "sku": "BOS-SPOT-WHI-STA",
+    "regularPrice": 349999,
+    "salePrice": 289999,
+    "discountPercentage": 17,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.523Z",
+    "updatedAt": "2026-12-07T03:43:37.523Z"
+  },
+  {
+    "_id": "6b159086a12ee8fd29b4327f",
+    "product": "6b113572e394669dc2ec80ea",
+    "color": "White",
+    "hex": "#f8fafc",
+    "tier": "Pro",
+    "sku": "BOS-SPOT-WHI-PRO",
+    "regularPrice": 414999,
+    "salePrice": 336999,
+    "discountPercentage": 19,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.523Z",
+    "updatedAt": "2026-12-07T03:43:37.523Z"
+  },
+  {
+    "_id": "6b1138b09eac93e66a51a331",
+    "product": "6b1137ead3d6dba9b7944a0b",
+    "color": "White & Mint",
+    "hex": "#a7f3d0",
+    "tier": "Standard",
+    "sku": "ENE-EILIK-WHMI-STA",
+    "regularPrice": 5499,
+    "salePrice": 3999,
+    "discountPercentage": 27,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.527Z",
+    "updatedAt": "2026-12-07T03:43:37.527Z"
+  },
+  {
+    "_id": "6b1138b09eac93e66a51a332",
+    "product": "6b1137ead3d6dba9b7944a0b",
+    "color": "White & Mint",
+    "hex": "#a7f3d0",
+    "tier": "Pro",
+    "sku": "ENE-EILIK-WHMI-PRO",
+    "regularPrice": 6599,
+    "salePrice": 4799,
+    "discountPercentage": 27,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.527Z",
+    "updatedAt": "2026-12-07T03:43:37.527Z"
+  },
+  {
+    "_id": "6b1138b09eac93e66a51a333",
+    "product": "6b1137ead3d6dba9b7944a0b",
+    "color": "Green",
+    "hex": "#22c55e",
+    "tier": "Standard",
+    "sku": "ENE-EILIK-GRE-STA",
+    "regularPrice": 5499,
+    "salePrice": 3999,
+    "discountPercentage": 27,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.527Z",
+    "updatedAt": "2026-12-07T03:43:37.527Z"
+  },
+  {
+    "_id": "6b1138b09eac93e66a51a334",
+    "product": "6b1137ead3d6dba9b7944a0b",
+    "color": "Green",
+    "hex": "#22c55e",
+    "tier": "Pro",
+    "sku": "ENE-EILIK-GRE-PRO",
+    "regularPrice": 6599,
+    "salePrice": 4799,
+    "discountPercentage": 27,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.527Z",
+    "updatedAt": "2026-12-07T03:43:37.527Z"
+  },
+  {
+    "_id": "6b158389a12ee8fd29b43240",
+    "product": "6b1137edd3d6dba9b7944a10",
+    "color": "White",
+    "hex": "#f8fafc",
+    "tier": "Standard",
+    "sku": "LIV-AIBI-WHI-STA",
+    "regularPrice": 11999,
+    "salePrice": 8999,
+    "discountPercentage": 25,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.531Z",
+    "updatedAt": "2026-12-07T03:43:37.531Z"
+  },
+  {
+    "_id": "6b158389a12ee8fd29b43241",
+    "product": "6b1137edd3d6dba9b7944a10",
+    "color": "White",
+    "hex": "#f8fafc",
+    "tier": "Pro",
+    "sku": "LIV-AIBI-WHI-PRO",
+    "regularPrice": 14399,
+    "salePrice": 10799,
+    "discountPercentage": 25,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.531Z",
+    "updatedAt": "2026-12-07T03:43:37.531Z"
+  },
+  {
+    "_id": "6b158389a12ee8fd29b43242",
+    "product": "6b1137edd3d6dba9b7944a10",
+    "color": "Yellow",
+    "hex": "#facc15",
+    "tier": "Standard",
+    "sku": "LIV-AIBI-YEL-STA",
+    "regularPrice": 11999,
+    "salePrice": 8999,
+    "discountPercentage": 25,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.531Z",
+    "updatedAt": "2026-12-07T03:43:37.531Z"
+  },
+  {
+    "_id": "6b158389a12ee8fd29b43243",
+    "product": "6b1137edd3d6dba9b7944a10",
+    "color": "Yellow",
+    "hex": "#facc15",
+    "tier": "Pro",
+    "sku": "LIV-AIBI-YEL-PRO",
+    "regularPrice": 14399,
+    "salePrice": 10799,
+    "discountPercentage": 25,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.531Z",
+    "updatedAt": "2026-12-07T03:43:37.531Z"
+  },
+  {
+    "_id": "6b113902f1fb62b1bc263fe9",
+    "product": "6b1137f1d3d6dba9b7944a15",
+    "color": "Martian Red",
+    "hex": "#dc2626",
+    "tier": "Standard",
+    "sku": "MIK-MIKO3-MARE-STA",
+    "regularPrice": 24999,
+    "salePrice": 19999,
+    "discountPercentage": 20,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.542Z",
+    "updatedAt": "2026-12-07T03:43:37.542Z"
+  },
+  {
+    "_id": "6b113902f1fb62b1bc263fea",
+    "product": "6b1137f1d3d6dba9b7944a15",
+    "color": "Martian Red",
+    "hex": "#dc2626",
+    "tier": "Pro",
+    "sku": "MIK-MIKO3-MARE-PRO",
+    "regularPrice": 29999,
+    "salePrice": 23999,
+    "discountPercentage": 20,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.542Z",
+    "updatedAt": "2026-12-07T03:43:37.542Z"
+  },
+  {
+    "_id": "6b113902f1fb62b1bc263feb",
+    "product": "6b1137f1d3d6dba9b7944a15",
+    "color": "Pixie Blue",
+    "hex": "#2563eb",
+    "tier": "Standard",
+    "sku": "MIK-MIKO3-PIBL-STA",
+    "regularPrice": 24999,
+    "salePrice": 19999,
+    "discountPercentage": 20,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.542Z",
+    "updatedAt": "2026-12-07T03:43:37.542Z"
+  },
+  {
+    "_id": "6b113902f1fb62b1bc263fec",
+    "product": "6b1137f1d3d6dba9b7944a15",
+    "color": "Pixie Blue",
+    "hex": "#2563eb",
+    "tier": "Pro",
+    "sku": "MIK-MIKO3-PIBL-PRO",
+    "regularPrice": 29999,
+    "salePrice": 23999,
+    "discountPercentage": 20,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.542Z",
+    "updatedAt": "2026-12-07T03:43:37.542Z"
+  },
+  {
+    "_id": "6b11391ef1fb62b1bc263ff1",
+    "product": "6b1137f6d3d6dba9b7944a1a",
+    "color": "White",
+    "hex": "#f8fafc",
+    "tier": "Standard",
+    "sku": "ELE-MARSCAT-WHI-STA",
+    "regularPrice": 22999,
+    "salePrice": 18999,
+    "discountPercentage": 17,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.548Z",
+    "updatedAt": "2026-12-07T03:43:37.548Z"
+  },
+  {
+    "_id": "6b11391ef1fb62b1bc263ff2",
+    "product": "6b1137f6d3d6dba9b7944a1a",
+    "color": "White",
+    "hex": "#f8fafc",
+    "tier": "Pro",
+    "sku": "ELE-MARSCAT-WHI-PRO",
+    "regularPrice": 27599,
+    "salePrice": 22799,
+    "discountPercentage": 17,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.548Z",
+    "updatedAt": "2026-12-07T03:43:37.548Z"
+  },
+  {
+    "_id": "6b11391ef1fb62b1bc263ff3",
+    "product": "6b1137f6d3d6dba9b7944a1a",
+    "color": "Obsidian Black",
+    "hex": "#111827",
+    "tier": "Standard",
+    "sku": "ELE-MARSCAT-OBBL-STA",
+    "regularPrice": 22999,
+    "salePrice": 18999,
+    "discountPercentage": 17,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.548Z",
+    "updatedAt": "2026-12-07T03:43:37.548Z"
+  },
+  {
+    "_id": "6b11391ef1fb62b1bc263ff4",
+    "product": "6b1137f6d3d6dba9b7944a1a",
+    "color": "Obsidian Black",
+    "hex": "#111827",
+    "tier": "Pro",
+    "sku": "ELE-MARSCAT-OBBL-PRO",
+    "regularPrice": 27599,
+    "salePrice": 22799,
+    "discountPercentage": 17,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.548Z",
+    "updatedAt": "2026-12-07T03:43:37.548Z"
+  },
+  {
+    "_id": "6b11393bf1fb62b1bc263ffa",
+    "product": "6b113803d3d6dba9b7944a1f",
+    "color": "White Porcelain",
+    "hex": "#f1f5f9",
+    "tier": "Standard",
+    "sku": "SON-AIBO-WHPO-STA",
+    "regularPrice": 29999,
+    "salePrice": 24999,
+    "discountPercentage": 17,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.554Z",
+    "updatedAt": "2026-12-07T03:43:37.554Z"
+  },
+  {
+    "_id": "6b11393bf1fb62b1bc263ffb",
+    "product": "6b113803d3d6dba9b7944a1f",
+    "color": "White Porcelain",
+    "hex": "#f1f5f9",
+    "tier": "Pro",
+    "sku": "SON-AIBO-WHPO-PRO",
+    "regularPrice": 35999,
+    "salePrice": 29999,
+    "discountPercentage": 17,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.554Z",
+    "updatedAt": "2026-12-07T03:43:37.554Z"
+  },
+  {
+    "_id": "6b11393bf1fb62b1bc263ffc",
+    "product": "6b113803d3d6dba9b7944a1f",
+    "color": "Bronze",
+    "hex": "#b08d57",
+    "tier": "Standard",
+    "sku": "SON-AIBO-BRO-STA",
+    "regularPrice": 29999,
+    "salePrice": 24999,
+    "discountPercentage": 17,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.555Z",
+    "updatedAt": "2026-12-07T03:43:37.555Z"
+  },
+  {
+    "_id": "6b11393bf1fb62b1bc263ffd",
+    "product": "6b113803d3d6dba9b7944a1f",
+    "color": "Bronze",
+    "hex": "#b08d57",
+    "tier": "Pro",
+    "sku": "SON-AIBO-BRO-PRO",
+    "regularPrice": 35999,
+    "salePrice": 29999,
+    "discountPercentage": 17,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:43:37.555Z",
+    "updatedAt": "2026-12-07T03:43:37.555Z"
+  },
+  {
+    "_id": "6b162beedefe942c09fa4ff8",
+    "product": "6b11322035b84aea7fd32307",
+    "color": "Glacier Silver & White",
+    "hex": "#c0c0c0",
+    "tier": "Standard",
+    "sku": "NAR-FREO-Z-GLSI-STA",
+    "regularPrice": 74999,
+    "salePrice": 59999,
+    "discountPercentage": 20,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:45:50.665Z",
+    "updatedAt": "2026-12-07T03:45:50.665Z"
+  },
+  {
+    "_id": "6b162beedefe942c09fa4ff9",
+    "product": "6b11322035b84aea7fd32307",
+    "color": "Glacier Silver & White",
+    "hex": "#c0c0c0",
+    "tier": "Pro",
+    "sku": "NAR-FREO-Z-GLSI-PRO",
+    "regularPrice": 89999,
+    "salePrice": 71999,
+    "discountPercentage": 20,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:45:50.666Z",
+    "updatedAt": "2026-12-07T03:45:50.666Z"
+  },
+  {
+    "_id": "6b162beedefe942c09fa4ffa",
+    "product": "6b11322035b84aea7fd32307",
+    "color": "Gold & White",
+    "hex": "#d4af37",
+    "tier": "Standard",
+    "sku": "NAR-FREO-Z-GOL-STA",
+    "regularPrice": 74999,
+    "salePrice": 59999,
+    "discountPercentage": 20,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:45:50.666Z",
+    "updatedAt": "2026-12-07T03:45:50.666Z"
+  },
+  {
+    "_id": "6b162beedefe942c09fa4ffb",
+    "product": "6b11322035b84aea7fd32307",
+    "color": "Gold & White",
+    "hex": "#d4af37",
+    "tier": "Pro",
+    "sku": "NAR-FREO-Z-GOL-PRO",
+    "regularPrice": 89999,
+    "salePrice": 71999,
+    "discountPercentage": 20,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-07T03:45:50.666Z",
+    "updatedAt": "2026-12-07T03:45:50.666Z"
+  },
+  {
+    "_id": "6b1648f2b9fcc437bb79f5a8",
+    "product": "6b1648f2b9fcc437bb79f5a7",
+    "color": "White",
+    "hex": "#fafafa",
+    "tier": "Standard",
+    "sku": "MB-671074-WHI-STA",
+    "regularPrice": 700000,
+    "salePrice": 650000,
+    "discountPercentage": 7,
+    "stock": 2,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": false,
+    "isDeleted": true,
+    "__v": 0,
+    "createdAt": "2026-12-07T05:49:38.449Z",
+    "updatedAt": "2026-12-07T12:17:07.907Z"
+  },
+  {
+    "_id": "6b1648f2b9fcc437bb79f5a9",
+    "product": "6b1648f2b9fcc437bb79f5a7",
+    "color": "White",
+    "hex": "#fafafa",
+    "tier": "Pro",
+    "sku": "MB-671074-WHI-PRO",
+    "regularPrice": 1000000,
+    "salePrice": 900000,
+    "discountPercentage": 10,
+    "stock": 10,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": false,
+    "isDeleted": true,
+    "__v": 0,
+    "createdAt": "2026-12-07T05:49:38.450Z",
+    "updatedAt": "2026-12-07T12:17:07.907Z"
+  },
+  {
+    "_id": "6b1648f2b9fcc437bb79f5aa",
+    "product": "6b1648f2b9fcc437bb79f5a7",
+    "color": "Black",
+    "hex": "#050505",
+    "tier": "Standard",
+    "sku": "MB-671074-BLA-STA",
+    "regularPrice": 700000,
+    "salePrice": 650000,
+    "discountPercentage": 7,
+    "stock": 2,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": false,
+    "isDeleted": true,
+    "__v": 0,
+    "createdAt": "2026-12-07T05:49:38.450Z",
+    "updatedAt": "2026-12-07T12:17:07.907Z"
+  },
+  {
+    "_id": "6b1648f2b9fcc437bb79f5ab",
+    "product": "6b1648f2b9fcc437bb79f5a7",
+    "color": "Black",
+    "hex": "#050505",
+    "tier": "Pro",
+    "sku": "MB-671074-BLA-PRO",
+    "regularPrice": 1000000,
+    "salePrice": 900000,
+    "discountPercentage": 10,
+    "stock": 10,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": false,
+    "isDeleted": true,
+    "__v": 0,
+    "createdAt": "2026-12-07T05:49:38.451Z",
+    "updatedAt": "2026-12-07T12:17:07.907Z"
+  },
+  {
+    "_id": "6b18d74743b1a0acb95cd4a4",
+    "product": "6b113807d3d6dba9b7944a24",
+    "color": "Navy Blue",
+    "hex": "#1e3a5f",
+    "tier": "Standard",
+    "sku": "LIV-EMO-NABL-STA",
+    "regularPrice": 6999,
+    "salePrice": 4999,
+    "discountPercentage": 29,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": true,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-09T04:21:27.765Z",
+    "updatedAt": "2026-12-09T04:21:27.765Z"
+  },
+  {
+    "_id": "6b18d74743b1a0acb95cd4a5",
+    "product": "6b113807d3d6dba9b7944a24",
+    "color": "Navy Blue",
+    "hex": "#1e3a5f",
+    "tier": "Pro",
+    "sku": "LIV-EMO-NABL-PRO",
+    "regularPrice": 8399,
+    "salePrice": 5999,
+    "discountPercentage": 29,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-09T04:21:27.765Z",
+    "updatedAt": "2026-12-09T04:21:27.765Z"
+  },
+  {
+    "_id": "6b18d74743b1a0acb95cd4a6",
+    "product": "6b113807d3d6dba9b7944a24",
+    "color": "Emo White",
+    "hex": "#f8fafc",
+    "tier": "Standard",
+    "sku": "LIV-EMO-EMWH-STA",
+    "regularPrice": 6999,
+    "salePrice": 4999,
+    "discountPercentage": 29,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-09T04:21:27.765Z",
+    "updatedAt": "2026-12-09T04:21:27.765Z"
+  },
+  {
+    "_id": "6b18d74743b1a0acb95cd4a7",
+    "product": "6b113807d3d6dba9b7944a24",
+    "color": "Emo White",
+    "hex": "#f8fafc",
+    "tier": "Pro",
+    "sku": "LIV-EMO-EMWH-PRO",
+    "regularPrice": 8399,
+    "salePrice": 5999,
+    "discountPercentage": 29,
+    "stock": 5,
+    "maxOrderQuantity": 5,
+    "isFeatured": false,
+    "isActive": true,
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-12-09T04:21:27.765Z",
+    "updatedAt": "2026-12-09T04:21:27.765Z"
+  }
+]
+```
+
+### coupons Data (`coupons` collection)
+
+```json
+[
+  {
+    "_id": "6b163cac6ee338f76a14e409",
+    "code": "HUMANOID10",
+    "title": "10% OFF on Humanoid Robots",
+    "description": "Save 10% on any humanoid robot. Max discount ₹50,000.",
+    "discountType": "percentage",
+    "discountValue": 10,
+    "minOrderAmount": 300000,
+    "maxDiscountAmount": 50000,
+    "applicableCategories": [
+      "6b0bfeebbd11ea0fab1a10ac"
+    ],
+    "applicableProducts": [],
+    "expiresAt": "2027-01-06T23:59:59.000Z",
+    "isActive": true,
+    "isDeleted": false,
+    "createdAt": "2026-12-07T04:57:16.054Z",
+    "updatedAt": "2026-12-07T04:58:11.225Z",
+    "__v": 1
+  },
+  {
+    "_id": "6b163cd36ee338f76a14e40e",
+    "code": "HUMANOID25K",
+    "title": "₹25,000 OFF on Humanoid Robots",
+    "description": "Flat ₹25,000 off any humanoid robot order above ₹3,00,000.",
+    "discountType": "flat",
+    "discountValue": 25000,
+    "minOrderAmount": 300000,
+    "maxDiscountAmount": 0,
+    "applicableCategories": [
+      "6b0bfeebbd11ea0fab1a10ac"
+    ],
+    "applicableProducts": [],
+    "expiresAt": "2027-02-05T23:59:59.000Z",
+    "isActive": false,
+    "isDeleted": true,
+    "createdAt": "2026-12-07T04:57:55.067Z",
+    "updatedAt": "2026-12-07T05:01:25.928Z",
+    "__v": 1
+  },
+  {
+    "_id": "6b16407efa549666df00ed49",
+    "code": "TOY10",
+    "title": "10% OFF on Toys",
+    "description": "Save 10% on any toy robot. Max discount ₹2,000.",
+    "discountType": "percentage",
+    "discountValue": 10,
+    "minOrderAmount": 0,
+    "maxDiscountAmount": 2000,
+    "applicableCategories": [
+      "6b0c0078bd11ea0fab1a10b0"
+    ],
+    "applicableProducts": [],
+    "expiresAt": null,
+    "isActive": true,
+    "isDeleted": false,
+    "createdAt": "2026-12-07T05:13:34.197Z",
+    "updatedAt": "2026-12-07T05:13:34.197Z",
+    "__v": 0
+  },
+  {
+    "_id": "6b16409bfa549666df00ed4a",
+    "code": "TOY500",
+    "title": "₹500 OFF on Toys",
+    "description": "Flat ₹500 off toy robot orders above ₹3,999.",
+    "discountType": "flat",
+    "discountValue": 500,
+    "minOrderAmount": 3999,
+    "maxDiscountAmount": 0,
+    "applicableCategories": [
+      "6b0c0078bd11ea0fab1a10b0"
+    ],
+    "applicableProducts": [],
+    "expiresAt": null,
+    "isActive": true,
+    "isDeleted": false,
+    "createdAt": "2026-12-07T05:14:03.103Z",
+    "updatedAt": "2026-12-07T05:14:03.103Z",
+    "__v": 0
+  },
+  {
+    "_id": "6b1640affa549666df00ed4b",
+    "code": "QUAD10",
+    "title": "10% OFF on Quadrupeds",
+    "description": "Save 10% on any quadruped robot. Max discount ₹20,000.",
+    "discountType": "percentage",
+    "discountValue": 10,
+    "minOrderAmount": 40000,
+    "maxDiscountAmount": 20000,
+    "applicableCategories": [
+      "6b0bfff3bd11ea0fab1a10ae"
+    ],
+    "applicableProducts": [],
+    "expiresAt": null,
+    "isActive": true,
+    "isDeleted": false,
+    "createdAt": "2026-12-07T05:14:23.622Z",
+    "updatedAt": "2026-12-07T05:14:23.622Z",
+    "__v": 0
+  },
+  {
+    "_id": "6b1640d6fa549666df00ed4c",
+    "code": "QUAD5000",
+    "title": "₹5,000 OFF on Quadrupeds",
+    "description": "Flat ₹5,000 off quadruped robot orders above ₹40,000.",
+    "discountType": "flat",
+    "discountValue": 5000,
+    "minOrderAmount": 40000,
+    "maxDiscountAmount": 0,
+    "applicableCategories": [
+      "6b0bfff3bd11ea0fab1a10ae"
+    ],
+    "applicableProducts": [],
+    "expiresAt": null,
+    "isActive": true,
+    "isDeleted": false,
+    "createdAt": "2026-12-07T05:15:02.609Z",
+    "updatedAt": "2026-12-07T05:15:02.609Z",
+    "__v": 0
+  },
+  {
+    "_id": "6b1640ebfa549666df00ed4d",
+    "code": "VAC10",
+    "title": "10% OFF on Vacuums",
+    "description": "Save 10% on any robot vacuum. Max discount ₹5,000.",
+    "discountType": "percentage",
+    "discountValue": 10,
+    "minOrderAmount": 25000,
+    "maxDiscountAmount": 5000,
+    "applicableCategories": [
+      "6b0bff1cbd11ea0fab1a10ad"
+    ],
+    "applicableProducts": [],
+    "expiresAt": null,
+    "isActive": true,
+    "isDeleted": false,
+    "createdAt": "2026-12-07T05:15:23.347Z",
+    "updatedAt": "2026-12-07T05:15:23.347Z",
+    "__v": 0
+  },
+  {
+    "_id": "6b164141fa549666df00ed4f",
+    "code": "VAC5000",
+    "title": "₹5,000 OFF on Vacuums",
+    "description": "Flat ₹5,000 off robot vacuum orders above ₹25,000.",
+    "discountType": "flat",
+    "discountValue": 5000,
+    "minOrderAmount": 25000,
+    "maxDiscountAmount": 0,
+    "applicableCategories": [
+      "6b0bff1cbd11ea0fab1a10ad"
+    ],
+    "applicableProducts": [],
+    "expiresAt": null,
+    "isActive": true,
+    "isDeleted": false,
+    "createdAt": "2026-12-07T05:16:49.159Z",
+    "updatedAt": "2026-12-07T05:16:49.159Z",
+    "__v": 0
+  },
+  {
+    "_id": "6b164158fa549666df00ed50",
+    "code": "HUMANOID25K",
+    "title": "₹25,000 OFF on Humanoids",
+    "description": "Flat ₹25,000 off humanoid robot orders above ₹3,00,000.",
+    "discountType": "flat",
+    "discountValue": 25000,
+    "minOrderAmount": 300000,
+    "maxDiscountAmount": 0,
+    "applicableCategories": [
+      "6b0bfeebbd11ea0fab1a10ac"
+    ],
+    "applicableProducts": [],
+    "expiresAt": null,
+    "isActive": true,
+    "isDeleted": false,
+    "createdAt": "2026-12-07T05:17:12.874Z",
+    "updatedAt": "2026-12-07T05:17:12.874Z",
+    "__v": 0
+  }
+]
+```
+
+### dealofthedays Data (`dealofthedays` collection)
+
+```json
+[
+  {
+    "_id": "6b17d7debce800e5ad542f2b",
+    "product": "6b1128edfddad540d07bf90d",
+    "badgeText": "Deal of the Day",
+    "headline": "",
+    "description": "",
+    "dealPrice": 748199,
+    "discountPercentage": 13,
+    "ctaText": "Grab Deal Now",
+    "startsAt": "2026-12-08T10:09:00.000Z",
+    "endsAt": "2026-12-09T10:09:00.000Z",
+    "sortOrder": 0,
+    "isActive": true,
+    "createdAt": "2026-12-08T10:11:42.422Z",
+    "updatedAt": "2026-12-08T10:11:42.422Z",
+    "__v": 0
+  },
+  {
+    "_id": "6b17df23945ecb32d7b026c6",
+    "product": "6b113807d3d6dba9b7944a24",
+    "variantId": null,
+    "variantColor": "",
+    "variantTier": "",
+    "variantHex": "",
+    "image": "https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/products/ea0f7af2009a721b2854c3d3e2f235a8.png",
+    "badgeText": "Deal of the Day",
+    "headline": "",
+    "description": "",
+    "dealPrice": 4999,
+    "discountPercentage": 29,
+    "ctaText": "Grab Deal Now",
+    "startsAt": "2026-12-08T10:42:00.000Z",
+    "endsAt": "2026-12-09T10:42:00.000Z",
+    "sortOrder": 0,
+    "isActive": true,
+    "createdAt": "2026-12-08T10:42:43.969Z",
+    "updatedAt": "2026-12-08T10:42:43.969Z",
+    "__v": 0
+  }
+]
+```
 
 ---
 
@@ -960,20 +4884,28 @@ JWT_REMEMBER_REFRESH_EXPIRES_IN=30d
 # Cookies
 COOKIE_SECRET=replace-with-a-64-byte-hex-cookie-secret
 
-# Email (used for OTP and password reset)
+# Email (used for OTP and password reset; optional SMTP_* / EMAIL_FROM_* for custom transactional domain)
 EMAIL_USER=your-email@gmail.com
 EMAIL_PASS=your-app-password
+EMAIL_FROM_NAME=Mobifys
+EMAIL_FROM=
+EMAIL_REPLY_TO=
+SMTP_HOST=
+SMTP_PORT=
+SMTP_SECURE=
 
 # Google single sign-on
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 GOOGLE_CALLBACK_URL=http://localhost:3001/api/user/auth/google/callback
 
-# AWS S3 (profile images)
-AWS_REGION=
-AWS_ACCESS_KEY_ID=
-AWS_SECRET_ACCESS_KEY=
-AWS_BUCKET_NAME=
+# Cloudflare R2 Object Storage
+R2_ENDPOINT=
+R2_REGION=auto
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+R2_BUCKET_NAME=
+R2_PUBLIC_URL=
 
 # Frontend origin (optional in dev; leave empty for dynamic redirects, set in production)
 CLIENT_URL=
@@ -997,7 +4929,7 @@ node_modules/
 logs/
 *.log
 
-# Local file storage (S3 is used in production, this is only for local testing)
+# Local file storage (Cloudflare R2 is used in production, this is only for local testing)
 uploads/
 tmp/
 
@@ -1014,7 +4946,7 @@ coverage/
   "name": "mobifys-backend",
   "version": "0.1.0",
   "private": true,
-  "description": "Mobifys e-commerce REST API (Node.js + Express + MongoDB + AWS S3)",
+  "description": "Mobifys e-commerce REST API (Node.js + Express + MongoDB + Cloudflare R2)",
   "main": "server.js",
   "type": "module",
   "scripts": {
@@ -1025,7 +4957,6 @@ coverage/
   "author": "Abdul Ahad",
   "license": "ISC",
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1177.0",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
@@ -1056,7 +4987,7 @@ Node.js + Express + MongoDB REST API for the Mobifys store, following the **MVC*
 ```
 backend/
 ├── src/
-│   ├── config/        # Connections and third-party setup (db.js, s3.js, passport.js, env.js)
+│   ├── config/        # Connections and third-party setup (db.js, r2.js, passport.js, env.js)
 │   ├── models/        # Mongoose schemas — the "M" in MVC (User, Address, Product, Order...)
 │   ├── controllers/   # The "C" in MVC — read req, call a service, send res
 │   ├── services/      # Business logic — reusable, has no req/res knowledge
@@ -1079,7 +5010,7 @@ backend/
 | Protect a route or check a role           | `middlewares/`         |
 | Say which URL hits which controller       | `routes/`              |
 | Check user input format                   | `validators/`          |
-| Connect to MongoDB / S3 / Passport        | `config/`              |
+| Connect to MongoDB / R2 / Passport        | `config/`              |
 
 **Controllers must stay thin.** Example flow for "block user":
 
@@ -1276,12 +5207,22 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const MIN_SECRET_LENGTH = 32;
+const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '::1']);
+const TUNNEL_SUFFIXES = [
+  '.devtunnels.ms',
+  '.ngrok-free.app',
+  '.ngrok.io',
+  '.trycloudflare.com',
+  '.loca.lt',
+];
 
 const parseCsv = (value = '') =>
   value
     .split(',')
     .map((item) => item.trim())
     .filter(Boolean);
+
+const getFirstHeaderValue = (value = '') => String(value).split(',')[0].trim();
 
 const clientUrls = parseCsv(process.env.CLIENT_URL).map((url) => url.replace(/\/+$/, ''));
 
@@ -1312,13 +5253,21 @@ export const env = {
   email: {
     user: process.env.EMAIL_USER || '',
     pass: process.env.EMAIL_PASS || '',
+    fromName: process.env.EMAIL_FROM_NAME || 'Mobifys',
+    fromAddress: process.env.EMAIL_FROM || process.env.EMAIL_USER || '',
+    replyTo: process.env.EMAIL_REPLY_TO || process.env.EMAIL_USER || '',
+    smtpHost: process.env.SMTP_HOST || '',
+    smtpPort: Number(process.env.SMTP_PORT) || 0,
+    smtpSecure: process.env.SMTP_SECURE === 'true',
   },
 
-  aws: {
-    region: process.env.AWS_REGION || '',
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID || '',
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || '',
-    bucketName: process.env.AWS_BUCKET_NAME || '',
+  r2: {
+    endpoint: (process.env.R2_ENDPOINT || '').replace(/\/+$/, ''),
+    region: process.env.R2_REGION || 'auto',
+    accessKeyId: process.env.R2_ACCESS_KEY_ID || '',
+    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY || '',
+    bucketName: process.env.R2_BUCKET_NAME || '',
+    publicUrl: (process.env.R2_PUBLIC_URL || '').replace(/\/+$/, ''),
   },
 
   google: {
@@ -1332,8 +5281,81 @@ export const env = {
   },
 };
 
+export const isTunnelHostname = (hostname = '') => {
+  const lower = hostname.toLowerCase();
+  return TUNNEL_SUFFIXES.some((suffix) => lower.endsWith(suffix));
+};
+
+export const isAllowedOrigin = (origin) => {
+  if (!origin) return false;
+  if (env.clientUrls.includes(origin)) return true;
+  try {
+    const { hostname } = new URL(origin);
+    const lower = hostname.toLowerCase();
+    if (LOCAL_HOSTNAMES.has(lower)) return true;
+    return env.corsAllowedHosts.some((rule) =>
+      rule.startsWith('.') ? lower.endsWith(rule) || lower === rule.slice(1) : lower === rule
+    );
+  } catch {
+    return false;
+  }
+};
+
+export const resolveRequestOrigin = (req) => {
+  if (!req?.get) return '';
+  const forwardedHost = getFirstHeaderValue(req.get('x-forwarded-host'));
+  const rawHost = forwardedHost || getFirstHeaderValue(req.get('host'));
+  if (!rawHost) return '';
+
+  const [rawHostname, rawPort] = rawHost.split(':');
+  const hostname = (rawHostname || '').toLowerCase();
+  if (!hostname) return '';
+
+  const forwardedProto = getFirstHeaderValue(req.get('x-forwarded-proto')).toLowerCase();
+  const isTunnel = isTunnelHostname(hostname);
+  const proto =
+    forwardedProto === 'https' || req.secure || isTunnel
+      ? 'https'
+      : req.protocol || 'http';
+
+  const normalizedHost = isTunnel ? hostname : rawPort ? `${hostname}:${rawPort}` : hostname;
+
+  try {
+    const normalizedOrigin = new URL(`${proto}://${normalizedHost}`).origin;
+    return isAllowedOrigin(normalizedOrigin) ? normalizedOrigin : '';
+  } catch {
+    return '';
+  }
+};
+
+export const resolveGoogleCallbackUrl = (req) => {
+  const origin = resolveRequestOrigin(req);
+  if (origin) {
+    try {
+      const { hostname } = new URL(origin);
+      if (!LOCAL_HOSTNAMES.has(hostname.toLowerCase())) {
+        return `${origin}/api/user/auth/google/callback`;
+      }
+    } catch {
+      // Fall back to configured callbackUrl below.
+    }
+  }
+  return env.google.callbackUrl;
+};
+
 export const resolveClientBaseUrl = (req) => {
   if (env.clientUrl) return env.clientUrl;
+  const origin = resolveRequestOrigin(req);
+  if (origin) {
+    try {
+      const { hostname } = new URL(origin);
+      if (!LOCAL_HOSTNAMES.has(hostname.toLowerCase())) {
+        return origin;
+      }
+    } catch {
+      // Fall through to local defaults.
+    }
+  }
   if (req?.get?.('x-forwarded-host')) return '';
   return env.isProd ? '' : 'http://localhost:5173';
 };
@@ -1433,21 +5455,129 @@ const configurePassport = () => {
 export default configurePassport;
 ```
 
-### File: `backend/src/config/s3.js`
+### File: `backend/src/config/r2.js`
 
 ```javascript
-import { S3Client } from '@aws-sdk/client-s3';
+import crypto from 'crypto';
 import { env } from './env.js';
 
-const s3Client = new S3Client({
-  region: env.aws.region,
-  credentials: {
-    accessKeyId: env.aws.accessKeyId,
-    secretAccessKey: env.aws.secretAccessKey,
-  },
-});
+const sha256Hex = (data) =>
+  crypto.createHash('sha256').update(data).digest('hex');
 
-export default s3Client;
+const hmac = (key, data) =>
+  crypto.createHmac('sha256', key).update(data).digest();
+
+const hmacHex = (key, data) =>
+  crypto.createHmac('sha256', key).update(data).digest('hex');
+
+const encodeObjectKey = (key = '') =>
+  String(key)
+    .split('/')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/');
+
+export const hasValidR2Config = () =>
+  Boolean(
+    env.r2.endpoint &&
+      env.r2.accessKeyId &&
+      env.r2.secretAccessKey &&
+      env.r2.bucketName &&
+      env.r2.publicUrl
+  );
+
+export const sendR2Request = async ({
+  method,
+  key,
+  body = Buffer.alloc(0),
+  contentType = '',
+}) => {
+  if (!hasValidR2Config()) {
+    throw new Error('Cloudflare R2 storage is not configured');
+  }
+
+  const endpointUrl = new URL(env.r2.endpoint);
+  const encodedKey = encodeObjectKey(key);
+  const canonicalUri = `/${encodeURIComponent(env.r2.bucketName)}/${encodedKey}`;
+  const targetUrl = `${endpointUrl.origin}${canonicalUri}`;
+
+  const payload = Buffer.isBuffer(body) ? body : Buffer.from(body || '');
+  const payloadHash = sha256Hex(payload);
+  const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, '');
+  const dateStamp = amzDate.slice(0, 8);
+  const region = env.r2.region || 'auto';
+  const service = 's3';
+
+  const headerPairs = [
+    ['host', endpointUrl.host],
+    ['x-amz-content-sha256', payloadHash],
+    ['x-amz-date', amzDate],
+  ];
+
+  if (contentType) {
+    headerPairs.push(['content-type', contentType]);
+  }
+
+  headerPairs.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+
+  const canonicalHeaders = headerPairs
+    .map(([name, value]) => `${name}:${String(value).trim()}\n`)
+    .join('');
+  const signedHeaders = headerPairs.map(([name]) => name).join(';');
+
+  const canonicalRequest = [
+    method.toUpperCase(),
+    canonicalUri,
+    '',
+    canonicalHeaders,
+    signedHeaders,
+    payloadHash,
+  ].join('\n');
+
+  const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`;
+  const stringToSign = [
+    'AWS4-HMAC-SHA256',
+    amzDate,
+    credentialScope,
+    sha256Hex(canonicalRequest),
+  ].join('\n');
+
+  const kDate = hmac(`AWS4${env.r2.secretAccessKey}`, dateStamp);
+  const kRegion = hmac(kDate, region);
+  const kService = hmac(kRegion, service);
+  const kSigning = hmac(kService, 'aws4_request');
+  const signature = hmacHex(kSigning, stringToSign);
+
+  const headers = {
+    'x-amz-content-sha256': payloadHash,
+    'x-amz-date': amzDate,
+    Authorization: `AWS4-HMAC-SHA256 Credential=${env.r2.accessKeyId}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`,
+  };
+
+  if (contentType) {
+    headers['Content-Type'] = contentType;
+  }
+
+  const response = await fetch(targetUrl, {
+    method: method.toUpperCase(),
+    headers,
+    body: method.toUpperCase() === 'PUT' ? payload : undefined,
+  });
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => '');
+    throw new Error(
+      `Cloudflare R2 ${method.toUpperCase()} failed (${response.status}): ${errText || response.statusText}`
+    );
+  }
+
+  return response;
+};
+
+export const putR2Object = ({ key, body, contentType }) =>
+  sendR2Request({ method: 'PUT', key, body, contentType });
+
+export const deleteR2Object = ({ key }) =>
+  sendR2Request({ method: 'DELETE', key });
 ```
 
 ### File: `backend/src/controllers/admin/account/adminProfileController.js`
@@ -1807,6 +5937,50 @@ export const deleteProduct = asyncHandler(async (req, res) => {
 });
 ```
 
+### File: `backend/src/controllers/admin/catalog/reviewController.js`
+
+```javascript
+import asyncHandler from '../../../utils/asyncHandler.js';
+import { validateObjectId } from '../../../validators/authValidator.js';
+import {
+  deleteAdminProductReview,
+  listAdminReviews,
+} from '../../../services/catalog/reviewService.js';
+
+export const getReviews = asyncHandler(async (req, res) => {
+  const result = await listAdminReviews({
+    page: req.query.page,
+    limit: req.query.limit,
+    search: req.query.search,
+    category: req.query.category,
+    productId: req.query.productId,
+    rating: req.query.rating,
+    sort: req.query.sort,
+  });
+
+  res.status(200).json({
+    success: true,
+    ...result,
+  });
+});
+
+export const deleteReview = asyncHandler(async (req, res) => {
+  validateObjectId(req.params.productId, 'Product');
+  validateObjectId(req.params.reviewId, 'Review');
+
+  const result = await deleteAdminProductReview({
+    productId: req.params.productId,
+    reviewId: req.params.reviewId,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: 'Review deleted successfully',
+    ...result,
+  });
+});
+```
+
 ### File: `backend/src/controllers/admin/marketing/couponController.js`
 
 ```javascript
@@ -1874,6 +6048,59 @@ export const deleteCoupon = asyncHandler(async (req, res) => {
 });
 ```
 
+### File: `backend/src/controllers/admin/marketing/dealController.js`
+
+```javascript
+import asyncHandler from '../../../utils/asyncHandler.js';
+import {
+  createAdminDeal,
+  deleteAdminDeal,
+  listAdminDeals,
+  toggleAdminDealStatus,
+  updateAdminDeal,
+} from '../../../services/marketing/dealService.js';
+
+export const getDeals = asyncHandler(async (req, res) => {
+  const deals = await listAdminDeals();
+  res.status(200).json({ success: true, deals });
+});
+
+export const createDeal = asyncHandler(async (req, res) => {
+  const deal = await createAdminDeal(req.body);
+  res.status(201).json({
+    success: true,
+    message: 'Deal of the Day created successfully',
+    deal,
+  });
+});
+
+export const updateDeal = asyncHandler(async (req, res) => {
+  const deal = await updateAdminDeal(req.params.id, req.body);
+  res.status(200).json({
+    success: true,
+    message: 'Deal of the Day updated successfully',
+    deal,
+  });
+});
+
+export const toggleDealStatus = asyncHandler(async (req, res) => {
+  const deal = await toggleAdminDealStatus(req.params.id);
+  res.status(200).json({
+    success: true,
+    message: deal.isActive ? 'Deal activated' : 'Deal paused',
+    deal,
+  });
+});
+
+export const deleteDeal = asyncHandler(async (req, res) => {
+  await deleteAdminDeal(req.params.id);
+  res.status(200).json({
+    success: true,
+    message: 'Deal deleted successfully',
+  });
+});
+```
+
 ### File: `backend/src/controllers/admin/users/userManagementController.js`
 
 ```javascript
@@ -1923,91 +6150,6 @@ export const toggleBlockUser = asyncHandler(async (req, res) => {
       ? `${user.name} has been blocked`
       : `${user.name} has been unblocked`,
     user,
-  });
-});
-```
-
-### File: `backend/src/controllers/shared/emailChangeController.js`
-
-```javascript
-import asyncHandler from '../../utils/asyncHandler.js';
-import { sanitizeUser } from '../../utils/serializers.js';
-import { requireFields } from '../../validators/authValidator.js';
-import {
-  confirmCurrentEmailVerification,
-  confirmUserEmailChange,
-  requestCurrentEmailVerification,
-  requestUserEmailChange,
-} from '../../services/account/profileService.js';
-
-export const requestCurrentEmailOtp = asyncHandler(async (req, res) => {
-  const { currentEmail } = req.body;
-  requireFields([currentEmail], 'Current registered email address is required');
-
-  const { email, expiresAt } = await requestCurrentEmailVerification({
-    userId: req.user._id,
-    currentEmail: req.user.email,
-    enteredEmail: currentEmail,
-  });
-
-  res.status(200).json({
-    success: true,
-    message: `Verification OTP sent to ${email}`,
-    expiresAt,
-  });
-});
-
-export const verifyCurrentEmail = asyncHandler(async (req, res) => {
-  const { currentEmail, otp } = req.body;
-  requireFields([currentEmail, otp], 'Current email and 6-digit OTP are required');
-
-  const { verifiedUntil } = await confirmCurrentEmailVerification({
-    userId: req.user._id,
-    currentEmail: req.user.email,
-    enteredEmail: currentEmail,
-    otp,
-  });
-
-  res.status(200).json({
-    success: true,
-    message: 'Current email verified! You can now enter your new email address.',
-    verifiedUntil,
-  });
-});
-
-export const requestEmailChangeOtp = asyncHandler(async (req, res) => {
-  const { newEmail } = req.body;
-  requireFields([newEmail], 'New email address is required');
-
-  const { email, expiresAt } = await requestUserEmailChange({
-    userId: req.user._id,
-    currentEmail: req.user.email,
-    newEmail,
-  });
-
-  res.status(200).json({
-    success: true,
-    message: `Verification OTP sent to ${email}`,
-    expiresAt,
-  });
-});
-
-export const verifyEmailChange = asyncHandler(async (req, res) => {
-  const { newEmail, otp } = req.body;
-  requireFields([newEmail, otp], 'New email and OTP are required');
-
-  const updatedAccount = await confirmUserEmailChange({
-    userId: req.user._id,
-    currentEmail: req.user.email,
-    newEmail,
-    otp,
-  });
-
-  res.status(200).json({
-    success: true,
-    message: 'Email address updated and verified!',
-    email: updatedAccount.email,
-    user: sanitizeUser(updatedAccount),
   });
 });
 ```
@@ -2095,7 +6237,11 @@ import { requireFields, validatePasswordPair } from '../../../validators/authVal
 import issueAuthTokens from '../../../services/auth/tokenService.js';
 import {
   changeAccountPassword,
+  confirmCurrentEmailVerification,
+  confirmUserEmailChange,
   fetchUserProfile,
+  requestCurrentEmailVerification,
+  requestUserEmailChange,
   updateProfileDetails,
 } from '../../../services/account/profileService.js';
 
@@ -2136,6 +6282,77 @@ export const changeUserPassword = asyncHandler(async (req, res) => {
   res.status(200).json({
     success: true,
     message: 'Password changed successfully',
+  });
+});
+
+export const requestCurrentEmailOtp = asyncHandler(async (req, res) => {
+  const { currentEmail } = req.body;
+  requireFields([currentEmail], 'Current registered email address is required');
+
+  const { email, expiresAt } = await requestCurrentEmailVerification({
+    userId: req.user._id,
+    currentEmail: req.user.email,
+    enteredEmail: currentEmail,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: `Verification OTP sent to ${email}`,
+    expiresAt,
+  });
+});
+
+export const verifyCurrentEmail = asyncHandler(async (req, res) => {
+  const { currentEmail, otp } = req.body;
+  requireFields([currentEmail, otp], 'Current email and 6-digit OTP are required');
+
+  const { verifiedUntil } = await confirmCurrentEmailVerification({
+    userId: req.user._id,
+    currentEmail: req.user.email,
+    enteredEmail: currentEmail,
+    otp,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: 'Current email verified! You can now enter your new email address.',
+    verifiedUntil,
+  });
+});
+
+export const requestEmailChangeOtp = asyncHandler(async (req, res) => {
+  const { newEmail } = req.body;
+  requireFields([newEmail], 'New email address is required');
+
+  const { email, expiresAt } = await requestUserEmailChange({
+    userId: req.user._id,
+    currentEmail: req.user.email,
+    newEmail,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: `Verification OTP sent to ${email}`,
+    expiresAt,
+  });
+});
+
+export const verifyEmailChange = asyncHandler(async (req, res) => {
+  const { newEmail, otp } = req.body;
+  requireFields([newEmail, otp], 'New email and OTP are required');
+
+  const updatedAccount = await confirmUserEmailChange({
+    userId: req.user._id,
+    currentEmail: req.user.email,
+    newEmail,
+    otp,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: 'Email address updated and verified!',
+    email: updatedAccount.email,
+    user: sanitizeUser(updatedAccount),
   });
 });
 ```
@@ -2309,6 +6526,72 @@ export const googleAuthCallback = asyncHandler(async (req, res) => {
 });
 ```
 
+### File: `backend/src/controllers/user/cartController.js`
+
+```javascript
+import asyncHandler from '../../utils/asyncHandler.js';
+import {
+  addItemToCart,
+  getUserCart,
+  removeCartItem,
+  updateCartItemQuantity,
+} from '../../services/cartService.js';
+
+export const getCart = asyncHandler(async (req, res) => {
+  const cart = await getUserCart(req.user._id);
+  res.status(200).json({
+    success: true,
+    cart,
+  });
+});
+
+export const addToCart = asyncHandler(async (req, res) => {
+  const { productId, quantity, selectedColor, selectedTier } = req.body;
+  const { cart, wishlist } = await addItemToCart({
+    userId: req.user._id,
+    productId,
+    quantity,
+    selectedColor,
+    selectedTier,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: 'Added to cart',
+    cart,
+    wishlist,
+  });
+});
+
+export const updateCartQuantity = asyncHandler(async (req, res) => {
+  const { productId, action, quantity } = req.body;
+  const cart = await updateCartItemQuantity({
+    userId: req.user._id,
+    productId,
+    action,
+    quantity,
+  });
+
+  res.status(200).json({
+    success: true,
+    cart,
+  });
+});
+
+export const deleteCartItem = asyncHandler(async (req, res) => {
+  const cart = await removeCartItem({
+    userId: req.user._id,
+    productId: req.params.productId,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: 'Removed from cart',
+    cart,
+  });
+});
+```
+
 ### File: `backend/src/controllers/user/catalog/categoryController.js`
 
 ```javascript
@@ -2348,6 +6631,7 @@ export const getCatalogProducts = asyncHandler(async (req, res) => {
     maxPrice: req.query.maxPrice,
     sort: req.query.sort,
     featuredOnly: req.query.featured,
+    ids: req.query.ids,
   });
 
   res.status(200).json({
@@ -2374,6 +6658,86 @@ export const getCatalogProductBySlugOrId = asyncHandler(async (req, res) => {
     product,
     relatedProducts,
     coupons,
+  });
+});
+
+export const postProductReview = asyncHandler(async (req, res) => {
+  const product = await addStorefrontProductReview({
+    idOrSlug: req.params.idOrSlug,
+    user: req.user,
+    rating: req.body.rating,
+    comment: req.body.comment,
+  });
+
+  res.status(201).json({
+    success: true,
+    message: 'Review submitted',
+    product,
+  });
+});
+```
+
+### File: `backend/src/controllers/user/marketing/dealController.js`
+
+```javascript
+import asyncHandler from '../../../utils/asyncHandler.js';
+import { listPublicDeals } from '../../../services/marketing/dealService.js';
+
+export const getPublicDeals = asyncHandler(async (req, res) => {
+  const deals = await listPublicDeals();
+  res.status(200).json({ success: true, deals });
+});
+```
+
+### File: `backend/src/controllers/user/productController.js`
+
+```javascript
+
+import asyncHandler from '../../utils/asyncHandler.js';
+import {
+  getStorefrontFilterMetadata,
+  getStorefrontProductDetails,
+  listStorefrontProducts,
+  addStorefrontProductReview,
+} from '../../services/storeProductService.js';
+
+export const getCatalogProducts = asyncHandler(async (req, res) => {
+  const result = await listStorefrontProducts({
+    page: req.query.page,
+    limit: req.query.limit,
+    search: req.query.search,
+    category: req.query.category,
+    brand: req.query.brand,
+    tier: req.query.tier,
+    minPrice: req.query.minPrice,
+    maxPrice: req.query.maxPrice,
+    sort: req.query.sort,
+    featuredOnly: req.query.featured,
+  });
+
+  res.status(200).json({
+    success: true,
+    ...result,
+  });
+});
+
+export const getCatalogFilters = asyncHandler(async (req, res) => {
+  const metadata = await getStorefrontFilterMetadata();
+
+  res.status(200).json({
+    success: true,
+    ...metadata,
+  });
+});
+
+export const getCatalogProductBySlugOrId = asyncHandler(async (req, res) => {
+  const { product, relatedProducts } =
+    await getStorefrontProductDetails(req.params.idOrSlug);
+
+  res.status(200).json({
+    success: true,
+    product,
+    relatedProducts,
   });
 });
 
@@ -2515,6 +6879,39 @@ import {
   getUserWishlist,
   toggleWishlistItem,
 } from '../../../services/shopping/wishlistService.js';
+
+export const getWishlist = asyncHandler(async (req, res) => {
+  const wishlist = await getUserWishlist(req.user._id);
+  res.status(200).json({
+    success: true,
+    wishlist,
+  });
+});
+
+export const toggleWishlist = asyncHandler(async (req, res) => {
+  const { productId } = req.body;
+  const { added, wishlist } = await toggleWishlistItem({
+    userId: req.user._id,
+    productId,
+  });
+
+  res.status(200).json({
+    success: true,
+    added,
+    message: added ? 'Added to wishlist' : 'Removed from wishlist',
+    wishlist,
+  });
+});
+```
+
+### File: `backend/src/controllers/user/wishlistController.js`
+
+```javascript
+import asyncHandler from '../../utils/asyncHandler.js';
+import {
+  getUserWishlist,
+  toggleWishlistItem,
+} from '../../services/wishlistService.js';
 
 export const getWishlist = asyncHandler(async (req, res) => {
   const wishlist = await getUserWishlist(req.user._id);
@@ -2776,6 +7173,11 @@ const cartItemSchema = new mongoose.Schema(
       ref: 'Product',
       required: true,
     },
+    variant: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Variant',
+      default: null,
+    },
     quantity: {
       type: Number,
       required: true,
@@ -2950,6 +7352,105 @@ const Coupon = mongoose.model('Coupon', couponSchema);
 export default Coupon;
 ```
 
+### File: `backend/src/models/DealOfTheDay.js`
+
+```javascript
+import mongoose from 'mongoose';
+
+const dealOfTheDaySchema = new mongoose.Schema(
+  {
+    product: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Product',
+      required: [true, 'Product is required'],
+      index: true,
+    },
+    variantId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Variant',
+      default: null,
+    },
+    variantColor: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    variantTier: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    variantHex: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    image: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    badgeText: {
+      type: String,
+      trim: true,
+      maxlength: [40, 'Badge text cannot exceed 40 characters'],
+      default: 'Deal of the Day',
+    },
+    headline: {
+      type: String,
+      trim: true,
+      maxlength: [120, 'Headline cannot exceed 120 characters'],
+      default: '',
+    },
+    description: {
+      type: String,
+      trim: true,
+      maxlength: [280, 'Description cannot exceed 280 characters'],
+      default: '',
+    },
+    dealPrice: {
+      type: Number,
+      required: [true, 'Deal price is required'],
+      min: [1, 'Deal price must be at least 1'],
+    },
+    discountPercentage: {
+      type: Number,
+      min: [0, 'Discount cannot be negative'],
+      max: [95, 'Discount cannot exceed 95%'],
+      default: 0,
+    },
+    ctaText: {
+      type: String,
+      trim: true,
+      maxlength: [40, 'CTA text cannot exceed 40 characters'],
+      default: 'Grab Deal Now',
+    },
+    startsAt: {
+      type: Date,
+      default: Date.now,
+    },
+    endsAt: {
+      type: Date,
+      required: [true, 'Countdown end time is required'],
+    },
+    sortOrder: {
+      type: Number,
+      default: 0,
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+      index: true,
+    },
+  },
+  { timestamps: true }
+);
+
+dealOfTheDaySchema.index({ isActive: 1, endsAt: 1, sortOrder: 1 });
+
+export default mongoose.model('DealOfTheDay', dealOfTheDaySchema);
+```
+
 ### File: `backend/src/models/Otp.js`
 
 ```javascript
@@ -3005,20 +7506,7 @@ export default Otp;
 ```javascript
 import mongoose from 'mongoose';
 import crypto from 'crypto';
-
-const productVariantSchema = new mongoose.Schema(
-  {
-    color: { type: String, trim: true, default: '' },
-    tier: { type: String, trim: true, default: '' },
-    sku: { type: String, trim: true, uppercase: true, default: '' },
-    regularPrice: { type: Number, min: 0, default: 0 },
-    salePrice: { type: Number, min: 0, default: 0 },
-    stock: { type: Number, min: 0, default: 0 },
-    maxOrderQuantity: { type: Number, min: 1, default: 5 },
-    isFeatured: { type: Boolean, default: false },
-  },
-  { _id: true }
-);
+import { computeDiscountPercentage } from './Variant.js';
 
 const colorImageGroupSchema = new mongoose.Schema(
   {
@@ -3126,10 +7614,6 @@ const productSchema = new mongoose.Schema(
       type: [colorImageGroupSchema],
       default: [],
     },
-    variants: {
-      type: [productVariantSchema],
-      default: [],
-    },
     isFeatured: {
       type: Boolean,
       default: false,
@@ -3158,8 +7642,19 @@ const productSchema = new mongoose.Schema(
       default: [],
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
+  }
 );
+
+productSchema.virtual('variants', {
+  ref: 'Variant',
+  localField: '_id',
+  foreignField: 'product',
+  match: { isDeleted: false },
+});
 
 productSchema.index({ isDeleted: 1, isListed: 1, createdAt: -1 });
 productSchema.index({ isDeleted: 1, category: 1, salePrice: 1 });
@@ -3168,54 +7663,12 @@ productSchema.index(
   { unique: true, partialFilterExpression: { isDeleted: false } }
 );
 
-const toSkuToken = (value = '') => {
-  const words = String(value)
-    .toUpperCase()
-    .split(/[^A-Z0-9]+/)
-    .filter(Boolean);
-  if (words.length === 0) return '';
-  if (words.length === 1) return words[0].slice(0, 3);
-  return words
-    .slice(0, 2)
-    .map((word) => word.slice(0, 2))
-    .join('');
-};
-
 productSchema.pre('validate', function () {
   if (!this.sku) {
     this.sku = 'MB-' + crypto.randomBytes(3).toString('hex').toUpperCase();
   }
 
-  if (Array.isArray(this.variants) && this.variants.length > 0) {
-    const usedSkus = new Set(
-      this.variants
-        .map((v) => (v?.sku ? String(v.sku).trim().toUpperCase() : ''))
-        .filter(Boolean)
-    );
-
-    this.variants.forEach((variant) => {
-      if (!variant || String(variant.sku || '').trim()) return;
-      const parts = [
-        this.sku,
-        toSkuToken(variant.color),
-        toSkuToken(variant.tier),
-      ].filter(Boolean);
-      const baseCode = parts.join('-') || this.sku;
-      let candidate = baseCode;
-      let suffix = 2;
-      while (usedSkus.has(candidate)) {
-        candidate = `${baseCode}-${suffix}`;
-        suffix += 1;
-      }
-      usedSkus.add(candidate);
-      variant.sku = candidate;
-    });
-  }
-
-  if (this.regularPrice > 0 && this.salePrice >= 0) {
-    const diff = Math.max(0, this.regularPrice - this.salePrice);
-    this.discountPercentage = Math.round((diff / this.regularPrice) * 100);
-  }
+  this.discountPercentage = computeDiscountPercentage(this.regularPrice, this.salePrice);
 });
 
 const Product = mongoose.model('Product', productSchema);
@@ -3399,6 +7852,115 @@ const User = mongoose.model('User', userSchema);
 export default User;
 ```
 
+### File: `backend/src/models/Variant.js`
+
+```javascript
+import mongoose from 'mongoose';
+
+export const toSkuToken = (value = '') => {
+  const words = String(value)
+    .toUpperCase()
+    .split(/[^A-Z0-9]+/)
+    .filter(Boolean);
+  if (words.length === 0) return '';
+  if (words.length === 1) return words[0].slice(0, 3);
+  return words
+    .slice(0, 2)
+    .map((word) => word.slice(0, 2))
+    .join('');
+};
+
+export const computeDiscountPercentage = (regularPrice = 0, salePrice = 0) => {
+  if (regularPrice > 0 && salePrice >= 0) {
+    const diff = Math.max(0, regularPrice - salePrice);
+    return Math.round((diff / regularPrice) * 100);
+  }
+  return 0;
+};
+
+const variantSchema = new mongoose.Schema(
+  {
+    product: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Product',
+      required: [true, 'Parent product is required'],
+      index: true,
+    },
+    color: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    hex: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    tier: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    sku: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: '',
+    },
+    regularPrice: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+    salePrice: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+    discountPercentage: {
+      type: Number,
+      default: 0,
+    },
+    stock: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+    maxOrderQuantity: {
+      type: Number,
+      min: 1,
+      default: 5,
+    },
+    isFeatured: {
+      type: Boolean,
+      default: false,
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+    isDeleted: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+  },
+  { timestamps: true }
+);
+
+variantSchema.index({ product: 1, isDeleted: 1 });
+variantSchema.index({ product: 1, color: 1, tier: 1 });
+variantSchema.index({ tier: 1, isDeleted: 1, isActive: 1 });
+variantSchema.index({ sku: 1 });
+
+variantSchema.pre('validate', function () {
+  this.discountPercentage = computeDiscountPercentage(this.regularPrice, this.salePrice);
+});
+
+const Variant = mongoose.model('Variant', variantSchema);
+export default Variant;
+```
+
 ### File: `backend/src/routes/admin/account/adminProfileRoutes.js`
 
 ```javascript
@@ -3516,6 +8078,26 @@ router.delete('/:id', deleteProduct);
 export default router;
 ```
 
+### File: `backend/src/routes/admin/catalog/reviewRoutes.js`
+
+```javascript
+import express from 'express';
+import {
+  deleteReview,
+  getReviews,
+} from '../../../controllers/admin/catalog/reviewController.js';
+import { protectAdmin, adminOnly } from '../../../middlewares/authMiddleware.js';
+
+const router = express.Router();
+
+router.use(protectAdmin, adminOnly);
+
+router.get('/', getReviews);
+router.delete('/:productId/:reviewId', deleteReview);
+
+export default router;
+```
+
 ### File: `backend/src/routes/admin/index.js`
 
 ```javascript
@@ -3525,7 +8107,9 @@ import adminProfileRoutes from './account/adminProfileRoutes.js';
 import userManagementRoutes from './users/userManagementRoutes.js';
 import categoryRoutes from './catalog/categoryRoutes.js';
 import productRoutes from './catalog/productRoutes.js';
+import reviewRoutes from './catalog/reviewRoutes.js';
 import couponRoutes from './marketing/couponRoutes.js';
+import dealRoutes from './marketing/dealRoutes.js';
 
 const router = express.Router();
 
@@ -3534,7 +8118,9 @@ router.use('/profile', adminProfileRoutes);
 router.use('/users', userManagementRoutes);
 router.use('/categories', categoryRoutes);
 router.use('/products', productRoutes);
+router.use('/reviews', reviewRoutes);
 router.use('/coupons', couponRoutes);
+router.use('/deals', dealRoutes);
 
 export default router;
 ```
@@ -3561,6 +8147,32 @@ router.post('/', createCoupon);
 router.put('/:id', updateCoupon);
 router.patch('/:id/toggle-status', toggleCouponStatus);
 router.delete('/:id', deleteCoupon);
+
+export default router;
+```
+
+### File: `backend/src/routes/admin/marketing/dealRoutes.js`
+
+```javascript
+import express from 'express';
+import {
+  createDeal,
+  deleteDeal,
+  getDeals,
+  toggleDealStatus,
+  updateDeal,
+} from '../../../controllers/admin/marketing/dealController.js';
+import { protectAdmin, adminOnly } from '../../../middlewares/authMiddleware.js';
+
+const router = express.Router();
+
+router.use(protectAdmin, adminOnly);
+
+router.get('/', getDeals);
+router.post('/', createDeal);
+router.put('/:id', updateDeal);
+router.patch('/:id/toggle-status', toggleDealStatus);
+router.delete('/:id', deleteDeal);
 
 export default router;
 ```
@@ -3649,13 +8261,11 @@ import {
   getUserProfile,
   updateUserProfile,
   changeUserPassword,
-} from '../../../controllers/user/account/profileController.js';
-import {
   requestCurrentEmailOtp,
   verifyCurrentEmail,
   requestEmailChangeOtp,
   verifyEmailChange,
-} from '../../../controllers/shared/emailChangeController.js';
+} from '../../../controllers/user/account/profileController.js';
 import { protectUser } from '../../../middlewares/authMiddleware.js';
 import upload from '../../../middlewares/uploadMiddleware.js';
 
@@ -3693,7 +8303,7 @@ import {
   googleAuthCallback,
 } from '../../../controllers/user/auth/authController.js';
 import { protectUser } from '../../../middlewares/authMiddleware.js';
-import { resolveClientBaseUrl } from '../../../config/env.js';
+import { resolveClientBaseUrl, resolveGoogleCallbackUrl } from '../../../config/env.js';
 
 const router = express.Router();
 
@@ -3708,14 +8318,19 @@ router.post('/reset-password', resetUserPassword);
 router.get('/me', protectUser, getUserMe);
 router.post('/logout', logoutUser);
 
-router.get(
-  '/google',
-  passport.authenticate('google', { scope: ['profile', 'email'], session: false })
-);
+router.get('/google', (req, res, next) => {
+  const callbackURL = resolveGoogleCallbackUrl(req);
+  return passport.authenticate('google', {
+    scope: ['profile', 'email'],
+    session: false,
+    callbackURL,
+  })(req, res, next);
+});
 
 router.get('/google/callback', (req, res, next) => {
   const clientBaseUrl = resolveClientBaseUrl(req);
-  passport.authenticate('google', { session: false }, (err, user) => {
+  const callbackURL = resolveGoogleCallbackUrl(req);
+  passport.authenticate('google', { session: false, callbackURL }, (err, user) => {
     if (err || !user) {
       return res.redirect(`${clientBaseUrl}/login?error=sso_failed`);
     }
@@ -3723,6 +8338,30 @@ router.get('/google/callback', (req, res, next) => {
     return next();
   })(req, res, next);
 }, googleAuthCallback);
+
+export default router;
+```
+
+### File: `backend/src/routes/user/cartRoutes.js`
+
+```javascript
+import express from 'express';
+import {
+  addToCart,
+  deleteCartItem,
+  getCart,
+  updateCartQuantity,
+} from '../../controllers/user/cartController.js';
+import { protectUser } from '../../middlewares/authMiddleware.js';
+
+const router = express.Router();
+
+router.use(protectUser);
+
+router.get('/', getCart);
+router.post('/add', addToCart);
+router.patch('/update', updateCartQuantity);
+router.delete('/remove/:productId', deleteCartItem);
 
 export default router;
 ```
@@ -3776,6 +8415,7 @@ import productRoutes from './catalog/productRoutes.js';
 import cartRoutes from './shopping/cartRoutes.js';
 import wishlistRoutes from './shopping/wishlistRoutes.js';
 import couponRoutes from './shopping/couponRoutes.js';
+import dealRoutes from './marketing/dealRoutes.js';
 
 const router = express.Router();
 
@@ -3787,6 +8427,44 @@ router.use('/products', productRoutes);
 router.use('/cart', cartRoutes);
 router.use('/wishlist', wishlistRoutes);
 router.use('/coupons', couponRoutes);
+router.use('/deals', dealRoutes);
+
+export default router;
+```
+
+### File: `backend/src/routes/user/marketing/dealRoutes.js`
+
+```javascript
+import express from 'express';
+import { getPublicDeals } from '../../../controllers/user/marketing/dealController.js';
+
+const router = express.Router();
+
+router.get('/', getPublicDeals);
+
+export default router;
+```
+
+### File: `backend/src/routes/user/productRoutes.js`
+
+```javascript
+import express from 'express';
+import {
+  getCatalogFilters,
+  getCatalogProductBySlugOrId,
+  getCatalogProducts,
+  postProductReview,
+} from '../../controllers/user/productController.js';
+
+import { protectUser } from '../../middlewares/authMiddleware.js';
+
+const router = express.Router();
+
+router.get('/', getCatalogProducts);
+router.get('/filters', getCatalogFilters);
+router.get('/:idOrSlug', getCatalogProductBySlugOrId);
+
+router.post('/:idOrSlug/reviews', protectUser, postProductReview);
 
 export default router;
 ```
@@ -3844,6 +8522,26 @@ import {
   toggleWishlist,
 } from '../../../controllers/user/shopping/wishlistController.js';
 import { protectUser } from '../../../middlewares/authMiddleware.js';
+
+const router = express.Router();
+
+router.use(protectUser);
+
+router.get('/', getWishlist);
+router.post('/toggle', toggleWishlist);
+
+export default router;
+```
+
+### File: `backend/src/routes/user/wishlistRoutes.js`
+
+```javascript
+import express from 'express';
+import {
+  getWishlist,
+  toggleWishlist,
+} from '../../controllers/user/wishlistController.js';
+import { protectUser } from '../../middlewares/authMiddleware.js';
 
 const router = express.Router();
 
@@ -4044,7 +8742,7 @@ import User from '../../models/User.js';
 import Address from '../../models/Address.js';
 import Otp from '../../models/Otp.js';
 import ApiError from '../../utils/ApiError.js';
-import { syncProfileImage } from '../common/s3Service.js';
+import { syncProfileImage } from '../common/r2Service.js';
 import { createAndSendOtp, verifyOtpCode } from '../common/otpService.js';
 import { getScopeForRole, revokeAllUserTokens } from '../auth/tokenService.js';
 import { normalizeEmail, validateEmailAddress } from '../../validators/authValidator.js';
@@ -4342,7 +9040,7 @@ import bcrypt from 'bcryptjs';
 import User from '../../models/User.js';
 import ApiError from '../../utils/ApiError.js';
 import { createAndSendOtp, verifyOtpCode } from '../common/otpService.js';
-import { syncProfileImage } from '../common/s3Service.js';
+import { syncProfileImage } from '../common/r2Service.js';
 import { revokeAllUserTokens } from '../auth/tokenService.js';
 import {
   normalizeEmail,
@@ -4477,7 +9175,7 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import RefreshToken from '../../models/RefreshToken.js';
 import User from '../../models/User.js';
-import { env } from '../../config/env.js';
+import { env, isTunnelHostname } from '../../config/env.js';
 
 const TOKEN_ISSUER = 'mobifys';
 
@@ -4556,17 +9254,33 @@ export const isTokenIssuedBeforePasswordChange = (user, tokenIatSeconds) => {
   return passwordChangedSec > tokenIatSeconds;
 };
 
-const getBaseCookieOptions = () => ({
+const isSecureRequest = (req) => {
+  if (env.isProd) return true;
+  if (!req) return false;
+  if (req.secure) return true;
+  const forwardedProto = String(req.get?.('x-forwarded-proto') || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  if (forwardedProto === 'https') return true;
+  const forwardedHost = String(req.get?.('x-forwarded-host') || '')
+    .split(',')[0]
+    .trim();
+  const hostname = forwardedHost.split(':')[0];
+  return isTunnelHostname(hostname);
+};
+
+const getBaseCookieOptions = (req) => ({
   httpOnly: true,
-  secure: env.isProd,
+  secure: isSecureRequest(req),
   sameSite: 'lax',
 });
 
-export const clearAuthCookies = (res, scope) => {
+export const clearAuthCookies = (res, scope, req = res?.req) => {
   const cfg = SCOPE_CONFIG[scope];
   if (!cfg) return;
 
-  const base = getBaseCookieOptions();
+  const base = getBaseCookieOptions(req);
   res.clearCookie(cfg.accessCookieName, { ...base, path: '/' });
   res.clearCookie(cfg.refreshCookieName, { ...base, path: cfg.refreshCookiePath });
 };
@@ -4674,7 +9388,7 @@ export const issueAuthTokens = async ({
     ip: req?.ip || '',
   });
 
-  const baseCookie = getBaseCookieOptions();
+  const baseCookie = getBaseCookieOptions(req);
   res.cookie(cfg.accessCookieName, accessToken, {
     ...baseCookie,
     path: '/',
@@ -5069,13 +9783,276 @@ export const resetUserPasswordWithOtp = async ({ email, newPassword }) => {
 };
 ```
 
+### File: `backend/src/services/cartService.js`
+
+```javascript
+import Cart from '../models/Cart.js';
+import Product from '../models/Product.js';
+import Category from '../models/Category.js';
+import User from '../models/User.js';
+import ApiError from '../utils/ApiError.js';
+import { validateObjectId } from '../validators/authValidator.js';
+
+const buildCartPayload = async (userId) => {
+  const cart = await Cart.findOne({ userId })
+    .populate({
+      path: 'items.product',
+      select:
+        'name slug sku brand category regularPrice salePrice discountPercentage stock maxOrderQuantity images variants isListed isDeleted',
+      populate: {
+        path: 'category',
+        select: 'name slug isListed isDeleted',
+      },
+    })
+    .lean();
+
+  if (!cart || !Array.isArray(cart.items)) {
+    return {
+      items: [],
+      totalItems: 0,
+      subtotalMrp: 0,
+      subtotalSale: 0,
+      totalDiscount: 0,
+      hasUnavailableItems: false,
+      canCheckout: false,
+    };
+  }
+
+  let totalItems = 0;
+  let subtotalMrp = 0;
+  let subtotalSale = 0;
+  let hasUnavailableItems = false;
+
+  const formattedItems = cart.items
+    .filter((item) => item.product)
+    .map((item) => {
+      const p = item.product;
+      const isCategoryActive = Boolean(
+        p.category && !p.category.isDeleted && p.category.isListed
+      );
+      const isAvailable = Boolean(!p.isDeleted && p.isListed && isCategoryActive);
+      const isOutOfStock = !isAvailable || (p.stock ?? 0) <= 0;
+      const exceedsStock = isAvailable && item.quantity > p.stock;
+      const maxAllowed = Math.max(
+        1,
+        Math.min(p.stock || 1, p.maxOrderQuantity || 5)
+      );
+
+      if (isOutOfStock || exceedsStock) {
+        hasUnavailableItems = true;
+      }
+
+      const unitMrp = Number(p.regularPrice) || 0;
+      const unitSale = Number(p.salePrice) || 0;
+      const lineMrp = unitMrp * item.quantity;
+      const lineSale = unitSale * item.quantity;
+
+      totalItems += item.quantity;
+      if (!isOutOfStock) {
+        subtotalMrp += lineMrp;
+        subtotalSale += lineSale;
+      }
+
+      return {
+        _id: item._id,
+        product: p,
+        quantity: item.quantity,
+        selectedColor: item.selectedColor || '',
+        selectedTier: item.selectedTier || '',
+        isAvailable,
+        isOutOfStock,
+        exceedsStock,
+        maxAllowed,
+        lineMrp,
+        lineSale,
+        lineSavings: Math.max(0, lineMrp - lineSale),
+      };
+    });
+
+  const totalDiscount = Math.max(0, subtotalMrp - subtotalSale);
+  const canCheckout = formattedItems.length > 0 && !hasUnavailableItems;
+
+  return {
+    items: formattedItems,
+    totalItems,
+    subtotalMrp,
+    subtotalSale,
+    totalDiscount,
+    hasUnavailableItems,
+    canCheckout,
+  };
+};
+
+export const getUserCart = async (userId) => buildCartPayload(userId);
+
+export const addItemToCart = async ({
+  userId,
+  productId,
+  quantity = 1,
+  selectedColor = '',
+  selectedTier = '',
+}) => {
+  validateObjectId(productId, 'Product');
+  const addQty = Math.max(1, parseInt(quantity, 10) || 1);
+
+  const product = await Product.findById(productId)
+    .populate('category', 'isListed isDeleted')
+    .lean();
+
+  if (
+    !product ||
+    product.isDeleted ||
+    !product.isListed ||
+    !product.category ||
+    product.category.isDeleted ||
+    !product.category.isListed
+  ) {
+    throw new ApiError(410, 'This product is currently unavailable or unlisted', {
+      code: 'PRODUCT_UNAVAILABLE',
+    });
+  }
+
+  if ((product.stock ?? 0) <= 0) {
+    throw new ApiError(400, 'This product is currently out of stock');
+  }
+
+  const maxLimit = Math.min(product.stock, product.maxOrderQuantity || 5);
+  let cart = await Cart.findOne({ userId });
+  if (!cart) {
+    cart = new Cart({ userId, items: [] });
+  }
+
+  const existingIndex = cart.items.findIndex(
+    (item) => item.product.toString() === product._id.toString()
+  );
+
+  if (existingIndex > -1) {
+    const currentQty = cart.items[existingIndex].quantity;
+    if (currentQty >= maxLimit) {
+      throw new ApiError(
+        400,
+        product.stock < (product.maxOrderQuantity || 5)
+          ? `Only ${product.stock} unit(s) available in stock`
+          : `Maximum ${maxLimit} units allowed per order`
+      );
+    }
+    cart.items[existingIndex].quantity = Math.min(maxLimit, currentQty + addQty);
+    if (selectedColor) cart.items[existingIndex].selectedColor = selectedColor;
+    if (selectedTier) cart.items[existingIndex].selectedTier = selectedTier;
+  } else {
+    if (addQty > maxLimit) {
+      throw new ApiError(400, `You can add up to ${maxLimit} unit(s) of this product`);
+    }
+    cart.items.push({
+      product: product._id,
+      quantity: addQty,
+      selectedColor: selectedColor || product.variants?.[0]?.color || '',
+      selectedTier: selectedTier || product.variants?.[0]?.tier || 'Standard',
+    });
+  }
+
+  await cart.save();
+
+  // Automatically remove product from user's wishlist when added to cart
+  const updatedUser = await User.findByIdAndUpdate(
+    userId,
+    { $pull: { wishlist: product._id } },
+    { new: true }
+  )
+    .select('wishlist')
+    .lean();
+
+  const cartData = await buildCartPayload(userId);
+  return {
+    cart: cartData,
+    wishlist: updatedUser?.wishlist || [],
+  };
+};
+
+export const updateCartItemQuantity = async ({ userId, productId, action, quantity }) => {
+  validateObjectId(productId, 'Product');
+
+  const cart = await Cart.findOne({ userId });
+  if (!cart) {
+    throw new ApiError(404, 'Cart not found');
+  }
+
+  const itemIndex = cart.items.findIndex(
+    (item) => item.product.toString() === productId.toString()
+  );
+  if (itemIndex === -1) {
+    throw new ApiError(404, 'Item not found in cart');
+  }
+
+  const product = await Product.findById(productId)
+    .populate('category', 'isListed isDeleted')
+    .lean();
+
+  if (
+    !product ||
+    product.isDeleted ||
+    !product.isListed ||
+    !product.category ||
+    product.category.isDeleted ||
+    !product.category.isListed
+  ) {
+    throw new ApiError(410, 'This product is no longer available. Please remove it from your cart.', {
+      code: 'PRODUCT_UNAVAILABLE',
+    });
+  }
+
+  if ((product.stock ?? 0) <= 0) {
+    throw new ApiError(400, 'This product is out of stock. Please remove it to proceed.');
+  }
+
+  const currentQty = cart.items[itemIndex].quantity;
+  let nextQty = currentQty;
+
+  if (action === 'increment') {
+    nextQty = currentQty + 1;
+  } else if (action === 'decrement') {
+    nextQty = currentQty - 1;
+  } else if (quantity !== undefined) {
+    nextQty = parseInt(quantity, 10);
+  }
+
+  if (!Number.isInteger(nextQty) || nextQty < 1) {
+    throw new ApiError(400, 'Quantity cannot be less than 1');
+  }
+
+  const maxOrderLimit = product.maxOrderQuantity || 5;
+  if (nextQty > product.stock) {
+    throw new ApiError(400, `Only ${product.stock} unit(s) available in stock`);
+  }
+  if (nextQty > maxOrderLimit) {
+    throw new ApiError(400, `Maximum ${maxOrderLimit} units allowed per order`);
+  }
+
+  cart.items[itemIndex].quantity = nextQty;
+  await cart.save();
+
+  return buildCartPayload(userId);
+};
+
+export const removeCartItem = async ({ userId, productId }) => {
+  validateObjectId(productId, 'Product');
+
+  await Cart.updateOne(
+    { userId },
+    { $pull: { items: { product: productId } } }
+  );
+
+  return buildCartPayload(userId);
+};
+```
+
 ### File: `backend/src/services/catalog/categoryService.js`
 
 ```javascript
 import Category from '../../models/Category.js';
 import Product from '../../models/Product.js';
 import ApiError from '../../utils/ApiError.js';
-import { syncProfileImage } from '../common/s3Service.js';
+import { syncProfileImage } from '../common/r2Service.js';
 import { validateCategoryPayload } from '../../validators/categoryValidator.js';
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -5295,8 +10272,14 @@ export const listStorefrontCategories = async () =>
 import Product from '../../models/Product.js';
 import Category from '../../models/Category.js';
 import ApiError from '../../utils/ApiError.js';
-import { uploadToS3, deleteFromS3 } from '../common/s3Service.js';
+import { uploadToR2, deleteFromR2 } from '../common/r2Service.js';
 import { validateProductPayload } from '../../validators/productValidator.js';
+import {
+  attachVariantsToProduct,
+  attachVariantsToProducts,
+  softDeleteVariantsForProduct,
+  syncProductVariants,
+} from './variantService.js';
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -5342,10 +10325,11 @@ export const listAdminProducts = async ({
       .lean(),
   ]);
 
+  const productsWithVariants = await attachVariantsToProducts(products);
   const totalPages = Math.ceil(totalProducts / parsedLimit) || 1;
 
   return {
-    products,
+    products: productsWithVariants,
     pagination: {
       currentPage: parsedPage,
       totalPages,
@@ -5365,7 +10349,7 @@ export const getAdminProductById = async (productId) => {
   if (!product) {
     throw new ApiError(404, 'Product not found');
   }
-  return product;
+  return attachVariantsToProduct(product);
 };
 
 const parseJsonPayload = (value, fieldLabel) => {
@@ -5385,7 +10369,7 @@ const resolveProductMedia = async ({ body, files = [], currentImages = [] }) => 
   }
 
   const newUploadedUrls = files.length
-    ? await Promise.all(files.map((file) => uploadToS3(file, 'products')))
+    ? await Promise.all(files.map((file) => uploadToR2(file, 'products')))
     : [];
 
   let orderedEntries = [
@@ -5422,7 +10406,7 @@ const resolveProductMedia = async ({ body, files = [], currentImages = [] }) => 
 
   const finalImages = orderedEntries.map((item) => item.url);
   if (finalImages.length < 3) {
-    await Promise.all(newUploadedUrls.map((url) => deleteFromS3(url).catch(() => {})));
+    await Promise.all(newUploadedUrls.map((url) => deleteFromR2(url).catch(() => {})));
     throw new ApiError(400, 'Please upload at least 3 cropped product images');
   }
 
@@ -5473,17 +10457,35 @@ export const createAdminProduct = async ({ body, files = [] }) => {
     throw new ApiError(404, 'Selected category does not exist');
   }
 
+  const { variants: validatedVariants = [], ...productFields } = validated;
+
   const { finalImages, colorImages } = await resolveProductMedia({
     body,
     files,
     currentImages: [],
   });
 
-  return Product.create({
-    ...validated,
+  const product = await Product.create({
+    ...productFields,
     images: finalImages,
     colorImages,
   });
+
+  try {
+    const savedVariants = await syncProductVariants({
+      productId: product._id,
+      baseSku: product.sku,
+      variants: validatedVariants,
+      colorImages,
+    });
+    return {
+      ...product.toObject(),
+      variants: savedVariants,
+    };
+  } catch (error) {
+    await Product.deleteOne({ _id: product._id }).catch(() => {});
+    throw error;
+  }
 };
 
 export const updateAdminProduct = async ({ productId, body, files = [] }) => {
@@ -5519,14 +10521,33 @@ export const updateAdminProduct = async ({ productId, body, files = [] }) => {
   });
 
   const removedUrls = product.images.filter((url) => !finalImages.includes(url));
-  await Promise.all(removedUrls.map((url) => deleteFromS3(url).catch(() => {})));
+  await Promise.all(removedUrls.map((url) => deleteFromR2(url).catch(() => {})));
 
-  Object.assign(product, validated);
+  const { variants: validatedVariants, ...productFields } = validated;
+
+  Object.assign(product, productFields);
   product.images = finalImages;
   product.colorImages = colorImages;
   await product.save();
 
-  return product;
+  if (validatedVariants !== undefined) {
+    const savedVariants = await syncProductVariants({
+      productId: product._id,
+      baseSku: product.sku,
+      variants: validatedVariants,
+      colorImages,
+    });
+    await Product.collection.updateOne(
+      { _id: product._id },
+      { $unset: { variants: '' } }
+    );
+    return {
+      ...product.toObject(),
+      variants: savedVariants,
+    };
+  }
+
+  return attachVariantsToProduct(product.toObject());
 };
 
 export const toggleAdminProductStatus = async (productId) => {
@@ -5549,6 +10570,233 @@ export const softDeleteAdminProduct = async (productId) => {
   product.isDeleted = true;
   product.isListed = false;
   await product.save();
+  await softDeleteVariantsForProduct(product._id);
+};
+```
+
+### File: `backend/src/services/catalog/reviewService.js`
+
+```javascript
+import mongoose from 'mongoose';
+import Product from '../../models/Product.js';
+import ApiError from '../../utils/ApiError.js';
+
+const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const SORT_STAGE_MAP = {
+  newest: { createdAt: -1, _id: -1 },
+  oldest: { createdAt: 1, _id: 1 },
+  highest: { rating: -1, createdAt: -1 },
+  lowest: { rating: 1, createdAt: -1 },
+};
+
+export const recalculateProductRatingStats = (product) => {
+  const reviews = Array.isArray(product?.reviews) ? product.reviews : [];
+  product.ratingsCount = reviews.length;
+  const sum = reviews.reduce((acc, r) => acc + (Number(r.rating) || 0), 0);
+  product.ratingsAverage =
+    product.ratingsCount > 0
+      ? Number((sum / product.ratingsCount).toFixed(1))
+      : 0;
+};
+
+export const listAdminReviews = async ({
+  page = 1,
+  limit = 10,
+  search = '',
+  category = 'all',
+  productId = 'all',
+  rating = 'all',
+  sort = 'newest',
+}) => {
+  const parsedPage = Math.max(1, parseInt(page, 10) || 1);
+  const parsedLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
+  const cleanSearch = typeof search === 'string' ? search.trim() : '';
+  const cleanSort = typeof sort === 'string' ? sort.toLowerCase() : 'newest';
+  const sortStage = SORT_STAGE_MAP[cleanSort] || SORT_STAGE_MAP.newest;
+
+  const productMatch = {
+    isDeleted: false,
+    'reviews.0': { $exists: true },
+  };
+
+  if (category && category !== 'all') {
+    if (!mongoose.Types.ObjectId.isValid(category)) {
+      return {
+        reviews: [],
+        stats: { totalReviews: 0, averageRating: 0, fiveStarCount: 0, lowRatingCount: 0 },
+        pagination: {
+          currentPage: parsedPage,
+          totalPages: 1,
+          totalReviews: 0,
+          limit: parsedLimit,
+          showingFrom: 0,
+          showingTo: 0,
+        },
+      };
+    }
+    productMatch.category = new mongoose.Types.ObjectId(category);
+  }
+
+  if (productId && productId !== 'all') {
+    if (!mongoose.Types.ObjectId.isValid(productId)) {
+      return {
+        reviews: [],
+        stats: { totalReviews: 0, averageRating: 0, fiveStarCount: 0, lowRatingCount: 0 },
+        pagination: {
+          currentPage: parsedPage,
+          totalPages: 1,
+          totalReviews: 0,
+          limit: parsedLimit,
+          showingFrom: 0,
+          showingTo: 0,
+        },
+      };
+    }
+    productMatch._id = new mongoose.Types.ObjectId(productId);
+  }
+
+  const reviewMatch = {};
+  const parsedRating = Number(rating);
+  if (rating && rating !== 'all' && Number.isInteger(parsedRating) && parsedRating >= 1 && parsedRating <= 5) {
+    reviewMatch.rating = parsedRating;
+  }
+
+  if (cleanSearch) {
+    const regex = { $regex: escapeRegex(cleanSearch), $options: 'i' };
+    reviewMatch.$or = [
+      { userName: regex },
+      { comment: regex },
+      { 'product.name': regex },
+      { 'product.sku': regex },
+      { 'category.name': regex },
+    ];
+  }
+
+  const skip = (parsedPage - 1) * parsedLimit;
+
+  const pipeline = [
+    { $match: productMatch },
+    {
+      $lookup: {
+        from: 'categories',
+        localField: 'category',
+        foreignField: '_id',
+        as: 'categoryDoc',
+      },
+    },
+    {
+      $unwind: {
+        path: '$categoryDoc',
+        preserveNullAndEmptyArrays: true,
+      },
+    },
+    { $unwind: '$reviews' },
+    {
+      $project: {
+        _id: '$reviews._id',
+        rating: '$reviews.rating',
+        comment: '$reviews.comment',
+        userId: '$reviews.userId',
+        userName: '$reviews.userName',
+        createdAt: '$reviews.createdAt',
+        updatedAt: '$reviews.updatedAt',
+        product: {
+          _id: '$_id',
+          name: '$name',
+          slug: '$slug',
+          sku: '$sku',
+          image: { $arrayElemAt: ['$images', 0] },
+          ratingsAverage: '$ratingsAverage',
+          ratingsCount: '$ratingsCount',
+        },
+        category: {
+          _id: '$categoryDoc._id',
+          name: '$categoryDoc.name',
+          slug: '$categoryDoc.slug',
+        },
+      },
+    },
+  ];
+
+  if (Object.keys(reviewMatch).length > 0) {
+    pipeline.push({ $match: reviewMatch });
+  }
+
+  pipeline.push(
+    { $sort: sortStage },
+    {
+      $facet: {
+        items: [{ $skip: skip }, { $limit: parsedLimit }],
+        summary: [
+          {
+            $group: {
+              _id: null,
+              totalReviews: { $sum: 1 },
+              averageRating: { $avg: '$rating' },
+              fiveStarCount: {
+                $sum: { $cond: [{ $eq: ['$rating', 5] }, 1, 0] },
+              },
+              lowRatingCount: {
+                $sum: { $cond: [{ $lte: ['$rating', 2] }, 1, 0] },
+              },
+            },
+          },
+        ],
+      },
+    }
+  );
+
+  const [aggregated] = await Product.aggregate(pipeline);
+  const items = aggregated?.items || [];
+  const rawSummary = aggregated?.summary?.[0];
+  const totalReviews = rawSummary?.totalReviews || 0;
+  const totalPages = Math.ceil(totalReviews / parsedLimit) || 1;
+
+  return {
+    reviews: items,
+    stats: {
+      totalReviews,
+      averageRating: rawSummary?.averageRating
+        ? Number(rawSummary.averageRating.toFixed(1))
+        : 0,
+      fiveStarCount: rawSummary?.fiveStarCount || 0,
+      lowRatingCount: rawSummary?.lowRatingCount || 0,
+    },
+    pagination: {
+      currentPage: parsedPage,
+      totalPages,
+      totalReviews,
+      limit: parsedLimit,
+      showingFrom: totalReviews === 0 ? 0 : skip + 1,
+      showingTo: Math.min(skip + parsedLimit, totalReviews),
+    },
+  };
+};
+
+export const deleteAdminProductReview = async ({ productId, reviewId }) => {
+  const product = await Product.findOne({ _id: productId, isDeleted: false });
+  if (!product) {
+    throw new ApiError(404, 'Product not found');
+  }
+
+  const targetIndex = product.reviews.findIndex(
+    (review) => String(review._id) === String(reviewId)
+  );
+
+  if (targetIndex === -1) {
+    throw new ApiError(404, 'Review not found');
+  }
+
+  product.reviews.splice(targetIndex, 1);
+  recalculateProductRatingStats(product);
+  await product.save();
+
+  return {
+    productId: product._id,
+    ratingsAverage: product.ratingsAverage,
+    ratingsCount: product.ratingsCount,
+  };
 };
 ```
 
@@ -5561,6 +10809,1849 @@ import Product from '../../models/Product.js';
 import Category from '../../models/Category.js';
 import ApiError from '../../utils/ApiError.js';
 import { getAvailableCouponsForProduct } from '../shopping/couponService.js';
+import {
+  attachVariantsToProduct,
+  attachVariantsToProducts,
+  findProductIdsByTier,
+} from './variantService.js';
+import { recalculateProductRatingStats } from './reviewService.js';
+
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const SORT_MAP = {
+  featured: { isFeatured: -1, createdAt: -1 },
+  latest: { createdAt: -1 },
+  price_asc: { salePrice: 1, createdAt: -1 },
+  price_desc: { salePrice: -1, createdAt: -1 },
+  name_asc: { name: 1, createdAt: -1 },
+  name_desc: { name: -1, createdAt: -1 },
+};
+
+const getActiveCategoryIds = async () => {
+  const activeCategories = await Category.find({
+    isDeleted: false,
+    isListed: true,
+  })
+    .select('_id name slug image description')
+    .sort({ createdAt: 1 })
+    .lean();
+
+  return activeCategories;
+};
+
+export const listStorefrontProducts = async ({
+  page = 1,
+  limit = 9,
+  search = '',
+  category = '',
+  brand = '',
+  tier = '',
+  minPrice,
+  maxPrice,
+  sort = 'featured',
+  featuredOnly = false,
+  ids = '',
+}) => {
+  const parsedPage = Math.max(1, parseInt(page, 10) || 1);
+  const parsedLimit = Math.min(48, Math.max(1, parseInt(limit, 10) || 9));
+  const cleanSearch = typeof search === 'string' ? search.trim() : '';
+  const cleanSort = typeof sort === 'string' ? sort.toLowerCase() : 'featured';
+  const sortOrder = SORT_MAP[cleanSort] || SORT_MAP.featured;
+
+  const activeCategories = await getActiveCategoryIds();
+
+  const activeCategoryMap = new Map(
+    activeCategories.map((c) => [c._id.toString(), c])
+  );
+
+  const activeSlugMap = new Map(
+    activeCategories.map((c) => [c.slug.toLowerCase(), c._id])
+  );
+
+  const activeIds = activeCategories.map((c) => c._id);
+
+  const query = {
+    isDeleted: false,
+    isListed: true,
+    category: { $in: activeIds },
+  };
+
+  if (featuredOnly === true || featuredOnly === 'true') {
+    query.isFeatured = true;
+  }
+
+  // Optional explicit product ID list (e.g. recently viewed lookup)
+  if (ids !== undefined && ids !== '') {
+    const rawIds = Array.isArray(ids) ? ids : String(ids).split(',');
+    const validIds = [...new Set(rawIds.map((id) => String(id).trim()))]
+      .filter((id) => mongoose.Types.ObjectId.isValid(id))
+      .slice(0, 24)
+      .map((id) => new mongoose.Types.ObjectId(id));
+
+    query._id = { $in: validIds };
+  }
+
+  // Category filter supports comma-separated slugs or ObjectIds
+  if (category && category !== 'all') {
+    const tokens = String(category)
+      .split(',')
+      .map((t) => t.trim().toLowerCase())
+      .filter(Boolean);
+
+    const matchedIds = tokens
+      .map((token) => {
+        if (
+          mongoose.Types.ObjectId.isValid(token) &&
+          activeCategoryMap.has(token)
+        ) {
+          return new mongoose.Types.ObjectId(token);
+        }
+
+        return activeSlugMap.get(token) || null;
+      })
+      .filter(Boolean);
+
+    if (matchedIds.length > 0) {
+      query.category = { $in: matchedIds };
+    } else {
+      query.category = { $in: [] };
+    }
+  }
+
+  // Brand filter (comma-separated brand names)
+  if (brand && brand !== 'all') {
+    const brandList = String(brand)
+      .split(',')
+      .map((b) => b.trim())
+      .filter(Boolean);
+
+    if (brandList.length > 0) {
+      query.brand = {
+        $in: brandList.map(
+          (b) => new RegExp(`^${escapeRegex(b)}$`, 'i')
+        ),
+      };
+    }
+  }
+
+  // Variant tier filter (e.g., Standard / Pro) across Variant collection + legacy embedded fallback
+  if (tier && tier !== 'all') {
+    const matchingProductIds = await findProductIdsByTier(tier);
+    const tierRegex = {
+      $regex: `^${escapeRegex(String(tier).trim())}$`,
+      $options: 'i',
+    };
+    query.$and = [
+      ...(query.$and || []),
+      {
+        $or: [
+          { _id: { $in: matchingProductIds } },
+          { 'variants.tier': tierRegex },
+        ],
+      },
+    ];
+  }
+
+  // Price range filter
+  const parsedMin =
+    minPrice !== undefined && minPrice !== '' ? Number(minPrice) : null;
+
+  const parsedMax =
+    maxPrice !== undefined && maxPrice !== '' ? Number(maxPrice) : null;
+
+  if (
+    (parsedMin !== null && Number.isFinite(parsedMin)) ||
+    (parsedMax !== null && Number.isFinite(parsedMax))
+  ) {
+    query.salePrice = {};
+
+    if (
+      parsedMin !== null &&
+      Number.isFinite(parsedMin) &&
+      parsedMin >= 0
+    ) {
+      query.salePrice.$gte = parsedMin;
+    }
+
+    if (
+      parsedMax !== null &&
+      Number.isFinite(parsedMax) &&
+      parsedMax >= 0
+    ) {
+      query.salePrice.$lte = parsedMax;
+    }
+  }
+
+  // Search query across name, brand, description, highlights, sku
+  if (cleanSearch) {
+    const regex = {
+      $regex: escapeRegex(cleanSearch),
+      $options: 'i',
+    };
+
+    query.$or = [
+      { name: regex },
+      { brand: regex },
+      { description: regex },
+      { highlights: regex },
+      { sku: regex },
+    ];
+  }
+
+  const skip = (parsedPage - 1) * parsedLimit;
+
+  const productsQuery = Product.find(query)
+    .populate('category', 'name slug image')
+    .sort(sortOrder)
+    .skip(skip)
+    .limit(parsedLimit)
+    .lean();
+
+  if (cleanSort === 'name_asc' || cleanSort === 'name_desc') {
+    productsQuery.collation({ locale: 'en', strength: 2 });
+  }
+
+  const [totalProducts, products] = await Promise.all([
+    Product.countDocuments(query),
+    productsQuery,
+  ]);
+
+  const productsWithVariants = await attachVariantsToProducts(products);
+  const totalPages = Math.ceil(totalProducts / parsedLimit) || 1;
+
+  return {
+    products: productsWithVariants,
+    pagination: {
+      currentPage: parsedPage,
+      totalPages,
+      totalProducts,
+      limit: parsedLimit,
+      showingFrom: totalProducts === 0 ? 0 : skip + 1,
+      showingTo: Math.min(skip + parsedLimit, totalProducts),
+    },
+  };
+};
+
+export const getStorefrontFilterMetadata = async () => {
+  const activeCategories = await getActiveCategoryIds();
+  const activeIds = activeCategories.map((c) => c._id);
+
+  const baseMatch = {
+    isDeleted: false,
+    isListed: true,
+    category: { $in: activeIds },
+  };
+
+  const [categoryCounts, brandAgg, priceAgg] = await Promise.all([
+    Product.aggregate([
+      { $match: baseMatch },
+      { $group: { _id: '$category', count: { $sum: 1 } } },
+    ]),
+
+    Product.aggregate([
+      { $match: { ...baseMatch, brand: { $nin: ['', null] } } },
+      { $group: { _id: '$brand', count: { $sum: 1 } } },
+      { $sort: { count: -1, _id: 1 } },
+    ]),
+
+    Product.aggregate([
+      { $match: baseMatch },
+      {
+        $group: {
+          _id: null,
+          minPrice: { $min: '$salePrice' },
+          maxPrice: { $max: '$salePrice' },
+        },
+      },
+    ]),
+  ]);
+
+  const catCountMap = new Map(
+    categoryCounts.map((item) => [
+      item._id.toString(),
+      item.count,
+    ])
+  );
+
+  return {
+    categories: activeCategories.map((cat) => ({
+      ...cat,
+      productCount: catCountMap.get(cat._id.toString()) || 0,
+    })),
+
+    brands: brandAgg.map((b) => ({
+      name: b._id,
+      count: b.count,
+    })),
+
+    priceRange: {
+      min: priceAgg[0]?.minPrice ?? 0,
+      max: priceAgg[0]?.maxPrice ?? 1500000,
+    },
+  };
+};
+
+export const getStorefrontProductDetails = async (idOrSlug) => {
+  const filter = { isDeleted: false };
+
+  if (mongoose.Types.ObjectId.isValid(idOrSlug)) {
+    filter._id = idOrSlug;
+  } else {
+    filter.slug = String(idOrSlug).toLowerCase().trim();
+  }
+
+  const product = await Product.findOne(filter)
+    .populate('category', 'name slug isListed isDeleted')
+    .lean();
+
+  if (
+    !product ||
+    !product.isListed ||
+    !product.category ||
+    product.category.isDeleted ||
+    !product.category.isListed
+  ) {
+    throw new ApiError(
+      410,
+      'This product is currently unavailable or unlisted',
+      { code: 'PRODUCT_UNAVAILABLE' }
+    );
+  }
+
+  const [relatedProducts, coupons, productWithVariants] = await Promise.all([
+    Product.find({
+      _id: { $ne: product._id },
+      category: product.category._id,
+      isDeleted: false,
+      isListed: true,
+    })
+      .populate('category', 'name slug')
+      .sort({ isFeatured: -1, createdAt: -1 })
+      .limit(5)
+      .lean(),
+    getAvailableCouponsForProduct(product),
+    attachVariantsToProduct(product),
+  ]);
+
+  const relatedWithVariants = await attachVariantsToProducts(relatedProducts);
+
+  return {
+    product: productWithVariants,
+    relatedProducts: relatedWithVariants,
+    coupons,
+  };
+};
+
+// Add or update a storefront product review
+export const addStorefrontProductReview = async ({
+  idOrSlug,
+  user,
+  rating,
+  comment = '',
+}) => {
+  const numericRating = Number(rating);
+
+  if (
+    !Number.isFinite(numericRating) ||
+    numericRating < 1 ||
+    numericRating > 5
+  ) {
+    throw new ApiError(
+      400,
+      'Please select a rating between 1 and 5 stars'
+    );
+  }
+
+  const filter = { isDeleted: false };
+
+  if (mongoose.Types.ObjectId.isValid(idOrSlug)) {
+    filter._id = idOrSlug;
+  } else {
+    filter.slug = String(idOrSlug).toLowerCase().trim();
+  }
+
+  const product = await Product.findOne(filter).populate(
+    'category',
+    'isListed isDeleted'
+  );
+
+  if (
+    !product ||
+    !product.isListed ||
+    !product.category ||
+    product.category.isDeleted ||
+    !product.category.isListed
+  ) {
+    throw new ApiError(
+      410,
+      'This product is currently unavailable or unlisted',
+      { code: 'PRODUCT_UNAVAILABLE' }
+    );
+  }
+
+  // Check whether the user has already reviewed this product
+  const existingIdx = product.reviews.findIndex(
+    (r) => r.userId.toString() === user._id.toString()
+  );
+
+  if (existingIdx > -1) {
+    // Update existing review
+    product.reviews[existingIdx].rating = numericRating;
+    product.reviews[existingIdx].comment = String(comment).trim();
+    product.reviews[existingIdx].userName = user.name;
+  } else {
+    // Add new review
+    product.reviews.unshift({
+      userId: user._id,
+      userName: user.name,
+      rating: numericRating,
+      comment: String(comment).trim(),
+    });
+  }
+
+  // Recalculate rating statistics
+  recalculateProductRatingStats(product);
+
+  await product.save();
+
+  return product;
+};
+```
+
+### File: `backend/src/services/catalog/variantService.js`
+
+```javascript
+import mongoose from 'mongoose';
+import Variant, { computeDiscountPercentage, toSkuToken } from '../../models/Variant.js';
+
+const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const buildColorHexMap = (colorImages = []) => {
+  const map = new Map();
+  if (!Array.isArray(colorImages)) return map;
+  colorImages.forEach((group) => {
+    const key = String(group?.color || '').trim().toLowerCase();
+    const hex = String(group?.hex || '').trim();
+    if (key && hex && !map.has(key)) {
+      map.set(key, hex);
+    }
+  });
+  return map;
+};
+
+export const prepareVariantDocs = ({
+  productId,
+  baseSku = '',
+  variants = [],
+  colorImages = [],
+}) => {
+  if (!Array.isArray(variants) || variants.length === 0) {
+    return [];
+  }
+
+  const colorHexMap = buildColorHexMap(colorImages);
+  const usedSkus = new Set(
+    variants
+      .map((v) => (v?.sku ? String(v.sku).trim().toUpperCase() : ''))
+      .filter(Boolean)
+  );
+
+  return variants.map((variant) => {
+    const color = String(variant.color || '').trim();
+    const tier = String(variant.tier || '').trim();
+    let sku = String(variant.sku || '').trim().toUpperCase();
+
+    if (!sku) {
+      const parts = [baseSku, toSkuToken(color), toSkuToken(tier)].filter(Boolean);
+      const baseCode = parts.join('-') || String(baseSku || 'VAR');
+      let candidate = baseCode;
+      let suffix = 2;
+      while (usedSkus.has(candidate)) {
+        candidate = `${baseCode}-${suffix}`;
+        suffix += 1;
+      }
+      usedSkus.add(candidate);
+      sku = candidate;
+    }
+
+    const regularPrice = Number(variant.regularPrice) || 0;
+    const salePrice = Number(variant.salePrice) || 0;
+    const hex =
+      String(variant.hex || '').trim() ||
+      colorHexMap.get(color.toLowerCase()) ||
+      '';
+
+    const doc = {
+      product: productId,
+      color,
+      hex,
+      tier,
+      sku,
+      regularPrice,
+      salePrice,
+      discountPercentage: computeDiscountPercentage(regularPrice, salePrice),
+      stock: Number.isInteger(Number(variant.stock)) ? Number(variant.stock) : 0,
+      maxOrderQuantity: Number.isInteger(Number(variant.maxOrderQuantity))
+        ? Number(variant.maxOrderQuantity)
+        : 5,
+      isFeatured: Boolean(variant.isFeatured),
+      isActive: variant.isActive !== undefined ? Boolean(variant.isActive) : true,
+      isDeleted: Boolean(variant.isDeleted),
+    };
+
+    if (variant._id && mongoose.Types.ObjectId.isValid(variant._id)) {
+      doc._id = new mongoose.Types.ObjectId(variant._id);
+    }
+
+    return doc;
+  });
+};
+
+export const syncProductVariants = async ({
+  productId,
+  baseSku = '',
+  variants = [],
+  colorImages = [],
+}) => {
+  const docsToInsert = prepareVariantDocs({
+    productId,
+    baseSku,
+    variants,
+    colorImages,
+  });
+
+  await Variant.deleteMany({ product: productId });
+
+  if (docsToInsert.length === 0) {
+    return [];
+  }
+
+  const inserted = await Variant.insertMany(docsToInsert);
+  return inserted.map((doc) => doc.toObject());
+};
+
+export const attachVariantsToProducts = async (products = []) => {
+  if (!Array.isArray(products) || products.length === 0) {
+    return [];
+  }
+
+  const productIds = products.map((p) => p?._id).filter(Boolean);
+  if (productIds.length === 0) {
+    return products;
+  }
+
+  const variantDocs = await Variant.find({
+    product: { $in: productIds },
+    isDeleted: false,
+  })
+    .sort({ isFeatured: -1, createdAt: 1 })
+    .lean();
+
+  const variantsByProduct = new Map();
+  variantDocs.forEach((variant) => {
+    const key = String(variant.product);
+    if (!variantsByProduct.has(key)) {
+      variantsByProduct.set(key, []);
+    }
+    variantsByProduct.get(key).push(variant);
+  });
+
+  return products.map((product) => {
+    if (!product) return product;
+    const key = String(product._id);
+    const collectionVariants = variantsByProduct.get(key);
+
+    if (collectionVariants && collectionVariants.length > 0) {
+      return { ...product, variants: collectionVariants };
+    }
+
+    // Preserve legacy embedded variants if the product has not been migrated yet
+    if (Array.isArray(product.variants) && product.variants.length > 0) {
+      return product;
+    }
+
+    return { ...product, variants: [] };
+  });
+};
+
+export const attachVariantsToProduct = async (product) => {
+  if (!product) return null;
+  const [withVariants] = await attachVariantsToProducts([product]);
+  return withVariants;
+};
+
+export const softDeleteVariantsForProduct = async (productId) => {
+  await Variant.updateMany(
+    { product: productId },
+    { $set: { isDeleted: true, isActive: false } }
+  );
+};
+
+export const findProductIdsByTier = async (tier) => {
+  const cleanTier = String(tier || '').trim();
+  if (!cleanTier) return [];
+
+  return Variant.distinct('product', {
+    isDeleted: false,
+    isActive: true,
+    tier: {
+      $regex: `^${escapeRegex(cleanTier)}$`,
+      $options: 'i',
+    },
+  });
+};
+```
+
+### File: `backend/src/services/common/emailService.js`
+
+```javascript
+import crypto from 'crypto';
+import nodemailer from 'nodemailer';
+import { env } from '../../config/env.js';
+import { buildOtpEmail } from '../../templates/emailTemplates.js';
+
+let cachedTransporter = null;
+
+const getTransporter = () => {
+  if (!cachedTransporter) {
+    const auth = {
+      user: env.email.user,
+      pass: env.email.pass,
+    };
+
+    if (env.email.smtpHost) {
+      const port = env.email.smtpPort || 587;
+      cachedTransporter = nodemailer.createTransport({
+        host: env.email.smtpHost,
+        port,
+        secure: env.email.smtpSecure || port === 465,
+        pool: true,
+        auth,
+      });
+    } else {
+      cachedTransporter = nodemailer.createTransport({
+        host: 'smtp.gmail.com',
+        port: 465,
+        secure: true,
+        pool: true,
+        auth,
+      });
+    }
+  }
+  return cachedTransporter;
+};
+
+export const sendOtpEmail = async (toEmail, otp, purpose) => {
+  const { subject, text, html } = buildOtpEmail(otp, purpose);
+
+  // Local dev fallback if Gmail credentials are not configured
+  if (!env.email.user || !env.email.pass || env.email.user === 'your_email@gmail.com') {
+    console.log(`\n========================================`);
+    console.log(`[DEV OTP] To: ${toEmail} | Purpose: ${purpose}`);
+    console.log(`[DEV OTP] 6-Digit Code: ${otp}`);
+    console.log(`========================================\n`);
+    return;
+  }
+
+  const fromAddress = env.email.fromAddress || env.email.user;
+  const fromDomain = fromAddress.split('@')[1] || 'gmail.com';
+  const fromName = env.email.fromName || 'Mobifys';
+
+  await getTransporter().sendMail({
+    from: `"${fromName}" <${fromAddress}>`,
+    replyTo: env.email.replyTo || fromAddress,
+    to: toEmail,
+    subject,
+    text,
+    html,
+    messageId: `<${crypto.randomUUID()}@${fromDomain}>`,
+    headers: {
+      'X-Auto-Response-Suppress': 'OOF, AutoReply',
+    },
+  });
+};
+```
+
+### File: `backend/src/services/common/otpService.js`
+
+```javascript
+import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
+import Otp from '../../models/Otp.js';
+import ApiError from '../../utils/ApiError.js';
+import { sendOtpEmail } from '../common/emailService.js';
+
+const OTP_TTL_MS = 2 * 60 * 1000;
+const MAX_OTP_ATTEMPTS = 5;
+
+export const createAndSendOtp = async ({ email, purpose, userId = null }) => {
+  await Otp.deleteMany({ email, purpose, verifiedAt: null });
+
+  const plainOtp = crypto.randomInt(100000, 999999).toString();
+  const otpHash = await bcrypt.hash(plainOtp, 10);
+  const expiresAt = new Date(Date.now() + OTP_TTL_MS);
+
+  await Otp.create({
+    userId,
+    email,
+    otpHash,
+    purpose,
+    expiresAt,
+  });
+
+  await sendOtpEmail(email, plainOtp, purpose);
+  return { expiresAt };
+};
+
+export const verifyOtpCode = async ({ email, otp, purpose }) => {
+  const record = await Otp.findOne({ email, purpose, verifiedAt: null }).sort({
+    createdAt: -1,
+  });
+
+  if (!record) {
+    throw new ApiError(400, 'OTP not found or already used. Please request a new code.');
+  }
+
+  if (record.expiresAt < new Date()) {
+    throw new ApiError(400, 'OTP has expired. Please click Resend OTP.');
+  }
+
+  if (record.attempts >= MAX_OTP_ATTEMPTS) {
+    throw new ApiError(400, 'Too many failed attempts. Please request a new OTP.');
+  }
+
+  const isMatch = await bcrypt.compare(otp, record.otpHash);
+  if (!isMatch) {
+    record.attempts += 1;
+    await record.save();
+    throw new ApiError(400, 'Invalid OTP code. Please try again.');
+  }
+
+  record.verifiedAt = new Date();
+  await record.save();
+
+  return record;
+};
+```
+
+### File: `backend/src/services/common/r2Service.js`
+
+```javascript
+import crypto from 'crypto';
+import path from 'path';
+import fs from 'fs/promises';
+import { deleteR2Object, hasValidR2Config, putR2Object } from '../../config/r2.js';
+import { env } from '../../config/env.js';
+
+const extractObjectKey = (fileUrl = '') => {
+  if (!fileUrl) return '';
+  if (env.r2.publicUrl && fileUrl.startsWith(`${env.r2.publicUrl}/`)) {
+    return fileUrl.slice(env.r2.publicUrl.length + 1);
+  }
+  if (fileUrl.includes('.r2.dev/')) {
+    return fileUrl.split('.r2.dev/')[1];
+  }
+  return '';
+};
+
+export const uploadToR2 = async (file, folder = 'profiles') => {
+  const ext = path.extname(file.originalname || '');
+  const randomName = `${crypto.randomBytes(16).toString('hex')}${ext}`;
+
+  if (!hasValidR2Config()) {
+    const localDir = path.join(process.cwd(), 'uploads', folder);
+    await fs.mkdir(localDir, { recursive: true });
+    await fs.writeFile(path.join(localDir, randomName), file.buffer);
+    return `/uploads/${folder}/${randomName}`;
+  }
+
+  const key = `${folder}/${randomName}`;
+  await putR2Object({
+    key,
+    body: file.buffer,
+    contentType: file.mimetype || 'application/octet-stream',
+  });
+
+  return `${env.r2.publicUrl}/${key}`;
+};
+
+export const deleteFromR2 = async (fileUrl) => {
+  if (!fileUrl) return;
+
+  if (fileUrl.includes('/uploads/')) {
+    const relPath = fileUrl.split('/uploads/')[1];
+    const fullPath = path.join(process.cwd(), 'uploads', relPath);
+    await fs.unlink(fullPath).catch(() => {});
+    return;
+  }
+
+  if (!hasValidR2Config()) return;
+
+  const key = extractObjectKey(fileUrl);
+  if (!key) return;
+
+  await deleteR2Object({ key });
+};
+
+export const syncProfileImage = async ({
+  currentImageUrl = '',
+  file,
+  removeImage = false,
+  folder = 'profiles',
+}) => {
+  if (file) {
+    const nextImageUrl = await uploadToR2(file, folder);
+    if (currentImageUrl) {
+      await deleteFromR2(currentImageUrl).catch(() => {});
+    }
+    return nextImageUrl;
+  }
+
+  if (removeImage && currentImageUrl) {
+    await deleteFromR2(currentImageUrl).catch(() => {});
+    return '';
+  }
+
+  return currentImageUrl;
+};
+```
+
+### File: `backend/src/services/marketing/dealService.js`
+
+```javascript
+import mongoose from 'mongoose';
+import DealOfTheDay from '../../models/DealOfTheDay.js';
+import Product from '../../models/Product.js';
+import Variant from '../../models/Variant.js';
+import ApiError from '../../utils/ApiError.js';
+
+const POPULATE_PRODUCT_SELECT =
+  'name slug description highlights regularPrice salePrice discountPercentage images colorImages stock isListed isDeleted';
+const POPULATE_VARIANT_SELECT = 'color hex tier sku regularPrice salePrice discountPercentage stock';
+
+const computeDiscountPercentage = (regularPrice, dealPrice) => {
+  if (!regularPrice || regularPrice <= 0 || dealPrice >= regularPrice) {
+    return 0;
+  }
+  return Math.min(95, Math.max(0, Math.round(((regularPrice - dealPrice) / regularPrice) * 100)));
+};
+
+const validateDealPayload = async (payload = {}, existingDeal = null) => {
+  const productId = payload.product || existingDeal?.product;
+  if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
+    throw new ApiError(400, 'Please select a valid product');
+  }
+
+  const product = await Product.findOne({ _id: productId, isDeleted: false }).lean();
+  if (!product) {
+    throw new ApiError(404, 'Selected product was not found');
+  }
+
+  let selectedVariant = null;
+  const rawVariantId =
+    payload.variantId !== undefined ? payload.variantId : existingDeal?.variantId;
+  if (rawVariantId && mongoose.Types.ObjectId.isValid(rawVariantId)) {
+    selectedVariant = await Variant.findOne({
+      _id: rawVariantId,
+      product: product._id,
+      isDeleted: false,
+    }).lean();
+    if (!selectedVariant) {
+      throw new ApiError(404, 'Selected product variant was not found');
+    }
+  }
+
+  const regularPrice = Number(
+    selectedVariant?.regularPrice || product.regularPrice || product.salePrice || 1
+  );
+  const rawDealPrice =
+    payload.dealPrice !== undefined && payload.dealPrice !== ''
+      ? Number(payload.dealPrice)
+      : existingDeal?.dealPrice ?? Number(selectedVariant?.salePrice || product.salePrice || regularPrice);
+
+  if (!Number.isFinite(rawDealPrice) || rawDealPrice < 1) {
+    throw new ApiError(400, 'Deal price must be a valid positive number');
+  }
+  if (rawDealPrice > regularPrice) {
+    throw new ApiError(400, `Deal price cannot exceed MRP (₹${regularPrice})`);
+  }
+
+  const startsAt = payload.startsAt
+    ? new Date(payload.startsAt)
+    : existingDeal?.startsAt || new Date();
+  const endsAt = payload.endsAt ? new Date(payload.endsAt) : existingDeal?.endsAt;
+
+  if (!endsAt || Number.isNaN(endsAt.getTime())) {
+    throw new ApiError(400, 'Please provide a valid countdown end date and time');
+  }
+  if (Number.isNaN(startsAt.getTime())) {
+    throw new ApiError(400, 'Please provide a valid start date and time');
+  }
+  if (endsAt <= startsAt) {
+    throw new ApiError(400, 'Countdown end time must be after the start time');
+  }
+
+  const discountPercentage =
+    payload.discountPercentage !== undefined && payload.discountPercentage !== ''
+      ? Math.min(95, Math.max(0, Math.round(Number(payload.discountPercentage))))
+      : computeDiscountPercentage(regularPrice, rawDealPrice);
+
+  const variantColor = String(
+    payload.variantColor ?? selectedVariant?.color ?? existingDeal?.variantColor ?? ''
+  ).trim();
+  const variantTier = String(
+    payload.variantTier ?? selectedVariant?.tier ?? existingDeal?.variantTier ?? ''
+  ).trim();
+  const variantHex = String(
+    payload.variantHex ?? selectedVariant?.hex ?? existingDeal?.variantHex ?? ''
+  ).trim();
+  const image = String(payload.image ?? existingDeal?.image ?? '').trim();
+
+  return {
+    product: product._id,
+    variantId: selectedVariant?._id || null,
+    variantColor,
+    variantTier,
+    variantHex,
+    image,
+    badgeText: String(payload.badgeText ?? existingDeal?.badgeText ?? 'Deal of the Day').trim() || 'Deal of the Day',
+    headline: String(payload.headline ?? existingDeal?.headline ?? '').trim(),
+    description: String(payload.description ?? existingDeal?.description ?? '').trim(),
+    dealPrice: Math.round(rawDealPrice),
+    discountPercentage,
+    ctaText: String(payload.ctaText ?? existingDeal?.ctaText ?? 'Grab Deal Now').trim() || 'Grab Deal Now',
+    startsAt,
+    endsAt,
+    sortOrder: Number.isFinite(Number(payload.sortOrder))
+      ? Number(payload.sortOrder)
+      : existingDeal?.sortOrder ?? 0,
+    isActive:
+      payload.isActive !== undefined
+        ? Boolean(payload.isActive)
+        : existingDeal?.isActive ?? true,
+  };
+};
+
+const findPopulatedDealById = (id) =>
+  DealOfTheDay.findById(id)
+    .populate({ path: 'product', select: POPULATE_PRODUCT_SELECT })
+    .populate({ path: 'variantId', select: POPULATE_VARIANT_SELECT })
+    .lean();
+
+export const listAdminDeals = async () => {
+  const deals = await DealOfTheDay.find()
+    .populate({ path: 'product', select: POPULATE_PRODUCT_SELECT })
+    .populate({ path: 'variantId', select: POPULATE_VARIANT_SELECT })
+    .sort({ sortOrder: 1, createdAt: -1 })
+    .lean();
+
+  return deals;
+};
+
+export const createAdminDeal = async (payload) => {
+  const validated = await validateDealPayload(payload);
+  const created = await DealOfTheDay.create(validated);
+  return findPopulatedDealById(created._id);
+};
+
+export const updateAdminDeal = async (dealId, payload) => {
+  const existing = await DealOfTheDay.findById(dealId);
+  if (!existing) {
+    throw new ApiError(404, 'Deal not found');
+  }
+
+  const validated = await validateDealPayload(payload, existing);
+  Object.assign(existing, validated);
+  await existing.save();
+
+  return findPopulatedDealById(existing._id);
+};
+
+export const toggleAdminDealStatus = async (dealId) => {
+  const deal = await DealOfTheDay.findById(dealId);
+  if (!deal) {
+    throw new ApiError(404, 'Deal not found');
+  }
+  deal.isActive = !deal.isActive;
+  await deal.save();
+  return findPopulatedDealById(deal._id);
+};
+
+export const deleteAdminDeal = async (dealId) => {
+  const deleted = await DealOfTheDay.findByIdAndDelete(dealId);
+  if (!deleted) {
+    throw new ApiError(404, 'Deal not found');
+  }
+  return deleted;
+};
+
+export const listPublicDeals = async () => {
+  const now = new Date();
+  const deals = await DealOfTheDay.find({
+    isActive: true,
+    endsAt: { $gt: now },
+    $or: [{ startsAt: null }, { startsAt: { $lte: now } }],
+  })
+    .populate({ path: 'product', select: POPULATE_PRODUCT_SELECT })
+    .populate({ path: 'variantId', select: POPULATE_VARIANT_SELECT })
+    .sort({ sortOrder: 1, createdAt: -1 })
+    .lean();
+
+  return deals.filter(
+    (deal) => deal.product && !deal.product.isDeleted && deal.product.isListed
+  );
+};
+```
+
+### File: `backend/src/services/shopping/cartService.js`
+
+```javascript
+import Cart from '../../models/Cart.js';
+import Product from '../../models/Product.js';
+import User from '../../models/User.js';
+import ApiError from '../../utils/ApiError.js';
+import { validateObjectId } from '../../validators/authValidator.js';
+import { validateCouponForCartItems } from '../shopping/couponService.js';
+import {
+  attachVariantsToProduct,
+  attachVariantsToProducts,
+} from '../catalog/variantService.js';
+
+const findMatchingVariant = (product, selectedColor = '', selectedTier = '') => {
+  const variants = Array.isArray(product?.variants) ? product.variants : [];
+  if (variants.length === 0) return null;
+
+  const cleanColor = String(selectedColor || '').trim();
+  const cleanTier = String(selectedTier || '').trim();
+
+  if (cleanColor && cleanTier) {
+    const exact = variants.find(
+      (v) => v.color === cleanColor && v.tier === cleanTier
+    );
+    if (exact) return exact;
+  }
+
+  if (cleanTier) {
+    const byTier = variants.find((v) => v.tier === cleanTier);
+    if (byTier) return byTier;
+  }
+
+  if (cleanColor) {
+    const byColor = variants.find((v) => v.color === cleanColor);
+    if (byColor) return byColor;
+  }
+
+  return null;
+};
+
+const resolveItemMetrics = (product, selectedColor = '', selectedTier = '') => {
+  const variant = findMatchingVariant(product, selectedColor, selectedTier);
+  const stock =
+    variant && variant.stock !== undefined && variant.stock !== null
+      ? Number(variant.stock)
+      : Number(product.stock ?? 0);
+  const regularPrice =
+    variant && Number(variant.regularPrice) > 0
+      ? Number(variant.regularPrice)
+      : Number(product.regularPrice || 0);
+  const salePrice =
+    variant && Number(variant.salePrice) > 0
+      ? Number(variant.salePrice)
+      : Number(product.salePrice || 0);
+  const maxOrderQuantity =
+    variant && variant.maxOrderQuantity !== undefined && variant.maxOrderQuantity !== null
+      ? Number(variant.maxOrderQuantity)
+      : Number(product.maxOrderQuantity || 5);
+
+  return {
+    variantId: variant?._id || null,
+    stock,
+    regularPrice,
+    salePrice,
+    maxOrderQuantity,
+    sku: variant?.sku || product.sku || '',
+  };
+};
+
+const buildCartPayload = async (userId) => {
+  const cart = await Cart.findOne({ userId })
+    .populate({
+      path: 'items.product',
+      select:
+        'name slug sku brand category regularPrice salePrice discountPercentage stock maxOrderQuantity images variants isListed isDeleted',
+      populate: {
+        path: 'category',
+        select: 'name slug isListed isDeleted',
+      },
+    })
+    .lean();
+
+  if (!cart || !Array.isArray(cart.items)) {
+    return {
+      items: [],
+      totalItems: 0,
+      subtotalMrp: 0,
+      subtotalSale: 0,
+      totalDiscount: 0,
+      hasUnavailableItems: false,
+      canCheckout: false,
+    };
+  }
+
+  let totalItems = 0;
+  let subtotalMrp = 0;
+  let subtotalSale = 0;
+  let hasUnavailableItems = false;
+
+  const activeCartItems = cart.items.filter((item) => item.product);
+  const productsWithVariants = await attachVariantsToProducts(
+    activeCartItems.map((item) => item.product)
+  );
+  const productMap = new Map(
+    productsWithVariants.map((prod) => [String(prod._id), prod])
+  );
+
+  const formattedItems = activeCartItems.map((item) => {
+    const p = productMap.get(String(item.product._id)) || item.product;
+      const metrics = resolveItemMetrics(p, item.selectedColor, item.selectedTier);
+      const isCategoryActive = Boolean(
+        p.category && !p.category.isDeleted && p.category.isListed
+      );
+      const isAvailable = Boolean(!p.isDeleted && p.isListed && isCategoryActive);
+      const isOutOfStock = !isAvailable || metrics.stock <= 0;
+      const exceedsStock = isAvailable && item.quantity > metrics.stock;
+      const maxOrderQty = metrics.maxOrderQuantity || 5;
+      const maxAllowed = Math.max(1, Math.min(metrics.stock || 1, maxOrderQty));
+      const exceedsMaxLimit = isAvailable && item.quantity > maxOrderQty;
+
+      if (isOutOfStock || exceedsStock || exceedsMaxLimit) {
+        hasUnavailableItems = true;
+      }
+
+      const lineMrp = metrics.regularPrice * item.quantity;
+      const lineSale = metrics.salePrice * item.quantity;
+
+      totalItems += item.quantity;
+      if (!isOutOfStock) {
+        subtotalMrp += lineMrp;
+        subtotalSale += lineSale;
+      }
+
+      return {
+        _id: item._id,
+        variantId: metrics.variantId,
+        product: {
+          ...p,
+          stock: metrics.stock,
+          regularPrice: metrics.regularPrice,
+          salePrice: metrics.salePrice,
+          sku: metrics.sku,
+        },
+        quantity: item.quantity,
+        selectedColor: item.selectedColor || '',
+        selectedTier: item.selectedTier || '',
+        isAvailable,
+        isOutOfStock,
+        exceedsStock,
+        exceedsMaxLimit,
+        maxAllowed,
+        lineMrp,
+        lineSale,
+        lineSavings: Math.max(0, lineMrp - lineSale),
+      };
+    });
+
+  const totalDiscount = Math.max(0, subtotalMrp - subtotalSale);
+  const canCheckout = formattedItems.length > 0 && !hasUnavailableItems;
+
+  return {
+    items: formattedItems,
+    totalItems,
+    subtotalMrp,
+    subtotalSale,
+    totalDiscount,
+    hasUnavailableItems,
+    canCheckout,
+  };
+};
+
+export const getUserCart = async (userId) => buildCartPayload(userId);
+
+export const addItemToCart = async ({
+  userId,
+  productId,
+  quantity = 1,
+  selectedColor = '',
+  selectedTier = '',
+}) => {
+  validateObjectId(productId, 'Product');
+  const addQty = Math.max(1, parseInt(quantity, 10) || 1);
+
+  const rawProduct = await Product.findById(productId)
+    .populate('category', 'isListed isDeleted')
+    .lean();
+  const product = await attachVariantsToProduct(rawProduct);
+
+  if (
+    !product ||
+    product.isDeleted ||
+    !product.isListed ||
+    !product.category ||
+    product.category.isDeleted ||
+    !product.category.isListed
+  ) {
+    throw new ApiError(410, 'This product is currently unavailable or unlisted', {
+      code: 'PRODUCT_UNAVAILABLE',
+    });
+  }
+
+  let cart = await Cart.findOne({ userId });
+  if (!cart) {
+    cart = new Cart({ userId, items: [] });
+  }
+
+  const existingIndex = cart.items.findIndex(
+    (item) => item.product.toString() === product._id.toString()
+  );
+
+  const existingItem = existingIndex > -1 ? cart.items[existingIndex] : null;
+  const fallbackVariant =
+    Array.isArray(product.variants) && product.variants.length > 0
+      ? product.variants.find((v) => (v.stock ?? product.stock ?? 0) > 0) ||
+        product.variants[0]
+      : null;
+
+  const nextColor =
+    selectedColor || existingItem?.selectedColor || fallbackVariant?.color || '';
+  const nextTier =
+    selectedTier || existingItem?.selectedTier || fallbackVariant?.tier || '';
+  const metrics = resolveItemMetrics(product, nextColor, nextTier);
+
+  if (metrics.stock <= 0) {
+    throw new ApiError(400, 'This product is currently out of stock');
+  }
+
+  const maxOrderQty = metrics.maxOrderQuantity || 5;
+  const maxLimit = Math.min(metrics.stock, maxOrderQty);
+
+  if (existingIndex > -1) {
+    const currentQty = cart.items[existingIndex].quantity;
+    if (currentQty >= maxLimit) {
+      throw new ApiError(
+        400,
+        metrics.stock < maxOrderQty
+          ? `Only ${metrics.stock} unit(s) available in stock`
+          : `Maximum ${maxLimit} units allowed per order`
+      );
+    }
+    cart.items[existingIndex].quantity = Math.min(maxLimit, currentQty + addQty);
+    cart.items[existingIndex].variant = metrics.variantId;
+    if (selectedColor) cart.items[existingIndex].selectedColor = selectedColor;
+    if (selectedTier) cart.items[existingIndex].selectedTier = selectedTier;
+  } else {
+    if (addQty > maxLimit) {
+      throw new ApiError(400, `You can add up to ${maxLimit} unit(s) of this product`);
+    }
+    cart.items.push({
+      product: product._id,
+      variant: metrics.variantId,
+      quantity: addQty,
+      selectedColor: nextColor,
+      selectedTier: nextTier || 'Standard',
+    });
+  }
+
+  await cart.save();
+
+  // Automatically remove product from user's wishlist when added to cart
+  const updatedUser = await User.findByIdAndUpdate(
+    userId,
+    { $pull: { wishlist: product._id } },
+    { new: true }
+  )
+    .select('wishlist')
+    .lean();
+
+  const cartData = await buildCartPayload(userId);
+  return {
+    cart: cartData,
+    wishlist: updatedUser?.wishlist || [],
+  };
+};
+
+export const updateCartItemQuantity = async ({ userId, productId, action, quantity }) => {
+  validateObjectId(productId, 'Product');
+
+  const cart = await Cart.findOne({ userId });
+  if (!cart) {
+    throw new ApiError(404, 'Cart not found');
+  }
+
+  const itemIndex = cart.items.findIndex(
+    (item) => item.product.toString() === productId.toString()
+  );
+  if (itemIndex === -1) {
+    throw new ApiError(404, 'Item not found in cart');
+  }
+
+  const rawProduct = await Product.findById(productId)
+    .populate('category', 'isListed isDeleted')
+    .lean();
+  const product = await attachVariantsToProduct(rawProduct);
+
+  if (
+    !product ||
+    product.isDeleted ||
+    !product.isListed ||
+    !product.category ||
+    product.category.isDeleted ||
+    !product.category.isListed
+  ) {
+    throw new ApiError(410, 'This product is no longer available. Please remove it from your cart.', {
+      code: 'PRODUCT_UNAVAILABLE',
+    });
+  }
+
+  const cartItem = cart.items[itemIndex];
+  const metrics = resolveItemMetrics(
+    product,
+    cartItem.selectedColor,
+    cartItem.selectedTier
+  );
+
+  if (metrics.stock <= 0) {
+    throw new ApiError(400, 'This product is out of stock. Please remove it to proceed.');
+  }
+
+  const currentQty = cartItem.quantity;
+  let nextQty = currentQty;
+
+  if (action === 'increment') {
+    nextQty = currentQty + 1;
+  } else if (action === 'decrement') {
+    nextQty = currentQty - 1;
+  } else if (quantity !== undefined) {
+    nextQty = parseInt(quantity, 10);
+  }
+
+  if (!Number.isInteger(nextQty) || nextQty < 1) {
+    throw new ApiError(400, 'Quantity cannot be less than 1');
+  }
+
+  const maxOrderLimit = metrics.maxOrderQuantity || 5;
+  if (nextQty > metrics.stock) {
+    throw new ApiError(400, `Only ${metrics.stock} unit(s) available in stock`);
+  }
+  if (nextQty > maxOrderLimit) {
+    throw new ApiError(400, `Maximum ${maxOrderLimit} units allowed per order`);
+  }
+
+  cart.items[itemIndex].quantity = nextQty;
+  await cart.save();
+
+  return buildCartPayload(userId);
+};
+
+export const removeCartItem = async ({ userId, productId }) => {
+  validateObjectId(productId, 'Product');
+
+  await Cart.updateOne(
+    { userId },
+    { $pull: { items: { product: productId } } }
+  );
+
+  return buildCartPayload(userId);
+};
+
+export const validateCartForCheckout = async ({ userId, couponCode = '' }) => {
+  const cart = await buildCartPayload(userId);
+
+  if (!cart.items.length) {
+    throw new ApiError(400, 'Your cart is empty');
+  }
+
+  if (cart.hasUnavailableItems || !cart.canCheckout) {
+    throw new ApiError(
+      400,
+      'Some items in your cart are out of stock, unavailable, or exceed stock limits. Please update your cart before checkout.'
+    );
+  }
+
+  let appliedCoupon = null;
+  let couponDiscount = 0;
+  let finalTotal = cart.subtotalSale;
+
+  if (couponCode && String(couponCode).trim()) {
+    const couponResult = await validateCouponForCartItems({
+      code: couponCode,
+      items: cart.items,
+      subtotalSale: cart.subtotalSale,
+    });
+    appliedCoupon = couponResult.coupon;
+    couponDiscount = couponResult.discountAmount;
+    finalTotal = couponResult.finalTotal;
+  }
+
+  return {
+    cart,
+    coupon: appliedCoupon,
+    couponDiscount,
+    finalTotal,
+  };
+};
+```
+
+### File: `backend/src/services/shopping/couponService.js`
+
+```javascript
+import mongoose from 'mongoose';
+import Coupon from '../../models/Coupon.js';
+import Category from '../../models/Category.js';
+import Product from '../../models/Product.js';
+import ApiError from '../../utils/ApiError.js';
+
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const buildActiveCouponFilter = () => {
+  const now = new Date();
+  return {
+    isDeleted: false,
+    isActive: true,
+    $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
+  };
+};
+
+export const calculateCouponDiscount = (coupon, eligibleSubtotal) => {
+  const subtotal = Number(eligibleSubtotal) || 0;
+  if (!coupon || subtotal <= 0) return 0;
+
+  if (subtotal < (coupon.minOrderAmount || 0)) {
+    return 0;
+  }
+
+  let discount = 0;
+  if (coupon.discountType === 'flat') {
+    discount = Number(coupon.discountValue) || 0;
+  } else {
+    discount = Math.round((subtotal * (Number(coupon.discountValue) || 0)) / 100);
+    if (coupon.maxDiscountAmount > 0) {
+      discount = Math.min(discount, coupon.maxDiscountAmount);
+    }
+  }
+
+  return Math.max(0, Math.min(discount, subtotal));
+};
+
+export const getAvailableCouponsForProduct = async (product) => {
+  if (!product?._id) return [];
+
+  const categoryId = product.category?._id || product.category;
+  const activeCoupons = await Coupon.find(buildActiveCouponFilter())
+    .sort({ createdAt: -1 })
+    .lean();
+
+  return activeCoupons.filter((coupon) => {
+    const hasProductScope = Array.isArray(coupon.applicableProducts) && coupon.applicableProducts.length > 0;
+    const hasCategoryScope = Array.isArray(coupon.applicableCategories) && coupon.applicableCategories.length > 0;
+
+    if (!hasProductScope && !hasCategoryScope) {
+      return true;
+    }
+
+    const matchesProduct =
+      hasProductScope &&
+      coupon.applicableProducts.some((id) => String(id) === String(product._id));
+    const matchesCategory =
+      hasCategoryScope &&
+      categoryId &&
+      coupon.applicableCategories.some((id) => String(id) === String(categoryId));
+
+    return matchesProduct || matchesCategory;
+  });
+};
+
+export const listStorefrontCoupons = async () =>
+  Coupon.find(buildActiveCouponFilter())
+    .select('code title description discountType discountValue minOrderAmount maxDiscountAmount expiresAt')
+    .sort({ createdAt: -1 })
+    .lean();
+
+export const validateCouponForCartItems = async ({ code, items = [], subtotalSale = 0 }) => {
+  const cleanCode = String(code || '').trim().toUpperCase();
+  if (!cleanCode) {
+    throw new ApiError(400, 'Please enter a coupon code');
+  }
+
+  const coupon = await Coupon.findOne({
+    code: cleanCode,
+    isDeleted: false,
+  }).lean();
+
+  if (!coupon || !coupon.isActive) {
+    throw new ApiError(404, 'Invalid or inactive coupon code');
+  }
+
+  if (coupon.expiresAt && new Date(coupon.expiresAt) <= new Date()) {
+    throw new ApiError(400, 'This coupon has expired');
+  }
+
+  const availableItems = items.filter((item) => !item.isOutOfStock && item.isAvailable);
+  if (availableItems.length === 0 || subtotalSale <= 0) {
+    throw new ApiError(400, 'Add available items to your cart before applying a coupon');
+  }
+
+  const hasProductScope = Array.isArray(coupon.applicableProducts) && coupon.applicableProducts.length > 0;
+  const hasCategoryScope = Array.isArray(coupon.applicableCategories) && coupon.applicableCategories.length > 0;
+
+  let eligibleSubtotal = subtotalSale;
+  if (hasProductScope || hasCategoryScope) {
+    eligibleSubtotal = availableItems.reduce((sum, item) => {
+      const prodId = String(item.product?._id || '');
+      const catId = String(item.product?.category?._id || item.product?.category || '');
+      const matchesProduct =
+        hasProductScope && coupon.applicableProducts.some((id) => String(id) === prodId);
+      const matchesCategory =
+        hasCategoryScope && coupon.applicableCategories.some((id) => String(id) === catId);
+
+      if (matchesProduct || matchesCategory) {
+        return sum + (Number(item.lineSale) || 0);
+      }
+      return sum;
+    }, 0);
+
+    if (eligibleSubtotal <= 0) {
+      throw new ApiError(400, 'This coupon is not applicable to the items in your cart');
+    }
+  }
+
+  if (subtotalSale < (coupon.minOrderAmount || 0)) {
+    throw new ApiError(
+      400,
+      `Minimum order of ₹${Number(coupon.minOrderAmount).toLocaleString('en-IN')} required for ${coupon.code}`
+    );
+  }
+
+  const discountAmount = calculateCouponDiscount(coupon, eligibleSubtotal);
+
+  return {
+    coupon: {
+      _id: coupon._id,
+      code: coupon.code,
+      title: coupon.title,
+      description: coupon.description,
+      discountType: coupon.discountType,
+      discountValue: coupon.discountValue,
+      minOrderAmount: coupon.minOrderAmount,
+      maxDiscountAmount: coupon.maxDiscountAmount,
+    },
+    discountAmount,
+    finalTotal: Math.max(0, subtotalSale - discountAmount),
+  };
+};
+
+const parseObjectIdArray = (value) => {
+  if (!value) return [];
+  const arr = Array.isArray(value) ? value : [value];
+  const uniqueIds = new Set();
+  arr.forEach((entry) => {
+    const rawId = typeof entry === 'object' && entry !== null ? entry._id || entry.id : entry;
+    const id = String(rawId || '').trim();
+    if (mongoose.Types.ObjectId.isValid(id)) {
+      uniqueIds.add(id);
+    }
+  });
+  return Array.from(uniqueIds);
+};
+
+const ensureValidScopeRefs = async ({
+  applicableCategories = [],
+  applicableProducts = [],
+}) => {
+  if (applicableCategories.length > 0) {
+    const validCategories = await Category.find({
+      _id: { $in: applicableCategories },
+      isDeleted: false,
+    })
+      .select('_id')
+      .lean();
+    if (validCategories.length !== applicableCategories.length) {
+      throw new ApiError(400, 'One or more selected categories do not exist');
+    }
+  }
+
+  if (applicableProducts.length > 0) {
+    const validProducts = await Product.find({
+      _id: { $in: applicableProducts },
+      isDeleted: false,
+    })
+      .select('_id')
+      .lean();
+    if (validProducts.length !== applicableProducts.length) {
+      throw new ApiError(400, 'One or more selected products do not exist');
+    }
+  }
+};
+
+const validateCouponPayload = (body = {}, { partial = false } = {}) => {
+  const cleaned = {};
+
+  if (!partial || body.code !== undefined) {
+    const cleanCode = String(body.code || '')
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9_-]/g, '');
+    if (cleanCode.length < 3 || cleanCode.length > 24) {
+      throw new ApiError(400, 'Coupon code must be 3–24 alphanumeric characters');
+    }
+    cleaned.code = cleanCode;
+  }
+
+  if (!partial || body.title !== undefined) {
+    const cleanTitle = String(body.title || '').trim();
+    if (!cleanTitle || cleanTitle.length < 2 || cleanTitle.length > 80) {
+      throw new ApiError(400, 'Coupon title must be between 2 and 80 characters');
+    }
+    cleaned.title = cleanTitle;
+  }
+
+  if (body.description !== undefined) {
+    cleaned.description = String(body.description || '').trim().slice(0, 200);
+  }
+
+  if (!partial || body.discountType !== undefined) {
+    const type = body.discountType === 'flat' ? 'flat' : 'percentage';
+    cleaned.discountType = type;
+  }
+
+  if (!partial || body.discountValue !== undefined) {
+    const val = Number(body.discountValue);
+    if (!Number.isFinite(val) || val <= 0) {
+      throw new ApiError(400, 'Discount value must be greater than 0');
+    }
+    const targetType = cleaned.discountType || body.discountType || 'percentage';
+    if (targetType === 'percentage' && val > 90) {
+      throw new ApiError(400, 'Percentage discount cannot exceed 90%');
+    }
+    cleaned.discountValue = val;
+  }
+
+  if (body.minOrderAmount !== undefined) {
+    const minAmt = Number(body.minOrderAmount);
+    if (!Number.isFinite(minAmt) || minAmt < 0) {
+      throw new ApiError(400, 'Minimum order amount cannot be negative');
+    }
+    cleaned.minOrderAmount = minAmt;
+  }
+
+  if (body.maxDiscountAmount !== undefined) {
+    const maxAmt = Number(body.maxDiscountAmount);
+    if (!Number.isFinite(maxAmt) || maxAmt < 0) {
+      throw new ApiError(400, 'Max discount amount cannot be negative');
+    }
+    cleaned.maxDiscountAmount = maxAmt;
+  }
+
+  if (body.applicableCategories !== undefined) {
+    cleaned.applicableCategories = parseObjectIdArray(body.applicableCategories);
+  }
+
+  if (body.applicableProducts !== undefined) {
+    cleaned.applicableProducts = parseObjectIdArray(body.applicableProducts);
+  }
+
+  if (body.expiresAt !== undefined) {
+    if (!body.expiresAt) {
+      cleaned.expiresAt = null;
+    } else {
+      const parsed = new Date(body.expiresAt);
+      if (Number.isNaN(parsed.getTime())) {
+        throw new ApiError(400, 'Invalid expiration date');
+      }
+      cleaned.expiresAt = parsed;
+    }
+  }
+
+  if (body.isActive !== undefined) {
+    cleaned.isActive = body.isActive === true || body.isActive === 'true';
+  }
+
+  return cleaned;
+};
+
+export const listAdminCoupons = async ({ page = 1, limit = 10, search = '' }) => {
+  const parsedPage = Math.max(1, parseInt(page, 10) || 1);
+  const parsedLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
+  const cleanSearch = typeof search === 'string' ? search.trim() : '';
+
+  const query = { isDeleted: false };
+  if (cleanSearch) {
+    const regex = { $regex: escapeRegex(cleanSearch), $options: 'i' };
+    query.$or = [{ code: regex }, { title: regex }, { description: regex }];
+  }
+
+  const skip = (parsedPage - 1) * parsedLimit;
+  const [totalCoupons, coupons] = await Promise.all([
+    Coupon.countDocuments(query),
+    Coupon.find(query)
+      .populate('applicableCategories', 'name slug')
+      .populate('applicableProducts', 'name slug sku salePrice images')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(parsedLimit)
+      .lean(),
+  ]);
+
+  return {
+    coupons,
+    pagination: {
+      currentPage: parsedPage,
+      totalPages: Math.ceil(totalCoupons / parsedLimit) || 1,
+      totalCoupons,
+      limit: parsedLimit,
+      showingFrom: totalCoupons === 0 ? 0 : skip + 1,
+      showingTo: Math.min(skip + parsedLimit, totalCoupons),
+    },
+  };
+};
+
+export const createAdminCoupon = async (body) => {
+  const validated = validateCouponPayload(body, { partial: false });
+  await ensureValidScopeRefs(validated);
+  const exists = await Coupon.findOne({ code: validated.code, isDeleted: false }).lean();
+  if (exists) {
+    throw new ApiError(409, `Coupon code ${validated.code} already exists`);
+  }
+  const created = await Coupon.create(validated);
+  return Coupon.findById(created._id)
+    .populate('applicableCategories', 'name slug')
+    .populate('applicableProducts', 'name slug sku salePrice images')
+    .lean();
+};
+
+export const updateAdminCoupon = async (couponId, body) => {
+  const coupon = await Coupon.findOne({ _id: couponId, isDeleted: false });
+  if (!coupon) {
+    throw new ApiError(404, 'Coupon not found');
+  }
+  const validated = validateCouponPayload(body, { partial: true });
+  await ensureValidScopeRefs(validated);
+  if (validated.code && validated.code !== coupon.code) {
+    const exists = await Coupon.findOne({
+      _id: { $ne: coupon._id },
+      code: validated.code,
+      isDeleted: false,
+    }).lean();
+    if (exists) {
+      throw new ApiError(409, `Coupon code ${validated.code} already exists`);
+    }
+  }
+  Object.assign(coupon, validated);
+  await coupon.save();
+  return Coupon.findById(coupon._id)
+    .populate('applicableCategories', 'name slug')
+    .populate('applicableProducts', 'name slug sku salePrice images')
+    .lean();
+};
+
+export const toggleAdminCouponStatus = async (couponId) => {
+  const coupon = await Coupon.findOne({ _id: couponId, isDeleted: false });
+  if (!coupon) {
+    throw new ApiError(404, 'Coupon not found');
+  }
+  coupon.isActive = !coupon.isActive;
+  await coupon.save();
+  return coupon;
+};
+
+export const softDeleteAdminCoupon = async (couponId) => {
+  const coupon = await Coupon.findOne({ _id: couponId, isDeleted: false });
+  if (!coupon) {
+    throw new ApiError(404, 'Coupon not found');
+  }
+  coupon.isDeleted = true;
+  coupon.isActive = false;
+  await coupon.save();
+};
+```
+
+### File: `backend/src/services/shopping/wishlistService.js`
+
+```javascript
+import mongoose from 'mongoose';
+import Product from '../../models/Product.js';
+import User from '../../models/User.js';
+import ApiError from '../../utils/ApiError.js';
+import { attachVariantsToProducts } from '../catalog/variantService.js';
+
+export const getUserWishlist = async (userId) => {
+  const user = await User.findById(userId)
+    .populate({
+      path: 'wishlist',
+      match: { isDeleted: false, isListed: true },
+      populate: { path: 'category', select: 'name slug' },
+    })
+    .select('wishlist')
+    .lean();
+
+  if (!user) {
+    throw new ApiError(404, 'User not found');
+  }
+
+  const activeWishlist = (user.wishlist || []).filter(Boolean);
+  return attachVariantsToProducts(activeWishlist);
+};
+
+export const toggleWishlistItem = async ({ userId, productId }) => {
+  if (!mongoose.Types.ObjectId.isValid(productId)) {
+    throw new ApiError(400, 'Invalid product id');
+  }
+
+  const product = await Product.findOne({
+    _id: productId,
+    isDeleted: false,
+    isListed: true,
+  })
+    .select('_id')
+    .lean();
+
+  if (!product) {
+    throw new ApiError(404, 'Product not found');
+  }
+
+  const existingUser = await User.findById(userId).select('wishlist').lean();
+  if (!existingUser) {
+    throw new ApiError(404, 'User not found');
+  }
+
+  const alreadySaved = (existingUser.wishlist || []).some(
+    (id) => String(id) === String(product._id)
+  );
+
+  const updateOp = alreadySaved
+    ? { $pull: { wishlist: product._id } }
+    : { $addToSet: { wishlist: product._id } };
+
+  const updatedUser = await User.findByIdAndUpdate(userId, updateOp, {
+    returnDocument: 'after',
+  })
+    .select('wishlist')
+    .lean();
+
+  return {
+    added: !alreadySaved,
+    wishlist: updatedUser?.wishlist || [],
+  };
+};
+```
+
+### File: `backend/src/services/storeProductService.js`
+
+```javascript
+
+import mongoose from 'mongoose';
+import Product from '../models/Product.js';
+import Category from '../models/Category.js';
+import ApiError from '../utils/ApiError.js';
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -5841,21 +12932,18 @@ export const getStorefrontProductDetails = async (idOrSlug) => {
     );
   }
 
-  const [relatedProducts, coupons] = await Promise.all([
-    Product.find({
-      _id: { $ne: product._id },
-      category: product.category._id,
-      isDeleted: false,
-      isListed: true,
-    })
-      .populate('category', 'name slug')
-      .sort({ isFeatured: -1, createdAt: -1 })
-      .limit(4)
-      .lean(),
-    getAvailableCouponsForProduct(product),
-  ]);
+  const relatedProducts = await Product.find({
+    _id: { $ne: product._id },
+    category: product.category._id,
+    isDeleted: false,
+    isListed: true,
+  })
+    .populate('category', 'name slug')
+    .sort({ isFeatured: -1, createdAt: -1 })
+    .limit(4)
+    .lean();
 
-  return { product, relatedProducts, coupons };
+  return { product, relatedProducts };
 };
 
 // Add or update a storefront product review
@@ -5944,911 +13032,13 @@ export const addStorefrontProductReview = async ({
 };
 ```
 
-### File: `backend/src/services/common/emailService.js`
-
-```javascript
-import nodemailer from 'nodemailer';
-import { env } from '../../config/env.js';
-import { buildOtpEmail } from '../../templates/emailTemplates.js';
-
-let cachedTransporter = null;
-
-const getTransporter = () => {
-  if (!cachedTransporter) {
-    cachedTransporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: env.email.user,
-        pass: env.email.pass,
-      },
-    });
-  }
-  return cachedTransporter;
-};
-
-export const sendOtpEmail = async (toEmail, otp, purpose) => {
-  const { subject, html } = buildOtpEmail(otp, purpose);
-
-  // Local dev fallback if Gmail credentials are not configured
-  if (!env.email.user || !env.email.pass || env.email.user === 'your_email@gmail.com') {
-    console.log(`\n========================================`);
-    console.log(`[DEV OTP] To: ${toEmail} | Purpose: ${purpose}`);
-    console.log(`[DEV OTP] 6-Digit Code: ${otp}`);
-    console.log(`========================================\n`);
-    return;
-  }
-
-  await getTransporter().sendMail({
-    from: `"Mobifys" <${env.email.user}>`,
-    to: toEmail,
-    subject,
-    html,
-  });
-};
-```
-
-### File: `backend/src/services/common/otpService.js`
-
-```javascript
-import crypto from 'crypto';
-import bcrypt from 'bcryptjs';
-import Otp from '../../models/Otp.js';
-import ApiError from '../../utils/ApiError.js';
-import { sendOtpEmail } from '../common/emailService.js';
-
-const OTP_TTL_MS = 2 * 60 * 1000;
-const MAX_OTP_ATTEMPTS = 5;
-
-export const createAndSendOtp = async ({ email, purpose, userId = null }) => {
-  await Otp.deleteMany({ email, purpose, verifiedAt: null });
-
-  const plainOtp = crypto.randomInt(100000, 999999).toString();
-  const otpHash = await bcrypt.hash(plainOtp, 10);
-  const expiresAt = new Date(Date.now() + OTP_TTL_MS);
-
-  await Otp.create({
-    userId,
-    email,
-    otpHash,
-    purpose,
-    expiresAt,
-  });
-
-  await sendOtpEmail(email, plainOtp, purpose);
-  return { expiresAt };
-};
-
-export const verifyOtpCode = async ({ email, otp, purpose }) => {
-  const record = await Otp.findOne({ email, purpose, verifiedAt: null }).sort({
-    createdAt: -1,
-  });
-
-  if (!record) {
-    throw new ApiError(400, 'OTP not found or already used. Please request a new code.');
-  }
-
-  if (record.expiresAt < new Date()) {
-    throw new ApiError(400, 'OTP has expired. Please click Resend OTP.');
-  }
-
-  if (record.attempts >= MAX_OTP_ATTEMPTS) {
-    throw new ApiError(400, 'Too many failed attempts. Please request a new OTP.');
-  }
-
-  const isMatch = await bcrypt.compare(otp, record.otpHash);
-  if (!isMatch) {
-    record.attempts += 1;
-    await record.save();
-    throw new ApiError(400, 'Invalid OTP code. Please try again.');
-  }
-
-  record.verifiedAt = new Date();
-  await record.save();
-
-  return record;
-};
-```
-
-### File: `backend/src/services/common/s3Service.js`
-
-```javascript
-import { PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
-import crypto from 'crypto';
-import path from 'path';
-import fs from 'fs/promises';
-import s3Client from '../../config/s3.js';
-import { env } from '../../config/env.js';
-
-const hasValidAwsConfig = () =>
-  Boolean(
-    env.aws.accessKeyId &&
-      env.aws.accessKeyId.startsWith('AKIA') &&
-      env.aws.secretAccessKey &&
-      env.aws.bucketName
-  );
-
-export const uploadToS3 = async (file, folder = 'profiles') => {
-  const ext = path.extname(file.originalname);
-  const randomName = `${crypto.randomBytes(16).toString('hex')}${ext}`;
-
-  if (!hasValidAwsConfig()) {
-    const localDir = path.join(process.cwd(), 'uploads', folder);
-    await fs.mkdir(localDir, { recursive: true });
-    await fs.writeFile(path.join(localDir, randomName), file.buffer);
-    return `/uploads/${folder}/${randomName}`;
-  }
-
-  const fileName = `${folder}/${randomName}`;
-  await s3Client.send(
-    new PutObjectCommand({
-      Bucket: env.aws.bucketName,
-      Key: fileName,
-      Body: file.buffer,
-      ContentType: file.mimetype,
-    })
-  );
-
-  return `https://${env.aws.bucketName}.s3.${env.aws.region}.amazonaws.com/${fileName}`;
-};
-
-export const deleteFromS3 = async (fileUrl) => {
-  if (!fileUrl) return;
-
-  if (fileUrl.includes('/uploads/')) {
-    const relPath = fileUrl.split('/uploads/')[1];
-    const fullPath = path.join(process.cwd(), 'uploads', relPath);
-    await fs.unlink(fullPath).catch(() => {});
-    return;
-  }
-
-  if (!fileUrl.includes('.amazonaws.com/') || !hasValidAwsConfig()) return;
-  const key = fileUrl.split('.amazonaws.com/')[1];
-  await s3Client.send(
-    new DeleteObjectCommand({
-      Bucket: env.aws.bucketName,
-      Key: key,
-    })
-  );
-};
-
-export const syncProfileImage = async ({
-  currentImageUrl = '',
-  file,
-  removeImage = false,
-  folder = 'profiles',
-}) => {
-  if (file) {
-    const nextImageUrl = await uploadToS3(file, folder);
-    if (currentImageUrl) {
-      await deleteFromS3(currentImageUrl).catch(() => {});
-    }
-    return nextImageUrl;
-  }
-
-  if (removeImage && currentImageUrl) {
-    await deleteFromS3(currentImageUrl).catch(() => {});
-    return '';
-  }
-
-  return currentImageUrl;
-};
-```
-
-### File: `backend/src/services/shopping/cartService.js`
-
-```javascript
-import Cart from '../../models/Cart.js';
-import Product from '../../models/Product.js';
-import User from '../../models/User.js';
-import ApiError from '../../utils/ApiError.js';
-import { validateObjectId } from '../../validators/authValidator.js';
-import { validateCouponForCartItems } from '../shopping/couponService.js';
-
-const findMatchingVariant = (product, selectedColor = '', selectedTier = '') => {
-  const variants = Array.isArray(product?.variants) ? product.variants : [];
-  if (variants.length === 0) return null;
-
-  const cleanColor = String(selectedColor || '').trim();
-  const cleanTier = String(selectedTier || '').trim();
-
-  if (cleanColor && cleanTier) {
-    const exact = variants.find(
-      (v) => v.color === cleanColor && v.tier === cleanTier
-    );
-    if (exact) return exact;
-  }
-
-  if (cleanTier) {
-    const byTier = variants.find((v) => v.tier === cleanTier);
-    if (byTier) return byTier;
-  }
-
-  if (cleanColor) {
-    const byColor = variants.find((v) => v.color === cleanColor);
-    if (byColor) return byColor;
-  }
-
-  return null;
-};
-
-const resolveItemMetrics = (product, selectedColor = '', selectedTier = '') => {
-  const variant = findMatchingVariant(product, selectedColor, selectedTier);
-  const stock =
-    variant && variant.stock !== undefined && variant.stock !== null
-      ? Number(variant.stock)
-      : Number(product.stock ?? 0);
-  const regularPrice =
-    variant && Number(variant.regularPrice) > 0
-      ? Number(variant.regularPrice)
-      : Number(product.regularPrice || 0);
-  const salePrice =
-    variant && Number(variant.salePrice) > 0
-      ? Number(variant.salePrice)
-      : Number(product.salePrice || 0);
-  const maxOrderQuantity =
-    variant && variant.maxOrderQuantity !== undefined && variant.maxOrderQuantity !== null
-      ? Number(variant.maxOrderQuantity)
-      : Number(product.maxOrderQuantity || 5);
-
-  return {
-    stock,
-    regularPrice,
-    salePrice,
-    maxOrderQuantity,
-    sku: variant?.sku || product.sku || '',
-  };
-};
-
-const buildCartPayload = async (userId) => {
-  const cart = await Cart.findOne({ userId })
-    .populate({
-      path: 'items.product',
-      select:
-        'name slug sku brand category regularPrice salePrice discountPercentage stock maxOrderQuantity images variants isListed isDeleted',
-      populate: {
-        path: 'category',
-        select: 'name slug isListed isDeleted',
-      },
-    })
-    .lean();
-
-  if (!cart || !Array.isArray(cart.items)) {
-    return {
-      items: [],
-      totalItems: 0,
-      subtotalMrp: 0,
-      subtotalSale: 0,
-      totalDiscount: 0,
-      hasUnavailableItems: false,
-      canCheckout: false,
-    };
-  }
-
-  let totalItems = 0;
-  let subtotalMrp = 0;
-  let subtotalSale = 0;
-  let hasUnavailableItems = false;
-
-  const formattedItems = cart.items
-    .filter((item) => item.product)
-    .map((item) => {
-      const p = item.product;
-      const metrics = resolveItemMetrics(p, item.selectedColor, item.selectedTier);
-      const isCategoryActive = Boolean(
-        p.category && !p.category.isDeleted && p.category.isListed
-      );
-      const isAvailable = Boolean(!p.isDeleted && p.isListed && isCategoryActive);
-      const isOutOfStock = !isAvailable || metrics.stock <= 0;
-      const exceedsStock = isAvailable && item.quantity > metrics.stock;
-      const maxOrderQty = metrics.maxOrderQuantity || 5;
-      const maxAllowed = Math.max(1, Math.min(metrics.stock || 1, maxOrderQty));
-      const exceedsMaxLimit = isAvailable && item.quantity > maxOrderQty;
-
-      if (isOutOfStock || exceedsStock || exceedsMaxLimit) {
-        hasUnavailableItems = true;
-      }
-
-      const lineMrp = metrics.regularPrice * item.quantity;
-      const lineSale = metrics.salePrice * item.quantity;
-
-      totalItems += item.quantity;
-      if (!isOutOfStock) {
-        subtotalMrp += lineMrp;
-        subtotalSale += lineSale;
-      }
-
-      return {
-        _id: item._id,
-        product: {
-          ...p,
-          stock: metrics.stock,
-          regularPrice: metrics.regularPrice,
-          salePrice: metrics.salePrice,
-          sku: metrics.sku,
-        },
-        quantity: item.quantity,
-        selectedColor: item.selectedColor || '',
-        selectedTier: item.selectedTier || '',
-        isAvailable,
-        isOutOfStock,
-        exceedsStock,
-        exceedsMaxLimit,
-        maxAllowed,
-        lineMrp,
-        lineSale,
-        lineSavings: Math.max(0, lineMrp - lineSale),
-      };
-    });
-
-  const totalDiscount = Math.max(0, subtotalMrp - subtotalSale);
-  const canCheckout = formattedItems.length > 0 && !hasUnavailableItems;
-
-  return {
-    items: formattedItems,
-    totalItems,
-    subtotalMrp,
-    subtotalSale,
-    totalDiscount,
-    hasUnavailableItems,
-    canCheckout,
-  };
-};
-
-export const getUserCart = async (userId) => buildCartPayload(userId);
-
-export const addItemToCart = async ({
-  userId,
-  productId,
-  quantity = 1,
-  selectedColor = '',
-  selectedTier = '',
-}) => {
-  validateObjectId(productId, 'Product');
-  const addQty = Math.max(1, parseInt(quantity, 10) || 1);
-
-  const product = await Product.findById(productId)
-    .populate('category', 'isListed isDeleted')
-    .lean();
-
-  if (
-    !product ||
-    product.isDeleted ||
-    !product.isListed ||
-    !product.category ||
-    product.category.isDeleted ||
-    !product.category.isListed
-  ) {
-    throw new ApiError(410, 'This product is currently unavailable or unlisted', {
-      code: 'PRODUCT_UNAVAILABLE',
-    });
-  }
-
-  let cart = await Cart.findOne({ userId });
-  if (!cart) {
-    cart = new Cart({ userId, items: [] });
-  }
-
-  const existingIndex = cart.items.findIndex(
-    (item) => item.product.toString() === product._id.toString()
-  );
-
-  const existingItem = existingIndex > -1 ? cart.items[existingIndex] : null;
-  const fallbackVariant =
-    Array.isArray(product.variants) && product.variants.length > 0
-      ? product.variants.find((v) => (v.stock ?? product.stock ?? 0) > 0) ||
-        product.variants[0]
-      : null;
-
-  const nextColor =
-    selectedColor || existingItem?.selectedColor || fallbackVariant?.color || '';
-  const nextTier =
-    selectedTier || existingItem?.selectedTier || fallbackVariant?.tier || '';
-  const metrics = resolveItemMetrics(product, nextColor, nextTier);
-
-  if (metrics.stock <= 0) {
-    throw new ApiError(400, 'This product is currently out of stock');
-  }
-
-  const maxOrderQty = metrics.maxOrderQuantity || 5;
-  const maxLimit = Math.min(metrics.stock, maxOrderQty);
-
-  if (existingIndex > -1) {
-    const currentQty = cart.items[existingIndex].quantity;
-    if (currentQty >= maxLimit) {
-      throw new ApiError(
-        400,
-        metrics.stock < maxOrderQty
-          ? `Only ${metrics.stock} unit(s) available in stock`
-          : `Maximum ${maxLimit} units allowed per order`
-      );
-    }
-    cart.items[existingIndex].quantity = Math.min(maxLimit, currentQty + addQty);
-    if (selectedColor) cart.items[existingIndex].selectedColor = selectedColor;
-    if (selectedTier) cart.items[existingIndex].selectedTier = selectedTier;
-  } else {
-    if (addQty > maxLimit) {
-      throw new ApiError(400, `You can add up to ${maxLimit} unit(s) of this product`);
-    }
-    cart.items.push({
-      product: product._id,
-      quantity: addQty,
-      selectedColor: nextColor,
-      selectedTier: nextTier || 'Standard',
-    });
-  }
-
-  await cart.save();
-
-  // Automatically remove product from user's wishlist when added to cart
-  const updatedUser = await User.findByIdAndUpdate(
-    userId,
-    { $pull: { wishlist: product._id } },
-    { new: true }
-  )
-    .select('wishlist')
-    .lean();
-
-  const cartData = await buildCartPayload(userId);
-  return {
-    cart: cartData,
-    wishlist: updatedUser?.wishlist || [],
-  };
-};
-
-export const updateCartItemQuantity = async ({ userId, productId, action, quantity }) => {
-  validateObjectId(productId, 'Product');
-
-  const cart = await Cart.findOne({ userId });
-  if (!cart) {
-    throw new ApiError(404, 'Cart not found');
-  }
-
-  const itemIndex = cart.items.findIndex(
-    (item) => item.product.toString() === productId.toString()
-  );
-  if (itemIndex === -1) {
-    throw new ApiError(404, 'Item not found in cart');
-  }
-
-  const product = await Product.findById(productId)
-    .populate('category', 'isListed isDeleted')
-    .lean();
-
-  if (
-    !product ||
-    product.isDeleted ||
-    !product.isListed ||
-    !product.category ||
-    product.category.isDeleted ||
-    !product.category.isListed
-  ) {
-    throw new ApiError(410, 'This product is no longer available. Please remove it from your cart.', {
-      code: 'PRODUCT_UNAVAILABLE',
-    });
-  }
-
-  const cartItem = cart.items[itemIndex];
-  const metrics = resolveItemMetrics(
-    product,
-    cartItem.selectedColor,
-    cartItem.selectedTier
-  );
-
-  if (metrics.stock <= 0) {
-    throw new ApiError(400, 'This product is out of stock. Please remove it to proceed.');
-  }
-
-  const currentQty = cartItem.quantity;
-  let nextQty = currentQty;
-
-  if (action === 'increment') {
-    nextQty = currentQty + 1;
-  } else if (action === 'decrement') {
-    nextQty = currentQty - 1;
-  } else if (quantity !== undefined) {
-    nextQty = parseInt(quantity, 10);
-  }
-
-  if (!Number.isInteger(nextQty) || nextQty < 1) {
-    throw new ApiError(400, 'Quantity cannot be less than 1');
-  }
-
-  const maxOrderLimit = metrics.maxOrderQuantity || 5;
-  if (nextQty > metrics.stock) {
-    throw new ApiError(400, `Only ${metrics.stock} unit(s) available in stock`);
-  }
-  if (nextQty > maxOrderLimit) {
-    throw new ApiError(400, `Maximum ${maxOrderLimit} units allowed per order`);
-  }
-
-  cart.items[itemIndex].quantity = nextQty;
-  await cart.save();
-
-  return buildCartPayload(userId);
-};
-
-export const removeCartItem = async ({ userId, productId }) => {
-  validateObjectId(productId, 'Product');
-
-  await Cart.updateOne(
-    { userId },
-    { $pull: { items: { product: productId } } }
-  );
-
-  return buildCartPayload(userId);
-};
-
-export const validateCartForCheckout = async ({ userId, couponCode = '' }) => {
-  const cart = await buildCartPayload(userId);
-
-  if (!cart.items.length) {
-    throw new ApiError(400, 'Your cart is empty');
-  }
-
-  if (cart.hasUnavailableItems || !cart.canCheckout) {
-    throw new ApiError(
-      400,
-      'Some items in your cart are out of stock, unavailable, or exceed stock limits. Please update your cart before checkout.'
-    );
-  }
-
-  let appliedCoupon = null;
-  let couponDiscount = 0;
-  let finalTotal = cart.subtotalSale;
-
-  if (couponCode && String(couponCode).trim()) {
-    const couponResult = await validateCouponForCartItems({
-      code: couponCode,
-      items: cart.items,
-      subtotalSale: cart.subtotalSale,
-    });
-    appliedCoupon = couponResult.coupon;
-    couponDiscount = couponResult.discountAmount;
-    finalTotal = couponResult.finalTotal;
-  }
-
-  return {
-    cart,
-    coupon: appliedCoupon,
-    couponDiscount,
-    finalTotal,
-  };
-};
-```
-
-### File: `backend/src/services/shopping/couponService.js`
+### File: `backend/src/services/wishlistService.js`
 
 ```javascript
 import mongoose from 'mongoose';
-import Coupon from '../../models/Coupon.js';
-import ApiError from '../../utils/ApiError.js';
-
-const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-const buildActiveCouponFilter = () => {
-  const now = new Date();
-  return {
-    isDeleted: false,
-    isActive: true,
-    $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
-  };
-};
-
-export const calculateCouponDiscount = (coupon, eligibleSubtotal) => {
-  const subtotal = Number(eligibleSubtotal) || 0;
-  if (!coupon || subtotal <= 0) return 0;
-
-  if (subtotal < (coupon.minOrderAmount || 0)) {
-    return 0;
-  }
-
-  let discount = 0;
-  if (coupon.discountType === 'flat') {
-    discount = Number(coupon.discountValue) || 0;
-  } else {
-    discount = Math.round((subtotal * (Number(coupon.discountValue) || 0)) / 100);
-    if (coupon.maxDiscountAmount > 0) {
-      discount = Math.min(discount, coupon.maxDiscountAmount);
-    }
-  }
-
-  return Math.max(0, Math.min(discount, subtotal));
-};
-
-export const getAvailableCouponsForProduct = async (product) => {
-  if (!product?._id) return [];
-
-  const categoryId = product.category?._id || product.category;
-  const activeCoupons = await Coupon.find(buildActiveCouponFilter())
-    .sort({ createdAt: -1 })
-    .lean();
-
-  return activeCoupons.filter((coupon) => {
-    const hasProductScope = Array.isArray(coupon.applicableProducts) && coupon.applicableProducts.length > 0;
-    const hasCategoryScope = Array.isArray(coupon.applicableCategories) && coupon.applicableCategories.length > 0;
-
-    if (!hasProductScope && !hasCategoryScope) {
-      return true;
-    }
-
-    const matchesProduct =
-      hasProductScope &&
-      coupon.applicableProducts.some((id) => String(id) === String(product._id));
-    const matchesCategory =
-      hasCategoryScope &&
-      categoryId &&
-      coupon.applicableCategories.some((id) => String(id) === String(categoryId));
-
-    return matchesProduct || matchesCategory;
-  });
-};
-
-export const listStorefrontCoupons = async () =>
-  Coupon.find(buildActiveCouponFilter())
-    .select('code title description discountType discountValue minOrderAmount maxDiscountAmount expiresAt')
-    .sort({ createdAt: -1 })
-    .lean();
-
-export const validateCouponForCartItems = async ({ code, items = [], subtotalSale = 0 }) => {
-  const cleanCode = String(code || '').trim().toUpperCase();
-  if (!cleanCode) {
-    throw new ApiError(400, 'Please enter a coupon code');
-  }
-
-  const coupon = await Coupon.findOne({
-    code: cleanCode,
-    isDeleted: false,
-  }).lean();
-
-  if (!coupon || !coupon.isActive) {
-    throw new ApiError(404, 'Invalid or inactive coupon code');
-  }
-
-  if (coupon.expiresAt && new Date(coupon.expiresAt) <= new Date()) {
-    throw new ApiError(400, 'This coupon has expired');
-  }
-
-  const availableItems = items.filter((item) => !item.isOutOfStock && item.isAvailable);
-  if (availableItems.length === 0 || subtotalSale <= 0) {
-    throw new ApiError(400, 'Add available items to your cart before applying a coupon');
-  }
-
-  const hasProductScope = Array.isArray(coupon.applicableProducts) && coupon.applicableProducts.length > 0;
-  const hasCategoryScope = Array.isArray(coupon.applicableCategories) && coupon.applicableCategories.length > 0;
-
-  let eligibleSubtotal = subtotalSale;
-  if (hasProductScope || hasCategoryScope) {
-    eligibleSubtotal = availableItems.reduce((sum, item) => {
-      const prodId = String(item.product?._id || '');
-      const catId = String(item.product?.category?._id || item.product?.category || '');
-      const matchesProduct =
-        hasProductScope && coupon.applicableProducts.some((id) => String(id) === prodId);
-      const matchesCategory =
-        hasCategoryScope && coupon.applicableCategories.some((id) => String(id) === catId);
-
-      if (matchesProduct || matchesCategory) {
-        return sum + (Number(item.lineSale) || 0);
-      }
-      return sum;
-    }, 0);
-
-    if (eligibleSubtotal <= 0) {
-      throw new ApiError(400, 'This coupon is not applicable to the items in your cart');
-    }
-  }
-
-  if (subtotalSale < (coupon.minOrderAmount || 0)) {
-    throw new ApiError(
-      400,
-      `Minimum order of ₹${Number(coupon.minOrderAmount).toLocaleString('en-IN')} required for ${coupon.code}`
-    );
-  }
-
-  const discountAmount = calculateCouponDiscount(coupon, eligibleSubtotal);
-
-  return {
-    coupon: {
-      _id: coupon._id,
-      code: coupon.code,
-      title: coupon.title,
-      description: coupon.description,
-      discountType: coupon.discountType,
-      discountValue: coupon.discountValue,
-      minOrderAmount: coupon.minOrderAmount,
-      maxDiscountAmount: coupon.maxDiscountAmount,
-    },
-    discountAmount,
-    finalTotal: Math.max(0, subtotalSale - discountAmount),
-  };
-};
-
-const parseObjectIdArray = (value) => {
-  if (!value) return [];
-  const arr = Array.isArray(value) ? value : [value];
-  return arr
-    .map((id) => String(id).trim())
-    .filter((id) => mongoose.Types.ObjectId.isValid(id));
-};
-
-const validateCouponPayload = (body = {}, { partial = false } = {}) => {
-  const cleaned = {};
-
-  if (!partial || body.code !== undefined) {
-    const cleanCode = String(body.code || '')
-      .trim()
-      .toUpperCase()
-      .replace(/[^A-Z0-9_-]/g, '');
-    if (cleanCode.length < 3 || cleanCode.length > 24) {
-      throw new ApiError(400, 'Coupon code must be 3–24 alphanumeric characters');
-    }
-    cleaned.code = cleanCode;
-  }
-
-  if (!partial || body.title !== undefined) {
-    const cleanTitle = String(body.title || '').trim();
-    if (!cleanTitle || cleanTitle.length < 2 || cleanTitle.length > 80) {
-      throw new ApiError(400, 'Coupon title must be between 2 and 80 characters');
-    }
-    cleaned.title = cleanTitle;
-  }
-
-  if (body.description !== undefined) {
-    cleaned.description = String(body.description || '').trim().slice(0, 200);
-  }
-
-  if (!partial || body.discountType !== undefined) {
-    const type = body.discountType === 'flat' ? 'flat' : 'percentage';
-    cleaned.discountType = type;
-  }
-
-  if (!partial || body.discountValue !== undefined) {
-    const val = Number(body.discountValue);
-    if (!Number.isFinite(val) || val <= 0) {
-      throw new ApiError(400, 'Discount value must be greater than 0');
-    }
-    const targetType = cleaned.discountType || body.discountType || 'percentage';
-    if (targetType === 'percentage' && val > 90) {
-      throw new ApiError(400, 'Percentage discount cannot exceed 90%');
-    }
-    cleaned.discountValue = val;
-  }
-
-  if (body.minOrderAmount !== undefined) {
-    const minAmt = Number(body.minOrderAmount);
-    if (!Number.isFinite(minAmt) || minAmt < 0) {
-      throw new ApiError(400, 'Minimum order amount cannot be negative');
-    }
-    cleaned.minOrderAmount = minAmt;
-  }
-
-  if (body.maxDiscountAmount !== undefined) {
-    const maxAmt = Number(body.maxDiscountAmount);
-    if (!Number.isFinite(maxAmt) || maxAmt < 0) {
-      throw new ApiError(400, 'Max discount amount cannot be negative');
-    }
-    cleaned.maxDiscountAmount = maxAmt;
-  }
-
-  if (body.applicableCategories !== undefined) {
-    cleaned.applicableCategories = parseObjectIdArray(body.applicableCategories);
-  }
-
-  if (body.applicableProducts !== undefined) {
-    cleaned.applicableProducts = parseObjectIdArray(body.applicableProducts);
-  }
-
-  if (body.expiresAt !== undefined) {
-    if (!body.expiresAt) {
-      cleaned.expiresAt = null;
-    } else {
-      const parsed = new Date(body.expiresAt);
-      if (Number.isNaN(parsed.getTime())) {
-        throw new ApiError(400, 'Invalid expiration date');
-      }
-      cleaned.expiresAt = parsed;
-    }
-  }
-
-  if (body.isActive !== undefined) {
-    cleaned.isActive = body.isActive === true || body.isActive === 'true';
-  }
-
-  return cleaned;
-};
-
-export const listAdminCoupons = async ({ page = 1, limit = 10, search = '' }) => {
-  const parsedPage = Math.max(1, parseInt(page, 10) || 1);
-  const parsedLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
-  const cleanSearch = typeof search === 'string' ? search.trim() : '';
-
-  const query = { isDeleted: false };
-  if (cleanSearch) {
-    const regex = { $regex: escapeRegex(cleanSearch), $options: 'i' };
-    query.$or = [{ code: regex }, { title: regex }, { description: regex }];
-  }
-
-  const skip = (parsedPage - 1) * parsedLimit;
-  const [totalCoupons, coupons] = await Promise.all([
-    Coupon.countDocuments(query),
-    Coupon.find(query)
-      .populate('applicableCategories', 'name slug')
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(parsedLimit)
-      .lean(),
-  ]);
-
-  return {
-    coupons,
-    pagination: {
-      currentPage: parsedPage,
-      totalPages: Math.ceil(totalCoupons / parsedLimit) || 1,
-      totalCoupons,
-      limit: parsedLimit,
-      showingFrom: totalCoupons === 0 ? 0 : skip + 1,
-      showingTo: Math.min(skip + parsedLimit, totalCoupons),
-    },
-  };
-};
-
-export const createAdminCoupon = async (body) => {
-  const validated = validateCouponPayload(body, { partial: false });
-  const exists = await Coupon.findOne({ code: validated.code, isDeleted: false }).lean();
-  if (exists) {
-    throw new ApiError(409, `Coupon code ${validated.code} already exists`);
-  }
-  return Coupon.create(validated);
-};
-
-export const updateAdminCoupon = async (couponId, body) => {
-  const coupon = await Coupon.findOne({ _id: couponId, isDeleted: false });
-  if (!coupon) {
-    throw new ApiError(404, 'Coupon not found');
-  }
-  const validated = validateCouponPayload(body, { partial: true });
-  if (validated.code && validated.code !== coupon.code) {
-    const exists = await Coupon.findOne({
-      _id: { $ne: coupon._id },
-      code: validated.code,
-      isDeleted: false,
-    }).lean();
-    if (exists) {
-      throw new ApiError(409, `Coupon code ${validated.code} already exists`);
-    }
-  }
-  Object.assign(coupon, validated);
-  await coupon.save();
-  return coupon;
-};
-
-export const toggleAdminCouponStatus = async (couponId) => {
-  const coupon = await Coupon.findOne({ _id: couponId, isDeleted: false });
-  if (!coupon) {
-    throw new ApiError(404, 'Coupon not found');
-  }
-  coupon.isActive = !coupon.isActive;
-  await coupon.save();
-  return coupon;
-};
-
-export const softDeleteAdminCoupon = async (couponId) => {
-  const coupon = await Coupon.findOne({ _id: couponId, isDeleted: false });
-  if (!coupon) {
-    throw new ApiError(404, 'Coupon not found');
-  }
-  coupon.isDeleted = true;
-  coupon.isActive = false;
-  await coupon.save();
-};
-```
-
-### File: `backend/src/services/shopping/wishlistService.js`
-
-```javascript
-import mongoose from 'mongoose';
-import Product from '../../models/Product.js';
-import User from '../../models/User.js';
-import ApiError from '../../utils/ApiError.js';
+import Product from '../models/Product.js';
+import User from '../models/User.js';
+import ApiError from '../utils/ApiError.js';
 
 export const getUserWishlist = async (userId) => {
   const user = await User.findById(userId)
@@ -6913,45 +13103,123 @@ export const toggleWishlistItem = async ({ userId, productId }) => {
 ### File: `backend/src/templates/emailTemplates.js`
 
 ```javascript
-const OTP_TITLES = {
-  signup: 'Verify Your Mobifys Account',
-  forgot_password: 'Reset Your Mobifys Password',
-  email_change: 'Confirm Your New Email Address',
-  current_email_verify: 'Verify Your Current Mobifys Email',
-  admin_reset: 'Mobifys Admin Password Recovery Code',
+import { env } from '../config/env.js';
+
+const DEFAULT_LOGO_URL =
+  'https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/brand/mobifys-logo.png';
+
+const getBrandLogoUrl = () =>
+  env.r2?.publicUrl
+    ? `${env.r2.publicUrl}/brand/mobifys-logo.png`
+    : DEFAULT_LOGO_URL;
+
+const OTP_CONTENT = {
+  signup: {
+    subject: 'Verify Your Mobifys Account',
+    subtitle: 'Enter this 6-digit verification code to finish creating your Mobifys account.',
+  },
+  forgot_password: {
+    subject: 'Reset Your Mobifys Password',
+    subtitle: 'Use the security code below to reset your password and regain access.',
+  },
+  email_change: {
+    subject: 'Confirm Your New Email Address',
+    subtitle: 'Enter this code to confirm and link your new email address to Mobifys.',
+  },
+  current_email_verify: {
+    subject: 'Verify Your Current Mobifys Email',
+    subtitle: 'Confirm your current email address before switching to a new one.',
+  },
+  admin_reset: {
+    subject: 'Mobifys Admin Password Recovery Code',
+    subtitle: 'Use this one-time recovery code to reset your Admin Console password.',
+  },
 };
 
+const DEFAULT_OTP_CONTENT = {
+  subject: 'Your Mobifys Verification Code',
+  subtitle: 'Enter the one-time verification code below to continue.',
+};
+
+const escapeHtml = (value = '') =>
+  String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 export const buildOtpEmail = (otp, purpose) => {
-  const subject = OTP_TITLES[purpose] || 'Your Mobifys Verification Code';
-  const otpDigits = String(otp ?? '')
-    .trim()
-    .slice(0, 6)
-    .split('');
+  const { subject, subtitle } = OTP_CONTENT[purpose] || DEFAULT_OTP_CONTENT;
+  const logoUrl = getBrandLogoUrl();
+  const cleanOtp = String(otp ?? '').trim();
+  const formattedOtp =
+    cleanOtp.length === 6 ? `${cleanOtp.slice(0, 3)} ${cleanOtp.slice(3)}` : cleanOtp;
+  const preheader = `Your Mobifys code is ${formattedOtp}. It expires in 2 minutes.`;
 
-  const digitBoxesHtml = otpDigits
-    .map(
-      (digit) => `
-          <td style="padding: 0 4px;">
-            <div style="width: 42px; height: 48px; line-height: 48px; background: #FFF3ED; border: 1px solid #FF5722; border-radius: 8px; text-align: center; font-size: 24px; font-weight: bold; color: #FF5722;">
-              ${digit}
+  const text = [
+    'Mobifys',
+    '',
+    subject,
+    '',
+    subtitle,
+    '',
+    `Verification code: ${formattedOtp}`,
+    'Expires in: 2 minutes',
+    '',
+    "If you didn't request this email, you can safely ignore it.",
+  ].join('\n');
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">
+    ${escapeHtml(preheader)}
+  </div>
+  <div style="background-color:#ffffff;padding:28px 16px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:460px;margin:0 auto;border-collapse:collapse;">
+      <tr>
+        <td style="padding:8px 4px;">
+          <table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:24px;">
+            <tr>
+              <td style="vertical-align:middle;padding-right:8px;">
+                <img src="${escapeHtml(logoUrl)}" alt="Mobifys" width="26" height="26" style="display:block;width:26px;height:26px;border-radius:6px;border:0;" />
+              </td>
+              <td style="vertical-align:middle;font-size:19px;font-weight:800;letter-spacing:-0.03em;color:#111827;line-height:1;">
+                mobifys<span style="color:#ff5722;">.</span>
+              </td>
+            </tr>
+          </table>
+          <h2 style="margin:0 0 8px;font-size:19px;font-weight:700;letter-spacing:-0.02em;color:#111827;">
+            ${escapeHtml(subject)}
+          </h2>
+          <p style="margin:0 0 22px;font-size:14px;line-height:1.6;color:#52525b;">
+            ${escapeHtml(subtitle)}
+          </p>
+          <div style="background-color:#fafafa;border:1px solid #e4e4e7;border-radius:10px;padding:18px 20px;margin-bottom:20px;">
+            <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:32px;font-weight:700;letter-spacing:0.14em;color:#111827;">
+              ${escapeHtml(formattedOtp)}
             </div>
-          </td>`
-    )
-    .join('');
+          </div>
+          <p style="margin:0 0 18px;font-size:12px;line-height:1.6;color:#71717a;">
+            This code will expire in <strong style="color:#111827;">2 minutes</strong>. If you didn&rsquo;t request this email, there&rsquo;s nothing to worry about &mdash; you can safely ignore it.
+          </p>
+          <p style="margin:0;padding-top:14px;border-top:1px solid #f4f4f5;font-size:11px;line-height:1.5;color:#a1a1aa;">
+            Mobifys Account Security &middot; Automated verification message
+          </p>
+        </td>
+      </tr>
+    </table>
+  </div>
+</body>
+</html>`.trim();
 
-  const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 480px; margin: auto; padding: 24px; border: 1px solid #eee; border-radius: 12px;">
-      <h2 style="color: #111; margin-bottom: 8px;">mobifys.</h2>
-      <p style="color: #555; font-size: 14px;">${subject}</p>
-      <table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin: 20px auto; border-collapse: collapse;">
-        <tr>${digitBoxesHtml}
-        </tr>
-      </table>
-      <p style="color: #777; font-size: 12px;">This code expires in 2 minutes. Do not share this code with anyone.</p>
-    </div>
-  `;
-
-  return { subject, html };
+  return { subject, text, html };
 };
 ```
 
@@ -7811,7 +14079,8 @@ export default defineConfig([
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/mobifys-logo.png" />
+    <link rel="apple-touch-icon" href="/mobifys-logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -7826,20 +14095,6 @@ export default defineConfig([
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
-```
-
-### File: `frontend/jsconfig.json`
-
-```json
-{
-  "compilerOptions": {
-    "baseUrl": ".",
-    "paths": {
-      "@/*": ["src/*"]
-    }
-  },
-  "include": ["src"]
-}
 ```
 
 ### File: `frontend/package.json`
@@ -7884,12 +14139,6 @@ export default defineConfig([
     "vite": "^8.3.6"
   }
 }
-```
-
-### File: `frontend/public/favicon.svg`
-
-```xml
-<svg xmlns="http://www.w3.org/2000/svg" width="48" height="46" fill="none" viewBox="0 0 48 46"><path fill="#863bff" d="M25.946 44.938c-.664.845-2.021.375-2.021-.698V33.937a2.26 2.26 0 0 0-2.262-2.262H10.287c-.92 0-1.456-1.04-.92-1.788l7.48-10.471c1.07-1.497 0-3.578-1.842-3.578H1.237c-.92 0-1.456-1.04-.92-1.788L10.013.474c.214-.297.556-.474.92-.474h28.894c.92 0 1.456 1.04.92 1.788l-7.48 10.471c-1.07 1.498 0 3.579 1.842 3.579h11.377c.943 0 1.473 1.088.89 1.83L25.947 44.94z" style="fill:#863bff;fill:color(display-p3 .5252 .23 1);fill-opacity:1"/><mask id="a" width="48" height="46" x="0" y="0" maskUnits="userSpaceOnUse" style="mask-type:alpha"><path fill="#000" d="M25.842 44.938c-.664.844-2.021.375-2.021-.698V33.937a2.26 2.26 0 0 0-2.262-2.262H10.183c-.92 0-1.456-1.04-.92-1.788l7.48-10.471c1.07-1.498 0-3.579-1.842-3.579H1.133c-.92 0-1.456-1.04-.92-1.787L9.91.473c.214-.297.556-.474.92-.474h28.894c.92 0 1.456 1.04.92 1.788l-7.48 10.471c-1.07 1.498 0 3.578 1.842 3.578h11.377c.943 0 1.473 1.088.89 1.832L25.843 44.94z" style="fill:#000;fill-opacity:1"/></mask><g mask="url(#a)"><g filter="url(#b)"><ellipse cx="5.508" cy="14.704" fill="#ede6ff" rx="5.508" ry="14.704" style="fill:#ede6ff;fill:color(display-p3 .9275 .9033 1);fill-opacity:1" transform="matrix(.00324 1 1 -.00324 -4.47 31.516)"/></g><g filter="url(#c)"><ellipse cx="10.399" cy="29.851" fill="#ede6ff" rx="10.399" ry="29.851" style="fill:#ede6ff;fill:color(display-p3 .9275 .9033 1);fill-opacity:1" transform="matrix(.00324 1 1 -.00324 -39.328 7.883)"/></g><g filter="url(#d)"><ellipse cx="5.508" cy="30.487" fill="#7e14ff" rx="5.508" ry="30.487" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(89.814 -25.913 -14.639)scale(1 -1)"/></g><g filter="url(#e)"><ellipse cx="5.508" cy="30.599" fill="#7e14ff" rx="5.508" ry="30.599" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(89.814 -32.644 -3.334)scale(1 -1)"/></g><g filter="url(#f)"><ellipse cx="5.508" cy="30.599" fill="#7e14ff" rx="5.508" ry="30.599" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="matrix(.00324 1 1 -.00324 -34.34 30.47)"/></g><g filter="url(#g)"><ellipse cx="14.072" cy="22.078" fill="#ede6ff" rx="14.072" ry="22.078" style="fill:#ede6ff;fill:color(display-p3 .9275 .9033 1);fill-opacity:1" transform="rotate(93.35 24.506 48.493)scale(-1 1)"/></g><g filter="url(#h)"><ellipse cx="3.47" cy="21.501" fill="#7e14ff" rx="3.47" ry="21.501" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(89.009 28.708 47.59)scale(-1 1)"/></g><g filter="url(#i)"><ellipse cx="3.47" cy="21.501" fill="#7e14ff" rx="3.47" ry="21.501" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(89.009 28.708 47.59)scale(-1 1)"/></g><g filter="url(#j)"><ellipse cx=".387" cy="8.972" fill="#7e14ff" rx="4.407" ry="29.108" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(39.51 .387 8.972)"/></g><g filter="url(#k)"><ellipse cx="47.523" cy="-6.092" fill="#7e14ff" rx="4.407" ry="29.108" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(37.892 47.523 -6.092)"/></g><g filter="url(#l)"><ellipse cx="41.412" cy="6.333" fill="#47bfff" rx="5.971" ry="9.665" style="fill:#47bfff;fill:color(display-p3 .2799 .748 1);fill-opacity:1" transform="rotate(37.892 41.412 6.333)"/></g><g filter="url(#m)"><ellipse cx="-1.879" cy="38.332" fill="#7e14ff" rx="4.407" ry="29.108" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(37.892 -1.88 38.332)"/></g><g filter="url(#n)"><ellipse cx="-1.879" cy="38.332" fill="#7e14ff" rx="4.407" ry="29.108" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(37.892 -1.88 38.332)"/></g><g filter="url(#o)"><ellipse cx="35.651" cy="29.907" fill="#7e14ff" rx="4.407" ry="29.108" style="fill:#7e14ff;fill:color(display-p3 .4922 .0767 1);fill-opacity:1" transform="rotate(37.892 35.651 29.907)"/></g><g filter="url(#p)"><ellipse cx="38.418" cy="32.4" fill="#47bfff" rx="5.971" ry="15.297" style="fill:#47bfff;fill:color(display-p3 .2799 .748 1);fill-opacity:1" transform="rotate(37.892 38.418 32.4)"/></g></g><defs><filter id="b" width="60.045" height="41.654" x="-19.77" y="16.149" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="7.659"/></filter><filter id="c" width="90.34" height="51.437" x="-54.613" y="-7.533" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="7.659"/></filter><filter id="d" width="79.355" height="29.4" x="-49.64" y="2.03" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="e" width="79.579" height="29.4" x="-45.045" y="20.029" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="f" width="79.579" height="29.4" x="-43.513" y="21.178" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="g" width="74.749" height="58.852" x="15.756" y="-17.901" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="7.659"/></filter><filter id="h" width="61.377" height="25.362" x="23.548" y="2.284" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="i" width="61.377" height="25.362" x="23.548" y="2.284" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="j" width="56.045" height="63.649" x="-27.636" y="-22.853" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="k" width="54.814" height="64.646" x="20.116" y="-38.415" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="l" width="33.541" height="35.313" x="24.641" y="-11.323" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="m" width="54.814" height="64.646" x="-29.286" y="6.009" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="n" width="54.814" height="64.646" x="-29.286" y="6.009" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="o" width="54.814" height="64.646" x="8.244" y="-2.416" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter><filter id="p" width="39.409" height="43.623" x="18.713" y="10.588" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur result="effect1_foregroundBlur_2002_17158" stdDeviation="4.596"/></filter></defs></svg>
 ```
 
 ### File: `frontend/README.md`
@@ -8690,7 +14939,7 @@ export default function App() {
 ### File: `frontend/src/components/admin/layout/AdminLayout.jsx`
 
 ```jsx
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -8704,6 +14953,7 @@ import {
   Ticket,
   Gift,
   BarChart3,
+  Star,
   LogOut,
   LayoutGrid,
   ChevronRight,
@@ -8713,6 +14963,7 @@ import {
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import { logoutAdminState } from '@/redux/slices/authSlice';
+import OrbitLoader from '@/components/common/OrbitLoader';
 import mobifysLogo from '@/assets/mobifys-logo.png';
 import './AdminLayout.css';
 
@@ -8720,6 +14971,7 @@ const navItems = [
   { name: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
   { name: 'Products', path: '/admin/products', icon: Package },
   { name: 'Categories', path: '/admin/categories', icon: FolderTree },
+  { name: 'Reviews', path: '/admin/reviews', icon: Star },
   { name: 'Brands', path: '/admin/brands', icon: Award },
   { name: 'Orders', path: '/admin/orders', icon: ShoppingCart },
   { name: 'Returns', path: '/admin/returns', icon: RotateCcw },
@@ -8915,7 +15167,9 @@ export default function AdminLayout() {
         </header>
 
         <main className="admin-content-area">
-          <Outlet />
+          <Suspense fallback={<OrbitLoader section delayMs={150} />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
 
@@ -9039,6 +15293,2235 @@ export default function BlockConfirmModal({ user, loading, onClose, onConfirm })
             {loading ? 'Processing...' : isBlocking ? 'Block' : 'Unblock'}
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+```
+
+### File: `frontend/src/components/admin/modals/DealOfTheDayModal.css`
+
+```css
+.deal-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(4px);
+}
+
+.deal-modal-shell {
+  width: 100%;
+  max-width: 1260px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 22px;
+  box-shadow: 0 32px 80px rgba(15, 23, 42, 0.36);
+  overflow: hidden;
+  animation: dealModalEnter 0.18s ease-out;
+}
+
+@keyframes dealModalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.deal-modal-header {
+  padding: 18px 24px;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: #ffffff;
+}
+
+.deal-modal-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.deal-title-copy {
+  min-width: 0;
+}
+
+.deal-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.deal-mode-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.deal-mode-pill.is-create {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.deal-mode-pill.is-edit {
+  background: #fff3ed;
+  color: var(--primary);
+}
+
+.deal-modal-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--primary-light);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.deal-modal-title-group h2 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin: 0;
+}
+
+.deal-modal-title-group p {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 2px 0 0;
+}
+
+.deal-modal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.deal-compact-btn {
+  height: 36px !important;
+  padding: 0 12px !important;
+}
+
+.deal-header-save-btn {
+  height: 36px !important;
+  padding: 0 14px !important;
+}
+
+.deal-new-btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid #ffd5c2;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.deal-new-btn:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.deal-modal-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: #ffffff;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.deal-modal-close:hover {
+  background: #f3f4f6;
+  color: var(--text-dark);
+}
+
+/* Top Spotlight Bento Scroll Area */
+.deal-bento-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 22px 22px;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.deal-spotlight-stage {
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+}
+
+.deal-spotlight-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.deal-spotlight-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.deal-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 4px rgba(255, 87, 34, 0.16);
+}
+
+.deal-spotlight-edition-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.deal-spotlight-empty {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 12.5px;
+  color: #64748b;
+  border: 1px dashed #cbd5e1;
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+.deal-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.deal-bento-card {
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
+}
+
+.deal-bento-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.deal-bento-step {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-dark);
+  min-width: 0;
+}
+
+.deal-bento-step h3 {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin: 0;
+  white-space: nowrap;
+}
+
+.deal-bento-num {
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.deal-bento-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.deal-field-head-inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.deal-base-quick-btn {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: #ffffff;
+  color: #475569;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.deal-base-quick-btn.is-active {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.deal-mrp-pill,
+.deal-queue-count-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.deal-slider-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: #f9fafb;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.deal-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.deal-slider-head span {
+  font-weight: 700;
+  color: #475569;
+}
+
+.deal-slider-head strong {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.deal-discount-range {
+  width: 100%;
+  accent-color: #ff5722;
+  cursor: pointer;
+}
+
+.deal-queue-divider {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 6px;
+  border-top: 1px dashed #e2e8f0;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+}
+
+.deal-queue-empty {
+  padding: 14px 12px;
+  border-radius: 12px;
+  border: 1px dashed #cbd5e1;
+  background: #f8fafc;
+  font-size: 11.5px;
+  color: #64748b;
+  text-align: center;
+}
+
+.deal-bento-footer {
+  padding: 12px 22px;
+  border-top: 1px solid #f1f5f9;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.deal-footer-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 12px;
+  color: #64748b;
+  min-width: 0;
+}
+
+.deal-footer-product {
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.deal-footer-dot {
+  color: #cbd5e1;
+}
+
+.deal-footer-price {
+  color: var(--primary);
+  font-weight: 800;
+}
+
+.deal-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.deal-col-span-2 {
+  grid-column: 1 / -1;
+}
+
+.deal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.deal-field label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #475569;
+}
+
+.deal-field input,
+.deal-field select,
+.deal-field textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: #f9fafb;
+  font-size: 12.5px;
+  color: var(--text-dark);
+  font-family: inherit;
+}
+
+.deal-field input:focus,
+.deal-field select:focus,
+.deal-field textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: #ffffff;
+}
+
+.deal-presets-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.deal-preset-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: #ffffff;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.deal-preset-chip:hover,
+.deal-preset-chip.is-active {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-light);
+}
+
+.deal-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f9fafb;
+  border: 1px solid var(--border-color);
+}
+
+.deal-toggle-copy strong {
+  display: block;
+  font-size: 12.5px;
+  color: var(--text-dark);
+}
+
+.deal-toggle-copy span {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.deal-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.deal-btn-secondary {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: #ffffff;
+  color: #374151;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.deal-btn-primary {
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: none;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.deal-btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.deal-btn-primary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.deal-preview-tabs {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  gap: 4px;
+}
+
+.deal-preview-tab {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.deal-preview-tab.is-active {
+  background: #ffffff;
+  color: var(--text-dark);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.deal-list-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.deal-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: #ffffff;
+  transition: border-color 0.15s ease;
+}
+
+.deal-list-item.is-editing {
+  border-color: var(--primary);
+  background: #fffaf8;
+}
+
+.deal-list-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.deal-list-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  object-fit: contain;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+.deal-list-copy {
+  min-width: 0;
+}
+
+.deal-list-copy strong {
+  display: block;
+  font-size: 12.5px;
+  color: var(--text-dark);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.deal-list-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.deal-status-chip {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.deal-status-chip.live {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.deal-status-chip.paused {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.deal-status-chip.expired {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.deal-list-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.deal-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: #ffffff;
+  color: #4b5563;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.deal-icon-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.deal-icon-btn.danger:hover {
+  border-color: var(--danger-text);
+  color: var(--danger-text);
+}
+
+/* Target Product Search & Category Filter Picker */
+.deal-target-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.deal-selected-pill {
+  font-size: 11px;
+  color: var(--primary);
+  background: var(--primary-light);
+  padding: 2px 9px;
+  border-radius: 999px;
+  max-width: 260px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.deal-product-filter-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+  gap: 8px;
+}
+
+.deal-product-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.deal-product-search-icon {
+  position: absolute;
+  left: 11px;
+  color: var(--text-light);
+  pointer-events: none;
+}
+
+.deal-product-search-wrap input {
+  padding-left: 32px;
+  padding-right: 30px;
+}
+
+.deal-product-search-clear {
+  position: absolute;
+  right: 8px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: #e5e7eb;
+  color: #4b5563;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.deal-product-picker-list {
+  max-height: 176px;
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: #f9fafb;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.deal-product-option {
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.deal-product-option:hover {
+  border-color: #cbd5e1;
+}
+
+.deal-product-option.is-selected {
+  border-color: var(--primary);
+  background: #fff7f3;
+}
+
+.deal-product-option-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.deal-product-option-thumb {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.deal-product-option-copy {
+  min-width: 0;
+}
+
+.deal-product-option-copy strong {
+  display: block;
+  font-size: 12.5px;
+  color: var(--text-dark);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.deal-product-option-copy span {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.deal-product-option-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.deal-product-picker-empty {
+  padding: 20px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.deal-color-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.deal-color-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: #ffffff;
+  color: var(--text-dark);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.deal-color-chip:hover {
+  border-color: #cbd5e1;
+}
+
+.deal-color-chip.is-selected {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.deal-color-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid rgba(15, 23, 42, 0.22);
+  flex-shrink: 0;
+}
+
+.deal-image-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+  gap: 8px;
+}
+
+.deal-image-option {
+  position: relative;
+  height: 54px;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-color);
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.deal-image-option img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.deal-image-option.is-selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.deal-image-check {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 560px) {
+  .deal-product-filter-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 1120px) {
+  .deal-bento-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 780px) {
+  .deal-bento-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .deal-header-save-btn {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .deal-modal-header,
+  .deal-bento-scroll,
+  .deal-bento-footer {
+    padding: 14px;
+  }
+
+  .deal-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .deal-new-btn span {
+    display: none;
+  }
+}
+```
+
+### File: `frontend/src/components/admin/modals/DealOfTheDayModal.jsx`
+
+```jsx
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Check,
+  Clock,
+  Flame,
+  Layers,
+  Package,
+  Pencil,
+  Plus,
+  Power,
+  Save,
+  Search,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import axiosInstance from '@/api/axiosInstance';
+import DealOfTheDayBanner from '@/components/user/home/DealOfTheDayBanner';
+import OrbitLoader from '@/components/common/OrbitLoader';
+import { resolveColorHex } from '@/utils/colorSwatches';
+import './DealOfTheDayModal.css';
+
+const getColorGroupImage = (product, color) => {
+  if (!product || !color) return '';
+  const match = (product.colorImages || []).find(
+    (g) => String(g?.color || '').trim().toLowerCase() === String(color).trim().toLowerCase()
+  );
+  return match?.images?.[0] || '';
+};
+
+const getDefaultVariantForProduct = (product) => {
+  const variants = Array.isArray(product?.variants) ? product.variants : [];
+  if (variants.length === 0) return null;
+  return (
+    variants.find((v) => v.isFeatured && (v.stock ?? product.stock ?? 0) > 0) ||
+    variants.find((v) => v.isActive !== false) ||
+    variants[0]
+  );
+};
+
+const buildVariantFieldsForProduct = (product, variant = null) => {
+  const targetVariant = variant === undefined ? getDefaultVariantForProduct(product) : variant;
+
+  // Base product (no variant): treat as normal single product with no variant/color metadata
+  if (!targetVariant) {
+    const regular = Number(product?.regularPrice || 0);
+    const sale = Number(product?.salePrice || regular || 0);
+    const discount =
+      regular > sale && regular > 0 ? Math.round(((regular - sale) / regular) * 100) : 0;
+
+    return {
+      variantId: '',
+      variantColor: '',
+      variantTier: '',
+      variantHex: '',
+      image: product?.images?.[0] || '',
+      regularPrice: regular,
+      dealPrice: sale ? String(sale) : '',
+      discountPercentage: String(discount),
+    };
+  }
+
+  const color = String(targetVariant.color || '').trim();
+  const tier = String(targetVariant.tier || '').trim();
+  const hex =
+    targetVariant.hex ||
+    product?.colorImages?.find(
+      (g) => String(g?.color || '').trim().toLowerCase() === color.toLowerCase()
+    )?.hex ||
+    (color ? resolveColorHex(color) : '');
+  const regular = Number(targetVariant.regularPrice || product?.regularPrice || 0);
+  const sale = Number(targetVariant.salePrice || product?.salePrice || regular || 0);
+  const discount =
+    regular > sale && regular > 0 ? Math.round(((regular - sale) / regular) * 100) : 0;
+  const image =
+    getColorGroupImage(product, color) ||
+    product?.images?.[0] ||
+    '';
+
+  return {
+    variantId: targetVariant._id || '',
+    variantColor: color,
+    variantTier: tier,
+    variantHex: hex,
+    image,
+    regularPrice: regular,
+    dealPrice: sale ? String(sale) : '',
+    discountPercentage: String(discount),
+  };
+};
+
+const getAvailableColors = (product) => {
+  if (!product) return [];
+  const map = new Map();
+  (product.variants || []).forEach((v) => {
+    const color = String(v?.color || '').trim();
+    if (!color) return;
+    const key = color.toLowerCase();
+    if (!map.has(key)) {
+      const groupHex = product.colorImages?.find(
+        (g) => String(g?.color || '').trim().toLowerCase() === key
+      )?.hex;
+      map.set(key, { color, hex: v?.hex || groupHex || resolveColorHex(color) });
+    }
+  });
+  return Array.from(map.values());
+};
+
+const getAvailableImages = (product, selectedColor, hasVariant) => {
+  if (!product) return [];
+  const urls = [];
+  const pushUnique = (url) => {
+    if (url && !urls.includes(url)) urls.push(url);
+  };
+
+  if (hasVariant && selectedColor) {
+    const match = (product.colorImages || []).find(
+      (g) => String(g?.color || '').trim().toLowerCase() === selectedColor.toLowerCase()
+    );
+    (match?.images || []).forEach(pushUnique);
+    if (urls.length > 0) return urls;
+  }
+
+  (product.images || []).forEach(pushUnique);
+  return urls;
+};
+
+const toLocalInputValue = (dateInput) => {
+  const date = dateInput ? new Date(dateInput) : new Date();
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}`;
+};
+
+const createDefaultForm = (productsList = []) => {
+  const firstProduct = productsList[0] || null;
+  const now = new Date();
+  const ends = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  const variantFields = buildVariantFieldsForProduct(firstProduct);
+
+  return {
+    product: firstProduct?._id || '',
+    variantId: variantFields.variantId,
+    variantColor: variantFields.variantColor,
+    variantTier: variantFields.variantTier,
+    variantHex: variantFields.variantHex,
+    image: variantFields.image,
+    badgeText: 'Deal of the Day',
+    headline: '',
+    description: '',
+    dealPrice: variantFields.dealPrice,
+    discountPercentage: variantFields.discountPercentage,
+    ctaText: 'Grab Deal Now',
+    startsAt: toLocalInputValue(now),
+    endsAt: toLocalInputValue(ends),
+    sortOrder: '0',
+    isActive: true,
+  };
+};
+
+const getDealStatus = (deal, nowMs) => {
+  if (!deal.isActive) return { label: 'Paused', cls: 'paused' };
+  const ends = new Date(deal.endsAt).getTime();
+  const starts = deal.startsAt ? new Date(deal.startsAt).getTime() : 0;
+  if (ends <= nowMs) return { label: 'Expired', cls: 'expired' };
+  if (starts > nowMs) return { label: 'Scheduled', cls: 'paused' };
+  return { label: 'Live', cls: 'live' };
+};
+
+const computeEndsAtFromPreset = (startsAt, hours) => {
+  const base = startsAt ? new Date(startsAt) : new Date();
+  const startMs = Number.isNaN(base.getTime()) ? new Date().getTime() : base.getTime();
+  return toLocalInputValue(new Date(startMs + hours * 60 * 60 * 1000));
+};
+
+export default function DealOfTheDayModal({ isOpen, onClose }) {
+  const [deals, setDeals] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [productSearch, setProductSearch] = useState('');
+  const [productCategoryFilter, setProductCategoryFilter] = useState('all');
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [editingDealId, setEditingDealId] = useState(null);
+  const [activePresetHours, setActivePresetHours] = useState(24);
+  const [previewMode, setPreviewMode] = useState('form');
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [form, setForm] = useState(() => createDefaultForm([]));
+
+  const fetchModalData = useCallback(async () => {
+    const [dealsRes, productsRes, categoriesRes] = await Promise.all([
+      axiosInstance.get('/admin/deals'),
+      axiosInstance.get('/admin/products', { params: { limit: 100, page: 1 } }),
+      axiosInstance.get('/admin/categories', { params: { limit: 100 } }),
+    ]);
+    return {
+      loadedDeals: dealsRes.data?.deals || [],
+      loadedProducts: productsRes.data?.products || [],
+      loadedCategories: categoriesRes.data?.categories || [],
+    };
+  }, []);
+
+  const applyModalData = useCallback(({ loadedDeals, loadedProducts, loadedCategories }) => {
+    setDeals(loadedDeals);
+    setProducts(loadedProducts);
+    setCategories(loadedCategories);
+    setNowMs(Date.now());
+    setForm((prev) => (prev.product ? prev : createDefaultForm(loadedProducts)));
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    let active = true;
+
+    fetchModalData()
+      .then((res) => {
+        if (active) applyModalData(res);
+      })
+      .catch((err) => {
+        if (active) {
+          toast.error(err.response?.data?.message || 'Failed to load Deal of the Day settings');
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    const tickId = setInterval(() => setNowMs(Date.now()), 5000);
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      active = false;
+      clearInterval(tickId);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, fetchModalData, applyModalData, onClose]);
+
+  const selectedProduct = useMemo(
+    () => products.find((p) => p._id === form.product) || null,
+    [products, form.product]
+  );
+
+  const filteredProducts = useMemo(() => {
+    const query = productSearch.trim().toLowerCase();
+    return products.filter((p) => {
+      const catId = String(p.category?._id || p.category || '');
+      if (productCategoryFilter !== 'all' && catId !== productCategoryFilter) {
+        return false;
+      }
+      if (!query) return true;
+      const haystack = [p.name, p.brand, p.sku, p.category?.name]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(query);
+    });
+  }, [products, productSearch, productCategoryFilter]);
+
+  const selectedVariant = useMemo(() => {
+    if (!selectedProduct || !form.variantId) return null;
+    return (selectedProduct.variants || []).find((v) => v._id === form.variantId) || null;
+  }, [selectedProduct, form.variantId]);
+
+  const activeRegularPrice = Number(
+    selectedVariant?.regularPrice || selectedProduct?.regularPrice || 0
+  );
+
+  const availableColors = useMemo(
+    () => getAvailableColors(selectedProduct),
+    [selectedProduct]
+  );
+
+  const availableImages = useMemo(
+    () => getAvailableImages(selectedProduct, form.variantColor, Boolean(form.variantId)),
+    [selectedProduct, form.variantColor, form.variantId]
+  );
+
+  const handleProductChange = (nextProductId) => {
+    const product = products.find((p) => p._id === nextProductId);
+    if (!product) {
+      setForm((prev) => ({ ...prev, product: nextProductId }));
+      return;
+    }
+    const nextFields = buildVariantFieldsForProduct(product);
+    setForm((prev) => ({
+      ...prev,
+      product: nextProductId,
+      variantId: nextFields.variantId,
+      variantColor: nextFields.variantColor,
+      variantTier: nextFields.variantTier,
+      variantHex: nextFields.variantHex,
+      image: nextFields.image,
+      dealPrice: nextFields.dealPrice,
+      discountPercentage: nextFields.discountPercentage,
+    }));
+  };
+
+  const handleVariantChange = (nextVariantId) => {
+    if (!selectedProduct) return;
+    if (!nextVariantId) {
+      const baseFields = buildVariantFieldsForProduct(selectedProduct, null);
+      setForm((prev) => ({
+        ...prev,
+        variantId: '',
+        variantColor: baseFields.variantColor,
+        variantTier: '',
+        variantHex: baseFields.variantHex,
+        image: baseFields.image,
+        dealPrice: baseFields.dealPrice,
+        discountPercentage: baseFields.discountPercentage,
+      }));
+      return;
+    }
+
+    const chosenVariant = (selectedProduct.variants || []).find((v) => v._id === nextVariantId);
+    if (!chosenVariant) return;
+    const nextFields = buildVariantFieldsForProduct(selectedProduct, chosenVariant);
+    setForm((prev) => ({
+      ...prev,
+      variantId: nextFields.variantId,
+      variantColor: nextFields.variantColor,
+      variantTier: nextFields.variantTier,
+      variantHex: nextFields.variantHex,
+      image: nextFields.image,
+      dealPrice: nextFields.dealPrice,
+      discountPercentage: nextFields.discountPercentage,
+    }));
+  };
+
+  const handleColorSelect = (colorEntry) => {
+    if (!selectedProduct) return;
+    const matchingVariant = (selectedProduct.variants || []).find(
+      (v) =>
+        String(v?.color || '').trim().toLowerCase() === colorEntry.color.toLowerCase() &&
+        (!form.variantTier || String(v?.tier || '').trim() === form.variantTier)
+    ) ||
+      (selectedProduct.variants || []).find(
+        (v) => String(v?.color || '').trim().toLowerCase() === colorEntry.color.toLowerCase()
+      );
+
+    const colorFirstImg = getColorGroupImage(selectedProduct, colorEntry.color);
+    if (matchingVariant) {
+      const nextFields = buildVariantFieldsForProduct(selectedProduct, matchingVariant);
+      setForm((prev) => ({
+        ...prev,
+        variantId: nextFields.variantId,
+        variantColor: colorEntry.color,
+        variantTier: nextFields.variantTier,
+        variantHex: colorEntry.hex || nextFields.variantHex,
+        image: colorFirstImg || nextFields.image || prev.image,
+        dealPrice: nextFields.dealPrice,
+        discountPercentage: nextFields.discountPercentage,
+      }));
+    } else {
+      setForm((prev) => ({
+        ...prev,
+        variantColor: colorEntry.color,
+        variantHex: colorEntry.hex || '',
+        image: colorFirstImg || prev.image,
+      }));
+    }
+  };
+
+  const handleDealPriceChange = (val) => {
+    const numericPrice = Number(val);
+    const regular = activeRegularPrice;
+    let nextDiscount = form.discountPercentage;
+    if (regular > 0 && Number.isFinite(numericPrice) && numericPrice > 0) {
+      nextDiscount =
+        numericPrice >= regular
+          ? '0'
+          : String(Math.min(95, Math.round(((regular - numericPrice) / regular) * 100)));
+    }
+    setForm((prev) => ({
+      ...prev,
+      dealPrice: val,
+      discountPercentage: nextDiscount,
+    }));
+  };
+
+  const handleDiscountChange = (val) => {
+    const pct = Math.min(95, Math.max(0, Number(val) || 0));
+    const regular = activeRegularPrice;
+    const nextPrice =
+      regular > 0 ? String(Math.max(1, Math.round(regular * (1 - pct / 100)))) : form.dealPrice;
+
+    setForm((prev) => ({
+      ...prev,
+      discountPercentage: val,
+      dealPrice: regular > 0 ? nextPrice : prev.dealPrice,
+    }));
+  };
+
+  const applyDurationPreset = (hours) => {
+    setActivePresetHours(hours);
+    setForm((prev) => ({
+      ...prev,
+      endsAt: computeEndsAtFromPreset(prev.startsAt, hours),
+    }));
+  };
+
+  const handleStartNew = () => {
+    setEditingDealId(null);
+    setActivePresetHours(24);
+    setForm(createDefaultForm(products));
+    setPreviewMode('form');
+  };
+
+  const handleEditDeal = (deal) => {
+    setEditingDealId(deal._id);
+    const variantObj = deal.variantId && typeof deal.variantId === 'object' ? deal.variantId : null;
+    const variantIdValue = variantObj?._id || (typeof deal.variantId === 'string' ? deal.variantId : '');
+    setForm({
+      product: deal.product?._id || deal.product || '',
+      variantId: variantIdValue,
+      variantColor: deal.variantColor || variantObj?.color || '',
+      variantTier: deal.variantTier || variantObj?.tier || '',
+      variantHex: deal.variantHex || variantObj?.hex || '',
+      image: deal.image || deal.product?.images?.[0] || '',
+      badgeText: deal.badgeText || 'Deal of the Day',
+      headline: deal.headline || '',
+      description: deal.description || '',
+      dealPrice: String(deal.dealPrice ?? ''),
+      discountPercentage: String(deal.discountPercentage ?? 0),
+      ctaText: deal.ctaText || 'Grab Deal Now',
+      startsAt: toLocalInputValue(deal.startsAt),
+      endsAt: toLocalInputValue(deal.endsAt),
+      sortOrder: String(deal.sortOrder ?? 0),
+      isActive: Boolean(deal.isActive),
+    });
+    setPreviewMode('form');
+    setActivePresetHours(null);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!form.product) {
+      toast.error('Please select a product');
+      return;
+    }
+    if (!form.dealPrice || Number(form.dealPrice) < 1) {
+      toast.error('Please enter a valid deal price');
+      return;
+    }
+    if (!form.endsAt) {
+      toast.error('Please set a countdown end date and time');
+      return;
+    }
+
+    try {
+      setSaving(true);
+      const payload = {
+        product: form.product,
+        variantId: form.variantId || null,
+        variantColor: form.variantColor || '',
+        variantTier: form.variantTier || '',
+        variantHex: form.variantHex || '',
+        image: form.image || '',
+        badgeText: form.badgeText,
+        headline: form.headline,
+        description: form.description,
+        dealPrice: Number(form.dealPrice),
+        discountPercentage: Number(form.discountPercentage || 0),
+        ctaText: form.ctaText,
+        startsAt: form.startsAt ? new Date(form.startsAt).toISOString() : undefined,
+        endsAt: new Date(form.endsAt).toISOString(),
+        sortOrder: Number(form.sortOrder || 0),
+        isActive: form.isActive,
+      };
+
+      if (editingDealId) {
+        const { data } = await axiosInstance.put(`/admin/deals/${editingDealId}`, payload);
+        toast.success(data.message || 'Deal updated');
+      } else {
+        const { data } = await axiosInstance.post('/admin/deals', payload);
+        toast.success(data.message || 'Deal created');
+      }
+
+      const fresh = await fetchModalData();
+      applyModalData(fresh);
+      setEditingDealId(null);
+      setForm(createDefaultForm(fresh.loadedProducts));
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to save deal');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggleStatus = async (dealId) => {
+    try {
+      const { data } = await axiosInstance.patch(`/admin/deals/${dealId}/toggle-status`);
+      toast.success(data.message);
+      setDeals((prev) => prev.map((d) => (d._id === dealId ? data.deal : d)));
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update deal status');
+    }
+  };
+
+  const handleDelete = async (dealId) => {
+    try {
+      const { data } = await axiosInstance.delete(`/admin/deals/${dealId}`);
+      toast.success(data.message || 'Deal deleted');
+      setDeals((prev) => prev.filter((d) => d._id !== dealId));
+      if (editingDealId === dealId) {
+        handleStartNew();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to delete deal');
+    }
+  };
+
+  const draftPreviewDeal = useMemo(() => {
+    if (!selectedProduct) return null;
+    return {
+      _id: editingDealId || 'draft-preview',
+      product: selectedProduct,
+      variantId: selectedVariant || null,
+      variantColor: form.variantColor,
+      variantTier: form.variantTier,
+      variantHex: form.variantHex,
+      variantRegularPrice: activeRegularPrice,
+      image: form.image,
+      badgeText: form.badgeText,
+      headline: form.headline,
+      description: form.description,
+      dealPrice: Number(
+        form.dealPrice ||
+          selectedVariant?.salePrice ||
+          selectedProduct.salePrice ||
+          selectedProduct.regularPrice
+      ),
+      discountPercentage: Number(form.discountPercentage || 0),
+      ctaText: form.ctaText,
+      endsAt: form.endsAt ? new Date(form.endsAt).toISOString() : undefined,
+    };
+  }, [selectedProduct, selectedVariant, activeRegularPrice, editingDealId, form]);
+
+  const activeBannerDeals = useMemo(
+    () =>
+      deals.filter(
+        (d) =>
+          d.isActive &&
+          d.product &&
+          new Date(d.endsAt).getTime() > nowMs
+      ),
+    [deals, nowMs]
+  );
+
+  const previewDealsList =
+    previewMode === 'carousel'
+      ? activeBannerDeals
+      : draftPreviewDeal
+        ? [draftPreviewDeal]
+        : [];
+
+  const activeDealPriceNum = Number(form.dealPrice || 0);
+  const potentialSavings =
+    activeRegularPrice > activeDealPriceNum && activeDealPriceNum > 0
+      ? activeRegularPrice - activeDealPriceNum
+      : 0;
+
+  if (!isOpen) return null;
+
+  return (
+    <div
+      className="deal-modal-backdrop"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        className="deal-modal-shell deal-bento-shell"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="deal-modal-title"
+      >
+        {/* Top Modal Header */}
+        <div className="deal-modal-header">
+          <div className="deal-modal-title-group">
+            <div className="deal-modal-icon">
+              <Flame size={20} />
+            </div>
+            <div className="deal-title-copy">
+              <div className="deal-title-row">
+                <h2 id="deal-modal-title">Deal of the Day Manager</h2>
+                <span className={`deal-mode-pill ${editingDealId ? 'is-edit' : 'is-create'}`}>
+                  {editingDealId ? 'Editing Existing Deal' : 'New Deal Draft'}
+                </span>
+              </div>
+              <p>
+                Top Spotlight Bento Workspace — preview storefront banners at full width above 3 focused configuration modules.
+              </p>
+            </div>
+          </div>
+
+          <div className="deal-modal-header-actions">
+            {editingDealId && (
+              <button type="button" onClick={handleStartNew} className="deal-btn-secondary deal-compact-btn">
+                Cancel Edit
+              </button>
+            )}
+            <button type="button" onClick={handleStartNew} className="deal-new-btn">
+              <Plus size={14} />
+              <span>New Deal</span>
+            </button>
+            <button
+              type="submit"
+              form="deal-manager-form"
+              disabled={saving || loading}
+              className="deal-btn-primary deal-header-save-btn"
+            >
+              <Save size={14} />
+              <span>{saving ? 'Saving...' : editingDealId ? 'Update Deal' : 'Publish Deal'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="deal-modal-close"
+              aria-label="Close modal"
+            >
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+
+        {loading && products.length === 0 ? (
+          <div style={{ padding: '60px 24px', display: 'flex', justifyContent: 'center' }}>
+            <OrbitLoader size="md" label="Loading products and deals..." />
+          </div>
+        ) : (
+          <>
+            <div className="deal-bento-scroll">
+              {/* Row 1: Full-Width Top Spotlight Preview Stage */}
+              <section className="deal-spotlight-stage" aria-label="Live Banner Spotlight Preview">
+                <div className="deal-spotlight-topbar">
+                  <div className="deal-spotlight-title">
+                    <span className="deal-live-dot" aria-hidden="true" />
+                    <span>Live Variant 01 Spotlight Preview</span>
+                    {previewMode === 'form' && selectedProduct && (
+                      <span className="deal-spotlight-edition-pill">
+                        {form.variantId && (form.variantColor || form.variantTier)
+                          ? [form.variantColor, form.variantTier].filter(Boolean).join(' • ')
+                          : 'Base Product'}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="deal-preview-tabs">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewMode('form')}
+                      className={`deal-preview-tab ${previewMode === 'form' ? 'is-active' : ''}`}
+                    >
+                      Live Form
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewMode('carousel')}
+                      className={`deal-preview-tab ${previewMode === 'carousel' ? 'is-active' : ''}`}
+                    >
+                      All Active ({activeBannerDeals.length})
+                    </button>
+                  </div>
+                </div>
+
+                {previewDealsList.length > 0 ? (
+                  <DealOfTheDayBanner deals={previewDealsList} isPreview compact />
+                ) : (
+                  <div className="deal-spotlight-empty">
+                    {previewMode === 'carousel'
+                      ? 'No active deals saved yet. Save a deal below to preview the storefront multi-deal switcher.'
+                      : 'Select a product in Module 01 below to preview the live Deal of the Day banner.'}
+                  </div>
+                )}
+              </section>
+
+              {/* Row 2: 3-Column Bento Workspace */}
+              <form id="deal-manager-form" onSubmit={handleSubmit} className="deal-bento-grid">
+                {/* Bento Module 1: Target Product, Edition, Color & Spotlight Image */}
+                <section className="deal-bento-card">
+                  <div className="deal-bento-card-head">
+                    <div className="deal-bento-step">
+                      <span className="deal-bento-num">01</span>
+                      <Package size={15} />
+                      <h3>Target &amp; Media</h3>
+                    </div>
+                    {selectedProduct && (
+                      <span className="deal-selected-pill" title={selectedProduct.name}>
+                        {selectedProduct.name}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="deal-bento-card-body">
+                    <div className="deal-field">
+                      <label htmlFor="deal-product-search">Find Product</label>
+                      <div className="deal-product-filter-row">
+                        <div className="deal-product-search-wrap">
+                          <Search size={14} className="deal-product-search-icon" />
+                          <input
+                            id="deal-product-search"
+                            type="text"
+                            value={productSearch}
+                            onChange={(e) => setProductSearch(e.target.value)}
+                            placeholder="Search name, brand, or SKU..."
+                          />
+                          {productSearch && (
+                            <button
+                              type="button"
+                              onClick={() => setProductSearch('')}
+                              className="deal-product-search-clear"
+                              aria-label="Clear product search"
+                            >
+                              <X size={12} />
+                            </button>
+                          )}
+                        </div>
+
+                        <select
+                          aria-label="Filter target products by category"
+                          value={productCategoryFilter}
+                          onChange={(e) => setProductCategoryFilter(e.target.value)}
+                          className="deal-product-cat-select"
+                        >
+                          <option value="all">All Categories</option>
+                          {categories.map((cat) => (
+                            <option key={cat._id} value={cat._id}>
+                              {cat.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="deal-product-picker-list" role="listbox" aria-label="Target products">
+                      {filteredProducts.length === 0 ? (
+                        <div className="deal-product-picker-empty">
+                          <span>No matching products found.</span>
+                          {(productSearch || productCategoryFilter !== 'all') && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setProductSearch('');
+                                setProductCategoryFilter('all');
+                              }}
+                              className="deal-preset-chip"
+                            >
+                              Reset Filters
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        filteredProducts.map((p) => {
+                          const isSelected = p._id === form.product;
+                          const thumb = p.images?.[0] || '';
+                          return (
+                            <button
+                              key={p._id}
+                              type="button"
+                              role="option"
+                              aria-selected={isSelected}
+                              onClick={() => handleProductChange(p._id)}
+                              className={`deal-product-option ${isSelected ? 'is-selected' : ''}`}
+                            >
+                              <div className="deal-product-option-left">
+                                {thumb && (
+                                  <img
+                                    src={thumb}
+                                    alt={p.name}
+                                    className="deal-product-option-thumb"
+                                  />
+                                )}
+                                <div className="deal-product-option-copy">
+                                  <strong>{p.name}</strong>
+                                  <span>
+                                    {p.category?.name || 'Uncategorized'}
+                                    {p.sku ? ` • ${p.sku}` : ''} • ₹
+                                    {(p.salePrice || 0).toLocaleString('en-IN')}
+                                  </span>
+                                </div>
+                              </div>
+                              {isSelected && (
+                                <span className="deal-product-option-check" aria-hidden="true">
+                                  <Check size={13} />
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    {selectedProduct && (
+                      <>
+                        {(selectedProduct.variants || []).length > 0 && (
+                          <div className="deal-field">
+                            <div className="deal-field-head-inline">
+                              <label htmlFor="deal-variant-select">Edition (Base vs Variant)</label>
+                              <button
+                                type="button"
+                                onClick={() => handleVariantChange('')}
+                                className={`deal-base-quick-btn ${!form.variantId ? 'is-active' : ''}`}
+                              >
+                                Base Product
+                              </button>
+                            </div>
+                            <select
+                              id="deal-variant-select"
+                              value={form.variantId}
+                              onChange={(e) => handleVariantChange(e.target.value)}
+                            >
+                              <option value="">
+                                Base Product — ₹{(selectedProduct.salePrice || 0).toLocaleString('en-IN')} (MRP ₹
+                                {(selectedProduct.regularPrice || 0).toLocaleString('en-IN')})
+                              </option>
+                              {selectedProduct.variants.map((v) => (
+                                <option key={v._id} value={v._id}>
+                                  {[v.color || 'Default', v.tier || 'Standard'].join(' • ')} — ₹
+                                  {(v.salePrice || 0).toLocaleString('en-IN')} (Stock: {v.stock ?? 0})
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
+
+                        {Boolean(form.variantId) && availableColors.length > 0 && (
+                          <div className="deal-field">
+                            <label>Color Swatch</label>
+                            <div className="deal-color-row">
+                              {availableColors.map((entry) => {
+                                const isColorActive =
+                                  form.variantColor.toLowerCase() === entry.color.toLowerCase();
+                                return (
+                                  <button
+                                    key={entry.color}
+                                    type="button"
+                                    onClick={() => handleColorSelect(entry)}
+                                    className={`deal-color-chip ${isColorActive ? 'is-selected' : ''}`}
+                                  >
+                                    <span
+                                      className="deal-color-dot"
+                                      style={{ backgroundColor: entry.hex || '#94a3b8' }}
+                                      aria-hidden="true"
+                                    />
+                                    <span>{entry.color}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                        {availableImages.length > 0 && (
+                          <div className="deal-field">
+                            <label>
+                              Spotlight Image (
+                              {form.variantId && form.variantColor
+                                ? `${form.variantColor} Only`
+                                : 'Base Product Only'}
+                              )
+                            </label>
+                            <div className="deal-image-picker-grid">
+                              {availableImages.map((imgUrl, idx) => {
+                                const isImgActive = form.image === imgUrl;
+                                return (
+                                  <button
+                                    key={`${imgUrl}-${idx}`}
+                                    type="button"
+                                    onClick={() => setForm((p) => ({ ...p, image: imgUrl }))}
+                                    className={`deal-image-option ${isImgActive ? 'is-selected' : ''}`}
+                                    aria-label={`Select banner image ${idx + 1}`}
+                                  >
+                                    <img src={imgUrl} alt={`Option ${idx + 1}`} />
+                                    {isImgActive && (
+                                      <span className="deal-image-check" aria-hidden="true">
+                                        <Check size={11} />
+                                      </span>
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </section>
+
+                {/* Bento Module 2: Pricing, Slider & Countdown */}
+                <section className="deal-bento-card">
+                  <div className="deal-bento-card-head">
+                    <div className="deal-bento-step">
+                      <span className="deal-bento-num">02</span>
+                      <Clock size={15} />
+                      <h3>Pricing &amp; Countdown</h3>
+                    </div>
+                    {activeRegularPrice > 0 && (
+                      <span className="deal-mrp-pill">
+                        MRP ₹{activeRegularPrice.toLocaleString('en-IN')}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="deal-bento-card-body">
+                    <div className="deal-form-grid">
+                      <div className="deal-field">
+                        <label htmlFor="deal-price">Deal Price (₹)</label>
+                        <input
+                          id="deal-price"
+                          type="number"
+                          min={1}
+                          value={form.dealPrice}
+                          onChange={(e) => handleDealPriceChange(e.target.value)}
+                          required
+                        />
+                      </div>
+
+                      <div className="deal-field">
+                        <label htmlFor="deal-discount">Discount (% OFF)</label>
+                        <input
+                          id="deal-discount"
+                          type="number"
+                          min={0}
+                          max={95}
+                          value={form.discountPercentage}
+                          onChange={(e) => handleDiscountChange(e.target.value)}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="deal-slider-box">
+                      <div className="deal-slider-head">
+                        <span>Quick Discount Slider</span>
+                        <strong>
+                          {form.discountPercentage || 0}% OFF
+                          {potentialSavings > 0
+                            ? ` • Save ₹${potentialSavings.toLocaleString('en-IN')}`
+                            : ''}
+                        </strong>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={85}
+                        aria-label="Quick discount percentage slider"
+                        value={Math.min(85, Math.max(0, Number(form.discountPercentage || 0)))}
+                        onChange={(e) => handleDiscountChange(e.target.value)}
+                        className="deal-discount-range"
+                      />
+                    </div>
+
+                    <div className="deal-field">
+                      <label>Quick Countdown Duration</label>
+                      <div className="deal-presets-row">
+                        {[
+                          { label: '+6h', hours: 6 },
+                          { label: '+12h', hours: 12 },
+                          { label: '+24h', hours: 24 },
+                          { label: '+48h', hours: 48 },
+                          { label: '+7 Days', hours: 168 },
+                        ].map((preset) => (
+                          <button
+                            key={preset.hours}
+                            type="button"
+                            onClick={() => applyDurationPreset(preset.hours)}
+                            className={`deal-preset-chip ${
+                              activePresetHours === preset.hours ? 'is-active' : ''
+                            }`}
+                          >
+                            {preset.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="deal-form-grid">
+                      <div className="deal-field deal-col-span-2">
+                        <label htmlFor="deal-starts-at">Starts At</label>
+                        <input
+                          id="deal-starts-at"
+                          type="datetime-local"
+                          value={form.startsAt}
+                          onChange={(e) => {
+                            setActivePresetHours(null);
+                            setForm((p) => ({ ...p, startsAt: e.target.value }));
+                          }}
+                        />
+                      </div>
+
+                      <div className="deal-field deal-col-span-2">
+                        <label htmlFor="deal-ends-at">Countdown Ends At</label>
+                        <input
+                          id="deal-ends-at"
+                          type="datetime-local"
+                          value={form.endsAt}
+                          onChange={(e) => {
+                            setActivePresetHours(null);
+                            setForm((p) => ({ ...p, endsAt: e.target.value }));
+                          }}
+                          required
+                        />
+                      </div>
+
+                      <div className="deal-field">
+                        <label htmlFor="deal-sort-order">Display Order</label>
+                        <input
+                          id="deal-sort-order"
+                          type="number"
+                          value={form.sortOrder}
+                          onChange={(e) => setForm((p) => ({ ...p, sortOrder: e.target.value }))}
+                        />
+                      </div>
+
+                      <div className="deal-field" style={{ justifyContent: 'flex-end' }}>
+                        <label
+                          className="deal-toggle-row"
+                          style={{ cursor: 'pointer', textTransform: 'none', letterSpacing: 0 }}
+                        >
+                          <div className="deal-toggle-copy">
+                            <strong>Active</strong>
+                            <span>Show live</span>
+                          </div>
+                          <input
+                            type="checkbox"
+                            checked={form.isActive}
+                            onChange={(e) => setForm((p) => ({ ...p, isActive: e.target.checked }))}
+                            style={{ width: 16, height: 16, accentColor: '#ff5722' }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Bento Module 3: Storefront Copy & Configured Deals Queue */}
+                <section className="deal-bento-card">
+                  <div className="deal-bento-card-head">
+                    <div className="deal-bento-step">
+                      <span className="deal-bento-num">03</span>
+                      <Sparkles size={15} />
+                      <h3>Copy &amp; Deals Queue</h3>
+                    </div>
+                    <span className="deal-queue-count-pill">
+                      <Layers size={11} />
+                      {deals.length} Saved
+                    </span>
+                  </div>
+
+                  <div className="deal-bento-card-body">
+                    <div className="deal-form-grid">
+                      <div className="deal-field">
+                        <label htmlFor="deal-badge-text">Badge Label</label>
+                        <input
+                          id="deal-badge-text"
+                          type="text"
+                          maxLength={40}
+                          value={form.badgeText}
+                          onChange={(e) => setForm((p) => ({ ...p, badgeText: e.target.value }))}
+                          placeholder="Deal of the Day"
+                        />
+                      </div>
+
+                      <div className="deal-field">
+                        <label htmlFor="deal-cta-text">CTA Label</label>
+                        <input
+                          id="deal-cta-text"
+                          type="text"
+                          maxLength={40}
+                          value={form.ctaText}
+                          onChange={(e) => setForm((p) => ({ ...p, ctaText: e.target.value }))}
+                          placeholder="Grab Deal Now"
+                        />
+                      </div>
+
+                      <div className="deal-field deal-col-span-2">
+                        <label htmlFor="deal-headline">Custom Headline (Optional)</label>
+                        <input
+                          id="deal-headline"
+                          type="text"
+                          maxLength={120}
+                          value={form.headline}
+                          onChange={(e) => setForm((p) => ({ ...p, headline: e.target.value }))}
+                          placeholder={selectedProduct?.name || 'Defaults to product name'}
+                        />
+                      </div>
+
+                      <div className="deal-field deal-col-span-2">
+                        <label htmlFor="deal-description">Custom Subtitle (Optional)</label>
+                        <textarea
+                          id="deal-description"
+                          rows={2}
+                          maxLength={280}
+                          value={form.description}
+                          onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
+                          placeholder="Defaults to product description if left blank"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="deal-queue-divider">
+                      <span>Configured Deals ({deals.length})</span>
+                    </div>
+
+                    {deals.length === 0 ? (
+                      <div className="deal-queue-empty">
+                        No deals configured yet. Fill Modules 01–03 and publish your first Deal of the Day.
+                      </div>
+                    ) : (
+                      <div className="deal-list-scroll">
+                        {deals.map((deal) => {
+                          const status = getDealStatus(deal, nowMs);
+                          const img = deal.image || deal.product?.images?.[0] || '';
+                          const variantSummary = [deal.variantColor, deal.variantTier]
+                            .filter(Boolean)
+                            .join(' • ');
+                          return (
+                            <div
+                              key={deal._id}
+                              className={`deal-list-item ${editingDealId === deal._id ? 'is-editing' : ''}`}
+                            >
+                              <div className="deal-list-main">
+                                {img && (
+                                  <img
+                                    src={img}
+                                    alt={deal.product?.name || 'Deal product'}
+                                    className="deal-list-thumb"
+                                  />
+                                )}
+                                <div className="deal-list-copy">
+                                  <strong>{deal.headline || deal.product?.name || 'Product Deal'}</strong>
+                                  <div className="deal-list-sub">
+                                    <span className={`deal-status-chip ${status.cls}`}>
+                                      {status.label}
+                                    </span>
+                                    {variantSummary && <span>{variantSummary} •</span>}
+                                    <span>₹{(deal.dealPrice || 0).toLocaleString('en-IN')}</span>
+                                    {deal.discountPercentage > 0 && (
+                                      <span>• {deal.discountPercentage}% OFF</span>
+                                    )}
+                                    <span>• #{deal.sortOrder ?? 0}</span>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="deal-list-actions">
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleStatus(deal._id)}
+                                  className="deal-icon-btn"
+                                  title={deal.isActive ? 'Pause deal' : 'Activate deal'}
+                                >
+                                  <Power size={13} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleEditDeal(deal)}
+                                  className="deal-icon-btn"
+                                  title="Edit deal"
+                                >
+                                  <Pencil size={13} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDelete(deal._id)}
+                                  className="deal-icon-btn danger"
+                                  title="Delete deal"
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </section>
+              </form>
+            </div>
+
+            {/* Bottom Sticky Footer Bar */}
+            <div className="deal-bento-footer">
+              <div className="deal-footer-summary">
+                {selectedProduct ? (
+                  <>
+                    <span className="deal-footer-product">{selectedProduct.name}</span>
+                    <span className="deal-footer-dot">&bull;</span>
+                    <span>
+                      {form.variantId && (form.variantColor || form.variantTier)
+                        ? [form.variantColor, form.variantTier].filter(Boolean).join(' • ')
+                        : 'Base Product'}
+                    </span>
+                    <span className="deal-footer-dot">&bull;</span>
+                    <strong className="deal-footer-price">
+                      ₹{Number(form.dealPrice || 0).toLocaleString('en-IN')}
+                    </strong>
+                  </>
+                ) : (
+                  <span>Select a product to configure Deal of the Day</span>
+                )}
+              </div>
+
+              <div className="deal-form-actions" style={{ paddingTop: 0 }}>
+                <button type="button" onClick={onClose} className="deal-btn-secondary">
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  form="deal-manager-form"
+                  disabled={saving}
+                  className="deal-btn-primary"
+                >
+                  <Save size={14} />
+                  {saving
+                    ? 'Saving...'
+                    : editingDealId
+                      ? 'Update Deal'
+                      : 'Save Deal of the Day'}
+                </button>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
@@ -9572,6 +18055,1802 @@ function ImageCropperDialog({ file, queueCount, onCancel, onCropped }) {
 }
 ```
 
+### File: `frontend/src/components/admin/modals/ImagePreviewModal.css`
+
+```css
+.image-preview-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.image-preview-card {
+  width: 100%;
+  max-width: 460px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+  overflow: hidden;
+  animation: image-preview-enter 0.16s ease-out;
+}
+
+.image-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.image-preview-meta {
+  min-width: 0;
+}
+
+.image-preview-meta h2 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.image-preview-meta p {
+  font-size: 12px;
+  color: #6b7280;
+  margin: 2px 0 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.image-preview-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #4b5563;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.image-preview-close:hover {
+  background: #f3f4f6;
+  color: #111827;
+}
+
+.image-preview-stage {
+  padding: 20px;
+  background: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.image-preview-img {
+  width: 100%;
+  max-height: 65vh;
+  border-radius: 14px;
+  object-fit: contain;
+  background: #ffffff;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+}
+
+@keyframes image-preview-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+```
+
+### File: `frontend/src/components/admin/modals/ImagePreviewModal.jsx`
+
+```jsx
+import { useEffect } from 'react';
+import { X } from 'lucide-react';
+import './ImagePreviewModal.css';
+
+/**
+ * Lightbox modal for previewing a user's profile image in full size.
+ */
+export default function ImagePreviewModal({ imageUrl, title, subtitle, onClose }) {
+  useEffect(() => {
+    if (!imageUrl) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [imageUrl, onClose]);
+
+  if (!imageUrl) return null;
+
+  return (
+    <div
+      className="image-preview-backdrop"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        className="image-preview-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="image-preview-title"
+      >
+        <div className="image-preview-header">
+          <div className="image-preview-meta">
+            <h2 id="image-preview-title">{title || 'Profile Image'}</h2>
+            {subtitle && <p>{subtitle}</p>}
+          </div>
+          <button
+            type="button"
+            className="image-preview-close"
+            onClick={onClose}
+            aria-label="Close image preview"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="image-preview-stage">
+          <img
+            src={imageUrl}
+            alt={title ? `${title} profile preview` : 'Profile preview'}
+            referrerPolicy="no-referrer"
+            className="image-preview-img"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+```
+
+### File: `frontend/src/components/admin/ProductVariantsModal.css`
+
+```css
+.pvm-modal {
+  width: 100%;
+  max-width: 780px;
+  max-height: 90vh;
+  background: #ffffff;
+  border-radius: 18px;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.pvm-header {
+  padding: 16px 22px;
+  border-bottom: 1px solid #f3f4f6;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pvm-header h3 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.pvm-header p {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+.pvm-base-bar {
+  padding: 9px 22px;
+  background-color: #f9fafb;
+  border-bottom: 1px solid #f3f4f6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pvm-base-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--primary);
+  background: var(--primary-light);
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.pvm-base-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.pvm-base-metrics strong {
+  color: var(--text-dark);
+}
+
+/* Tier Filter Toolbar */
+.pvm-toolbar {
+  padding: 10px 22px;
+  border-bottom: 1px solid #f1f5f9;
+  background: #ffffff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pvm-tier-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pvm-tier-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: #f8fafc;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+.pvm-tier-tab span {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.pvm-tier-tab:hover {
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.pvm-tier-tab.active {
+  border-color: rgba(255, 87, 34, 0.4);
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.pvm-tier-tab.active span {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.pvm-add-tier-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px dashed rgba(255, 87, 34, 0.55);
+  background: #fff8f5;
+  color: var(--primary);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.pvm-add-tier-toggle:hover {
+  background: var(--primary-light);
+}
+
+.pvm-add-tier-drawer {
+  padding: 10px 22px 12px;
+  background: #fffaf7;
+  border-bottom: 1px solid #ffe4d6;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pvm-preset-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pvm-preset-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid #ffd5c2;
+  background: #ffffff;
+  color: #c2410c;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.pvm-preset-chip:hover {
+  background: var(--primary-light);
+}
+
+.pvm-custom-tier-row {
+  display: flex;
+  gap: 8px;
+}
+
+.pvm-custom-tier-row input {
+  flex: 1;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: #ffffff;
+  font-size: 12px;
+}
+
+.pvm-custom-tier-row input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.pvm-custom-tier-btn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: none;
+  background: #111827;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+/* Body */
+.pvm-body {
+  padding: 16px 22px;
+  overflow-y: auto;
+  flex: 1;
+  background: #fafbfc;
+}
+
+.pvm-empty {
+  padding: 36px 20px;
+  border: 1.5px dashed var(--border-color);
+  border-radius: 14px;
+  background-color: #ffffff;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.pvm-empty-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: var(--primary-light);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pvm-empty h4 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.pvm-empty p {
+  font-size: 12px;
+  color: var(--text-muted);
+  max-width: 420px;
+  line-height: 1.55;
+}
+
+.pvm-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.pvm-tier-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pvm-tier-card {
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: #ffffff;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+}
+
+.pvm-tier-head {
+  padding: 12px 14px;
+  background: #f8fafc;
+  border-bottom: 1px solid #eef2f6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pvm-tier-title-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pvm-tier-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--primary-light);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pvm-tier-name-input {
+  width: 118px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.pvm-tier-name-input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.pvm-tier-meta {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.pvm-discount-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--success-bg);
+  color: var(--success-text);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.pvm-error-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.pvm-tier-pricing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pvm-inline-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0 8px;
+  height: 30px;
+}
+
+.pvm-inline-price span {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.pvm-inline-price input {
+  width: 82px;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.pvm-inline-price input:focus {
+  outline: none;
+}
+
+.pvm-inline-price input.has-error {
+  color: var(--danger-text);
+}
+
+.pvm-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: #ffffff;
+  color: #475569;
+}
+
+.pvm-icon-btn.danger {
+  color: var(--danger-text);
+}
+
+.pvm-icon-btn.danger:hover {
+  background: var(--danger-bg);
+  border-color: #fecaca;
+}
+
+/* Finish List */
+.pvm-finish-list {
+  padding: 10px 14px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pvm-finish-cols-head {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.4fr) 82px minmax(120px, 1fr) 92px;
+  gap: 8px;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-light);
+}
+
+.pvm-finish-row-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pvm-finish-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.4fr) 82px minmax(120px, 1fr) 92px;
+  align-items: center;
+  gap: 8px;
+}
+
+.pvm-color-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pvm-color-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid rgba(15, 23, 42, 0.18);
+  flex-shrink: 0;
+}
+
+.pvm-color-input-wrap .pvm-color-dot {
+  position: absolute;
+  left: 10px;
+  pointer-events: none;
+}
+
+.pvm-color-input-wrap input {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px 0 28px;
+  border-radius: 9px;
+  border: 1px solid var(--border-color);
+  background: #f9fafb;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-dark);
+}
+
+.pvm-compact-input {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border-color);
+  background: #f9fafb;
+  font-size: 12.5px;
+  color: var(--text-dark);
+}
+
+.pvm-sku-input {
+  text-transform: uppercase;
+}
+
+.pvm-color-input-wrap input:focus,
+.pvm-compact-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: #ffffff;
+}
+
+.pvm-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.pvm-mini-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid #e5e7eb;
+  background: #f9fafb;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pvm-mini-btn:hover {
+  background: #f1f5f9;
+  color: #111827;
+}
+
+.pvm-mini-btn.is-active {
+  background: var(--primary-light);
+  border-color: rgba(255, 87, 34, 0.4);
+  color: var(--primary);
+}
+
+.pvm-mini-btn.danger {
+  color: var(--danger-text);
+}
+
+.pvm-mini-btn.danger:hover {
+  background: var(--danger-bg);
+  border-color: #fecaca;
+}
+
+.pvm-custom-price-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fffaf7;
+  border: 1px solid #ffe4d6;
+  font-size: 11px;
+  color: #9a3412;
+  font-weight: 600;
+}
+
+.pvm-custom-price-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pvm-custom-price-row input {
+  width: 90px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid #fed7aa;
+  background: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.pvm-custom-price-row input.has-error {
+  border-color: var(--danger-text);
+}
+
+/* Tier Footer */
+.pvm-tier-foot {
+  padding: 8px 14px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pvm-add-finish-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px dashed rgba(255, 87, 34, 0.5);
+  background: #fff8f5;
+  color: var(--primary);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.pvm-add-finish-btn:hover {
+  background: var(--primary-light);
+}
+
+.pvm-quick-color-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.pvm-color-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.pvm-color-chip:hover {
+  border-color: #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+/* Modal Footer */
+.pvm-footer {
+  padding: 13px 22px;
+  border-top: 1px solid #f3f4f6;
+  background: #ffffff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pvm-footer-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pvm-footer-summary {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.pvm-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 680px) {
+  .pvm-finish-cols-head {
+    display: none;
+  }
+
+  .pvm-finish-row {
+    grid-template-columns: 1fr 90px;
+    gap: 6px;
+  }
+
+  .pvm-sku-input {
+    grid-column: 1 / 2;
+  }
+
+  .pvm-row-actions {
+    grid-column: 2 / 3;
+  }
+}
+```
+
+### File: `frontend/src/components/admin/ProductVariantsModal.jsx`
+
+```jsx
+import { useMemo, useRef, useState } from 'react';
+import {
+  Check,
+  Copy,
+  Layers,
+  Plus,
+  Sparkles,
+  Tag,
+  Trash2,
+  X,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import './ProductVariantsModal.css';
+
+const TIER_PRESETS = ['Standard', 'Pro', 'Developer', 'Enterprise'];
+
+const COLOR_HEX_MAP = {
+  'ceramic white': '#f3f4f6',
+  'obsidian black': '#18181b',
+  'python green': '#15803d',
+  'industrial yellow': '#eab308',
+  'martian red': '#dc2626',
+  'pixie blue': '#2563eb',
+  'titanium silver': '#94a3b8',
+  'matte slate': '#475569',
+  'arctic blue': '#38bdf8',
+  'champagne gold': '#d4af37',
+};
+
+const getCategoryColorPresets = (categoryName = '') => {
+  const lower = String(categoryName).toLowerCase();
+  if (lower.includes('quad')) {
+    return ['Industrial Yellow', 'Obsidian Black', 'Titanium Silver', 'Matte Slate'];
+  }
+  if (lower.includes('vac') || lower.includes('clean')) {
+    return ['Ceramic White', 'Obsidian Black', 'Titanium Silver', 'Champagne Gold'];
+  }
+  if (lower.includes('toy')) {
+    return ['Martian Red', 'Pixie Blue', 'Ceramic White', 'Arctic Blue'];
+  }
+  return ['Ceramic White', 'Obsidian Black', 'Python Green', 'Titanium Silver'];
+};
+
+const getSwatchColor = (colorName = '') => {
+  const key = String(colorName).trim().toLowerCase();
+  if (COLOR_HEX_MAP[key]) return COLOR_HEX_MAP[key];
+  if (key.includes('black') || key.includes('obsidian')) return '#18181b';
+  if (key.includes('white') || key.includes('ceramic')) return '#f3f4f6';
+  if (key.includes('yellow') || key.includes('gold')) return '#eab308';
+  if (key.includes('green')) return '#16a34a';
+  if (key.includes('red') || key.includes('crimson')) return '#dc2626';
+  if (key.includes('blue')) return '#2563eb';
+  if (key.includes('silver') || key.includes('grey') || key.includes('gray')) return '#94a3b8';
+  return '#ff5722';
+};
+
+function groupVariantsIntoTiers(variants = [], baseRegularPrice = 0, baseSalePrice = 0) {
+  const tierMap = new Map();
+
+  variants.forEach((v, idx) => {
+    const tierName = String(v.tier || 'Standard').trim() || 'Standard';
+    const key = tierName.toLowerCase();
+
+    if (!tierMap.has(key)) {
+      tierMap.set(key, {
+        _groupId: `tier-init-${tierMap.size}-${idx}`,
+        tierName,
+        regularPrice: v.regularPrice ? String(v.regularPrice) : String(baseRegularPrice || ''),
+        salePrice: v.salePrice ? String(v.salePrice) : String(baseSalePrice || ''),
+        items: [],
+      });
+    }
+
+    const group = tierMap.get(key);
+    const itemMrp = v.regularPrice ? String(v.regularPrice) : group.regularPrice;
+    const itemSale = v.salePrice ? String(v.salePrice) : group.salePrice;
+    const hasCustomPrice =
+      (itemMrp && itemMrp !== group.regularPrice) ||
+      (itemSale && itemSale !== group.salePrice);
+
+    group.items.push({
+      _draftId: v._id || `var-init-${idx}`,
+      color: v.color || '',
+      sku: v.sku || '',
+      stock: String(v.stock ?? 5),
+      customPrice: Boolean(hasCustomPrice),
+      regularPrice: itemMrp,
+      salePrice: itemSale,
+    });
+  });
+
+  return Array.from(tierMap.values());
+}
+
+export default function ProductVariantsModal({
+  isOpen,
+  variants,
+  baseRegularPrice = 0,
+  baseSalePrice = 0,
+  baseStock = 0,
+  baseSku = '',
+  categoryName = '',
+  onClose,
+  onSave,
+}) {
+  if (!isOpen) return null;
+
+  return (
+    <ProductVariantsDialog
+      variants={variants}
+      baseRegularPrice={baseRegularPrice}
+      baseSalePrice={baseSalePrice}
+      baseStock={baseStock}
+      baseSku={baseSku}
+      categoryName={categoryName}
+      onClose={onClose}
+      onSave={onSave}
+    />
+  );
+}
+
+function ProductVariantsDialog({
+  variants,
+  baseRegularPrice,
+  baseSalePrice,
+  baseStock,
+  baseSku,
+  categoryName,
+  onClose,
+  onSave,
+}) {
+  const seqRef = useRef(variants.length + 10);
+  const backdropPointerDownRef = useRef(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [activeTierFilter, setActiveTierFilter] = useState('all');
+  const [showAddTierBar, setShowAddTierBar] = useState(false);
+  const [newTierInput, setNewTierInput] = useState('');
+
+  const [tierGroups, setTierGroups] = useState(() =>
+    groupVariantsIntoTiers(variants, baseRegularPrice, baseSalePrice)
+  );
+
+  const colorSuggestions = useMemo(
+    () => getCategoryColorPresets(categoryName),
+    [categoryName]
+  );
+
+  const nextSeq = () => {
+    seqRef.current += 1;
+    return seqRef.current;
+  };
+
+  const handleQuickDualSetup = () => {
+    setHasUnsavedChanges(true);
+    const defaultColors = colorSuggestions.slice(0, 2);
+    const stdMrp = baseRegularPrice > 0 ? String(baseRegularPrice) : '';
+    const stdSale = baseSalePrice > 0 ? String(baseSalePrice) : '';
+    const proMrp = baseRegularPrice > 0 ? String(Math.round(baseRegularPrice * 1.15)) : '';
+    const proSale = baseSalePrice > 0 ? String(Math.round(baseSalePrice * 1.15)) : '';
+
+    setTierGroups([
+      {
+        _groupId: `tier-${nextSeq()}`,
+        tierName: 'Standard',
+        regularPrice: stdMrp,
+        salePrice: stdSale,
+        items: defaultColors.map((col) => ({
+          _draftId: `var-${nextSeq()}`,
+          color: col,
+          sku: '',
+          stock: '5',
+          customPrice: false,
+          regularPrice: stdMrp,
+          salePrice: stdSale,
+        })),
+      },
+      {
+        _groupId: `tier-${nextSeq()}`,
+        tierName: 'Pro',
+        regularPrice: proMrp,
+        salePrice: proSale,
+        items: defaultColors.map((col) => ({
+          _draftId: `var-${nextSeq()}`,
+          color: col,
+          sku: '',
+          stock: '5',
+          customPrice: false,
+          regularPrice: proMrp,
+          salePrice: proSale,
+        })),
+      },
+    ]);
+    setActiveTierFilter('all');
+  };
+
+  const handleCreateTierGroup = (tierLabel, copyFromFirst = true) => {
+    const cleanName = String(tierLabel || '').trim();
+    if (!cleanName) {
+      toast.error('Enter a tier name (e.g. Standard, Pro, Enterprise)');
+      return;
+    }
+
+    const exists = tierGroups.some(
+      (g) => g.tierName.trim().toLowerCase() === cleanName.toLowerCase()
+    );
+    if (exists) {
+      toast.error(`${cleanName} tier already exists`);
+      setActiveTierFilter(cleanName);
+      return;
+    }
+
+    setHasUnsavedChanges(true);
+    const groupId = `tier-${nextSeq()}`;
+    const baseMrpStr = baseRegularPrice > 0 ? String(baseRegularPrice) : '';
+    const baseSaleStr = baseSalePrice > 0 ? String(baseSalePrice) : '';
+
+    setTierGroups((prev) => {
+      const templateGroup = copyFromFirst ? prev[0] : null;
+      const seedColors =
+        templateGroup && templateGroup.items.length > 0
+          ? templateGroup.items.map((item) => item.color || colorSuggestions[0])
+          : [colorSuggestions[0] || 'Ceramic White'];
+
+      const nextGroup = {
+        _groupId: groupId,
+        tierName: cleanName,
+        regularPrice: baseMrpStr,
+        salePrice: baseSaleStr,
+        items: seedColors.map((color) => ({
+          _draftId: `var-${nextSeq()}`,
+          color,
+          sku: '',
+          stock: '5',
+          customPrice: false,
+          regularPrice: baseMrpStr,
+          salePrice: baseSaleStr,
+        })),
+      };
+
+      return [...prev, nextGroup];
+    });
+
+    setNewTierInput('');
+    setShowAddTierBar(false);
+    setActiveTierFilter('all');
+  };
+
+  const handleUpdateTierField = (groupId, key, value) => {
+    setHasUnsavedChanges(true);
+    setTierGroups((prev) =>
+      prev.map((group) => {
+        if (group._groupId !== groupId) return group;
+        const updated = { ...group, [key]: value };
+        if (key === 'regularPrice' || key === 'salePrice') {
+          updated.items = group.items.map((item) =>
+            item.customPrice ? item : { ...item, [key]: value }
+          );
+        }
+        return updated;
+      })
+    );
+  };
+
+  const handleRemoveTierGroup = (groupId) => {
+    setHasUnsavedChanges(true);
+    setTierGroups((prev) => prev.filter((g) => g._groupId !== groupId));
+    setActiveTierFilter('all');
+  };
+
+  const handleAddFinish = (groupId, presetColor = '') => {
+    setHasUnsavedChanges(true);
+    const draftId = `var-${nextSeq()}`;
+    setTierGroups((prev) =>
+      prev.map((group) => {
+        if (group._groupId !== groupId) return group;
+        const usedColors = new Set(group.items.map((i) => i.color.trim().toLowerCase()));
+        const nextSuggested =
+          presetColor ||
+          colorSuggestions.find((c) => !usedColors.has(c.toLowerCase())) ||
+          '';
+
+        return {
+          ...group,
+          items: [
+            ...group.items,
+            {
+              _draftId: draftId,
+              color: nextSuggested,
+              sku: '',
+              stock: '5',
+              customPrice: false,
+              regularPrice: group.regularPrice,
+              salePrice: group.salePrice,
+            },
+          ],
+        };
+      })
+    );
+  };
+
+  const handleDuplicateFinish = (groupId, itemIndex) => {
+    setHasUnsavedChanges(true);
+    const copyId = `var-copy-${nextSeq()}`;
+    setTierGroups((prev) =>
+      prev.map((group) => {
+        if (group._groupId !== groupId) return group;
+        const source = group.items[itemIndex];
+        if (!source) return group;
+        const nextItems = [...group.items];
+        nextItems.splice(itemIndex + 1, 0, {
+          ...source,
+          _draftId: copyId,
+          sku: '',
+        });
+        return { ...group, items: nextItems };
+      })
+    );
+  };
+
+  const handleUpdateFinish = (groupId, itemId, key, value) => {
+    setHasUnsavedChanges(true);
+    setTierGroups((prev) =>
+      prev.map((group) => {
+        if (group._groupId !== groupId) return group;
+        return {
+          ...group,
+          items: group.items.map((item) => {
+            if (item._draftId !== itemId) return item;
+            if (key === 'customPrice') {
+              return value
+                ? { ...item, customPrice: true }
+                : {
+                    ...item,
+                    customPrice: false,
+                    regularPrice: group.regularPrice,
+                    salePrice: group.salePrice,
+                  };
+            }
+            return { ...item, [key]: value };
+          }),
+        };
+      })
+    );
+  };
+
+  const handleRemoveFinish = (groupId, itemId) => {
+    setHasUnsavedChanges(true);
+    setTierGroups((prev) =>
+      prev
+        .map((group) => {
+          if (group._groupId !== groupId) return group;
+          return {
+            ...group,
+            items: group.items.filter((item) => item._draftId !== itemId),
+          };
+        })
+        .filter((group) => group.items.length > 0)
+    );
+  };
+
+  const handleSave = () => {
+    const flattened = [];
+    const seenTiers = new Set();
+
+    for (let gIdx = 0; gIdx < tierGroups.length; gIdx++) {
+      const group = tierGroups[gIdx];
+      const tierName = group.tierName.trim() || 'Standard';
+      const tierKey = tierName.toLowerCase();
+
+      if (seenTiers.has(tierKey)) {
+        toast.error(`Duplicate tier name "${tierName}". Please use distinct tier names.`);
+        return;
+      }
+      seenTiers.add(tierKey);
+
+      const groupMrp = Number(group.regularPrice);
+      const groupSale = Number(group.salePrice);
+
+      for (let iIdx = 0; iIdx < group.items.length; iIdx++) {
+        const item = group.items[iIdx];
+        const color = item.color.trim();
+        const regularPrice = item.customPrice ? Number(item.regularPrice) : groupMrp;
+        const salePrice = item.customPrice ? Number(item.salePrice) : groupSale;
+        const stock = Number(item.stock);
+
+        if (!color) {
+          toast.error(`${tierName} finish #${iIdx + 1}: please enter a Finish / Color name`);
+          return;
+        }
+        if (!Number.isFinite(regularPrice) || regularPrice <= 0) {
+          toast.error(`${tierName} (${color}): MRP must be greater than ₹0`);
+          return;
+        }
+        if (!Number.isFinite(salePrice) || salePrice <= 0) {
+          toast.error(`${tierName} (${color}): Sale price must be greater than ₹0`);
+          return;
+        }
+        if (salePrice > regularPrice) {
+          toast.error(`${tierName} (${color}): Sale price cannot exceed MRP`);
+          return;
+        }
+        if (!Number.isInteger(stock) || stock < 0) {
+          toast.error(`${tierName} (${color}): Stock must be 0 or a positive whole number`);
+          return;
+        }
+
+        flattened.push({
+          color,
+          tier: tierName,
+          sku: item.sku.trim().toUpperCase(),
+          regularPrice,
+          salePrice,
+          stock,
+        });
+      }
+    }
+
+    onSave(flattened);
+  };
+
+  const totalVariants = tierGroups.reduce((sum, g) => sum + g.items.length, 0);
+  const totalUnits = tierGroups.reduce(
+    (sum, g) =>
+      sum + g.items.reduce((s, item) => s + Math.max(0, parseInt(item.stock, 10) || 0), 0),
+    0
+  );
+
+  const visibleGroups =
+    activeTierFilter === 'all'
+      ? tierGroups
+      : tierGroups.filter(
+          (g) => g.tierName.trim().toLowerCase() === activeTierFilter.toLowerCase()
+        );
+
+  const missingPresetTiers = TIER_PRESETS.filter(
+    (preset) =>
+      !tierGroups.some((g) => g.tierName.trim().toLowerCase() === preset.toLowerCase())
+  );
+
+  return (
+    <div
+      className="crop-modal-backdrop"
+      onPointerDown={(e) => {
+        backdropPointerDownRef.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        const startedOnBackdrop = backdropPointerDownRef.current;
+        backdropPointerDownRef.current = false;
+        if (startedOnBackdrop && e.target === e.currentTarget && !hasUnsavedChanges) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        className="pvm-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pvm-title"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="pvm-header">
+          <div>
+            <h3 id="pvm-title">Manage Product Variants</h3>
+            <p>
+              Organize finishes by Package Tier ({categoryName || 'Catalog Unit'}) with shared tier pricing
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="crop-modal-close"
+            aria-label="Close variants dialog"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* Base Product Defaults Reference */}
+        <div className="pvm-base-bar">
+          <span className="pvm-base-label">Base Defaults</span>
+          <div className="pvm-base-metrics">
+            <span>
+              MRP:{' '}
+              <strong>
+                {baseRegularPrice > 0 ? `₹${baseRegularPrice.toLocaleString('en-IN')}` : 'Not set'}
+              </strong>
+            </span>
+            <span>
+              Sale:{' '}
+              <strong>
+                {baseSalePrice > 0 ? `₹${baseSalePrice.toLocaleString('en-IN')}` : 'Not set'}
+              </strong>
+            </span>
+            <span>
+              Stock: <strong>{Number.isFinite(baseStock) ? baseStock : 0}</strong>
+            </span>
+            {baseSku && (
+              <span>
+                SKU: <strong>{baseSku.toUpperCase()}</strong>
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Category Filter Tabs & Tier Quick-Add */}
+        {tierGroups.length > 0 && (
+          <div className="pvm-toolbar">
+            <div className="pvm-tier-tabs" role="tablist" aria-label="Filter variants by tier">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTierFilter === 'all'}
+                onClick={() => setActiveTierFilter('all')}
+                className={`pvm-tier-tab ${activeTierFilter === 'all' ? 'active' : ''}`}
+              >
+                All Tiers <span>{totalVariants}</span>
+              </button>
+              {tierGroups.map((group) => {
+                const label = group.tierName.trim() || 'Standard';
+                const isSelected = activeTierFilter.toLowerCase() === label.toLowerCase();
+                return (
+                  <button
+                    key={group._groupId}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => setActiveTierFilter(label)}
+                    className={`pvm-tier-tab ${isSelected ? 'active' : ''}`}
+                  >
+                    {label} <span>{group.items.length}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowAddTierBar((v) => !v)}
+              className="pvm-add-tier-toggle"
+            >
+              <Plus size={13} /> Add Tier
+            </button>
+          </div>
+        )}
+
+        {showAddTierBar && (
+          <div className="pvm-add-tier-drawer">
+            <div className="pvm-preset-chips">
+              {missingPresetTiers.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => handleCreateTierGroup(preset, true)}
+                  className="pvm-preset-chip"
+                >
+                  <Plus size={12} /> {preset}
+                  {tierGroups.length > 0 ? ' (copy finishes)' : ''}
+                </button>
+              ))}
+            </div>
+            <div className="pvm-custom-tier-row">
+              <input
+                type="text"
+                value={newTierInput}
+                onChange={(e) => setNewTierInput(e.target.value)}
+                placeholder="Or type custom tier (e.g. Research, Studio)..."
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleCreateTierGroup(newTierInput, true);
+                  }
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => handleCreateTierGroup(newTierInput, true)}
+                className="pvm-custom-tier-btn"
+              >
+                Create Tier
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Body */}
+        <div className="pvm-body">
+          <datalist id="pvm-color-presets">
+            {[
+              ...new Set([
+                ...colorSuggestions,
+                'Ceramic White',
+                'Obsidian Black',
+                'Python Green',
+                'Industrial Yellow',
+                'Martian Red',
+                'Pixie Blue',
+                'Titanium Silver',
+                'Matte Slate',
+                'Arctic Blue',
+              ]),
+            ].map((color) => (
+              <option key={color} value={color} />
+            ))}
+          </datalist>
+
+          {tierGroups.length === 0 ? (
+            <div className="pvm-empty">
+              <div className="pvm-empty-icon">
+                <Layers size={22} />
+              </div>
+              <h4>No variants configured yet</h4>
+              <p>
+                Group finishes cleanly under <strong>Standard</strong> or <strong>Pro</strong>{' '}
+                packages, with shared tier pricing and per-color stock.
+              </p>
+              <div className="pvm-empty-actions">
+                <button
+                  type="button"
+                  onClick={handleQuickDualSetup}
+                  className="btn-add-category"
+                >
+                  <Sparkles size={14} /> Quick Setup: Standard + Pro
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleCreateTierGroup('Standard', false)}
+                  className="btn-secondary-outline"
+                >
+                  <Plus size={14} /> Start with Standard Tier
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="pvm-tier-groups">
+              {visibleGroups.map((group) => {
+                const mrp = Number(group.regularPrice) || 0;
+                const sale = Number(group.salePrice) || 0;
+                const hasPriceError = sale > mrp && mrp > 0;
+                const pctOff =
+                  mrp > 0 && sale > 0 && sale <= mrp
+                    ? Math.round(((mrp - sale) / mrp) * 100)
+                    : 0;
+                const groupStock = group.items.reduce(
+                  (sum, item) => sum + Math.max(0, parseInt(item.stock, 10) || 0),
+                  0
+                );
+                const unusedSuggestions = colorSuggestions.filter(
+                  (c) =>
+                    !group.items.some(
+                      (item) => item.color.trim().toLowerCase() === c.toLowerCase()
+                    )
+                );
+
+                return (
+                  <section key={group._groupId} className="pvm-tier-card">
+                    {/* Tier Header + Shared Pricing */}
+                    <div className="pvm-tier-head">
+                      <div className="pvm-tier-title-wrap">
+                        <span className="pvm-tier-icon">
+                          <Tag size={13} />
+                        </span>
+                        <input
+                          type="text"
+                          value={group.tierName}
+                          aria-label="Tier name"
+                          placeholder="Tier name"
+                          className="pvm-tier-name-input"
+                          onChange={(e) =>
+                            handleUpdateTierField(group._groupId, 'tierName', e.target.value)
+                          }
+                        />
+                        <span className="pvm-tier-meta">
+                          {group.items.length} {group.items.length === 1 ? 'finish' : 'finishes'} ·{' '}
+                          {groupStock} units
+                        </span>
+                        {pctOff > 0 && <span className="pvm-discount-tag">{pctOff}% OFF</span>}
+                        {hasPriceError && (
+                          <span className="pvm-error-tag">Sale exceeds MRP</span>
+                        )}
+                      </div>
+
+                      <div className="pvm-tier-pricing">
+                        <label className="pvm-inline-price">
+                          <span>MRP (₹)</span>
+                          <input
+                            type="number"
+                            min="1"
+                            value={group.regularPrice}
+                            placeholder="0"
+                            onChange={(e) =>
+                              handleUpdateTierField(group._groupId, 'regularPrice', e.target.value)
+                            }
+                          />
+                        </label>
+
+                        <label className="pvm-inline-price">
+                          <span>Sale (₹)</span>
+                          <input
+                            type="number"
+                            min="1"
+                            value={group.salePrice}
+                            placeholder="0"
+                            className={hasPriceError ? 'has-error' : ''}
+                            onChange={(e) =>
+                              handleUpdateTierField(group._groupId, 'salePrice', e.target.value)
+                            }
+                          />
+                        </label>
+
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveTierGroup(group._groupId)}
+                          className="pvm-icon-btn danger"
+                          title={`Remove ${group.tierName || 'tier'} group`}
+                          aria-label={`Remove ${group.tierName || 'tier'} group`}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Finish Rows */}
+                    <div className="pvm-finish-list">
+                      <div className="pvm-finish-cols-head" aria-hidden="true">
+                        <span>Finish / Color</span>
+                        <span>Stock</span>
+                        <span>Variant SKU (Optional)</span>
+                        <span style={{ textAlign: 'right' }}>Actions</span>
+                      </div>
+
+                      {group.items.map((item, itemIdx) => {
+                        const itemMrp = Number(item.regularPrice) || 0;
+                        const itemSale = Number(item.salePrice) || 0;
+                        const itemPriceErr = item.customPrice && itemSale > itemMrp && itemMrp > 0;
+
+                        return (
+                          <div key={item._draftId} className="pvm-finish-row-wrap">
+                            <div className="pvm-finish-row">
+                              <div className="pvm-color-input-wrap">
+                                <span
+                                  className="pvm-color-dot"
+                                  style={{ backgroundColor: getSwatchColor(item.color) }}
+                                  aria-hidden="true"
+                                />
+                                <input
+                                  type="text"
+                                  list="pvm-color-presets"
+                                  value={item.color}
+                                  placeholder="e.g. Ceramic White"
+                                  onChange={(e) =>
+                                    handleUpdateFinish(
+                                      group._groupId,
+                                      item._draftId,
+                                      'color',
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                              </div>
+
+                              <input
+                                type="number"
+                                min="0"
+                                step="1"
+                                value={item.stock}
+                                aria-label="Finish stock"
+                                className="pvm-compact-input"
+                                onChange={(e) =>
+                                  handleUpdateFinish(
+                                    group._groupId,
+                                    item._draftId,
+                                    'stock',
+                                    e.target.value
+                                  )
+                                }
+                              />
+
+                              <input
+                                type="text"
+                                value={item.sku}
+                                placeholder="Auto or custom SKU"
+                                aria-label="Variant SKU"
+                                className="pvm-compact-input pvm-sku-input"
+                                onChange={(e) =>
+                                  handleUpdateFinish(
+                                    group._groupId,
+                                    item._draftId,
+                                    'sku',
+                                    e.target.value
+                                  )
+                                }
+                              />
+
+                              <div className="pvm-row-actions">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleUpdateFinish(
+                                      group._groupId,
+                                      item._draftId,
+                                      'customPrice',
+                                      !item.customPrice
+                                    )
+                                  }
+                                  className={`pvm-mini-btn ${item.customPrice ? 'is-active' : ''}`}
+                                  title={
+                                    item.customPrice
+                                      ? 'Use shared tier price'
+                                      : 'Set custom price for this finish'
+                                  }
+                                >
+                                  ₹
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDuplicateFinish(group._groupId, itemIdx)}
+                                  className="pvm-mini-btn"
+                                  title="Duplicate finish"
+                                  aria-label="Duplicate finish"
+                                >
+                                  <Copy size={12} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveFinish(group._groupId, item._draftId)}
+                                  className="pvm-mini-btn danger"
+                                  title="Remove finish"
+                                  aria-label="Remove finish"
+                                >
+                                  <Trash2 size={12} />
+                                </button>
+                              </div>
+                            </div>
+
+                            {item.customPrice && (
+                              <div className="pvm-custom-price-row">
+                                <span>Custom finish override:</span>
+                                <label>
+                                  MRP ₹
+                                  <input
+                                    type="number"
+                                    min="1"
+                                    value={item.regularPrice}
+                                    onChange={(e) =>
+                                      handleUpdateFinish(
+                                        group._groupId,
+                                        item._draftId,
+                                        'regularPrice',
+                                        e.target.value
+                                      )
+                                    }
+                                  />
+                                </label>
+                                <label>
+                                  Sale ₹
+                                  <input
+                                    type="number"
+                                    min="1"
+                                    value={item.salePrice}
+                                    className={itemPriceErr ? 'has-error' : ''}
+                                    onChange={(e) =>
+                                      handleUpdateFinish(
+                                        group._groupId,
+                                        item._draftId,
+                                        'salePrice',
+                                        e.target.value
+                                      )
+                                    }
+                                  />
+                                </label>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Tier Footer: Add finish + unused color chips */}
+                    <div className="pvm-tier-foot">
+                      <button
+                        type="button"
+                        onClick={() => handleAddFinish(group._groupId)}
+                        className="pvm-add-finish-btn"
+                      >
+                        <Plus size={13} /> Add Finish to {group.tierName || 'Tier'}
+                      </button>
+
+                      {unusedSuggestions.length > 0 && (
+                        <div className="pvm-quick-color-chips">
+                          {unusedSuggestions.slice(0, 3).map((color) => (
+                            <button
+                              key={color}
+                              type="button"
+                              onClick={() => handleAddFinish(group._groupId, color)}
+                              className="pvm-color-chip"
+                              title={`Quick add ${color}`}
+                            >
+                              <span
+                                className="pvm-color-dot"
+                                style={{ backgroundColor: getSwatchColor(color) }}
+                              />
+                              + {color}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="pvm-footer">
+          <div className="pvm-footer-left">
+            <span className="pvm-footer-summary">
+              {tierGroups.length} {tierGroups.length === 1 ? 'tier' : 'tiers'} · {totalVariants}{' '}
+              {totalVariants === 1 ? 'variant' : 'variants'} · {totalUnits} total units
+            </span>
+          </div>
+
+          <div className="pvm-footer-actions">
+            <button type="button" onClick={onClose} className="btn-secondary-outline">
+              Cancel
+            </button>
+            <button type="button" onClick={handleSave} className="btn-add-category">
+              <Check size={14} /> Save Variants
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+```
+
 ### File: `frontend/src/components/common/MobifysSelect.css`
 
 ```css
@@ -9946,8 +20225,16 @@ export default function MobifysSelect({
 }
 
 .orbit-loader-wrap.is-full-page {
+  display: flex;
   width: 100%;
   min-height: calc(100vh - 120px);
+  padding: 48px 24px;
+}
+
+.orbit-loader-wrap.is-section {
+  display: flex;
+  width: 100%;
+  min-height: 280px;
   padding: 48px 24px;
 }
 
@@ -10069,6 +20356,7 @@ export default function OrbitLoader({
   size = 'md',
   label = '',
   fullPage = false,
+  section = false,
   inline = false,
   tone = 'brand',
   delayMs = 0,
@@ -10085,19 +20373,22 @@ export default function OrbitLoader({
     return () => clearTimeout(timer);
   }, [delayMs]);
 
-  if (!visible) {
-    return null;
-  }
-
   const rootClass = [
     'orbit-loader-wrap',
     fullPage ? 'is-full-page' : '',
+    section ? 'is-section' : '',
     inline ? 'is-inline' : '',
     `tone-${tone}`,
     className,
   ]
     .filter(Boolean)
     .join(' ');
+
+  if (!visible) {
+    return fullPage || section ? (
+      <span className={rootClass} aria-hidden="true" />
+    ) : null;
+  }
 
   return (
     <span className={rootClass} role="status" aria-live="polite">
@@ -10474,11 +20765,22 @@ export default function PageLimitInput({
   transform: scale(1.04);
 }
 
-.product-card-corner-badge {
+.product-card-corner-badges {
   position: absolute;
   top: 8px;
   left: 8px;
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  max-width: calc(100% - 50px);
+}
+
+.product-card-corner-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 3px 8px;
   border-radius: 999px;
   font-size: 9.5px;
@@ -10489,13 +20791,19 @@ export default function PageLimitInput({
 }
 
 .product-card-corner-badge.sale {
-  background-color: var(--primary, #ff5722);
+  background-color: var(--primary, #16a34a);
   color: #ffffff;
 }
 
 .product-card-corner-badge.featured {
-  background-color: #111827;
-  color: #ffffff;
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  color: #92400e;
+  border: 1px solid rgba(217, 119, 6, 0.3);
+}
+
+.product-card-corner-badge.featured svg {
+  color: #d97706;
+  flex-shrink: 0;
 }
 
 .product-card-corner-badge.out {
@@ -10742,11 +21050,29 @@ export default function PageLimitInput({
 
 @media (max-width: 480px) {
   .product-card {
-    padding: 12px;
+    padding: 10px;
+    border-radius: 14px;
+  }
+
+  .product-card-image-wrapper {
+    height: 132px;
+    padding: 10px 8px 8px;
+    margin-bottom: 8px;
+  }
+
+  .product-card .product-card-title {
+    font-size: 12.5px;
+    min-height: 33px;
   }
 
   .product-card-price {
-    font-size: 15.5px;
+    font-size: 14px;
+  }
+
+  .product-card .btn-card-add-cart {
+    height: 34px;
+    padding: 0 10px;
+    font-size: 11.5px;
   }
 }
 ```
@@ -10757,7 +21083,7 @@ export default function PageLimitInput({
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { Heart, ShoppingBag, Star } from 'lucide-react';
+import { Heart, ShoppingBag, Sparkles, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 import axiosInstance from '@/api/axiosInstance';
@@ -10922,13 +21248,21 @@ const ProductCard = ({
     <article className={`product-card ${viewMode === 'list' ? 'is-list-view' : ''}`}>
       {/* Studio Image Stage */}
       <div className="product-card-image-wrapper">
-        {outOfStock ? (
-          <span className="product-card-corner-badge out">Out of Stock</span>
-        ) : discountPct > 0 ? (
-          <span className="product-card-corner-badge sale">{discountPct}% OFF</span>
-        ) : isFeatured ? (
-          <span className="product-card-corner-badge featured">Featured</span>
-        ) : null}
+        {(isFeatured || outOfStock || discountPct > 0) && (
+          <div className="product-card-corner-badges">
+            {isFeatured && (
+              <span className="product-card-corner-badge featured">
+                <Sparkles size={10} aria-hidden="true" />
+                Featured
+              </span>
+            )}
+            {outOfStock ? (
+              <span className="product-card-corner-badge out">Out of Stock</span>
+            ) : discountPct > 0 ? (
+              <span className="product-card-corner-badge sale">{discountPct}% OFF</span>
+            ) : null}
+          </div>
+        )}
 
         <button
           type="button"
@@ -11044,7 +21378,7 @@ const ProductCard = ({
 export default ProductCard;
 ```
 
-### File: `frontend/src/components/user/home/HeroCarousel.css`
+### File: `frontend/src/components/user/HeroCarousel.css`
 
 ```css
 /* ================================
@@ -11056,7 +21390,7 @@ export default ProductCard;
   width: 100vw;
   margin-left: calc(50% - 50vw);
   margin-top: -28px;
-  min-height: clamp(350px, calc(100vh - 230px), 455px);
+  min-height: 540px;
   border: none;
   border-radius: 0;
   box-shadow: none;
@@ -11121,65 +21455,51 @@ export default ProductCard;
   z-index: 3;
   max-width: 1440px;
   margin: 0 auto;
-  min-height: clamp(350px, calc(100vh - 230px), 455px);
-  padding: 28px 76px 32px;
+  min-height: 540px;
+  padding: 36px 52px 54px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   pointer-events: none;
 }
 
-/* Modern Side Slide Switch Buttons */
-.hero-side-switch-btn {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 4;
-  width: 42px;
-  height: 42px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  background: rgba(255, 255, 255, 0.74);
-  color: #0f172a;
+/* Top-right category world switcher */
+.hero-world-switcher-row {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.hero-world-switcher {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  pointer-events: auto;
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  transition: background-color 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+.hero-world-tab {
+  border: none;
+  border-radius: 999px;
+  padding: 7px 15px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   cursor: pointer;
-  pointer-events: auto;
+  background: transparent;
   transition:
-    background-color 0.2s ease,
-    color 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
+    background-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.25s ease,
     transform 0.2s ease;
 }
 
-.hero-side-switch-btn.is-prev {
-  left: clamp(12px, 1.8vw, 24px);
-}
-
-.hero-side-switch-btn.is-next {
-  right: clamp(12px, 1.8vw, 24px);
-}
-
-.hero-side-switch-btn:hover {
-  background: #ffffff;
-  color: var(--primary, #ff5722);
-  border-color: rgba(255, 87, 34, 0.28);
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
-  transform: translateY(-50%) scale(1.06);
-}
-
-.hero-side-switch-btn:active {
-  transform: translateY(-50%) scale(0.97);
-}
-
-.hero-side-switch-btn:focus-visible {
-  outline: 2px solid var(--primary, #ff5722);
-  outline-offset: 2px;
+.hero-world-tab:hover {
+  transform: translateY(-1px);
 }
 
 .hero-showcase-copy {
@@ -11197,9 +21517,6 @@ export default ProductCard;
   width: fit-content;
   padding: 7px 14px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.78);
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
-  color: #334155;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   font-size: 11px;
@@ -11216,33 +21533,16 @@ export default ProductCard;
   letter-spacing: -0.04em;
 }
 
-.hero-title-lead {
-  font-weight: 850;
-  color: #0f172a;
-}
-
 .hero-title-accent {
   display: inline-block;
   padding-bottom: 0.14em;
   margin-bottom: -0.14em;
-  font-weight: 500;
-  background: linear-gradient(110deg, #0f172a 0%, #334155 65%, #64748b 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.hero-title-period {
-  color: var(--primary, #ff5722);
-  -webkit-text-fill-color: var(--primary, #ff5722);
-  font-weight: 850;
 }
 
 .hero-showcase-subtitle {
   font-size: 14px;
   line-height: 1.65;
   max-width: 375px;
-  color: #475569;
 }
 
 /* ================================
@@ -11274,6 +21574,28 @@ export default ProductCard;
   );
 }
 
+.is-humanoid-theme .hero-world-switcher {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+}
+
+.is-humanoid-theme .hero-world-tab {
+  color: #475569;
+}
+
+.is-humanoid-theme .hero-world-tab.is-active {
+  background: #0f172a;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
+}
+
+.is-humanoid-theme .hero-showcase-pill {
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+  color: #334155;
+}
+
 .hero-humanoid-dot {
   width: 7px;
   height: 7px;
@@ -11293,6 +21615,29 @@ export default ProductCard;
     transform: scale(1.25);
     opacity: 0.65;
   }
+}
+
+.is-humanoid-theme .hero-title-lead {
+  font-weight: 850;
+  color: #0f172a;
+}
+
+.is-humanoid-theme .hero-title-accent {
+  font-weight: 500;
+  background: linear-gradient(110deg, #0f172a 0%, #334155 65%, #64748b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.is-humanoid-theme .hero-title-period {
+  color: var(--primary, #ff5722);
+  -webkit-text-fill-color: var(--primary, #ff5722);
+  font-weight: 850;
+}
+
+.is-humanoid-theme .hero-showcase-subtitle {
+  color: #475569;
 }
 
 /* ================================
@@ -11347,6 +21692,67 @@ export default ProductCard;
   );
 }
 
+.is-toys-theme .hero-world-switcher {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 8px 26px rgba(109, 40, 217, 0.08);
+}
+
+.is-toys-theme .hero-world-tab {
+  color: #5b5170;
+}
+
+.is-toys-theme .hero-world-tab.is-active {
+  background: linear-gradient(135deg, #ec4899 0%, #7c3aed 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.3);
+}
+
+.is-toys-theme .hero-showcase-pill {
+  background: rgba(255, 255, 255, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 8px 24px rgba(109, 40, 217, 0.07);
+  color: #3b2d54;
+}
+
+.hero-toys-spark-icon {
+  color: #ec4899;
+  animation: hero-spark-spin 3.2s ease-in-out infinite;
+}
+
+@keyframes hero-spark-spin {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(16deg) scale(1.2);
+  }
+}
+
+.is-toys-theme .hero-title-lead {
+  font-weight: 850;
+  color: #1e1633;
+}
+
+.is-toys-theme .hero-title-accent {
+  font-weight: 800;
+  background: linear-gradient(105deg, #ff5722 0%, #ec4899 48%, #7c3aed 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.is-toys-theme .hero-title-period {
+  color: #0d9488;
+  -webkit-text-fill-color: #0d9488;
+  font-weight: 900;
+}
+
+.is-toys-theme .hero-showcase-subtitle {
+  color: #4b4363;
+}
+
 /* ================================
    THEME 3: QUADRUPEDS ALL-TERRAIN STUDIO
 ================================ */
@@ -11387,6 +21793,52 @@ export default ProductCard;
     rgba(248, 249, 250, 0.38) 54%,
     rgba(248, 249, 250, 0) 100%
   );
+}
+
+.is-quadrupeds-theme .hero-world-switcher {
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+.is-quadrupeds-theme .hero-world-tab {
+  color: #475569;
+}
+
+.is-quadrupeds-theme .hero-world-tab.is-active {
+  background: linear-gradient(135deg, #0f172a 0%, #c2410c 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(194, 65, 12, 0.28);
+}
+
+.is-quadrupeds-theme .hero-showcase-pill {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+  color: #1e293b;
+}
+
+.is-quadrupeds-theme .hero-title-lead {
+  font-weight: 850;
+  color: #0f172a;
+}
+
+.is-quadrupeds-theme .hero-title-accent {
+  font-weight: 700;
+  background: linear-gradient(108deg, #0f172a 0%, #b45309 55%, #ff5722 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.is-quadrupeds-theme .hero-title-period {
+  color: #0284c7;
+  -webkit-text-fill-color: #0284c7;
+  font-weight: 900;
+}
+
+.is-quadrupeds-theme .hero-showcase-subtitle {
+  color: #475569;
 }
 
 /* ================================
@@ -11431,7 +21883,53 @@ export default ProductCard;
   );
 }
 
-/* Clean borderless bottom indicator pills */
+.is-vacuums-theme .hero-world-switcher {
+  background: rgba(255, 255, 255, 0.84);
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+.is-vacuums-theme .hero-world-tab {
+  color: #475569;
+}
+
+.is-vacuums-theme .hero-world-tab.is-active {
+  background: linear-gradient(135deg, #0f172a 0%, #0369a1 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(3, 105, 161, 0.28);
+}
+
+.is-vacuums-theme .hero-showcase-pill {
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.07);
+  color: #1e293b;
+}
+
+.is-vacuums-theme .hero-title-lead {
+  font-weight: 850;
+  color: #0f172a;
+}
+
+.is-vacuums-theme .hero-title-accent {
+  font-weight: 700;
+  background: linear-gradient(108deg, #0f172a 0%, #0369a1 52%, #0891b2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.is-vacuums-theme .hero-title-period {
+  color: #b45309;
+  -webkit-text-fill-color: #b45309;
+  font-weight: 900;
+}
+
+.is-vacuums-theme .hero-showcase-subtitle {
+  color: #475569;
+}
+
+/* Clean borderless bottom indicator pills for AI Toys */
 .hero-toys-dots {
   display: inline-flex;
   align-items: center;
@@ -11446,7 +21944,7 @@ export default ProductCard;
   border-radius: 999px;
   border: none;
   padding: 0;
-  background: rgba(15, 23, 42, 0.22);
+  background: rgba(91, 81, 112, 0.25);
   cursor: pointer;
   transition:
     width 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
@@ -11455,13 +21953,13 @@ export default ProductCard;
 }
 
 .hero-toys-pill-dot:hover {
-  background: rgba(15, 23, 42, 0.5);
+  background: rgba(91, 81, 112, 0.55);
   transform: scale(1.2);
 }
 
 .hero-toys-pill-dot.is-active {
   width: 26px;
-  background: var(--unit-accent, #0f172a);
+  background: var(--unit-accent, #ec4899);
 }
 
 /* ================================
@@ -11471,16 +21969,11 @@ export default ProductCard;
 @media (max-width: 900px) {
   .hero-showcase-section,
   .hero-showcase-overlay {
-    min-height: 400px;
+    min-height: 490px;
   }
 
   .hero-showcase-overlay {
-    padding: 24px 66px 32px;
-  }
-
-  .hero-side-switch-btn {
-    width: 38px;
-    height: 38px;
+    padding: 28px 28px 44px;
   }
 
   .hero-showcase-title {
@@ -11501,22 +21994,7 @@ export default ProductCard;
   }
 
   .hero-showcase-overlay {
-    padding: 28px 20px 36px;
-    justify-content: flex-start;
-  }
-
-  .hero-side-switch-btn {
-    top: 58%;
-    width: 36px;
-    height: 36px;
-  }
-
-  .hero-side-switch-btn.is-prev {
-    left: 10px;
-  }
-
-  .hero-side-switch-btn.is-next {
-    right: 10px;
+    padding: 20px 20px 36px;
   }
 
   .is-humanoid-theme .hero-showcase-overlay {
@@ -11555,6 +22033,11 @@ export default ProductCard;
     );
   }
 
+  .hero-world-switcher-row {
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+
   .hero-showcase-copy {
     margin: 0;
     max-width: 100%;
@@ -11570,7 +22053,7 @@ export default ProductCard;
   }
 
   .hero-toys-dots {
-    margin: auto auto 0;
+    margin: 0 auto;
   }
 }
 
@@ -11578,17 +22061,17 @@ export default ProductCard;
   .hero-humanoid-dot,
   .hero-toys-aurora,
   .hero-quad-aurora,
-  .hero-vacuums-aurora {
+  .hero-vacuums-aurora,
+  .hero-toys-spark-icon {
     animation: none;
   }
 }
 ```
 
-### File: `frontend/src/components/user/home/HeroCarousel.jsx`
+### File: `frontend/src/components/user/HeroCarousel.jsx`
 
 ```jsx
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import {
   HERO_SHOWCASES,
@@ -11597,7 +22080,7 @@ import {
   QUADRUPEDS_SHOWCASE,
   TOYS_SHOWCASE,
   VACUUMS_SHOWCASE,
-} from '@/data/heroShowcases';
+} from '../../data/heroShowcases';
 import { createHumanoidScene } from './heroScenes/createHumanoidScene';
 import { createQuadrupedScene } from './heroScenes/createQuadrupedScene';
 import { createToysScene } from './heroScenes/createToysScene';
@@ -11693,12 +22176,6 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
     setActiveIndex(targetIndex);
   };
 
-  const activeShowcaseIdx = HERO_SHOWCASES.findIndex((item) => item.id === showcase.id);
-  const safeShowcaseIdx = activeShowcaseIdx >= 0 ? activeShowcaseIdx : 0;
-  const prevShowcase =
-    HERO_SHOWCASES[(safeShowcaseIdx - 1 + HERO_SHOWCASES.length) % HERO_SHOWCASES.length];
-  const nextShowcase = HERO_SHOWCASES[(safeShowcaseIdx + 1) % HERO_SHOWCASES.length];
-
   return (
     <section
       ref={containerRef}
@@ -11713,31 +22190,33 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
       {isVacuumsMode && <div className="hero-vacuums-aurora" aria-hidden="true" />}
       <div className="hero-showcase-canvas" ref={canvasHostRef} aria-hidden="true" />
 
-      {!forcedShowcaseId && HERO_SHOWCASES.length > 1 && (
-        <>
-          <button
-            type="button"
-            className="hero-side-switch-btn is-prev hero-interactive-ui"
-            aria-label={`Previous showcase: ${prevShowcase.tabLabel}`}
-            title={prevShowcase.tabLabel}
-            onClick={() => handleSelectShowcase(prevShowcase.id)}
-          >
-            <ChevronLeft size={19} strokeWidth={2.2} />
-          </button>
-
-          <button
-            type="button"
-            className="hero-side-switch-btn is-next hero-interactive-ui"
-            aria-label={`Next showcase: ${nextShowcase.tabLabel}`}
-            title={nextShowcase.tabLabel}
-            onClick={() => handleSelectShowcase(nextShowcase.id)}
-          >
-            <ChevronRight size={19} strokeWidth={2.2} />
-          </button>
-        </>
-      )}
-
       <div className="hero-showcase-overlay">
+        {!forcedShowcaseId && (
+          <div className="hero-world-switcher-row">
+            <div
+              className="hero-world-switcher hero-interactive-ui"
+              role="tablist"
+              aria-label="Hero showcase category"
+            >
+              {HERO_SHOWCASES.map((item) => {
+                const isSelected = item.id === showcase.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    className={`hero-world-tab ${isSelected ? 'is-active' : ''}`}
+                    onClick={() => handleSelectShowcase(item.id)}
+                  >
+                    {item.tabLabel}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <div className="hero-showcase-copy">
           {showcase.badge && (
             <div className="hero-showcase-pill">
@@ -11750,7 +22229,7 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
             <span className="hero-title-lead">{showcase.titleLead}</span>
             <span className="hero-title-accent">
               {showcase.titleAccent}
-              <span className="hero-title-period">.</span>
+              <span className="hero-title-period">{isToysMode ? '!' : '.'}</span>
             </span>
           </h1>
 
@@ -11784,7 +22263,7 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
 }
 ```
 
-### File: `frontend/src/components/user/home/heroScenes/createHumanoidScene.js`
+### File: `frontend/src/components/user/heroScenes/createHumanoidScene.js`
 
 ```javascript
 import * as THREE from 'three';
@@ -12096,7 +22575,7 @@ export function createHumanoidScene({
 }
 ```
 
-### File: `frontend/src/components/user/home/heroScenes/createQuadrupedScene.js`
+### File: `frontend/src/components/user/heroScenes/createQuadrupedScene.js`
 
 ```javascript
 import * as THREE from 'three';
@@ -12433,7 +22912,7 @@ export function createQuadrupedScene({
 }
 ```
 
-### File: `frontend/src/components/user/home/heroScenes/createToysScene.js`
+### File: `frontend/src/components/user/heroScenes/createToysScene.js`
 
 ```javascript
 import * as THREE from 'three';
@@ -12810,7 +23289,7 @@ export function createToysScene({
 }
 ```
 
-### File: `frontend/src/components/user/home/heroScenes/createVacuumsScene.js`
+### File: `frontend/src/components/user/heroScenes/createVacuumsScene.js`
 
 ```javascript
 import * as THREE from 'three';
@@ -13316,6 +23795,3304 @@ export function createVacuumsScene({
 }
 ```
 
+### File: `frontend/src/components/user/heroScenes/sceneUtils.js`
+
+```javascript
+import * as THREE from 'three';
+
+export function wrapOffset(index, currentPos, total) {
+  let diff = (((index - currentPos) % total) + total) % total;
+  if (diff > total / 2) diff -= total;
+  return diff;
+}
+
+export function computeShortestStepDiff(targetIndex, currentStep, count) {
+  const currentMod = ((currentStep % count) + count) % count;
+  let diff = targetIndex - currentMod;
+  if (diff > count / 2) diff -= count;
+  if (diff < -count / 2) diff += count;
+  return diff;
+}
+
+export function createBaseRenderer(host, width, height) {
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    alpha: true,
+    powerPreference: 'high-performance',
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(width, height);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  host.appendChild(renderer.domElement);
+  return renderer;
+}
+
+export function bindCarouselInteractions({
+  host,
+  containerEl,
+  camera,
+  pickables,
+  count,
+  ignoreSelector,
+  pointer,
+  onStepDelta,
+  onFocusIndex,
+  isPickableVisible = () => true,
+}) {
+  const raycaster = new THREE.Raycaster();
+  const ndcPointer = new THREE.Vector2();
+
+  let isDragging = false;
+  let dragStartX = 0;
+  let totalDragDist = 0;
+
+  const handlePointerMove = (event) => {
+    const rect = host.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = -(((event.clientY - rect.top) / rect.height) * 2 - 1);
+    pointer.targetX = Math.max(-1, Math.min(1, nx));
+    pointer.targetY = Math.max(-1, Math.min(1, ny));
+
+    if (isDragging && count > 1) {
+      const deltaX = event.clientX - dragStartX;
+      totalDragDist += Math.abs(deltaX);
+      if (Math.abs(deltaX) > 48) {
+        onStepDelta(deltaX > 0 ? -1 : 1);
+        dragStartX = event.clientX;
+      }
+    }
+  };
+
+  const handlePointerDown = (event) => {
+    if (event.target?.closest(ignoreSelector)) return;
+    isDragging = true;
+    dragStartX = event.clientX;
+    totalDragDist = 0;
+  };
+
+  const handlePointerUp = (event) => {
+    const wasClick = isDragging && totalDragDist < 8;
+    isDragging = false;
+
+    if (!wasClick || event.target?.closest(ignoreSelector)) return;
+
+    const rect = host.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    ndcPointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    ndcPointer.y = -(((event.clientY - rect.top) / rect.height) * 2 - 1);
+
+    raycaster.setFromCamera(ndcPointer, camera);
+    const hits = raycaster.intersectObjects(pickables, false);
+    const visibleHit = hits.find((hit) => isPickableVisible(hit.object));
+
+    if (visibleHit && typeof visibleHit.object.userData.unitIndex === 'number') {
+      onFocusIndex(visibleHit.object.userData.unitIndex);
+    }
+  };
+
+  const handlePointerLeave = () => {
+    isDragging = false;
+    pointer.targetX = 0;
+    pointer.targetY = 0;
+  };
+
+  containerEl?.addEventListener('pointermove', handlePointerMove);
+  containerEl?.addEventListener('pointerdown', handlePointerDown);
+  window.addEventListener('pointerup', handlePointerUp);
+  containerEl?.addEventListener('pointerleave', handlePointerLeave);
+
+  return () => {
+    containerEl?.removeEventListener('pointermove', handlePointerMove);
+    containerEl?.removeEventListener('pointerdown', handlePointerDown);
+    window.removeEventListener('pointerup', handlePointerUp);
+    containerEl?.removeEventListener('pointerleave', handlePointerLeave);
+  };
+}
+```
+
+### File: `frontend/src/components/user/home/DealOfTheDayBanner.css`
+
+```css
+.deal-banner-section {
+  width: 100%;
+  margin: 8px 0 4px;
+}
+
+.deal-obsidian-card {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  background: radial-gradient(
+    75% 95% at 80% 50%,
+    rgba(255, 87, 34, 0.24) 0%,
+    #131c31 38%,
+    #0f172a 72%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 28px 36px;
+  color: #ffffff;
+  box-shadow: 0 20px 44px -18px rgba(15, 23, 42, 0.45);
+}
+
+.deal-obsidian-card.is-compact {
+  padding: 20px 24px;
+  border-radius: 18px;
+}
+
+.deal-obsidian-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: center;
+  gap: 24px;
+}
+
+.deal-copy-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.deal-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.deal-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ff8a65;
+}
+
+.deal-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #ff5722;
+  box-shadow: 0 0 10px rgba(255, 87, 34, 0.8);
+  animation: dealDotPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes dealDotPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 0.55;
+  }
+}
+
+.deal-discount-tag {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 87, 34, 0.22);
+  border: 1px solid rgba(255, 87, 34, 0.4);
+  color: #ffab91;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.deal-variant-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.deal-variant-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  flex-shrink: 0;
+}
+
+.deal-headline {
+  font-family: 'Sora', system-ui, -apple-system, sans-serif;
+  font-size: clamp(22px, 2.8vw, 32px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  margin: 0;
+}
+
+.deal-obsidian-card.is-compact .deal-headline {
+  font-size: clamp(19px, 2vw, 24px);
+}
+
+.deal-description {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #cbd5e1;
+  max-width: 500px;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.deal-timer-price-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 22px;
+  padding-top: 2px;
+}
+
+.deal-countdown-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.deal-countdown-box {
+  min-width: 48px;
+  padding: 7px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  text-align: center;
+  backdrop-filter: blur(8px);
+}
+
+.deal-countdown-val {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.deal-countdown-lbl {
+  margin-top: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+}
+
+.deal-countdown-sep {
+  font-size: 14px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.deal-price-block {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.deal-sale-price {
+  font-size: 26px;
+  font-weight: 800;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.deal-mrp-price {
+  font-size: 13px;
+  font-weight: 500;
+  color: #94a3b8;
+  text-decoration: line-through;
+  font-variant-numeric: tabular-nums;
+}
+
+.deal-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding-top: 4px;
+  width: 100%;
+}
+
+.deal-cta-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 22px;
+  border-radius: 12px;
+  border: none;
+  background-color: var(--primary, #ff5722);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 10px 24px -6px rgba(255, 87, 34, 0.45);
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+.deal-cta-btn:hover {
+  background-color: var(--primary-hover, #e64a19);
+  transform: translateY(-1px);
+}
+
+.deal-cta-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.28),
+    transparent
+  );
+  animation: dealBtnShimmer 3s ease-in-out infinite;
+}
+
+@keyframes dealBtnShimmer {
+  0% {
+    transform: translateX(-140%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+.deal-visual-col {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+}
+
+.deal-obsidian-card.is-compact .deal-visual-col {
+  min-height: 175px;
+}
+
+.deal-spotlight-aura {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 87, 34, 0.34) 0%,
+    rgba(255, 87, 34, 0.08) 52%,
+    transparent 74%
+  );
+  filter: blur(18px);
+  pointer-events: none;
+}
+
+.deal-image-stage {
+  position: relative;
+  z-index: 1;
+  width: 210px;
+  height: 210px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: dealFloat 3.6s ease-in-out infinite;
+}
+
+.deal-obsidian-card.is-compact .deal-image-stage {
+  width: 165px;
+  height: 165px;
+}
+
+@keyframes dealFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.deal-product-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 16px;
+  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.45));
+  animation: dealSwapIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes dealSwapIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.deal-image-fallback {
+  width: 160px;
+  height: 160px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ff8a65;
+}
+
+/* Front & Back Multi-Deal Switch Controls */
+.deal-switch-bar {
+  position: relative;
+  z-index: 3;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.deal-switch-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.deal-switch-dot {
+  height: 7px;
+  width: 7px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.28);
+  cursor: pointer;
+  transition: width 0.25s ease, background-color 0.2s ease;
+}
+
+.deal-switch-dot.is-active {
+  width: 24px;
+  background: #ff5722;
+}
+
+.deal-switch-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.deal-switch-counter {
+  font-size: 11px;
+  font-weight: 700;
+  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+  margin-right: 4px;
+}
+
+.deal-switch-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.deal-switch-btn:hover {
+  background: #ff5722;
+  border-color: #ff5722;
+  transform: scale(1.06);
+}
+
+.deal-switch-btn:active {
+  transform: scale(0.95);
+}
+
+.deal-switch-btn:focus-visible {
+  outline: 2px solid #ff5722;
+  outline-offset: 2px;
+}
+
+@media (max-width: 820px) {
+  .deal-obsidian-card {
+    padding: 24px 20px;
+  }
+
+  .deal-obsidian-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .deal-visual-col {
+    order: -1;
+    min-height: 170px;
+  }
+
+  .deal-image-stage {
+    width: 175px;
+    height: 175px;
+  }
+}
+
+@media (max-width: 480px) {
+  .deal-obsidian-card {
+    padding: 20px 16px;
+    border-radius: 18px;
+  }
+
+  .deal-sale-price {
+    font-size: 22px;
+  }
+
+  .deal-countdown-box {
+    min-width: 42px;
+    padding: 6px;
+  }
+
+  .deal-countdown-val {
+    font-size: 15px;
+  }
+
+  .deal-cta-btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deal-pulse-dot,
+  .deal-image-stage,
+  .deal-cta-btn::after,
+  .deal-product-img {
+    animation: none;
+  }
+}
+```
+
+### File: `frontend/src/components/user/home/DealOfTheDayBanner.jsx`
+
+```jsx
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Bot, ChevronLeft, ChevronRight } from 'lucide-react';
+import { resolveColorHex } from '@/utils/colorSwatches';
+import './DealOfTheDayBanner.css';
+
+const getRemainingParts = (endsAt, nowMs) => {
+  if (!endsAt) {
+    return { days: '00', hours: '00', minutes: '00', seconds: '00', expired: false };
+  }
+
+  const targetMs = new Date(endsAt).getTime();
+  const diffMs = Math.max(0, targetMs - nowMs);
+  const totalSeconds = Math.floor(diffMs / 1000);
+
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  return {
+    hasDays: days > 0,
+    days: String(days).padStart(2, '0'),
+    hours: String(hours).padStart(2, '0'),
+    minutes: String(minutes).padStart(2, '0'),
+    seconds: String(seconds).padStart(2, '0'),
+    expired: diffMs <= 0,
+  };
+};
+
+/**
+ * Renders Variant 01 (Obsidian Spotlight Hero) Deal of the Day banner
+ * with a live countdown timer, animated product spotlight, and prev/next switch controls.
+ */
+export default function DealOfTheDayBanner({
+  deals = [],
+  isPreview = false,
+  compact = false,
+}) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [failedSrc, setFailedSrc] = useState('');
+
+  useEffect(() => {
+    if (!deals.length) return undefined;
+    const intervalId = setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => clearInterval(intervalId);
+  }, [deals.length]);
+
+  if (!deals.length) return null;
+
+  const safeIndex = ((activeIndex % deals.length) + deals.length) % deals.length;
+  const deal = deals[safeIndex];
+  const product = deal.product || {};
+  const variant =
+    deal.variantId && typeof deal.variantId === 'object' ? deal.variantId : null;
+
+  const variantColor = deal.variantColor?.trim() || variant?.color || '';
+  const variantTier = deal.variantTier?.trim() || variant?.tier || '';
+  const variantHex =
+    deal.variantHex?.trim() ||
+    variant?.hex ||
+    (variantColor ? resolveColorHex(variantColor) : '');
+
+  const matchingColorGroup = variantColor
+    ? (product.colorImages || []).find(
+        (g) => String(g?.color || '').trim().toLowerCase() === variantColor.toLowerCase()
+      )
+    : null;
+
+  const imageUrl =
+    deal.image ||
+    matchingColorGroup?.images?.[0] ||
+    product.images?.[0] ||
+    product.colorImages?.[0]?.images?.[0] ||
+    '';
+  const showImage = Boolean(imageUrl && failedSrc !== imageUrl);
+
+  const regularPrice = Number(
+    variant?.regularPrice || deal.variantRegularPrice || product.regularPrice || deal.dealPrice || 0
+  );
+  const dealPrice = Number(deal.dealPrice || variant?.salePrice || product.salePrice || regularPrice);
+  const discountPercentage =
+    deal.discountPercentage ??
+    (regularPrice > dealPrice
+      ? Math.round(((regularPrice - dealPrice) / regularPrice) * 100)
+      : 0);
+
+  const title = deal.headline?.trim() || product.name || 'Featured Deal';
+  const description =
+    deal.description?.trim() ||
+    product.description?.trim() ||
+    product.highlights?.[0] ||
+    'Limited-time engineering spotlight offer on Mobifys.';
+  const badgeText = deal.badgeText?.trim() || 'Deal of the Day';
+  const ctaText = deal.ctaText?.trim() || 'Grab Deal Now';
+
+  const variantParams = new URLSearchParams();
+  if (variantColor) variantParams.set('color', variantColor);
+  if (variantTier) variantParams.set('tier', variantTier);
+  const variantQs = variantParams.toString();
+  const basePath = product.slug || product._id ? `/products/${product.slug || product._id}` : '/products';
+  const targetHref = variantQs ? `${basePath}?${variantQs}` : basePath;
+
+  const countdown = getRemainingParts(deal.endsAt, nowMs);
+  const timerItems = countdown.hasDays
+    ? [
+        { label: 'DAYS', value: countdown.days },
+        { label: 'HRS', value: countdown.hours },
+        { label: 'MIN', value: countdown.minutes },
+        { label: 'SEC', value: countdown.seconds },
+      ]
+    : [
+        { label: 'HRS', value: countdown.hours },
+        { label: 'MIN', value: countdown.minutes },
+        { label: 'SEC', value: countdown.seconds },
+      ];
+
+  const handleStep = (delta) => {
+    setActiveIndex((prev) => (prev + delta + deals.length) % deals.length);
+  };
+
+  return (
+    <section className="deal-banner-section" aria-label="Deal of the Day">
+      <div className={`deal-obsidian-card ${compact ? 'is-compact' : ''}`}>
+        <div className="deal-obsidian-grid">
+          <div className="deal-copy-col">
+            <div className="deal-top-row">
+              <span className="deal-badge-pill">
+                <span className="deal-pulse-dot" aria-hidden="true" />
+                <span>{badgeText}</span>
+              </span>
+
+              {discountPercentage > 0 && (
+                <span className="deal-discount-tag">{discountPercentage}% OFF</span>
+              )}
+
+              {(variantColor || variantTier) && (
+                <span className="deal-variant-chip">
+                  {variantHex && (
+                    <span
+                      className="deal-variant-swatch"
+                      style={{ backgroundColor: variantHex }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>{[variantColor, variantTier].filter(Boolean).join(' • ')}</span>
+                </span>
+              )}
+            </div>
+
+            <h2 className="deal-headline">{title}</h2>
+            <p className="deal-description">{description}</p>
+
+            <div className="deal-timer-price-row">
+              <div className="deal-countdown-group" aria-label="Deal countdown timer">
+                {timerItems.map((item, idx) => (
+                  <div key={item.label} className="deal-countdown-group">
+                    <div className="deal-countdown-box">
+                      <div className="deal-countdown-val">{item.value}</div>
+                      <div className="deal-countdown-lbl">{item.label}</div>
+                    </div>
+                    {idx < timerItems.length - 1 && (
+                      <span className="deal-countdown-sep" aria-hidden="true">
+                        :
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <div className="deal-price-block">
+                <span className="deal-sale-price">
+                  ₹{dealPrice.toLocaleString('en-IN')}
+                </span>
+                {regularPrice > dealPrice && (
+                  <span className="deal-mrp-price">
+                    ₹{regularPrice.toLocaleString('en-IN')}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="deal-actions-row">
+              {isPreview ? (
+                <span className="deal-cta-btn">
+                  {ctaText}
+                  <ArrowRight size={15} />
+                </span>
+              ) : (
+                <Link to={targetHref} className="deal-cta-btn">
+                  {ctaText}
+                  <ArrowRight size={15} />
+                </Link>
+              )}
+            </div>
+          </div>
+
+          <div className="deal-visual-col">
+            <div className="deal-spotlight-aura" aria-hidden="true" />
+            <div className="deal-image-stage" key={deal._id || safeIndex}>
+              {showImage ? (
+                <img
+                  src={imageUrl}
+                  alt={title}
+                  className="deal-product-img"
+                  onError={() => setFailedSrc(imageUrl)}
+                />
+              ) : (
+                <div className="deal-image-fallback">
+                  <Bot size={54} />
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {deals.length > 1 && (
+          <div className="deal-switch-bar">
+            <div className="deal-switch-dots" role="tablist" aria-label="Switch Deal of the Day">
+              {deals.map((item, idx) => (
+                <button
+                  key={item._id || idx}
+                  type="button"
+                  role="tab"
+                  aria-selected={idx === safeIndex}
+                  aria-label={`View deal ${idx + 1} of ${deals.length}`}
+                  className={`deal-switch-dot ${idx === safeIndex ? 'is-active' : ''}`}
+                  onClick={() => setActiveIndex(idx)}
+                />
+              ))}
+            </div>
+
+            <div className="deal-switch-controls">
+              <span className="deal-switch-counter">
+                {safeIndex + 1} / {deals.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => handleStep(-1)}
+                className="deal-switch-btn"
+                aria-label="Previous deal"
+                title="Previous deal"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleStep(1)}
+                className="deal-switch-btn"
+                aria-label="Next deal"
+                title="Next deal"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+```
+
+### File: `frontend/src/components/user/home/HeroCarousel.css`
+
+```css
+/* ================================
+   INFINITE EDGE-LESS HERO SHELL
+================================ */
+
+.hero-showcase-section {
+  position: relative;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-top: -24px;
+  min-height: clamp(350px, calc(100vh - 230px), 455px);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: hidden;
+  user-select: none;
+  cursor: grab;
+  background-color: var(--bg-page, #f8f9fa);
+  transition: background 0.6s ease;
+}
+
+.hero-showcase-section:active {
+  cursor: grabbing;
+}
+
+.hero-showcase-atmosphere {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  transition: background 0.6s ease;
+}
+
+/* Seamless 4-edge background dissolve placed BEHIND the 3D robot canvas so robot feet stay 100% visible */
+.hero-showcase-section::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(248, 249, 250, 0.55) 0%,
+      rgba(248, 249, 250, 0) 9%,
+      rgba(248, 249, 250, 0) 76%,
+      rgba(248, 249, 250, 0.72) 91%,
+      var(--bg-page, #f8f9fa) 100%
+    ),
+    linear-gradient(
+      90deg,
+      var(--bg-page, #f8f9fa) 0%,
+      rgba(248, 249, 250, 0) 7%,
+      rgba(248, 249, 250, 0) 93%,
+      var(--bg-page, #f8f9fa) 100%
+    );
+}
+
+.hero-showcase-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.hero-showcase-canvas canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hero-showcase-overlay {
+  position: relative;
+  z-index: 3;
+  max-width: 1440px;
+  margin: 0 auto;
+  min-height: clamp(350px, calc(100vh - 230px), 455px);
+  padding: 28px 24px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.hero-showcase-bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+
+/* Variant 09: Auto-Progress Ring Switch Buttons */
+.hero-switch-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.hero-ring-switch-btn {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.84);
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.hero-ring-switch-btn.is-next {
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+}
+
+.hero-ring-switch-btn:hover {
+  background: #ffffff;
+  color: var(--primary, #ff5722);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+  transform: scale(1.06);
+}
+
+.hero-ring-switch-btn:active {
+  transform: scale(0.96);
+}
+
+.hero-ring-switch-btn:focus-visible {
+  outline: 2px solid var(--primary, #ff5722);
+  outline-offset: 2px;
+}
+
+.hero-ring-progress {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.hero-ring-track {
+  fill: none;
+  stroke: #e2e8f0;
+  stroke-width: 2;
+}
+
+.hero-ring-fill {
+  fill: none;
+  stroke: var(--primary, #ff5722);
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: hero-ring-countdown 7s linear forwards;
+}
+
+@keyframes hero-ring-countdown {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.hero-showcase-copy {
+  max-width: 440px;
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hero-showcase-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+  color: #334155;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.hero-showcase-title {
+  display: flex;
+  flex-direction: column;
+  font-size: 50px;
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+
+.hero-title-lead {
+  font-weight: 850;
+  color: #0f172a;
+}
+
+.hero-title-accent {
+  display: inline-block;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+  font-weight: 500;
+  background: linear-gradient(110deg, #0f172a 0%, #334155 65%, #64748b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero-title-period {
+  color: var(--primary, #ff5722);
+  -webkit-text-fill-color: var(--primary, #ff5722);
+  font-weight: 850;
+}
+
+.hero-showcase-subtitle {
+  font-size: 14px;
+  line-height: 1.65;
+  max-width: 375px;
+  color: #475569;
+}
+
+/* ================================
+   THEME 1: HUMANOID ARCHITECTURAL STUDIO
+================================ */
+
+.hero-showcase-section.is-humanoid-theme {
+  background: radial-gradient(
+    95% 88% at 54% 46%,
+    #e9eff7 0%,
+    #eff3f8 52%,
+    var(--bg-page, #f8f9fa) 100%
+  );
+}
+
+.is-humanoid-theme .hero-showcase-atmosphere {
+  background:
+    radial-gradient(660px circle at 64% 46%, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 68%),
+    radial-gradient(460px circle at 72% 62%, rgba(255, 87, 34, 0.08) 0%, rgba(255, 87, 34, 0) 65%),
+    radial-gradient(500px circle at 18% 28%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0) 70%);
+}
+
+.is-humanoid-theme .hero-showcase-overlay {
+  background: radial-gradient(
+    540px ellipse at 18% 50%,
+    rgba(248, 249, 250, 0.76) 0%,
+    rgba(248, 249, 250, 0.4) 52%,
+    rgba(248, 249, 250, 0) 100%
+  );
+}
+
+.hero-humanoid-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--primary, #ff5722);
+  box-shadow: 0 0 10px rgba(255, 87, 34, 0.55);
+  animation: hero-dot-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes hero-dot-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 0.65;
+  }
+}
+
+/* ================================
+   THEME 2: AI TOYS SUNLIT PASTEL PLAYGROUND
+================================ */
+
+.hero-showcase-section.is-toys-theme {
+  background:
+    radial-gradient(
+      96% 88% at 54% 44%,
+      #fff1eb 0%,
+      #fce7f3 34%,
+      #ede9fe 64%,
+      var(--bg-page, #f8f9fa) 100%
+    );
+}
+
+.is-toys-theme .hero-showcase-atmosphere {
+  background:
+    radial-gradient(620px circle at 66% 46%, rgba(255, 255, 255, 0.78) 0%, transparent 66%),
+    radial-gradient(540px circle at 22% 28%, rgba(251, 146, 60, 0.14) 0%, transparent 65%),
+    radial-gradient(500px circle at 78% 72%, rgba(56, 189, 248, 0.18) 0%, transparent 68%);
+}
+
+.hero-toys-aurora {
+  position: absolute;
+  inset: -16%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 32% at 62% 34%, rgba(192, 132, 252, 0.22) 0%, transparent 70%),
+    radial-gradient(34% 30% at 32% 72%, rgba(45, 212, 191, 0.18) 0%, transparent 72%);
+  filter: blur(34px);
+  animation: hero-toys-aurora-drift 11s ease-in-out infinite alternate;
+}
+
+@keyframes hero-toys-aurora-drift {
+  0% {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(3%, 2%, 0) scale(1.06);
+  }
+}
+
+.is-toys-theme .hero-showcase-overlay {
+  background: radial-gradient(
+    540px ellipse at 16% 48%,
+    rgba(255, 245, 241, 0.72) 0%,
+    rgba(255, 245, 241, 0.34) 56%,
+    rgba(255, 245, 241, 0) 100%
+  );
+}
+
+/* ================================
+   THEME 3: QUADRUPEDS ALL-TERRAIN STUDIO
+================================ */
+
+.hero-showcase-section.is-quadrupeds-theme {
+  background: radial-gradient(
+    96% 88% at 54% 46%,
+    #eef3f8 0%,
+    #f6f2ea 48%,
+    #ebf1f6 76%,
+    var(--bg-page, #f8f9fa) 100%
+  );
+}
+
+.is-quadrupeds-theme .hero-showcase-atmosphere {
+  background:
+    radial-gradient(640px circle at 65% 46%, rgba(255, 255, 255, 0.86) 0%, transparent 66%),
+    radial-gradient(500px circle at 22% 30%, rgba(245, 158, 11, 0.12) 0%, transparent 65%),
+    radial-gradient(520px circle at 78% 70%, rgba(14, 165, 233, 0.13) 0%, transparent 68%);
+}
+
+.hero-quad-aurora {
+  position: absolute;
+  inset: -14%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(36% 32% at 64% 38%, rgba(245, 158, 11, 0.16) 0%, transparent 72%),
+    radial-gradient(34% 30% at 34% 70%, rgba(56, 189, 248, 0.14) 0%, transparent 72%);
+  filter: blur(32px);
+  animation: hero-toys-aurora-drift 12s ease-in-out infinite alternate;
+}
+
+.is-quadrupeds-theme .hero-showcase-overlay {
+  background: radial-gradient(
+    540px ellipse at 17% 49%,
+    rgba(248, 249, 250, 0.78) 0%,
+    rgba(248, 249, 250, 0.38) 54%,
+    rgba(248, 249, 250, 0) 100%
+  );
+}
+
+/* ================================
+   THEME 4: VACUUMS PLATINUM AQUA & CHAMPAGNE STUDIO
+================================ */
+
+.hero-showcase-section.is-vacuums-theme {
+  background: radial-gradient(
+    96% 88% at 56% 46%,
+    #e5eff6 0%,
+    #edf3f8 46%,
+    #f5f2eb 76%,
+    var(--bg-page, #f8f9fa) 100%
+  );
+}
+
+.is-vacuums-theme .hero-showcase-atmosphere {
+  background:
+    radial-gradient(620px circle at 64% 48%, rgba(255, 255, 255, 0.92) 0%, transparent 66%),
+    radial-gradient(500px circle at 24% 32%, rgba(8, 145, 178, 0.14) 0%, transparent 64%),
+    radial-gradient(500px circle at 78% 72%, rgba(217, 119, 6, 0.11) 0%, transparent 68%);
+}
+
+.hero-vacuums-aurora {
+  position: absolute;
+  inset: -14%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(36% 32% at 64% 36%, rgba(14, 165, 233, 0.16) 0%, transparent 72%),
+    radial-gradient(34% 30% at 34% 72%, rgba(217, 119, 6, 0.12) 0%, transparent 72%);
+  filter: blur(32px);
+  animation: hero-toys-aurora-drift 12s ease-in-out infinite alternate;
+}
+
+.is-vacuums-theme .hero-showcase-overlay {
+  background: radial-gradient(
+    540px ellipse at 17% 49%,
+    rgba(244, 247, 250, 0.84) 0%,
+    rgba(244, 247, 250, 0.42) 54%,
+    rgba(248, 249, 250, 0) 100%
+  );
+}
+
+/* Clean borderless bottom indicator pills */
+.hero-toys-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  pointer-events: auto;
+}
+
+.hero-toys-pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  background: rgba(15, 23, 42, 0.22);
+  cursor: pointer;
+  transition:
+    width 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.25s ease,
+    transform 0.2s ease;
+}
+
+.hero-toys-pill-dot:hover {
+  background: rgba(15, 23, 42, 0.5);
+  transform: scale(1.2);
+}
+
+.hero-toys-pill-dot.is-active {
+  width: 26px;
+  background: var(--unit-accent, #0f172a);
+}
+
+/* ================================
+   RESPONSIVE LAYOUT
+================================ */
+
+@media (max-width: 1024px) {
+  .hero-showcase-overlay {
+    padding: 24px 20px 30px;
+  }
+
+  .hero-showcase-copy {
+    max-width: 360px;
+  }
+
+  .hero-showcase-title {
+    font-size: clamp(34px, 4.4vw, 44px);
+  }
+}
+
+@media (max-width: 900px) {
+  .hero-showcase-section,
+  .hero-showcase-overlay {
+    min-height: 400px;
+  }
+
+  .hero-showcase-overlay {
+    padding: 24px 18px 28px;
+  }
+
+  .hero-showcase-copy {
+    max-width: 320px;
+  }
+
+  .hero-ring-switch-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .hero-showcase-title {
+    font-size: clamp(32px, 4.4vw, 38px);
+  }
+}
+
+@media (max-width: 768px) {
+  .hero-showcase-section {
+    margin-top: -20px;
+  }
+}
+
+@media (max-width: 720px) {
+  .hero-showcase-section,
+  .hero-showcase-overlay {
+    min-height: clamp(440px, 64svh, 510px);
+  }
+
+  .hero-showcase-overlay {
+    padding: 24px 16px 20px;
+    justify-content: flex-start;
+  }
+
+  .is-humanoid-theme .hero-showcase-overlay {
+    background: linear-gradient(
+      180deg,
+      rgba(248, 249, 250, 0.85) 0%,
+      rgba(248, 249, 250, 0.45) 38%,
+      rgba(248, 249, 250, 0) 70%
+    );
+  }
+
+  .is-toys-theme .hero-showcase-overlay {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 241, 235, 0.88) 0%,
+      rgba(252, 231, 243, 0.45) 38%,
+      rgba(248, 249, 250, 0) 72%
+    );
+  }
+
+  .is-quadrupeds-theme .hero-showcase-overlay {
+    background: linear-gradient(
+      180deg,
+      rgba(246, 242, 234, 0.88) 0%,
+      rgba(238, 243, 248, 0.45) 38%,
+      rgba(248, 249, 250, 0) 72%
+    );
+  }
+
+  .is-vacuums-theme .hero-showcase-overlay {
+    background: linear-gradient(
+      180deg,
+      rgba(236, 246, 251, 0.88) 0%,
+      rgba(243, 248, 252, 0.45) 38%,
+      rgba(248, 249, 250, 0) 72%
+    );
+  }
+
+  .hero-showcase-copy {
+    margin: 0;
+    max-width: 100%;
+    gap: 10px;
+  }
+
+  .hero-showcase-title {
+    font-size: clamp(28px, 8vw, 34px);
+  }
+
+  .hero-showcase-subtitle {
+    font-size: 13px;
+    max-width: 100%;
+  }
+
+  .hero-showcase-bottom-bar {
+    margin-top: auto;
+  }
+
+  .hero-toys-dots {
+    min-height: 36px;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-showcase-section {
+    margin-top: -16px;
+  }
+
+  .hero-showcase-section,
+  .hero-showcase-overlay {
+    min-height: clamp(410px, 58svh, 465px);
+  }
+
+  .hero-showcase-overlay {
+    padding: 20px 14px 18px;
+  }
+
+  .hero-ring-switch-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .hero-switch-pair {
+    gap: 8px;
+  }
+
+  .hero-showcase-subtitle {
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-humanoid-dot,
+  .hero-toys-aurora,
+  .hero-quad-aurora,
+  .hero-vacuums-aurora,
+  .hero-ring-fill {
+    animation: none;
+  }
+}
+```
+
+### File: `frontend/src/components/user/home/HeroCarousel.jsx`
+
+```jsx
+import { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+
+import {
+  HERO_SHOWCASES,
+  HERO_SHOWCASE_BY_ID,
+  HUMANOID_SHOWCASE,
+  QUADRUPEDS_SHOWCASE,
+  TOYS_SHOWCASE,
+  VACUUMS_SHOWCASE,
+} from '@/data/heroShowcases';
+import { createHumanoidScene } from './heroScenes/createHumanoidScene';
+import { createQuadrupedScene } from './heroScenes/createQuadrupedScene';
+import { createToysScene } from './heroScenes/createToysScene';
+import { createVacuumsScene } from './heroScenes/createVacuumsScene';
+import { computeShortestStepDiff } from './heroScenes/sceneUtils';
+
+import './HeroCarousel.css';
+
+const AUTO_SWITCH_MS = 3600;
+const SHOWCASE_AUTO_SWITCH_MS = 12000;
+
+const SCENE_CREATORS = {
+  [HUMANOID_SHOWCASE.id]: createHumanoidScene,
+  [QUADRUPEDS_SHOWCASE.id]: createQuadrupedScene,
+  [VACUUMS_SHOWCASE.id]: createVacuumsScene,
+  [TOYS_SHOWCASE.id]: createToysScene,
+};
+
+const THEME_CLASS_BY_ID = {
+  [HUMANOID_SHOWCASE.id]: 'is-humanoid-theme',
+  [QUADRUPEDS_SHOWCASE.id]: 'is-quadrupeds-theme',
+  [VACUUMS_SHOWCASE.id]: 'is-vacuums-theme',
+  [TOYS_SHOWCASE.id]: 'is-toys-theme',
+};
+
+export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
+  const [selectedId, setSelectedId] = useState(
+    forcedShowcaseId && HERO_SHOWCASE_BY_ID[forcedShowcaseId]
+      ? forcedShowcaseId
+      : HUMANOID_SHOWCASE.id
+  );
+
+  const activeShowcaseId =
+    forcedShowcaseId && HERO_SHOWCASE_BY_ID[forcedShowcaseId]
+      ? forcedShowcaseId
+      : selectedId;
+
+  const showcase = HERO_SHOWCASE_BY_ID[activeShowcaseId] || HUMANOID_SHOWCASE;
+  const isToysMode = showcase.id === TOYS_SHOWCASE.id;
+  const isQuadrupedsMode = showcase.id === QUADRUPEDS_SHOWCASE.id;
+  const isVacuumsMode = showcase.id === VACUUMS_SHOWCASE.id;
+  const themeClass = THEME_CLASS_BY_ID[showcase.id] || 'is-humanoid-theme';
+  const units = showcase.units;
+  const count = units.length;
+
+  const containerRef = useRef(null);
+  const canvasHostRef = useRef(null);
+  const targetStepRef = useRef(0);
+  const switchPulseRef = useRef(0);
+  const showcaseElapsedRef = useRef(0);
+  const lastShowcaseIdRef = useRef(activeShowcaseId);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+
+  const handleSelectShowcase = (nextId) => {
+    if (nextId === activeShowcaseId) return;
+    lastShowcaseIdRef.current = nextId;
+    showcaseElapsedRef.current = 0;
+    targetStepRef.current = 0;
+    switchPulseRef.current = 1;
+    setActiveIndex(0);
+    setSelectedId(nextId);
+  };
+
+  useEffect(() => {
+    if (forcedShowcaseId || HERO_SHOWCASES.length <= 1) return undefined;
+
+    if (lastShowcaseIdRef.current !== activeShowcaseId) {
+      lastShowcaseIdRef.current = activeShowcaseId;
+      showcaseElapsedRef.current = 0;
+    }
+
+    if (isPaused) return undefined;
+
+    const remaining = Math.max(50, SHOWCASE_AUTO_SWITCH_MS - showcaseElapsedRef.current);
+    const startedAt = performance.now();
+
+    const timerId = setTimeout(() => {
+      showcaseElapsedRef.current = 0;
+      const currentIdx = HERO_SHOWCASES.findIndex((item) => item.id === activeShowcaseId);
+      const nextIdx = ((currentIdx >= 0 ? currentIdx : 0) + 1) % HERO_SHOWCASES.length;
+      const nextId = HERO_SHOWCASES[nextIdx].id;
+
+      lastShowcaseIdRef.current = nextId;
+      targetStepRef.current = 0;
+      switchPulseRef.current = 1;
+      setActiveIndex(0);
+      setSelectedId(nextId);
+    }, remaining);
+
+    return () => {
+      clearTimeout(timerId);
+      if (lastShowcaseIdRef.current === activeShowcaseId) {
+        showcaseElapsedRef.current = Math.min(
+          SHOWCASE_AUTO_SWITCH_MS,
+          showcaseElapsedRef.current + (performance.now() - startedAt)
+        );
+      }
+    };
+  }, [activeShowcaseId, forcedShowcaseId, isPaused]);
+
+  useEffect(() => {
+    if (isPaused || count <= 1) return undefined;
+
+    const intervalId = setInterval(() => {
+      targetStepRef.current += 1;
+      switchPulseRef.current = 1;
+      setActiveIndex(((targetStepRef.current % count) + count) % count);
+    }, AUTO_SWITCH_MS);
+
+    return () => clearInterval(intervalId);
+  }, [isPaused, count, activeShowcaseId]);
+
+  useEffect(() => {
+    const host = canvasHostRef.current;
+    if (!host || count === 0) return undefined;
+
+    const createScene = SCENE_CREATORS[showcase.id] || createHumanoidScene;
+
+    return createScene({
+      host,
+      containerEl: containerRef.current,
+      units,
+      targetStepRef,
+      switchPulseRef,
+      onActiveChange: setActiveIndex,
+    });
+  }, [showcase.id, units, count]);
+
+  const handleSelectUnit = (targetIndex) => {
+    const diff = computeShortestStepDiff(targetIndex, targetStepRef.current, count);
+    if (diff === 0) return;
+    targetStepRef.current += diff;
+    switchPulseRef.current = 1;
+    setActiveIndex(targetIndex);
+  };
+
+  const activeShowcaseIdx = HERO_SHOWCASES.findIndex((item) => item.id === showcase.id);
+  const safeShowcaseIdx = activeShowcaseIdx >= 0 ? activeShowcaseIdx : 0;
+  const prevShowcase =
+    HERO_SHOWCASES[(safeShowcaseIdx - 1 + HERO_SHOWCASES.length) % HERO_SHOWCASES.length];
+  const nextShowcase = HERO_SHOWCASES[(safeShowcaseIdx + 1) % HERO_SHOWCASES.length];
+
+  return (
+    <section
+      ref={containerRef}
+      className={`hero-showcase-section ${themeClass}`}
+      aria-label={showcase.ariaLabel}
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+    >
+      <div className="hero-showcase-atmosphere" aria-hidden="true" />
+      {isToysMode && <div className="hero-toys-aurora" aria-hidden="true" />}
+      {isQuadrupedsMode && <div className="hero-quad-aurora" aria-hidden="true" />}
+      {isVacuumsMode && <div className="hero-vacuums-aurora" aria-hidden="true" />}
+      <div className="hero-showcase-canvas" ref={canvasHostRef} aria-hidden="true" />
+
+      <div className="hero-showcase-overlay">
+        <div className="hero-showcase-copy">
+          {showcase.badge && (
+            <div className="hero-showcase-pill">
+              <span className="hero-humanoid-dot" aria-hidden="true" />
+              <span>{showcase.badge}</span>
+            </div>
+          )}
+
+          <h1 className="hero-showcase-title">
+            <span className="hero-title-lead">{showcase.titleLead}</span>
+            <span className="hero-title-accent">
+              {showcase.titleAccent}
+              <span className="hero-title-period">.</span>
+            </span>
+          </h1>
+
+          <p className="hero-showcase-subtitle">{showcase.subtitle}</p>
+        </div>
+
+        <div className="hero-showcase-bottom-bar">
+          <div
+            className="hero-toys-dots hero-interactive-ui"
+            role="tablist"
+            aria-label={showcase.ariaLabel}
+          >
+            {units.map((unit, idx) => {
+              const isActive = idx === activeIndex;
+              return (
+                <button
+                  key={unit.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-label={`${unit.name || `Item ${idx + 1}`} (${idx + 1} of ${count})`}
+                  style={{ '--unit-accent': unit.accent }}
+                  className={`hero-toys-pill-dot ${isActive ? 'is-active' : ''}`}
+                  onClick={() => handleSelectUnit(idx)}
+                />
+              );
+            })}
+          </div>
+
+          {!forcedShowcaseId && HERO_SHOWCASES.length > 1 && (
+            <div className="hero-switch-pair hero-interactive-ui">
+              <button
+                type="button"
+                className="hero-ring-switch-btn is-prev"
+                aria-label={`Previous showcase: ${prevShowcase.tabLabel}`}
+                title={`Previous: ${prevShowcase.tabLabel}`}
+                onClick={() => handleSelectShowcase(prevShowcase.id)}
+              >
+                <ChevronLeft size={17} strokeWidth={2.2} />
+              </button>
+
+              <button
+                type="button"
+                className="hero-ring-switch-btn is-next"
+                aria-label={`Next showcase: ${nextShowcase.tabLabel}`}
+                title={`Next: ${nextShowcase.tabLabel}`}
+                onClick={() => handleSelectShowcase(nextShowcase.id)}
+              >
+                <svg className="hero-ring-progress" viewBox="0 0 42 42" aria-hidden="true">
+                  <circle className="hero-ring-track" cx="21" cy="21" r="19" />
+                  <circle
+                    key={activeShowcaseId}
+                    className="hero-ring-fill"
+                    cx="21"
+                    cy="21"
+                    r="19"
+                    pathLength="100"
+                    style={{
+                      animationDuration: `${SHOWCASE_AUTO_SWITCH_MS}ms`,
+                      animationPlayState: isPaused ? 'paused' : 'running',
+                    }}
+                  />
+                </svg>
+                <ChevronRight size={17} strokeWidth={2.2} />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+```
+
+### File: `frontend/src/components/user/home/heroScenes/createHumanoidScene.js`
+
+```javascript
+import * as THREE from 'three';
+import {
+  applyResponsiveStagePlacement,
+  bindCarouselInteractions,
+  computeShortestStepDiff,
+  createBaseRenderer,
+  wrapOffset,
+} from './sceneUtils';
+
+const ROBOT_VERTEX_SHADER = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const ROBOT_FRAGMENT_SHADER = `
+  uniform sampler2D uTexture;
+  uniform float uOpacity;
+  varying vec2 vUv;
+
+  void main() {
+    vec4 tex = texture2D(uTexture, vUv);
+    float cornerAlpha = texture2D(uTexture, vec2(0.01, 0.01)).a;
+    float hasTransparentBg = step(cornerAlpha, 0.5);
+
+    float maxC = max(tex.r, max(tex.g, tex.b));
+    float minC = min(tex.r, min(tex.g, tex.b));
+    float chroma = maxC - minC;
+
+    // Preserve 100% of white armor highlights on transparent PNG cutouts
+    float whiteMask = smoothstep(0.955, 0.992, minC) * (1.0 - smoothstep(0.015, 0.055, chroma));
+    float keyFactor = mix(1.0 - whiteMask, 1.0, hasTransparentBg);
+
+    float edgeX = smoothstep(0.0, 0.02, vUv.x) * smoothstep(1.0, 0.98, vUv.x);
+    float edgeY = smoothstep(1.0, 0.98, vUv.y);
+    float alpha = tex.a * keyFactor * edgeX * edgeY * uOpacity;
+
+    if (alpha < 0.01) discard;
+    gl_FragColor = vec4(tex.rgb, alpha);
+  }
+`;
+
+const AURA_FRAGMENT_SHADER = `
+  uniform float uTime;
+  uniform float uPulse;
+  varying vec2 vUv;
+
+  void main() {
+    vec2 p = vUv - vec2(0.5, 0.52);
+    float dist = length(p * vec2(1.0, 1.18));
+
+    float coreGlow = exp(-dist * dist * 6.5);
+    float warmShift = sin(uTime * 0.55) * 0.04;
+    float accentGlow = exp(-length(p - vec2(0.08 + warmShift, -0.06)) * 4.4);
+
+    vec3 studioLight = vec3(1.0, 1.0, 1.0);
+    vec3 warmAccent = vec3(1.0, 0.42, 0.22);
+
+    vec3 color = mix(studioLight, warmAccent, accentGlow * (0.14 + uPulse * 0.12));
+    float alpha = coreGlow * (0.48 + uPulse * 0.16);
+
+    gl_FragColor = vec4(color, alpha);
+  }
+`;
+
+const MOTE_VERTEX_SHADER = `
+  attribute float aScale;
+  uniform float uTime;
+  varying float vAlpha;
+
+  void main() {
+    vec3 pos = position;
+    pos.y = mod(pos.y + uTime * 0.11 + 2.2, 4.4) - 2.2;
+    pos.x += sin(uTime * 0.3 + position.z * 1.4) * 0.08;
+    vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+    gl_PointSize = aScale * (120.0 / -mvPosition.z);
+    vAlpha = smoothstep(-2.2, -0.9, pos.y) * (1.0 - smoothstep(0.9, 2.2, pos.y));
+    gl_Position = projectionMatrix * mvPosition;
+  }
+`;
+
+const MOTE_FRAGMENT_SHADER = `
+  varying float vAlpha;
+
+  void main() {
+    float dist = distance(gl_PointCoord, vec2(0.5));
+    if (dist > 0.5) discard;
+    float soft = pow(1.0 - dist * 2.0, 1.8);
+    gl_FragColor = vec4(0.38, 0.45, 0.56, soft * vAlpha * 0.22);
+  }
+`;
+
+/**
+ * Mounts the architectural silver-slate 3D Humanoid gallery scene.
+ */
+export function createHumanoidScene({
+  host,
+  containerEl,
+  units,
+  targetStepRef,
+  switchPulseRef,
+  onActiveChange,
+}) {
+  const count = units.length;
+  const scene = new THREE.Scene();
+
+  const width = host.clientWidth || 760;
+  const height = host.clientHeight || 500;
+
+  const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 60);
+  camera.position.set(0, 0.12, 6.95);
+
+  const renderer = createBaseRenderer(host, width, height);
+
+  const stageGroup = new THREE.Group();
+  applyResponsiveStagePlacement(stageGroup, camera, width);
+  scene.add(stageGroup);
+
+  const auraGeo = new THREE.PlaneGeometry(7.4, 5.4);
+  const auraMat = new THREE.ShaderMaterial({
+    vertexShader: ROBOT_VERTEX_SHADER,
+    fragmentShader: AURA_FRAGMENT_SHADER,
+    uniforms: {
+      uTime: { value: 0 },
+      uPulse: { value: 0 },
+    },
+    transparent: true,
+    depthWrite: false,
+  });
+  const auraMesh = new THREE.Mesh(auraGeo, auraMat);
+  auraMesh.position.set(0, 0.1, -1.6);
+  stageGroup.add(auraMesh);
+
+  const moteCount = 34;
+  const motePositions = new Float32Array(moteCount * 3);
+  const moteScales = new Float32Array(moteCount);
+  for (let i = 0; i < moteCount; i++) {
+    motePositions[i * 3] = (Math.random() - 0.5) * 9.5;
+    motePositions[i * 3 + 1] = (Math.random() - 0.5) * 4.4;
+    motePositions[i * 3 + 2] = (Math.random() - 0.5) * 4.2 - 0.6;
+    moteScales[i] = 0.6 + Math.random() * 1.1;
+  }
+  const moteGeo = new THREE.BufferGeometry();
+  moteGeo.setAttribute('position', new THREE.BufferAttribute(motePositions, 3));
+  moteGeo.setAttribute('aScale', new THREE.BufferAttribute(moteScales, 1));
+  const moteMat = new THREE.ShaderMaterial({
+    vertexShader: MOTE_VERTEX_SHADER,
+    fragmentShader: MOTE_FRAGMENT_SHADER,
+    uniforms: { uTime: { value: 0 } },
+    transparent: true,
+    depthWrite: false,
+  });
+  const motes = new THREE.Points(moteGeo, moteMat);
+  stageGroup.add(motes);
+
+  const loader = new THREE.TextureLoader();
+  const cardGeometry = new THREE.PlaneGeometry(2.45, 2.45);
+
+  const textures = [];
+  const robotMaterials = [];
+  const robotMeshes = [];
+
+  units.forEach((unit, index) => {
+    const texture = loader.load(unit.image);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    textures.push(texture);
+
+    const robotMat = new THREE.ShaderMaterial({
+      vertexShader: ROBOT_VERTEX_SHADER,
+      fragmentShader: ROBOT_FRAGMENT_SHADER,
+      uniforms: {
+        uTexture: { value: texture },
+        uOpacity: { value: index === 0 ? 1.0 : 0.3 },
+      },
+      transparent: true,
+      depthWrite: false,
+    });
+    robotMaterials.push(robotMat);
+
+    const robotMesh = new THREE.Mesh(cardGeometry, robotMat);
+    robotMesh.userData = { unitIndex: index };
+    stageGroup.add(robotMesh);
+    robotMeshes.push(robotMesh);
+  });
+
+  const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
+  let continuousPos = targetStepRef.current;
+
+  const unbindPointer = bindCarouselInteractions({
+    host,
+    containerEl,
+    camera,
+    pickables: robotMeshes,
+    count,
+    ignoreSelector: '.hero-interactive-ui',
+    pointer,
+    onStepDelta: (delta) => {
+      targetStepRef.current += delta;
+      switchPulseRef.current = 1;
+      onActiveChange(((targetStepRef.current % count) + count) % count);
+    },
+    onFocusIndex: (targetIndex) => {
+      const diff = computeShortestStepDiff(targetIndex, targetStepRef.current, count);
+      if (diff === 0) return;
+      targetStepRef.current += diff;
+      switchPulseRef.current = 1;
+      onActiveChange(targetIndex);
+    },
+    isPickableVisible: (obj) => obj.material.uniforms.uOpacity.value > 0.12,
+  });
+
+  const resizeObserver = new ResizeObserver((entries) => {
+    const entry = entries[0];
+    if (!entry) return;
+    const nextW = Math.max(1, Math.floor(entry.contentRect.width));
+    const nextH = Math.max(1, Math.floor(entry.contentRect.height));
+
+    camera.aspect = nextW / nextH;
+    camera.updateProjectionMatrix();
+    renderer.setSize(nextW, nextH);
+
+    applyResponsiveStagePlacement(stageGroup, camera, nextW);
+  });
+  resizeObserver.observe(host);
+
+  const clock = new THREE.Clock();
+  let frameId = 0;
+
+  const animate = () => {
+    frameId = requestAnimationFrame(animate);
+    const elapsed = clock.getElapsedTime();
+
+    pointer.x += (pointer.targetX - pointer.x) * 0.06;
+    pointer.y += (pointer.targetY - pointer.y) * 0.06;
+
+    const deltaPos = targetStepRef.current - continuousPos;
+    continuousPos += deltaPos * 0.085;
+    switchPulseRef.current *= 0.93;
+
+    const bankTilt = Math.max(-0.14, Math.min(0.14, -deltaPos * 0.085));
+
+    for (let i = 0; i < count; i++) {
+      const mesh = robotMeshes[i];
+
+      const offset = wrapOffset(i, continuousPos, count);
+      const absOffset = Math.abs(offset);
+
+      const arcAngle = offset * 0.56;
+      const x = Math.sin(arcAngle) * 3.25;
+      const z = 1.68 - (1 - Math.cos(arcAngle)) * 3.85 - absOffset * 0.35;
+      const focus = Math.max(0, 1 - absOffset / 2.2);
+
+      const floatY = Math.sin(elapsed * 1.35 + i * 0.85) * 0.028 * (0.3 + focus * 0.7);
+      const y = 0.02 + floatY + absOffset * 0.045;
+
+      mesh.position.set(x, y, z);
+
+      const scale = 0.52 + Math.pow(focus, 1.35) * 0.56;
+      mesh.scale.setScalar(scale);
+
+      mesh.rotation.y = -arcAngle * 0.42 + pointer.x * 0.14 * focus;
+      mesh.rotation.x = pointer.y * -0.045 * focus;
+      mesh.rotation.z = bankTilt * (0.25 + focus * 0.75);
+      mesh.renderOrder = Math.round((10 - absOffset) * 100);
+
+      const opacity = absOffset > 2.35 ? 0 : Math.pow(Math.max(0, 1 - absOffset / 2.35), 1.45);
+      mesh.material.uniforms.uOpacity.value = opacity;
+    }
+
+    auraMat.uniforms.uTime.value = elapsed;
+    auraMat.uniforms.uPulse.value = switchPulseRef.current;
+    moteMat.uniforms.uTime.value = elapsed;
+
+    camera.position.x = pointer.x * 0.24;
+    camera.position.y = 0.12 + pointer.y * 0.14;
+    camera.lookAt(stageGroup.position.x * 0.34, -0.02, 0);
+
+    renderer.render(scene, camera);
+  };
+
+  animate();
+
+  return () => {
+    cancelAnimationFrame(frameId);
+    resizeObserver.disconnect();
+    unbindPointer();
+
+    auraGeo.dispose();
+    auraMat.dispose();
+    moteGeo.dispose();
+    moteMat.dispose();
+    cardGeometry.dispose();
+    textures.forEach((tex) => tex.dispose());
+    robotMaterials.forEach((mat) => mat.dispose());
+    renderer.dispose();
+    if (renderer.domElement.parentNode === host) {
+      host.removeChild(renderer.domElement);
+    }
+  };
+}
+```
+
+### File: `frontend/src/components/user/home/heroScenes/createQuadrupedScene.js`
+
+```javascript
+import * as THREE from 'three';
+import {
+  applyResponsiveStagePlacement,
+  bindCarouselInteractions,
+  computeShortestStepDiff,
+  createBaseRenderer,
+  wrapOffset,
+} from './sceneUtils';
+
+const QUADRUPED_VERTEX_SHADER = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const QUADRUPED_FRAGMENT_SHADER = `
+  uniform sampler2D uTexture;
+  uniform float uOpacity;
+  varying vec2 vUv;
+
+  void main() {
+    vec4 tex = texture2D(uTexture, vUv);
+    float cornerAlpha = texture2D(uTexture, vec2(0.01, 0.01)).a;
+    float hasTransparentBg = step(cornerAlpha, 0.5);
+
+    float maxC = max(tex.r, max(tex.g, tex.b));
+    float minC = min(tex.r, min(tex.g, tex.b));
+    float chroma = maxC - minC;
+
+    // Cleanly remove white/off-white studio backgrounds while keeping metallic & colored chassis intact
+    float whiteMask = smoothstep(0.92, 0.975, minC) * (1.0 - smoothstep(0.015, 0.06, chroma));
+    float keyFactor = mix(1.0 - whiteMask, 1.0, hasTransparentBg);
+
+    float edgeX = smoothstep(0.0, 0.02, vUv.x) * smoothstep(1.0, 0.98, vUv.x);
+    float edgeY = smoothstep(0.0, 0.02, vUv.y) * smoothstep(1.0, 0.98, vUv.y);
+    float alpha = tex.a * keyFactor * edgeX * edgeY * uOpacity;
+
+    if (alpha < 0.01) discard;
+    gl_FragColor = vec4(tex.rgb, alpha);
+  }
+`;
+
+// Architectural studio aura with subtle sweeping LiDAR terrain contour lines (no 3D toy shapes)
+const AURA_FRAGMENT_SHADER = `
+  uniform float uTime;
+  uniform float uPulse;
+  varying vec2 vUv;
+
+  void main() {
+    vec2 p = vUv - vec2(0.5, 0.52);
+    float dist = length(p * vec2(0.95, 1.18));
+
+    float coreGlow = exp(-dist * dist * 5.8);
+    float drift = sin(uTime * 0.5) * 0.04;
+    float amberGlow = exp(-length(p - vec2(0.09 + drift, -0.05)) * 4.3);
+    float cyanGlow = exp(-length(p + vec2(0.11 - drift, 0.05)) * 4.6);
+
+    // Subtle undulating LiDAR contour bands in the lower studio field
+    float waveY = p.y + 0.12 + sin(p.x * 5.5 + uTime * 0.65) * 0.028 + cos(p.x * 3.0 - uTime * 0.4) * 0.018;
+    float contourWave = abs(fract(waveY * 7.5 - uTime * 0.14) - 0.5);
+    float contourLine = (1.0 - smoothstep(0.0, 0.045, contourWave)) * exp(-dist * dist * 4.2) * smoothstep(0.22, -0.25, p.y);
+
+    vec3 studioLight = vec3(1.0, 0.99, 0.98);
+    vec3 amberAccent = vec3(0.98, 0.56, 0.18);
+    vec3 lidarCyan = vec3(0.22, 0.72, 0.95);
+
+    vec3 color = mix(studioLight, amberAccent, amberGlow * (0.15 + uPulse * 0.12));
+    color = mix(color, lidarCyan, cyanGlow * (0.11 + uPulse * 0.1));
+    color = mix(color, mix(amberAccent, lidarCyan, 0.5), contourLine * (0.28 + uPulse * 0.2));
+
+    float alpha = coreGlow * (0.48 + uPulse * 0.16) + contourLine * (0.11 + uPulse * 0.08);
+    gl_FragColor = vec4(color, alpha);
+  }
+`;
+
+// Diagonal terrain airflow dust motes unique to Quadrupeds
+const AIRFLOW_MOTE_VERTEX_SHADER = `
+  attribute float aScale;
+  attribute float aPhase;
+  uniform float uTime;
+  varying float vAlpha;
+
+  void main() {
+    vec3 pos = position;
+    pos.x = mod(pos.x + uTime * 0.24 + 4.8, 9.6) - 4.8;
+    pos.y += sin(uTime * 0.65 + aPhase + pos.x * 0.45) * 0.14;
+    vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+    gl_PointSize = aScale * (118.0 / -mvPosition.z);
+
+    float fadeX = smoothstep(-4.8, -2.2, pos.x) * (1.0 - smoothstep(2.2, 4.8, pos.x));
+    float fadeY = smoothstep(-2.2, -0.9, pos.y) * (1.0 - smoothstep(0.9, 2.2, pos.y));
+    vAlpha = fadeX * fadeY;
+    gl_Position = projectionMatrix * mvPosition;
+  }
+`;
+
+const AIRFLOW_MOTE_FRAGMENT_SHADER = `
+  varying float vAlpha;
+
+  void main() {
+    float dist = distance(gl_PointCoord, vec2(0.5));
+    if (dist > 0.5) discard;
+    float soft = pow(1.0 - dist * 2.0, 1.9);
+    gl_FragColor = vec4(0.76, 0.46, 0.18, soft * vAlpha * 0.24);
+  }
+`;
+
+/**
+ * Mounts the architectural all-terrain studio 3D Quadrupeds gallery scene
+ * (matching Humanoids' clean studio aesthetic without floating 3D geometric props).
+ */
+export function createQuadrupedScene({
+  host,
+  containerEl,
+  units,
+  targetStepRef,
+  switchPulseRef,
+  onActiveChange,
+}) {
+  const count = units.length;
+  const scene = new THREE.Scene();
+
+  const width = host.clientWidth || 760;
+  const height = host.clientHeight || 500;
+
+  const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 60);
+  camera.position.set(0, 0.12, 6.95);
+
+  const renderer = createBaseRenderer(host, width, height);
+
+  const stageGroup = new THREE.Group();
+  applyResponsiveStagePlacement(stageGroup, camera, width);
+  scene.add(stageGroup);
+
+  const auraGeo = new THREE.PlaneGeometry(7.6, 5.4);
+  const auraMat = new THREE.ShaderMaterial({
+    vertexShader: QUADRUPED_VERTEX_SHADER,
+    fragmentShader: AURA_FRAGMENT_SHADER,
+    uniforms: {
+      uTime: { value: 0 },
+      uPulse: { value: 0 },
+    },
+    transparent: true,
+    depthWrite: false,
+  });
+  const auraMesh = new THREE.Mesh(auraGeo, auraMat);
+  auraMesh.position.set(0, 0.08, -1.6);
+  stageGroup.add(auraMesh);
+
+  const moteCount = 38;
+  const motePositions = new Float32Array(moteCount * 3);
+  const moteScales = new Float32Array(moteCount);
+  const motePhases = new Float32Array(moteCount);
+  for (let i = 0; i < moteCount; i++) {
+    motePositions[i * 3] = (Math.random() - 0.5) * 9.6;
+    motePositions[i * 3 + 1] = (Math.random() - 0.5) * 4.2;
+    motePositions[i * 3 + 2] = (Math.random() - 0.5) * 4.0 - 0.6;
+    moteScales[i] = 0.6 + Math.random() * 1.1;
+    motePhases[i] = Math.random() * Math.PI * 2;
+  }
+
+  const moteGeo = new THREE.BufferGeometry();
+  moteGeo.setAttribute('position', new THREE.BufferAttribute(motePositions, 3));
+  moteGeo.setAttribute('aScale', new THREE.BufferAttribute(moteScales, 1));
+  moteGeo.setAttribute('aPhase', new THREE.BufferAttribute(motePhases, 1));
+  const moteMat = new THREE.ShaderMaterial({
+    vertexShader: AIRFLOW_MOTE_VERTEX_SHADER,
+    fragmentShader: AIRFLOW_MOTE_FRAGMENT_SHADER,
+    uniforms: { uTime: { value: 0 } },
+    transparent: true,
+    depthWrite: false,
+  });
+  const motes = new THREE.Points(moteGeo, moteMat);
+  stageGroup.add(motes);
+
+  const loader = new THREE.TextureLoader();
+  const cardGeometry = new THREE.PlaneGeometry(2.45, 2.45);
+  const textures = [];
+  const quadMaterials = [];
+  const quadMeshes = [];
+
+  units.forEach((unit, index) => {
+    const aspectRef = { aspect: 1 };
+    const texture = loader.load(unit.image, (loaded) => {
+      if (loaded.image?.width && loaded.image?.height) {
+        aspectRef.aspect = loaded.image.width / loaded.image.height;
+      }
+    });
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    textures.push(texture);
+
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: QUADRUPED_VERTEX_SHADER,
+      fragmentShader: QUADRUPED_FRAGMENT_SHADER,
+      uniforms: {
+        uTexture: { value: texture },
+        uOpacity: { value: index === 0 ? 1.0 : 0.3 },
+      },
+      transparent: true,
+      depthWrite: false,
+    });
+    quadMaterials.push(mat);
+
+    const mesh = new THREE.Mesh(cardGeometry, mat);
+    mesh.userData = { unitIndex: index, aspectRef };
+    stageGroup.add(mesh);
+    quadMeshes.push(mesh);
+  });
+
+  const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
+  let continuousPos = targetStepRef.current;
+
+  const unbindPointer = bindCarouselInteractions({
+    host,
+    containerEl,
+    camera,
+    pickables: quadMeshes,
+    count,
+    ignoreSelector: '.hero-interactive-ui',
+    pointer,
+    onStepDelta: (delta) => {
+      targetStepRef.current += delta;
+      switchPulseRef.current = 1;
+      onActiveChange(((targetStepRef.current % count) + count) % count);
+    },
+    onFocusIndex: (targetIndex) => {
+      const diff = computeShortestStepDiff(targetIndex, targetStepRef.current, count);
+      if (diff === 0) return;
+      targetStepRef.current += diff;
+      switchPulseRef.current = 1;
+      onActiveChange(targetIndex);
+    },
+    isPickableVisible: (obj) => obj.material.uniforms.uOpacity.value > 0.12,
+  });
+
+  const resizeObserver = new ResizeObserver((entries) => {
+    const entry = entries[0];
+    if (!entry) return;
+    const nextW = Math.max(1, Math.floor(entry.contentRect.width));
+    const nextH = Math.max(1, Math.floor(entry.contentRect.height));
+
+    camera.aspect = nextW / nextH;
+    camera.updateProjectionMatrix();
+    renderer.setSize(nextW, nextH);
+
+    applyResponsiveStagePlacement(stageGroup, camera, nextW);
+  });
+  resizeObserver.observe(host);
+
+  const clock = new THREE.Clock();
+  let frameId = 0;
+
+  const animate = () => {
+    frameId = requestAnimationFrame(animate);
+    const elapsed = clock.getElapsedTime();
+
+    pointer.x += (pointer.targetX - pointer.x) * 0.06;
+    pointer.y += (pointer.targetY - pointer.y) * 0.06;
+
+    const deltaPos = targetStepRef.current - continuousPos;
+    continuousPos += deltaPos * 0.085;
+    switchPulseRef.current *= 0.93;
+
+    const bankTilt = Math.max(-0.14, Math.min(0.14, -deltaPos * 0.085));
+
+    for (let i = 0; i < count; i++) {
+      const mesh = quadMeshes[i];
+
+      const offset = wrapOffset(i, continuousPos, count);
+      const absOffset = Math.abs(offset);
+
+      const arcAngle = offset * 0.68;
+      const x = Math.sin(arcAngle) * 3.15;
+      const z = 1.65 - (1 - Math.cos(arcAngle)) * 3.75 - absOffset * 0.35;
+      const focus = Math.max(0, 1 - absOffset / 2.15);
+
+      const floatY = Math.sin(elapsed * 1.45 + i * 0.9) * 0.026 * (0.3 + focus * 0.7);
+      const y = 0.01 + floatY + absOffset * 0.045;
+
+      mesh.position.set(x, y, z);
+
+      const scale = 0.52 + Math.pow(focus, 1.35) * 0.56;
+      const aspect = mesh.userData.aspectRef?.aspect || 1;
+      mesh.scale.set(scale * aspect, scale, scale);
+
+      mesh.rotation.y = -arcAngle * 0.4 + pointer.x * 0.14 * focus;
+      mesh.rotation.x = pointer.y * -0.045 * focus;
+      mesh.rotation.z = bankTilt * (0.25 + focus * 0.75);
+      mesh.renderOrder = Math.round((10 - absOffset) * 100);
+
+      const opacity = absOffset > 2.2 ? 0 : Math.pow(Math.max(0, 1 - absOffset / 2.2), 1.45);
+      mesh.material.uniforms.uOpacity.value = opacity;
+    }
+
+    auraMat.uniforms.uTime.value = elapsed;
+    auraMat.uniforms.uPulse.value = switchPulseRef.current;
+    moteMat.uniforms.uTime.value = elapsed;
+
+    camera.position.x = pointer.x * 0.24;
+    camera.position.y = 0.12 + pointer.y * 0.14;
+    camera.lookAt(stageGroup.position.x * 0.34, -0.02, 0);
+
+    renderer.render(scene, camera);
+  };
+
+  animate();
+
+  return () => {
+    cancelAnimationFrame(frameId);
+    resizeObserver.disconnect();
+    unbindPointer();
+
+    auraGeo.dispose();
+    auraMat.dispose();
+    moteGeo.dispose();
+    moteMat.dispose();
+    cardGeometry.dispose();
+    textures.forEach((tex) => tex.dispose());
+    quadMaterials.forEach((mat) => mat.dispose());
+    renderer.dispose();
+    if (renderer.domElement.parentNode === host) {
+      host.removeChild(renderer.domElement);
+    }
+  };
+}
+```
+
+### File: `frontend/src/components/user/home/heroScenes/createToysScene.js`
+
+```javascript
+import * as THREE from 'three';
+import {
+  applyResponsiveStagePlacement,
+  bindCarouselInteractions,
+  computeShortestStepDiff,
+  createBaseRenderer,
+  wrapOffset,
+} from './sceneUtils';
+
+const TOY_VERTEX_SHADER = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const TOY_FRAGMENT_SHADER = `
+  uniform sampler2D uTexture;
+  uniform float uOpacity;
+  varying vec2 vUv;
+
+  void main() {
+    vec4 tex = texture2D(uTexture, vUv);
+    float edgeX = smoothstep(0.0, 0.02, vUv.x) * smoothstep(1.0, 0.98, vUv.x);
+    float edgeY = smoothstep(0.0, 0.02, vUv.y) * smoothstep(1.0, 0.98, vUv.y);
+    float alpha = tex.a * edgeX * edgeY * uOpacity;
+    if (alpha < 0.01) discard;
+
+    gl_FragColor = vec4(tex.rgb, alpha);
+  }
+`;
+
+const SPARKLE_VERTEX_SHADER = `
+  attribute float aScale;
+  attribute vec3 aColor;
+  attribute float aPhase;
+  uniform float uTime;
+  varying float vAlpha;
+  varying vec3 vColor;
+
+  void main() {
+    vec3 pos = position;
+    pos.y = mod(pos.y + uTime * 0.22 + 2.5, 5.0) - 2.5;
+    pos.x += sin(uTime * 0.75 + aPhase) * 0.16;
+    pos.z += cos(uTime * 0.55 + aPhase) * 0.12;
+
+    vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+    float twinkle = 0.65 + 0.35 * sin(uTime * 3.4 + aPhase * 3.0);
+    gl_PointSize = aScale * twinkle * (140.0 / -mvPosition.z);
+
+    float edgeFade = smoothstep(-2.5, -1.4, pos.y) * (1.0 - smoothstep(1.4, 2.5, pos.y));
+    vAlpha = edgeFade * twinkle;
+    vColor = aColor;
+    gl_Position = projectionMatrix * mvPosition;
+  }
+`;
+
+const SPARKLE_FRAGMENT_SHADER = `
+  varying float vAlpha;
+  varying vec3 vColor;
+
+  void main() {
+    vec2 uv = gl_PointCoord - vec2(0.5);
+    float d = length(uv);
+    if (d > 0.5) discard;
+
+    float crossSpark = exp(-abs(uv.x) * 14.0) * exp(-abs(uv.y) * 5.0)
+                     + exp(-abs(uv.y) * 14.0) * exp(-abs(uv.x) * 5.0);
+    float core = pow(1.0 - d * 2.0, 2.2);
+    float intensity = clamp(core * 0.65 + crossSpark * 0.6, 0.0, 1.0);
+    gl_FragColor = vec4(vColor, intensity * vAlpha * 0.58);
+  }
+`;
+
+const CHARM_SPECS = [
+  { kind: 'sphere', pos: [-2.4, 1.25, -1.4], scale: 0.22, color: 0x2dd4bf, speed: 0.9 },
+  { kind: 'torus', pos: [2.5, 1.15, -1.7], scale: 0.26, color: 0xfb7185, speed: 1.1 },
+  { kind: 'octa', pos: [-2.85, -0.75, -1.1], scale: 0.21, color: 0xfbbf24, speed: 1.3 },
+  { kind: 'capsule', pos: [2.75, -0.8, -1.3], scale: 0.2, color: 0xa78bfa, speed: 0.85 },
+  { kind: 'sphere', pos: [0.35, 1.65, -2.2], scale: 0.16, color: 0x38bdf8, speed: 1.2 },
+  { kind: 'octa', pos: [-1.15, 1.5, -2.4], scale: 0.18, color: 0xf472b6, speed: 1.05 },
+  { kind: 'torus', pos: [1.6, -1.35, -1.9], scale: 0.19, color: 0x4ade80, speed: 0.95 },
+  { kind: 'capsule', pos: [-1.8, -1.35, -1.8], scale: 0.17, color: 0x60a5fa, speed: 1.15 },
+];
+
+function createPlayfulCharms(stageGroup) {
+  const charmGroup = new THREE.Group();
+  stageGroup.add(charmGroup);
+
+  const geometries = {
+    sphere: new THREE.SphereGeometry(1, 24, 24),
+    torus: new THREE.TorusGeometry(0.78, 0.3, 18, 36),
+    octa: new THREE.OctahedronGeometry(0.95, 0),
+    capsule: new THREE.CapsuleGeometry(0.45, 0.85, 8, 16),
+  };
+
+  const materials = [];
+  const charms = CHARM_SPECS.map((spec, idx) => {
+    const mat = new THREE.MeshStandardMaterial({
+      color: spec.color,
+      emissive: spec.color,
+      emissiveIntensity: 0.22,
+      roughness: 0.24,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.85,
+    });
+    materials.push(mat);
+
+    const mesh = new THREE.Mesh(geometries[spec.kind], mat);
+    mesh.position.set(...spec.pos);
+    mesh.scale.setScalar(spec.scale);
+    mesh.rotation.set(idx * 0.7, idx * 1.1, idx * 0.4);
+    charmGroup.add(mesh);
+
+    return { mesh, basePos: [...spec.pos], speed: spec.speed, phase: idx * 1.15 };
+  });
+
+  return {
+    charms,
+    dispose: () => {
+      Object.values(geometries).forEach((g) => g.dispose());
+      materials.forEach((m) => m.dispose());
+    },
+  };
+}
+
+/**
+ * Mounts the sunlit pastel 3D showcase for AI Toys & Pets.
+ */
+export function createToysScene({
+  host,
+  containerEl,
+  units,
+  targetStepRef,
+  switchPulseRef,
+  onActiveChange,
+}) {
+  const count = units.length;
+  const scene = new THREE.Scene();
+
+  const width = host.clientWidth || 760;
+  const height = host.clientHeight || 500;
+
+  const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 60);
+  camera.position.set(0, 0.16, 6.85);
+
+  const renderer = createBaseRenderer(host, width, height);
+
+  const ambientLight = new THREE.AmbientLight(0xffffff, 1.35);
+  const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.4);
+  keyLight.position.set(3, 5, 4);
+  const rimLight = new THREE.PointLight(0xf472b6, 1.6, 16);
+  rimLight.position.set(-3, 2, 2);
+  scene.add(ambientLight, keyLight, rimLight);
+
+  const stageGroup = new THREE.Group();
+  applyResponsiveStagePlacement(stageGroup, camera, width, {
+    desktopY: -0.02,
+    compactY: -0.22,
+    narrowY: -0.36,
+    desktopZ: 6.85,
+    compactZ: 7.5,
+    narrowZ: 8.25,
+  });
+  scene.add(stageGroup);
+
+  const { charms, dispose: disposeCharms } = createPlayfulCharms(stageGroup);
+
+  const sparkleCount = 52;
+  const sparklePos = new Float32Array(sparkleCount * 3);
+  const sparkleScales = new Float32Array(sparkleCount);
+  const sparkleColors = new Float32Array(sparkleCount * 3);
+  const sparklePhases = new Float32Array(sparkleCount);
+  const confettiPalette = [
+    new THREE.Color('#0d9488'),
+    new THREE.Color('#f43f5e'),
+    new THREE.Color('#f59e0b'),
+    new THREE.Color('#7c3aed'),
+    new THREE.Color('#0284c7'),
+  ];
+
+  for (let i = 0; i < sparkleCount; i++) {
+    sparklePos[i * 3] = (Math.random() - 0.5) * 9.8;
+    sparklePos[i * 3 + 1] = (Math.random() - 0.5) * 5.0;
+    sparklePos[i * 3 + 2] = (Math.random() - 0.5) * 4.5 - 0.8;
+    sparkleScales[i] = 0.8 + Math.random() * 1.5;
+    sparklePhases[i] = Math.random() * Math.PI * 2;
+    const c = confettiPalette[i % confettiPalette.length];
+    sparkleColors[i * 3] = c.r;
+    sparkleColors[i * 3 + 1] = c.g;
+    sparkleColors[i * 3 + 2] = c.b;
+  }
+
+  const sparkleGeo = new THREE.BufferGeometry();
+  sparkleGeo.setAttribute('position', new THREE.BufferAttribute(sparklePos, 3));
+  sparkleGeo.setAttribute('aScale', new THREE.BufferAttribute(sparkleScales, 1));
+  sparkleGeo.setAttribute('aColor', new THREE.BufferAttribute(sparkleColors, 3));
+  sparkleGeo.setAttribute('aPhase', new THREE.BufferAttribute(sparklePhases, 1));
+
+  const sparkleMat = new THREE.ShaderMaterial({
+    vertexShader: SPARKLE_VERTEX_SHADER,
+    fragmentShader: SPARKLE_FRAGMENT_SHADER,
+    uniforms: { uTime: { value: 0 } },
+    transparent: true,
+    depthWrite: false,
+  });
+  const sparkles = new THREE.Points(sparkleGeo, sparkleMat);
+  stageGroup.add(sparkles);
+
+  const loader = new THREE.TextureLoader();
+  const cardGeometry = new THREE.PlaneGeometry(2.1, 2.1);
+  const textures = [];
+  const toyMaterials = [];
+  const toyMeshes = [];
+
+  units.forEach((unit, index) => {
+    const aspectRef = { aspect: 1 };
+    const texture = loader.load(unit.image, (loaded) => {
+      if (loaded.image?.width && loaded.image?.height) {
+        aspectRef.aspect = loaded.image.width / loaded.image.height;
+      }
+    });
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    textures.push(texture);
+
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: TOY_VERTEX_SHADER,
+      fragmentShader: TOY_FRAGMENT_SHADER,
+      uniforms: {
+        uTexture: { value: texture },
+        uOpacity: { value: index === 0 ? 1.0 : 0.0 },
+      },
+      transparent: true,
+      depthWrite: false,
+    });
+    toyMaterials.push(mat);
+
+    const mesh = new THREE.Mesh(cardGeometry, mat);
+    mesh.userData = { unitIndex: index, aspectRef };
+    stageGroup.add(mesh);
+    toyMeshes.push(mesh);
+  });
+
+  const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
+  let springPos = targetStepRef.current;
+  let springVel = 0;
+
+  const unbindPointer = bindCarouselInteractions({
+    host,
+    containerEl,
+    camera,
+    pickables: toyMeshes,
+    count,
+    ignoreSelector: '.hero-interactive-ui',
+    pointer,
+    onStepDelta: (delta) => {
+      targetStepRef.current += delta;
+      switchPulseRef.current = 1;
+      onActiveChange(((targetStepRef.current % count) + count) % count);
+    },
+    onFocusIndex: (targetIndex) => {
+      const diff = computeShortestStepDiff(targetIndex, targetStepRef.current, count);
+      if (diff === 0) return;
+      targetStepRef.current += diff;
+      switchPulseRef.current = 1;
+      onActiveChange(targetIndex);
+    },
+    isPickableVisible: (obj) => obj.material.uniforms.uOpacity.value > 0.14,
+  });
+
+  const resizeObserver = new ResizeObserver((entries) => {
+    const entry = entries[0];
+    if (!entry) return;
+    const nextW = Math.max(1, Math.floor(entry.contentRect.width));
+    const nextH = Math.max(1, Math.floor(entry.contentRect.height));
+
+    camera.aspect = nextW / nextH;
+    camera.updateProjectionMatrix();
+    renderer.setSize(nextW, nextH);
+
+    applyResponsiveStagePlacement(stageGroup, camera, nextW, {
+      desktopY: -0.02,
+      compactY: -0.22,
+      narrowY: -0.36,
+      desktopZ: 6.85,
+      compactZ: 7.5,
+      narrowZ: 8.25,
+    });
+  });
+  resizeObserver.observe(host);
+
+  const clock = new THREE.Clock();
+  let frameId = 0;
+
+  const animate = () => {
+    frameId = requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const elapsed = clock.elapsedTime;
+
+    pointer.x += (pointer.targetX - pointer.x) * 0.08;
+    pointer.y += (pointer.targetY - pointer.y) * 0.08;
+
+    const stiffness = 86;
+    const damping = 12.2;
+    const force = (targetStepRef.current - springPos) * stiffness;
+    springVel = (springVel + force * dt) * Math.exp(-damping * dt);
+    springPos += springVel * dt;
+
+    switchPulseRef.current *= 0.92;
+
+    const orbitStep = (Math.PI * 2) / count;
+    for (let i = 0; i < count; i++) {
+      const mesh = toyMeshes[i];
+      const offset = wrapOffset(i, springPos, count);
+      const absOffset = Math.abs(offset);
+
+      const angle = offset * orbitStep;
+      const x = Math.sin(angle) * 2.55;
+      const z = Math.cos(angle) * 1.55 - 0.18;
+
+      const focus = Math.max(0, 1 - absOffset / 1.85);
+      const happyHop = Math.abs(Math.sin(elapsed * 2.55 + i * 0.7)) * 0.068 * focus;
+      const rearArcLift = (1 - Math.cos(angle)) * 0.12;
+      const y = -0.04 + happyHop + rearArcLift;
+
+      mesh.position.set(x, y, z);
+
+      const scale = 0.46 + Math.pow(focus, 1.3) * 0.52;
+      const aspect = mesh.userData.aspectRef?.aspect || 1;
+      mesh.scale.set(scale * aspect, scale, scale);
+
+      const happyWiggle = Math.sin(elapsed * 2.1 + i * 1.1) * 0.042 * focus;
+      const springTilt = Math.max(-0.22, Math.min(0.22, -springVel * 0.055));
+      mesh.rotation.y = -Math.sin(angle) * 0.28 + pointer.x * 0.18 * focus;
+      mesh.rotation.x = pointer.y * -0.06 * focus;
+      mesh.rotation.z = happyWiggle + springTilt * (0.3 + focus * 0.7);
+
+      mesh.renderOrder = Math.round((z + 5) * 100);
+
+      // Hide rear companions cleanly so no semi-transparent overlaps appear behind the front toy
+      const opacity = absOffset > 1.95 ? 0 : Math.pow(Math.max(0, 1 - absOffset / 1.95), 1.35);
+      mesh.material.uniforms.uOpacity.value = opacity;
+    }
+
+    charms.forEach((c) => {
+      c.mesh.position.y = c.basePos[1] + Math.sin(elapsed * c.speed + c.phase) * 0.18;
+      c.mesh.position.x = c.basePos[0] + Math.cos(elapsed * c.speed * 0.7 + c.phase) * 0.09;
+      c.mesh.rotation.x += 0.008 * c.speed;
+      c.mesh.rotation.y += 0.011 * c.speed;
+    });
+
+    sparkleMat.uniforms.uTime.value = elapsed;
+
+    camera.position.x = pointer.x * 0.32;
+    camera.position.y = 0.16 + pointer.y * 0.18;
+    camera.lookAt(stageGroup.position.x * 0.32, 0.0, 0);
+
+    renderer.render(scene, camera);
+  };
+
+  animate();
+
+  return () => {
+    cancelAnimationFrame(frameId);
+    resizeObserver.disconnect();
+    unbindPointer();
+
+    disposeCharms();
+    sparkleGeo.dispose();
+    sparkleMat.dispose();
+    cardGeometry.dispose();
+    textures.forEach((tex) => tex.dispose());
+    toyMaterials.forEach((mat) => mat.dispose());
+    renderer.dispose();
+    if (renderer.domElement.parentNode === host) {
+      host.removeChild(renderer.domElement);
+    }
+  };
+}
+```
+
+### File: `frontend/src/components/user/home/heroScenes/createVacuumsScene.js`
+
+```javascript
+import * as THREE from 'three';
+import {
+  applyResponsiveStagePlacement,
+  bindCarouselInteractions,
+  computeShortestStepDiff,
+  createBaseRenderer,
+  wrapOffset,
+} from './sceneUtils';
+
+const VACUUM_VERTEX_SHADER = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const VACUUM_FRAGMENT_SHADER = `
+  uniform sampler2D uTexture;
+  uniform float uOpacity;
+  varying vec2 vUv;
+
+  void main() {
+    vec4 tex = texture2D(uTexture, vUv);
+    float cornerAlpha = texture2D(uTexture, vec2(0.01, 0.01)).a;
+    float hasTransparentBg = step(cornerAlpha, 0.5);
+
+    float maxC = max(tex.r, max(tex.g, tex.b));
+    float minC = min(tex.r, min(tex.g, tex.b));
+    float chroma = maxC - minC;
+
+    // Fallback white-key only until the flood-filled cutout texture swaps in
+    float whiteMask = smoothstep(0.968, 0.992, minC) * (1.0 - smoothstep(0.012, 0.04, chroma));
+    float keyFactor = mix(1.0 - whiteMask, 1.0, hasTransparentBg);
+
+    float edgeX = smoothstep(0.0, 0.015, vUv.x) * smoothstep(1.0, 0.985, vUv.x);
+    float edgeY = smoothstep(0.0, 0.015, vUv.y) * smoothstep(1.0, 0.985, vUv.y);
+    float alpha = tex.a * keyFactor * edgeX * edgeY * uOpacity;
+    if (alpha < 0.01) discard;
+
+    gl_FragColor = vec4(tex.rgb, alpha);
+  }
+`;
+
+// Architectural clean-air studio aura with soft concentric sonic/breeze light ripples
+const AURA_FRAGMENT_SHADER = `
+  uniform float uTime;
+  uniform float uPulse;
+  varying vec2 vUv;
+
+  void main() {
+    vec2 p = vUv - vec2(0.5, 0.52);
+    float dist = length(p * vec2(1.0, 1.18));
+
+    float coreGlow = exp(-dist * dist * 5.8);
+    float drift = sin(uTime * 0.55) * 0.04;
+    float aquaGlow = exp(-length(p - vec2(0.09 + drift, -0.05)) * 4.4);
+    float goldGlow = exp(-length(p + vec2(0.1 - drift, 0.05)) * 4.6);
+
+    float ripplePhase = dist * 16.0 - uTime * 1.15;
+    float rippleWave = 0.5 + 0.5 * cos(ripplePhase);
+    float rippleMask = smoothstep(0.1, 0.65, rippleWave) * exp(-dist * dist * 5.2) * smoothstep(0.08, 0.25, dist);
+
+    vec3 studioLight = vec3(0.98, 0.99, 1.0);
+    vec3 aquaAccent = vec3(0.06, 0.65, 0.82);
+    vec3 champagneAccent = vec3(0.84, 0.56, 0.18);
+
+    vec3 color = mix(studioLight, aquaAccent, aquaGlow * (0.18 + uPulse * 0.14));
+    color = mix(color, champagneAccent, goldGlow * (0.14 + uPulse * 0.1));
+    color = mix(color, aquaAccent, rippleMask * (0.18 + uPulse * 0.18));
+
+    float alpha = coreGlow * (0.56 + uPulse * 0.16) + rippleMask * (0.1 + uPulse * 0.08);
+    gl_FragColor = vec4(color, alpha);
+  }
+`;
+
+// Subtle swirling clean-air micro-motes unique to Vacuums
+const BREEZE_MOTE_VERTEX_SHADER = `
+  attribute float aScale;
+  attribute float aPhase;
+  uniform float uTime;
+  varying float vAlpha;
+
+  void main() {
+    vec3 pos = position;
+    float swirl = uTime * 0.22 + aPhase;
+    pos.x += cos(swirl) * 0.26;
+    pos.z += sin(swirl) * 0.22;
+    pos.y = mod(pos.y + uTime * 0.14 + 2.2, 4.4) - 2.2;
+
+    vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+    gl_PointSize = aScale * (116.0 / -mvPosition.z);
+    vAlpha = smoothstep(-2.2, -0.9, pos.y) * (1.0 - smoothstep(0.9, 2.2, pos.y));
+    gl_Position = projectionMatrix * mvPosition;
+  }
+`;
+
+const BREEZE_MOTE_FRAGMENT_SHADER = `
+  varying float vAlpha;
+
+  void main() {
+    float dist = distance(gl_PointCoord, vec2(0.5));
+    if (dist > 0.5) discard;
+    float soft = pow(1.0 - dist * 2.0, 1.9);
+    gl_FragColor = vec4(0.12, 0.56, 0.72, soft * vAlpha * 0.22);
+  }
+`;
+
+/**
+ * Flood-fills exterior near-white background when needed, trims empty margin
+ * tightly around the product, and normalizes all vacuums onto a bottom-grounded
+ * 900x900 canvas so tall omni stations and compact docks align seamlessly.
+ */
+function buildExteriorCutoutTexture(sourceImage) {
+  const srcW = sourceImage.naturalWidth || sourceImage.width;
+  const srcH = sourceImage.naturalHeight || sourceImage.height;
+  if (!srcW || !srcH) return null;
+
+  const workMax = 960;
+  const scale = Math.min(1, workMax / Math.max(srcW, srcH));
+  const w = Math.max(2, Math.round(srcW * scale));
+  const h = Math.max(2, Math.round(srcH * scale));
+
+  const workCanvas = document.createElement('canvas');
+  workCanvas.width = w;
+  workCanvas.height = h;
+  const workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+  if (!workCtx) return null;
+
+  workCtx.drawImage(sourceImage, 0, 0, w, h);
+  const imgData = workCtx.getImageData(0, 0, w, h);
+  const data = imgData.data;
+
+  // Skip white flood-fill for already-transparent studio PNG cutouts
+  const cornerIdx = [0, w - 1, (h - 1) * w, h * w - 1];
+  const hasTransparentCorners = cornerIdx.every((idx) => data[idx * 4 + 3] < 24);
+
+  const total = w * h;
+  if (!hasTransparentCorners) {
+    const visited = new Uint8Array(total);
+    const queue = new Int32Array(total);
+    let head = 0;
+    let tail = 0;
+
+    const isExteriorWhite = (idx) => {
+      const p = idx * 4;
+      const r = data[p];
+      const g = data[p + 1];
+      const b = data[p + 2];
+      const a = data[p + 3];
+      if (a < 20) return true;
+      const minC = Math.min(r, g, b);
+      const maxC = Math.max(r, g, b);
+      return minC >= 238 && maxC - minC <= 18;
+    };
+
+    const enqueueIfBg = (x, y) => {
+      const idx = y * w + x;
+      if (visited[idx] || !isExteriorWhite(idx)) return;
+      visited[idx] = 1;
+      queue[tail++] = idx;
+    };
+
+    for (let x = 0; x < w; x++) {
+      enqueueIfBg(x, 0);
+      enqueueIfBg(x, h - 1);
+    }
+    for (let y = 1; y < h - 1; y++) {
+      enqueueIfBg(0, y);
+      enqueueIfBg(w - 1, y);
+    }
+
+    while (head < tail) {
+      const idx = queue[head++];
+      const x = idx % w;
+      const y = (idx - x) / w;
+
+      if (x > 0) enqueueIfBg(x - 1, y);
+      if (x < w - 1) enqueueIfBg(x + 1, y);
+      if (y > 0) enqueueIfBg(x, y - 1);
+      if (y < h - 1) enqueueIfBg(x, y + 1);
+    }
+
+    for (let i = 0; i < total; i++) {
+      if (visited[i]) {
+        data[i * 4 + 3] = 0;
+      } else {
+        const x = i % w;
+        const y = (i - x) / w;
+        const touchesBg =
+          (x > 0 && visited[i - 1]) ||
+          (x < w - 1 && visited[i + 1]) ||
+          (y > 0 && visited[i - w]) ||
+          (y < h - 1 && visited[i + w]);
+
+        if (touchesBg) {
+          const p = i * 4;
+          const minC = Math.min(data[p], data[p + 1], data[p + 2]);
+          const maxC = Math.max(data[p], data[p + 1], data[p + 2]);
+          if (minC >= 216 && maxC - minC <= 20) {
+            const fade = Math.max(0, Math.min(1, (244 - minC) / 28));
+            data[p + 3] = Math.round(data[p + 3] * fade);
+          }
+        }
+      }
+    }
+
+    workCtx.putImageData(imgData, 0, 0);
+  }
+
+  // Locate tight non-transparent bounding box for consistent size and grounding
+  let minX = w;
+  let minY = h;
+  let maxX = -1;
+  let maxY = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (data[(y * w + x) * 4 + 3] > 16) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+
+  if (maxX <= minX || maxY <= minY) {
+    minX = 0;
+    minY = 0;
+    maxX = w - 1;
+    maxY = h - 1;
+  }
+
+  const bboxW = maxX - minX + 1;
+  const bboxH = maxY - minY + 1;
+
+  const outSize = 900;
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = outSize;
+  outCanvas.height = outSize;
+  const outCtx = outCanvas.getContext('2d');
+  if (!outCtx) return null;
+
+  const maxDrawW = outSize * 0.88;
+  const maxDrawH = outSize * 0.88;
+  const fitScale = Math.min(maxDrawW / bboxW, maxDrawH / bboxH);
+  const drawW = Math.round(bboxW * fitScale);
+  const drawH = Math.round(bboxH * fitScale);
+
+  const destX = Math.round((outSize - drawW) * 0.5);
+  const bottomBaseline = outSize * 0.93;
+  const destY = Math.round(bottomBaseline - drawH);
+
+  outCtx.imageSmoothingEnabled = true;
+  outCtx.imageSmoothingQuality = 'high';
+  outCtx.drawImage(workCanvas, minX, minY, bboxW, bboxH, destX, destY, drawW, drawH);
+
+  const cutoutTexture = new THREE.CanvasTexture(outCanvas);
+  cutoutTexture.colorSpace = THREE.SRGBColorSpace;
+  cutoutTexture.minFilter = THREE.LinearFilter;
+  cutoutTexture.magFilter = THREE.LinearFilter;
+  cutoutTexture.needsUpdate = true;
+  return cutoutTexture;
+}
+
+/**
+ * Mounts the architectural clean-air studio 3D Vacuums gallery scene
+ * (matching Humanoids' clean studio aesthetic without floating 3D geometric props).
+ */
+export function createVacuumsScene({
+  host,
+  containerEl,
+  units,
+  targetStepRef,
+  switchPulseRef,
+  onActiveChange,
+}) {
+  const count = units.length;
+  const scene = new THREE.Scene();
+
+  const width = host.clientWidth || 760;
+  const height = host.clientHeight || 500;
+
+  const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 60);
+  camera.position.set(0, 0.12, 6.95);
+
+  const renderer = createBaseRenderer(host, width, height);
+
+  const stageGroup = new THREE.Group();
+  applyResponsiveStagePlacement(stageGroup, camera, width);
+  scene.add(stageGroup);
+
+  const auraGeo = new THREE.PlaneGeometry(7.6, 5.4);
+  const auraMat = new THREE.ShaderMaterial({
+    vertexShader: VACUUM_VERTEX_SHADER,
+    fragmentShader: AURA_FRAGMENT_SHADER,
+    uniforms: {
+      uTime: { value: 0 },
+      uPulse: { value: 0 },
+    },
+    transparent: true,
+    depthWrite: false,
+  });
+  const auraMesh = new THREE.Mesh(auraGeo, auraMat);
+  auraMesh.position.set(0, 0.08, -1.6);
+  stageGroup.add(auraMesh);
+
+  const moteCount = 36;
+  const motePositions = new Float32Array(moteCount * 3);
+  const moteScales = new Float32Array(moteCount);
+  const motePhases = new Float32Array(moteCount);
+  for (let i = 0; i < moteCount; i++) {
+    motePositions[i * 3] = (Math.random() - 0.5) * 9.0;
+    motePositions[i * 3 + 1] = (Math.random() - 0.5) * 4.4;
+    motePositions[i * 3 + 2] = (Math.random() - 0.5) * 4.0 - 0.6;
+    moteScales[i] = 0.6 + Math.random() * 1.1;
+    motePhases[i] = Math.random() * Math.PI * 2;
+  }
+
+  const moteGeo = new THREE.BufferGeometry();
+  moteGeo.setAttribute('position', new THREE.BufferAttribute(motePositions, 3));
+  moteGeo.setAttribute('aScale', new THREE.BufferAttribute(moteScales, 1));
+  moteGeo.setAttribute('aPhase', new THREE.BufferAttribute(motePhases, 1));
+  const moteMat = new THREE.ShaderMaterial({
+    vertexShader: BREEZE_MOTE_VERTEX_SHADER,
+    fragmentShader: BREEZE_MOTE_FRAGMENT_SHADER,
+    uniforms: { uTime: { value: 0 } },
+    transparent: true,
+    depthWrite: false,
+  });
+  const motes = new THREE.Points(moteGeo, moteMat);
+  stageGroup.add(motes);
+
+  const loader = new THREE.TextureLoader();
+  const cardGeometry = new THREE.PlaneGeometry(2.55, 2.55);
+  const texturesToDispose = new Set();
+  const vacuumMaterials = [];
+  const vacuumMeshes = [];
+  let isDisposed = false;
+
+  units.forEach((unit, index) => {
+    const aspectRef = { aspect: 1 };
+    let mat;
+    let mesh;
+
+    const rawTexture = loader.load(unit.image, (loaded) => {
+      if (isDisposed || !loaded?.image) return;
+      const cutoutTex = buildExteriorCutoutTexture(loaded.image);
+      if (cutoutTex && mat && mesh) {
+        texturesToDispose.add(cutoutTex);
+        mat.uniforms.uTexture.value = cutoutTex;
+        mesh.visible = true;
+        texturesToDispose.delete(loaded);
+        loaded.dispose();
+      }
+    });
+    rawTexture.colorSpace = THREE.SRGBColorSpace;
+    rawTexture.minFilter = THREE.LinearFilter;
+    rawTexture.magFilter = THREE.LinearFilter;
+    texturesToDispose.add(rawTexture);
+
+    mat = new THREE.ShaderMaterial({
+      vertexShader: VACUUM_VERTEX_SHADER,
+      fragmentShader: VACUUM_FRAGMENT_SHADER,
+      uniforms: {
+        uTexture: { value: rawTexture },
+        uOpacity: { value: index === 0 ? 1.0 : 0.3 },
+      },
+      transparent: true,
+      depthWrite: false,
+    });
+    vacuumMaterials.push(mat);
+
+    mesh = new THREE.Mesh(cardGeometry, mat);
+    mesh.visible = false;
+    mesh.userData = { unitIndex: index, aspectRef };
+    stageGroup.add(mesh);
+    vacuumMeshes.push(mesh);
+  });
+
+  const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
+  let continuousPos = targetStepRef.current;
+
+  const unbindPointer = bindCarouselInteractions({
+    host,
+    containerEl,
+    camera,
+    pickables: vacuumMeshes,
+    count,
+    ignoreSelector: '.hero-interactive-ui',
+    pointer,
+    onStepDelta: (delta) => {
+      targetStepRef.current += delta;
+      switchPulseRef.current = 1;
+      onActiveChange(((targetStepRef.current % count) + count) % count);
+    },
+    onFocusIndex: (targetIndex) => {
+      const diff = computeShortestStepDiff(targetIndex, targetStepRef.current, count);
+      if (diff === 0) return;
+      targetStepRef.current += diff;
+      switchPulseRef.current = 1;
+      onActiveChange(targetIndex);
+    },
+    isPickableVisible: (obj) => obj.material.uniforms.uOpacity.value > 0.12,
+  });
+
+  const resizeObserver = new ResizeObserver((entries) => {
+    const entry = entries[0];
+    if (!entry) return;
+    const nextW = Math.max(1, Math.floor(entry.contentRect.width));
+    const nextH = Math.max(1, Math.floor(entry.contentRect.height));
+
+    camera.aspect = nextW / nextH;
+    camera.updateProjectionMatrix();
+    renderer.setSize(nextW, nextH);
+
+    applyResponsiveStagePlacement(stageGroup, camera, nextW);
+  });
+  resizeObserver.observe(host);
+
+  const clock = new THREE.Clock();
+  let frameId = 0;
+
+  const animate = () => {
+    frameId = requestAnimationFrame(animate);
+    const elapsed = clock.getElapsedTime();
+
+    pointer.x += (pointer.targetX - pointer.x) * 0.06;
+    pointer.y += (pointer.targetY - pointer.y) * 0.06;
+
+    const deltaPos = targetStepRef.current - continuousPos;
+    continuousPos += deltaPos * 0.085;
+    switchPulseRef.current *= 0.93;
+
+    const bankTilt = Math.max(-0.14, Math.min(0.14, -deltaPos * 0.085));
+
+    for (let i = 0; i < count; i++) {
+      const mesh = vacuumMeshes[i];
+
+      const offset = wrapOffset(i, continuousPos, count);
+      const absOffset = Math.abs(offset);
+
+      const arcAngle = offset * 0.78;
+      const x = Math.sin(arcAngle) * 3.05;
+      const z = 1.65 - (1 - Math.cos(arcAngle)) * 3.65 - absOffset * 0.35;
+      const focus = Math.max(0, 1 - absOffset / 2.05);
+
+      const floatY = Math.sin(elapsed * 1.35 + i * 0.9) * 0.025 * (0.3 + focus * 0.7);
+      const y = 0.01 + floatY + absOffset * 0.045;
+
+      mesh.position.set(x, y, z);
+
+      const scale = 0.52 + Math.pow(focus, 1.35) * 0.56;
+      const aspect = mesh.userData.aspectRef?.aspect || 1;
+      mesh.scale.set(scale * aspect, scale, scale);
+
+      mesh.rotation.y = -arcAngle * 0.38 + pointer.x * 0.14 * focus;
+      mesh.rotation.x = pointer.y * -0.045 * focus;
+      mesh.rotation.z = bankTilt * (0.25 + focus * 0.75);
+      mesh.renderOrder = Math.round((10 - absOffset) * 100);
+
+      const opacity = absOffset > 2.05 ? 0 : Math.pow(Math.max(0, 1 - absOffset / 2.05), 1.45);
+      mesh.material.uniforms.uOpacity.value = opacity;
+    }
+
+    auraMat.uniforms.uTime.value = elapsed;
+    auraMat.uniforms.uPulse.value = switchPulseRef.current;
+    moteMat.uniforms.uTime.value = elapsed;
+
+    camera.position.x = pointer.x * 0.24;
+    camera.position.y = 0.12 + pointer.y * 0.14;
+    camera.lookAt(stageGroup.position.x * 0.34, -0.02, 0);
+
+    renderer.render(scene, camera);
+  };
+
+  animate();
+
+  return () => {
+    isDisposed = true;
+    cancelAnimationFrame(frameId);
+    resizeObserver.disconnect();
+    unbindPointer();
+
+    auraGeo.dispose();
+    auraMat.dispose();
+    moteGeo.dispose();
+    moteMat.dispose();
+    cardGeometry.dispose();
+    texturesToDispose.forEach((tex) => tex.dispose());
+    texturesToDispose.clear();
+    vacuumMaterials.forEach((mat) => mat.dispose());
+    renderer.dispose();
+    if (renderer.domElement.parentNode === host) {
+      host.removeChild(renderer.domElement);
+    }
+  };
+}
+```
+
 ### File: `frontend/src/components/user/home/heroScenes/sceneUtils.js`
 
 ```javascript
@@ -13346,6 +27123,43 @@ export function createBaseRenderer(host, width, height) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   host.appendChild(renderer.domElement);
   return renderer;
+}
+
+/**
+ * Adjusts 3D stage position and camera distance across mobile, tablet, and desktop widths.
+ */
+export function applyResponsiveStagePlacement(
+  stageGroup,
+  camera,
+  width,
+  {
+    desktopX = 1.02,
+    tabletX = 1.15,
+    desktopY = 0.04,
+    compactY = -0.18,
+    narrowY = -0.34,
+    desktopZ = 6.95,
+    compactZ = 7.55,
+    narrowZ = 8.35,
+  } = {}
+) {
+  if (width < 520) {
+    stageGroup.position.x = 0;
+    stageGroup.position.y = narrowY;
+    camera.position.z = narrowZ;
+  } else if (width < 760) {
+    stageGroup.position.x = 0;
+    stageGroup.position.y = compactY;
+    camera.position.z = compactZ;
+  } else if (width < 1024) {
+    stageGroup.position.x = tabletX;
+    stageGroup.position.y = desktopY;
+    camera.position.z = desktopZ + 0.4;
+  } else {
+    stageGroup.position.x = desktopX;
+    stageGroup.position.y = desktopY;
+    camera.position.z = desktopZ;
+  }
 }
 
 export function bindCarouselInteractions({
@@ -13718,7 +27532,7 @@ export function bindCarouselInteractions({
 ### File: `frontend/src/components/user/layout/UserAccountLayout.jsx`
 
 ```jsx
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import {
@@ -13734,6 +27548,7 @@ import {
   Menu,
   X,
 } from 'lucide-react';
+import OrbitLoader from '@/components/common/OrbitLoader';
 import './UserAccountLayout.css';
 
 const accountNavItems = [
@@ -13899,7 +27714,9 @@ export default function UserAccountLayout() {
         </div>
 
         <div className="account-content-area">
-          <Outlet />
+          <Suspense fallback={<OrbitLoader section delayMs={150} />}>
+            <Outlet />
+          </Suspense>
         </div>
       </div>
     </div>
@@ -13920,6 +27737,7 @@ export default function UserAccountLayout() {
   display: flex;
   flex-direction: column;
   background-color: var(--bg-page);
+  overflow-x: clip;
 }
 
 .store-header {
@@ -13940,9 +27758,9 @@ export default function UserAccountLayout() {
   margin: 0 auto;
   padding: 14px 24px;
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  grid-template-columns: max-content minmax(0, 500px) 1fr;
   align-items: center;
-  gap: clamp(20px, 2vw, 36px);
+  gap: clamp(16px, 2vw, 28px);
 }
 
 .store-topbar .store-brand {
@@ -14005,6 +27823,10 @@ export default function UserAccountLayout() {
   line-height: 1;
 }
 
+.store-footer .store-brand {
+  margin-left: 0;
+}
+
 .store-footer .store-brand-badge {
   width: 40px;
   height: 40px;
@@ -14035,8 +27857,8 @@ export default function UserAccountLayout() {
 .store-search-bar {
   width: 100%;
   min-width: 0;
-  max-width: 600px;
-  justify-self: center;
+  max-width: 500px;
+  justify-self: start;
   position: relative;
   display: flex;
   align-items: center;
@@ -14060,6 +27882,51 @@ export default function UserAccountLayout() {
   outline: none;
   border-color: var(--primary);
   background-color: #ffffff;
+}
+
+.store-search-animated-placeholder {
+  position: absolute;
+  left: 18px;
+  right: 72px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  color: #9ca3af;
+  white-space: nowrap;
+  overflow: hidden;
+  user-select: none;
+}
+
+.store-search-typed {
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.store-search-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 14px;
+  margin-left: 1.5px;
+  background-color: var(--primary);
+  animation: store-search-blink 0.9s steps(2, start) infinite;
+}
+
+@keyframes store-search-blink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .store-search-caret {
+    display: none;
+  }
 }
 
 .store-search-clear-btn {
@@ -14106,7 +27973,7 @@ export default function UserAccountLayout() {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: clamp(24px, 3vw, 48px);
+  gap: clamp(14px, 1.6vw, 24px);
   margin-right: 0;
   justify-self: end;
 }
@@ -14140,7 +28007,7 @@ export default function UserAccountLayout() {
 }
 
 .store-deliver-city {
-  max-width: 180px;
+  max-width: 135px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -14157,7 +28024,7 @@ export default function UserAccountLayout() {
 .store-header-actions {
   display: flex;
   align-items: center;
-  gap: clamp(24px, 2.5vw, 40px);
+  gap: clamp(14px, 1.5vw, 24px);
   flex-shrink: 0;
 }
 
@@ -14227,7 +28094,7 @@ export default function UserAccountLayout() {
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: 210px;
+  max-width: 175px;
   padding: 5px 12px 5px 6px;
   border: 1px solid #e5e7eb;
   border-radius: 999px;
@@ -14823,6 +28690,16 @@ export default function UserAccountLayout() {
   gap: 8px;
 }
 
+.footer-links-list a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.footer-links-list a:hover {
+  color: #ffffff;
+}
+
 .footer-legal-links {
   display: inline-flex;
   align-items: center;
@@ -14850,61 +28727,55 @@ export default function UserAccountLayout() {
   gap: 16px;
   font-size: 11px;
 }
-
-.payment-badges {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  justify-self: end;
-  gap: 8px;
-}
-
-.payment-badge {
-  min-height: 24px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 9px;
-  border-radius: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.03);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  line-height: 1;
-  color: #d1d5db;
-}
-
 /* ==============================
    Responsive: Tablet
 ============================== */
 
-@media (max-width: 960px) {
+@media (max-width: 1140px) {
   .store-topbar {
     grid-template-columns: 1fr auto;
     padding: 12px 18px;
     gap: 12px 16px;
   }
 
+  .store-search-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    max-width: 620px;
+    justify-self: center;
+  }
+
+  .store-delivery-actions {
+    width: auto;
+    justify-self: end;
+  }
+
+  .store-deliver-box {
+    margin-right: 0;
+  }
+}
+
+@media (max-width: 960px) {
   .store-subnav-inner {
     padding: 9px 18px;
   }
 
   .store-footer-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 28px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 32px;
     padding: 36px 18px 28px;
+  }
+
+  .store-footer-grid > div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .footer-tagline {
+    max-width: 460px;
   }
 
   .store-footer-bottom {
     padding: 16px 18px;
-  }
-
-  .store-search-bar {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    max-width: none;
   }
 
   .store-delivery-actions {
@@ -14913,11 +28784,6 @@ export default function UserAccountLayout() {
 
   .store-header-actions {
     gap: 16px;
-  }
-
-  .store-footer-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 28px;
   }
 }
 
@@ -14928,6 +28794,11 @@ export default function UserAccountLayout() {
 @media (max-width: 640px) {
   .store-topbar {
     padding: 10px 14px;
+    gap: 10px 12px;
+  }
+
+  .store-search-bar {
+    max-width: none;
   }
 
   .store-header-divider,
@@ -14952,11 +28823,18 @@ export default function UserAccountLayout() {
     padding: 8px 14px;
     overflow-x: auto;
     scrollbar-width: none;
-    gap: 16px;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    gap: 12px;
   }
 
   .store-subnav-inner::-webkit-scrollbar {
     display: none;
+  }
+
+  .subnav-left {
+    overflow-x: visible;
+    flex: 0 0 auto;
   }
 
   .subnav-left,
@@ -14965,10 +28843,15 @@ export default function UserAccountLayout() {
     white-space: nowrap;
   }
 
+  .subnav-link,
+  .categories-pill {
+    scroll-snap-align: start;
+  }
+
   .store-footer-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 28px 14px 22px;
-    gap: 24px;
+    gap: 24px 18px;
   }
 
   .store-footer-bottom {
@@ -15036,17 +28919,65 @@ export default function UserAccountLayout() {
   }
 
   .account-menu-panel {
-    right: -44px;
+    right: -34px;
   }
 
   .account-menu-tail {
-    right: 62px;
+    right: 52px;
   }
 
   .account-logout-actions button {
     min-width: 0;
     flex: 1;
     padding: 0 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .store-topbar {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .store-header .store-brand {
+    gap: 7px;
+  }
+
+  .store-header .store-brand-badge {
+    width: 28px;
+    height: 28px;
+  }
+
+  .store-header .store-brand-name {
+    font-size: 17px;
+  }
+
+  .store-header-actions {
+    gap: 10px;
+  }
+
+  .store-search-bar input {
+    padding: 9px 64px 9px 14px;
+    font-size: 12.5px;
+  }
+
+  .store-search-animated-placeholder {
+    left: 14px;
+    right: 64px;
+    font-size: 12.5px;
+  }
+
+  .account-menu-panel {
+    right: -28px;
+  }
+
+  .account-menu-tail {
+    right: 46px;
+  }
+
+  .store-footer-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
   }
 }
 ```
@@ -15056,7 +28987,7 @@ export default function UserAccountLayout() {
 ```jsx
 
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   Search,
@@ -15083,6 +29014,7 @@ import { logoutUserState } from '@/redux/slices/authSlice';
 import { setCartData } from '@/redux/slices/cartSlice';
 
 import mobifysLogo from '@/assets/mobifys-logo.png';
+import OrbitLoader from '@/components/common/OrbitLoader';
 import './UserLayout.css';
 
 const AUTH_SUBNAV_HIDDEN_PATHS = new Set([
@@ -15093,6 +29025,15 @@ const AUTH_SUBNAV_HIDDEN_PATHS = new Set([
   '/forgot-password/verify-otp',
   '/reset-password',
 ]);
+
+const FALLBACK_SEARCH_PRODUCTS = [
+  'Tesla Optimus',
+  'Unitree Go2 Pro Dog',
+  'Boston Dynamics Spot',
+  'Narwal Freo Z Ultra',
+  'Eilik Desktop Companion',
+  'Figure 02 Commercial',
+];
 
 export default function UserLayout() {
   const { user } = useSelector((state) => state.auth);
@@ -15120,6 +29061,9 @@ export default function UserLayout() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [searchQuery, setSearchQuery] = useState(urlSearchQuery);
   const [prevUrlSearch, setPrevUrlSearch] = useState(urlSearchQuery);
+  const [searchProductNames, setSearchProductNames] = useState(FALLBACK_SEARCH_PRODUCTS);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [typedState, setTypedState] = useState({ index: 0, subIndex: 0, deleting: false });
 
   if (urlSearchQuery !== prevUrlSearch) {
     setPrevUrlSearch(urlSearchQuery);
@@ -15274,6 +29218,77 @@ export default function UserLayout() {
     };
   }, []);
 
+  // Fetch live storefront product names for animated search placeholder.
+  useEffect(() => {
+    let active = true;
+    axiosInstance
+      .get('/products', { params: { limit: 15 } })
+      .then(({ data }) => {
+        if (!active || !Array.isArray(data?.products)) return;
+        const names = data.products
+          .map((p) => String(p?.name || '').trim())
+          .filter(Boolean);
+        if (names.length > 0) {
+          setSearchProductNames(names);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Typing animation loop for navbar search placeholder.
+  useEffect(() => {
+    if (searchQuery || isSearchFocused || searchProductNames.length === 0) {
+      return undefined;
+    }
+
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    ) {
+      return undefined;
+    }
+
+    const currentName =
+      searchProductNames[typedState.index % searchProductNames.length] || '';
+
+    let delay = typedState.deleting ? 38 : 72;
+    if (!typedState.deleting && typedState.subIndex >= currentName.length) {
+      delay = 1400;
+    } else if (typedState.deleting && typedState.subIndex === 0) {
+      delay = 260;
+    }
+
+    const timer = setTimeout(() => {
+      setTypedState((prev) => {
+        const word =
+          searchProductNames[prev.index % searchProductNames.length] || '';
+
+        if (!prev.deleting) {
+          if (prev.subIndex < word.length) {
+            return { ...prev, subIndex: prev.subIndex + 1 };
+          }
+          return { ...prev, deleting: true };
+        }
+
+        if (prev.subIndex > 0) {
+          return { ...prev, subIndex: prev.subIndex - 1 };
+        }
+
+        return {
+          index: (prev.index + 1) % searchProductNames.length,
+          subIndex: 0,
+          deleting: false,
+        };
+      });
+    }, delay);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery, isSearchFocused, searchProductNames, typedState]);
+
   // Close account menu and logout modal.
   useEffect(() => {
     if (!isAccountMenuOpen && !isLogoutModalOpen) {
@@ -15391,9 +29406,32 @@ export default function UserLayout() {
               type="text"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Search humanoid, vacuum, pets, AI robots..."
+              onFocus={() => setIsSearchFocused(true)}
+              onBlur={() => setIsSearchFocused(false)}
+              placeholder={isSearchFocused ? 'Search products...' : ''}
               aria-label="Search products"
             />
+
+            {!searchQuery && !isSearchFocused && (
+              <span className="store-search-animated-placeholder" aria-hidden="true">
+                <span className="store-search-prefix">Search&nbsp;</span>
+                <span className="store-search-typed">
+                  {(() => {
+                    const currentWord =
+                      searchProductNames[
+                        typedState.index % searchProductNames.length
+                      ] || '';
+                    const reducedMotion =
+                      typeof window !== 'undefined' &&
+                      window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+                    return reducedMotion
+                      ? currentWord
+                      : currentWord.slice(0, typedState.subIndex);
+                  })()}
+                </span>
+                <span className="store-search-caret" />
+              </span>
+            )}
 
             {searchQuery && (
               <button
@@ -15780,7 +29818,9 @@ export default function UserLayout() {
 
       {/* MAIN PAGE CONTENT */}
       <main className="store-main">
-        <Outlet />
+        <Suspense fallback={<OrbitLoader fullPage delayMs={200} />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       {/* FOOTER */}
@@ -15810,10 +29850,18 @@ export default function UserLayout() {
             <h4 className="footer-col-title">EXPLORE</h4>
 
             <ul className="footer-links-list">
-              <li>Humanoid &amp; Quadruped</li>
-              <li>Cleaning Vacuums</li>
-              <li>AI Desktop Pets</li>
-              <li>Flash Deals</li>
+              <li>
+                <Link to="/products">All Robotics</Link>
+              </li>
+              <li>
+                <Link to="/products?category=humanoids">Humanoid &amp; Quadruped</Link>
+              </li>
+              <li>
+                <Link to="/products?category=vacuums">Cleaning Vacuums</Link>
+              </li>
+              <li>
+                <Link to="/products?category=ai-toys">AI Desktop Pets</Link>
+              </li>
             </ul>
           </div>
 
@@ -15847,13 +29895,6 @@ export default function UserLayout() {
             <span aria-hidden="true">•</span>
             <Link to="/terms">Terms</Link>
           </div>
-
-          <div className="payment-badges">
-            <span className="payment-badge">UPI</span>
-            <span className="payment-badge">RUPAY</span>
-            <span className="payment-badge">VISA</span>
-            <span className="payment-badge">MASTERCARD</span>
-          </div>
         </div>
       </footer>
     </div>
@@ -15861,36 +29902,675 @@ export default function UserLayout() {
 }
 ```
 
+### File: `frontend/src/components/user/ProductCard.css`
+
+```css
+.product-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-card, #ffffff);
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 12px;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease;
+}
+
+.product-card:hover {
+  transform: translateY(-3px);
+  border-color: #cbd5e1;
+  box-shadow:
+    0 14px 28px -10px rgba(15, 23, 42, 0.1),
+    0 4px 10px -4px rgba(15, 23, 42, 0.04);
+}
+
+.product-card.is-list-view {
+  flex-direction: row;
+  align-items: center;
+  gap: 18px;
+}
+
+.product-card-image-wrapper {
+  position: relative;
+  width: 100%;
+  height: 168px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid #eef2f6;
+  padding: 14px 12px 10px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.product-card.is-list-view .product-card-image-wrapper {
+  width: 180px;
+  height: 152px;
+  flex-shrink: 0;
+  margin-bottom: 0;
+}
+
+.product-card-image-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.product-card-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  display: block;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.product-card:hover .product-card-image {
+  transform: scale(1.04);
+}
+
+.product-card-corner-badges {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  max-width: calc(100% - 50px);
+}
+
+.product-card-corner-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.product-card-corner-badge.sale {
+  background-color: var(--primary, #16a34a);
+  color: #ffffff;
+}
+
+.product-card-corner-badge.featured {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  color: #92400e;
+  border: 1px solid rgba(217, 119, 6, 0.3);
+}
+
+.product-card-corner-badge.featured svg {
+  color: #d97706;
+  flex-shrink: 0;
+}
+
+.product-card-corner-badge.out {
+  background-color: #fef2f2;
+  color: #dc2626;
+  border: 1px solid rgba(220, 38, 38, 0.22);
+}
+
+.product-card-wish-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid #e5e7eb;
+  background-color: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(4px);
+  color: #6b7280;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(17, 24, 39, 0.07);
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.product-card-wish-btn:hover:not(:disabled) {
+  color: #ef4444;
+  border-color: #fecaca;
+  transform: scale(1.07);
+}
+
+.product-card-wish-btn.active {
+  color: #ef4444;
+  border-color: #fecaca;
+  background-color: #fef2f2;
+}
+
+.product-card-wish-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.product-card-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 6px;
+}
+
+.product-card-eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.product-card-category {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--primary, #ff5722);
+  background-color: var(--primary-light, #fff3ed);
+  padding: 2.5px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.product-card-brand {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-light, #9ca3af);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.product-card-title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.product-card .product-card-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-dark, #111827);
+  line-height: 1.35;
+  min-height: 36px;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  transition: color 0.15s ease;
+}
+
+.product-card-title-link:hover .product-card-title {
+  color: var(--primary, #ff5722);
+}
+
+.product-card-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.product-card-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5px;
+}
+
+.product-card-rating-score {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-dark, #111827);
+  line-height: 1;
+}
+
+.product-card-rating-count {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted, #6b7280);
+  line-height: 1;
+}
+
+.product-card-footer {
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px solid #f3f4f6;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.product-card-price-wrapper {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.product-card-price {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text-dark, #111827);
+  font-variant-numeric: tabular-nums;
+}
+
+.product-card-original-price {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-light, #9ca3af);
+  text-decoration: line-through;
+  font-variant-numeric: tabular-nums;
+}
+
+.product-card .btn-card-add-cart {
+  width: 100%;
+  height: 37px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 10px;
+  background-color: #111827;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.product-card .btn-card-add-cart:hover:not(:disabled) {
+  background-color: #000000;
+  box-shadow: 0 6px 14px -4px rgba(17, 24, 39, 0.32);
+}
+
+.product-card .btn-card-add-cart:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.product-card .btn-card-add-cart:disabled {
+  background-color: #e5e7eb;
+  color: var(--text-muted, #6b7280);
+  cursor: not-allowed;
+}
+
+.product-card.is-list-view .product-card-title {
+  min-height: 0;
+}
+
+.product-card.is-list-view .product-card-footer {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.product-card.is-list-view .btn-card-add-cart {
+  width: auto;
+  min-width: 145px;
+}
+
+@media (max-width: 640px) {
+  .product-card.is-list-view {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .product-card.is-list-view .product-card-image-wrapper {
+    width: 100%;
+  }
+
+  .product-card.is-list-view .product-card-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .product-card.is-list-view .btn-card-add-cart {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .product-card {
+    padding: 12px;
+  }
+
+  .product-card-price {
+    font-size: 15.5px;
+  }
+}
+```
+
+### File: `frontend/src/components/user/ProductCard.jsx`
+
+```jsx
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { Heart, ShoppingBag, Sparkles, Star } from 'lucide-react';
+import toast from 'react-hot-toast';
+
+import axiosInstance from '../../api/axiosInstance';
+import { setUser } from '../../redux/slices/authSlice';
+import { setCartData } from '../../redux/slices/cartSlice';
+
+import './ProductCard.css';
+
+const ProductCard = ({
+  product,
+  viewMode = 'grid',
+  onAddToCart,
+  addingId,
+}) => {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+
+  const { user } = useSelector((state) => state.auth);
+
+  const [localAdding, setLocalAdding] = useState(false);
+  const [togglingWishlist, setTogglingWishlist] = useState(false);
+
+  if (!product) return null;
+
+  const {
+    _id,
+    name,
+    slug,
+    images,
+    image,
+    regularPrice,
+    salePrice,
+    price,
+    discountPercentage,
+    stock,
+    quantity,
+    isOutOfStock,
+    isFeatured,
+    category,
+    brand,
+    ratingsAverage,
+    ratingsCount,
+  } = product;
+
+  const productImage =
+    images?.[0]?.url ||
+    images?.[0] ||
+    image?.url ||
+    image ||
+    '/images/product-placeholder.png';
+
+  const productPrice = Number(salePrice ?? price ?? 0);
+  const originalPrice = Number(regularPrice ?? price ?? 0);
+  const discountPct =
+    discountPercentage ||
+    (originalPrice > productPrice && originalPrice > 0
+      ? Math.round(((originalPrice - productPrice) / originalPrice) * 100)
+      : 0);
+
+  const brandLabel = typeof brand === 'string' ? brand : brand?.name;
+  const availableStock = stock ?? quantity ?? 0;
+  const outOfStock = isOutOfStock === true || availableStock <= 0;
+
+  const reviewCount = Number(ratingsCount || 0);
+  const avgRating = reviewCount > 0 ? Number(ratingsAverage || 0) : 0;
+  const filledStars = Math.round(avgRating);
+
+  const handleCardAdd = async () => {
+    if (onAddToCart) {
+      return onAddToCart(product);
+    }
+
+    if (!user) {
+      toast.error('Please sign in to add items to your cart');
+      navigate('/login');
+      return;
+    }
+
+    try {
+      setLocalAdding(true);
+
+      const { data } = await axiosInstance.post('/user/cart/add', {
+        productId: product._id,
+        quantity: 1,
+      });
+
+      dispatch(setCartData(data.cart));
+
+      if (data.wishlist) {
+        dispatch(
+          setUser({
+            ...user,
+            wishlist: data.wishlist,
+          })
+        );
+      }
+
+      toast.success(data.message || 'Added to cart');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not add to cart');
+    } finally {
+      setLocalAdding(false);
+    }
+  };
+
+  const isAdding = addingId === product._id || localAdding;
+
+  const isWishlisted =
+    Array.isArray(user?.wishlist) &&
+    user.wishlist.some((item) => {
+      const itemId = typeof item === 'string' ? item : item?._id;
+      return String(itemId) === String(_id);
+    });
+
+  const handleToggleWishlist = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (!user) {
+      toast.error('Please sign in to save items to your wishlist');
+      navigate('/login');
+      return;
+    }
+
+    if (togglingWishlist) return;
+
+    try {
+      setTogglingWishlist(true);
+      const { data } = await axiosInstance.post('/user/wishlist/toggle', {
+        productId: _id,
+      });
+
+      if (data.wishlist) {
+        dispatch(
+          setUser({
+            ...user,
+            wishlist: data.wishlist,
+          })
+        );
+      }
+
+      toast.success(
+        data.message ||
+          (data.added ? 'Added to wishlist' : 'Removed from wishlist')
+      );
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not update wishlist');
+    } finally {
+      setTogglingWishlist(false);
+    }
+  };
+
+  return (
+    <article className={`product-card ${viewMode === 'list' ? 'is-list-view' : ''}`}>
+      {/* Studio Image Stage */}
+      <div className="product-card-image-wrapper">
+        {(isFeatured || outOfStock || discountPct > 0) && (
+          <div className="product-card-corner-badges">
+            {isFeatured && (
+              <span className="product-card-corner-badge featured">
+                <Sparkles size={10} aria-hidden="true" />
+                Featured
+              </span>
+            )}
+            {outOfStock ? (
+              <span className="product-card-corner-badge out">Out of Stock</span>
+            ) : discountPct > 0 ? (
+              <span className="product-card-corner-badge sale">{discountPct}% OFF</span>
+            ) : null}
+          </div>
+        )}
+
+        <button
+          type="button"
+          className={`product-card-wish-btn ${isWishlisted ? 'active' : ''}`}
+          onClick={handleToggleWishlist}
+          disabled={togglingWishlist}
+          aria-label={
+            isWishlisted
+              ? `Remove ${name || 'product'} from wishlist`
+              : `Add ${name || 'product'} to wishlist`
+          }
+          aria-pressed={isWishlisted}
+          title={isWishlisted ? 'Remove from Wishlist' : 'Add to Wishlist'}
+        >
+          <Heart
+            size={15}
+            fill={isWishlisted ? '#ef4444' : 'none'}
+            color={isWishlisted ? '#ef4444' : 'currentColor'}
+          />
+        </button>
+
+        <Link
+          to={`/products/${slug || _id}`}
+          className="product-card-image-link"
+        >
+          <img
+            src={productImage}
+            alt={name || 'Product'}
+            className="product-card-image"
+            loading="lazy"
+          />
+        </Link>
+      </div>
+
+      {/* Product Information */}
+      <div className="product-card-content">
+        {(category?.name || brandLabel) && (
+          <div className="product-card-eyebrow">
+            {category?.name ? (
+              <span className="product-card-category">{category.name}</span>
+            ) : (
+              <span />
+            )}
+            {brandLabel && (
+              <span className="product-card-brand">{brandLabel}</span>
+            )}
+          </div>
+        )}
+
+        <Link
+          to={`/products/${slug || _id}`}
+          className="product-card-title-link"
+        >
+          <h3 className="product-card-title">
+            {name || 'Untitled Product'}
+          </h3>
+        </Link>
+
+        {/* Review Stars */}
+        <div
+          className="product-card-rating"
+          aria-label={`Rated ${avgRating.toFixed(1)} out of 5 based on ${reviewCount} reviews`}
+        >
+          <div className="product-card-stars" aria-hidden="true">
+            {[1, 2, 3, 4, 5].map((starIdx) => (
+              <Star
+                key={starIdx}
+                size={12}
+                fill={starIdx <= filledStars ? '#f59e0b' : 'none'}
+                color={starIdx <= filledStars ? '#f59e0b' : '#d1d5db'}
+              />
+            ))}
+          </div>
+          <span className="product-card-rating-score">{avgRating.toFixed(1)}</span>
+          <span className="product-card-rating-count">({reviewCount})</span>
+        </div>
+
+        {/* Price + Action */}
+        <div className="product-card-footer">
+          <div className="product-card-price-wrapper">
+            <span className="product-card-price">
+              ₹{productPrice.toLocaleString('en-IN')}
+            </span>
+
+            {originalPrice > productPrice && (
+              <span className="product-card-original-price">
+                ₹{originalPrice.toLocaleString('en-IN')}
+              </span>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="btn-card-add-cart"
+            disabled={outOfStock || isAdding}
+            onClick={handleCardAdd}
+          >
+            <ShoppingBag size={14} />
+            <span>
+              {outOfStock
+                ? 'Out of Stock'
+                : isAdding
+                  ? 'Adding...'
+                  : 'Add to Cart'}
+            </span>
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+};
+
+export default ProductCard;
+```
+
 ### File: `frontend/src/data/heroShowcases.js`
 
 ```javascript
-import humanoid1 from '../assets/humanoids/humanoid-1.png';
-import humanoid2 from '../assets/humanoids/humanoid-2.png';
-import humanoid3 from '../assets/humanoids/humanoid-3.png';
-import humanoid4 from '../assets/humanoids/humanoid-4.png';
-import humanoid5 from '../assets/humanoids/humanoid-5.png';
-import humanoid6 from '../assets/humanoids/humanoid-6.png';
-import humanoid7 from '../assets/humanoids/humanoid-7.png';
-import humanoid8 from '../assets/humanoids/humanoid-8.png';
-import humanoid9 from '../assets/humanoids/humanoid-9.png';
+const R2_HERO_BASE_URL =
+  'https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/hero';
 
-import toy1 from '../assets/toys/toy-1.png';
-import toy2 from '../assets/toys/toy-2.png';
-import toy3 from '../assets/toys/toy-3.png';
-import toy4 from '../assets/toys/toy-4.png';
-import toy5 from '../assets/toys/toy-5.webp';
-import toy6 from '../assets/toys/toy-6.png';
-
-import quadruped1 from '../assets/quadrupeds/quadruped-1.jpg';
-import quadruped2 from '../assets/quadrupeds/quadruped-2.jpg';
-import quadruped3 from '../assets/quadrupeds/quadruped-3.jpg';
-import quadruped4 from '../assets/quadrupeds/quadruped-4.png';
-import quadruped5 from '../assets/quadrupeds/quadruped-5.png';
-
-import vacuum1 from '../assets/vacuums/vacuum-1.jpg';
-import vacuum2 from '../assets/vacuums/vacuum-2.png';
-import vacuum3 from '../assets/vacuums/vacuum-3.png';
-import vacuum4 from '../assets/vacuums/vacuum-4.webp';
+const heroAsset = (folder, fileName) => `${R2_HERO_BASE_URL}/${folder}/${fileName}`;
 
 export const HUMANOID_SHOWCASE = {
   id: 'humanoids',
@@ -15907,63 +30587,63 @@ export const HUMANOID_SHOWCASE = {
       name: 'Unit H-01',
       tagline: 'Bipedal Flagship',
       accent: '#0f172a',
-      image: humanoid1,
+      image: heroAsset('humanoids', 'humanoid-1.png'),
     },
     {
       id: 'unit-02',
       name: 'Unit H-02',
       tagline: 'Adaptive Motion',
       accent: '#ff5722',
-      image: humanoid2,
+      image: heroAsset('humanoids', 'humanoid-2.png'),
     },
     {
       id: 'unit-03',
       name: 'Unit H-03',
       tagline: 'Vision Core',
       accent: '#3b82f6',
-      image: humanoid3,
+      image: heroAsset('humanoids', 'humanoid-3.png'),
     },
     {
       id: 'unit-04',
       name: 'Unit H-04',
       tagline: 'Industrial Torque',
       accent: '#0ea5e9',
-      image: humanoid4,
+      image: heroAsset('humanoids', 'humanoid-4.png'),
     },
     {
       id: 'unit-05',
       name: 'Unit H-05',
       tagline: 'Precision Dexterity',
       accent: '#6366f1',
-      image: humanoid5,
+      image: heroAsset('humanoids', 'humanoid-5.png'),
     },
     {
       id: 'unit-06',
       name: 'Unit H-06',
       tagline: 'Autonomous Patrol',
       accent: '#14b8a6',
-      image: humanoid6,
+      image: heroAsset('humanoids', 'humanoid-6.png'),
     },
     {
       id: 'unit-07',
       name: 'Unit H-07',
       tagline: 'Spatial AI',
       accent: '#f97316',
-      image: humanoid7,
+      image: heroAsset('humanoids', 'humanoid-7.png'),
     },
     {
       id: 'unit-08',
       name: 'Unit H-08',
       tagline: 'Neural Balance',
       accent: '#475569',
-      image: humanoid8,
+      image: heroAsset('humanoids', 'humanoid-8.png'),
     },
     {
       id: 'unit-09',
       name: 'Unit H-09',
       tagline: 'Studio Prototype',
       accent: '#64748b',
-      image: humanoid9,
+      image: heroAsset('humanoids', 'humanoid-9.png'),
     },
   ],
 };
@@ -15983,42 +30663,42 @@ export const TOYS_SHOWCASE = {
       name: 'Miko 3',
       tagline: 'Smart Playmate',
       accent: '#fb7185',
-      image: toy4,
+      image: heroAsset('toys', 'toy-4.png'),
     },
     {
       id: 'toy-01',
       name: 'Eilik',
       tagline: 'Desktop Buddy',
       accent: '#2dd4bf',
-      image: toy1,
+      image: heroAsset('toys', 'toy-1.png'),
     },
     {
       id: 'toy-02',
       name: 'EMO Skate',
       tagline: 'Beatbox Cruiser',
       accent: '#8b5cf6',
-      image: toy2,
+      image: heroAsset('toys', 'toy-2.png'),
     },
     {
       id: 'toy-03',
       name: 'MarsCat',
       tagline: 'Bionic Feline',
       accent: '#38bdf8',
-      image: toy3,
+      image: heroAsset('toys', 'toy-3.png'),
     },
     {
       id: 'toy-05',
       name: 'Sony aibo',
       tagline: 'Strawberry Milk',
       accent: '#f472b6',
-      image: toy5,
+      image: heroAsset('toys', 'toy-5.webp'),
     },
     {
       id: 'toy-06',
       name: 'AIBI Pocket',
       tagline: 'Pocket AI Pet',
       accent: '#4ade80',
-      image: toy6,
+      image: heroAsset('toys', 'toy-6.png'),
     },
   ],
 };
@@ -16038,35 +30718,35 @@ export const QUADRUPEDS_SHOWCASE = {
       name: 'D1 Bionic',
       tagline: 'Agile Companion',
       accent: '#10b981',
-      image: quadruped3,
+      image: heroAsset('quadrupeds', 'quadruped-3.jpg'),
     },
     {
       id: 'quad-01',
       name: 'Unitree Go2',
       tagline: '4D LiDAR Explorer',
       accent: '#38bdf8',
-      image: quadruped1,
+      image: heroAsset('quadrupeds', 'quadruped-1.jpg'),
     },
     {
       id: 'quad-02',
       name: 'Boston Spot',
       tagline: 'Industrial Rover',
       accent: '#f59e0b',
-      image: quadruped2,
+      image: heroAsset('quadrupeds', 'quadruped-2.jpg'),
     },
     {
       id: 'quad-04',
       name: 'CyberDog 2',
       tagline: 'Bio-Inspired Core',
       accent: '#6366f1',
-      image: quadruped4,
+      image: heroAsset('quadrupeds', 'quadruped-4.png'),
     },
     {
       id: 'quad-05',
       name: 'CyberDog',
       tagline: 'Vision Navigator',
       accent: '#ef4444',
-      image: quadruped5,
+      image: heroAsset('quadrupeds', 'quadruped-5.png'),
     },
   ],
 };
@@ -16086,28 +30766,28 @@ export const VACUUMS_SHOWCASE = {
       name: 'Ecovacs T30 Omni',
       tagline: 'Dual-Tank Auto Wash',
       accent: '#0891b2',
-      image: vacuum1,
+      image: heroAsset('vacuums', 'vacuum-1.jpg'),
     },
     {
       id: 'vac-02',
       name: 'Roborock Q7B',
       tagline: 'Precision LiDAR Sweep',
       accent: '#475569',
-      image: vacuum2,
+      image: heroAsset('vacuums', 'vacuum-2.png'),
     },
     {
       id: 'vac-03',
       name: 'Narwal Freo X10',
       tagline: 'Adaptive Flow Dock',
       accent: '#0284c7',
-      image: vacuum3,
+      image: heroAsset('vacuums', 'vacuum-3.png'),
     },
     {
       id: 'vac-04',
       name: 'Dreame X50 Ultra',
       tagline: 'Champagne Flagship Dock',
       accent: '#b45309',
-      image: vacuum4,
+      image: heroAsset('vacuums', 'vacuum-4.webp'),
     },
   ],
 };
@@ -16198,7 +30878,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         containerStyle={{
           bottom: 20,
           right: 20,
-          zIndex: 1000,
+          zIndex: 2000,
         }}
         toastOptions={{
           duration: 3000,
@@ -18267,10 +32947,476 @@ export default function CategoryFormPage() {
 }
 ```
 
+### File: `frontend/src/pages/admin/coupons/CouponsPage.css`
+
+```css
+.coupon-modal-card {
+  max-width: 640px !important;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  text-align: left !important;
+  padding: 0 !important;
+}
+
+.coupon-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px 14px;
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+  background: #ffffff;
+}
+
+.coupon-modal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.coupon-modal-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background-color: var(--primary-light);
+  border: 1px solid #ffe2d5;
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.coupon-modal-header h2 {
+  text-align: left !important;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.coupon-modal-subtitle {
+  margin: 2px 0 0 !important;
+  text-align: left !important;
+  font-size: 12px !important;
+  color: var(--text-muted);
+}
+
+.coupon-modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: #ffffff;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.coupon-modal-close:hover {
+  background: #f3f4f6;
+  color: var(--text-dark);
+}
+
+.coupon-form-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 24px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.coupon-form-grid::-webkit-scrollbar,
+.coupon-picker-list::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.coupon-form-grid::-webkit-scrollbar-track,
+.coupon-picker-list::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 4px 0;
+}
+
+.coupon-form-grid::-webkit-scrollbar-thumb,
+.coupon-picker-list::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 999px;
+}
+
+.coupon-form-grid::-webkit-scrollbar-thumb:hover,
+.coupon-picker-list::-webkit-scrollbar-thumb:hover {
+  background-color: #ff8a65;
+}
+
+.coupon-scope-box {
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: #f8fafc;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.coupon-scope-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.coupon-scope-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.coupon-scope-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.coupon-scope-segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #e2e8f0;
+}
+
+.coupon-scope-seg-btn {
+  border: none;
+  background: transparent;
+  color: #475569;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.coupon-scope-seg-btn:hover {
+  color: var(--text-dark);
+}
+
+.coupon-scope-seg-btn.active {
+  background: #ffffff;
+  color: var(--text-dark);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+.coupon-scope-seg-count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.coupon-scope-seg-btn.active .coupon-scope-seg-count {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.coupon-scope-all-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px dashed #cbd5e1;
+  background: #ffffff;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.coupon-selected-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.coupon-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 10px;
+  border-radius: 999px;
+  background: var(--primary-light);
+  border: 1px solid #ffd5c5;
+  color: #c2410c;
+  font-size: 11px;
+  font-weight: 600;
+  max-width: 100%;
+}
+
+.coupon-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 180px;
+}
+
+.coupon-chip-remove {
+  border: none;
+  background: rgba(255, 87, 34, 0.12);
+  color: #c2410c;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.coupon-chip-remove:hover {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.coupon-picker-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.coupon-picker-search-icon {
+  position: absolute;
+  left: 11px;
+  color: var(--text-light);
+  pointer-events: none;
+}
+
+.coupon-picker-search input {
+  width: 100%;
+  height: 36px;
+  padding: 0 32px 0 34px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: #ffffff;
+  font-size: 12px;
+  color: var(--text-dark);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.coupon-picker-search input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.coupon-picker-clear {
+  position: absolute;
+  right: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-light);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.coupon-picker-clear:hover {
+  background: #f1f5f9;
+  color: var(--text-dark);
+}
+
+.coupon-picker-list {
+  max-height: 196px;
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: #ffffff;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.coupon-picker-row {
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  text-align: left;
+  background: #ffffff;
+  transition: background-color 0.12s ease;
+}
+
+.coupon-picker-row:last-child {
+  border-bottom: none;
+}
+
+.coupon-picker-row:hover {
+  background: #f8fafc;
+}
+
+.coupon-picker-row.is-selected {
+  background: #fff7f4;
+}
+
+.coupon-picker-row-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.coupon-picker-thumb {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  object-fit: contain;
+  border: 1px solid #ffe4d6;
+  flex-shrink: 0;
+  background: #ffffff;
+}
+
+.coupon-picker-check {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 1.5px solid #cbd5e1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: #ffffff;
+  color: #ffffff;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.coupon-picker-row.is-selected .coupon-picker-check {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.coupon-picker-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.coupon-picker-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-dark);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coupon-picker-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coupon-picker-meta {
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+  background: #f1f5f9;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.coupon-picker-row.is-selected .coupon-picker-meta {
+  background: #ffe8de;
+  color: #c2410c;
+}
+
+.coupon-picker-empty {
+  padding: 20px 16px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.coupon-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 24px 20px;
+  margin-top: 0 !important;
+  border-top: 1px solid var(--border-color);
+  flex-shrink: 0;
+  background: #ffffff;
+}
+
+.coupon-scope-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 240px;
+}
+
+.coupon-scope-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.coupon-scope-pill.is-category {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.coupon-scope-pill.is-product {
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+@media (max-width: 560px) {
+  .coupon-scope-segmented {
+    grid-template-columns: 1fr;
+  }
+}
+```
+
 ### File: `frontend/src/pages/admin/coupons/CouponsPage.jsx`
 
 ```jsx
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Search,
   X,
@@ -18281,6 +33427,8 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Layers,
+  Package,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
@@ -18289,6 +33437,7 @@ import PageLimitInput from '@/components/common/PageLimitInput';
 import '@/styles/adminConfirmModal.css';
 import '@/styles/adminList.css';
 import '@/styles/adminForm.css';
+import './CouponsPage.css';
 
 const EMPTY_FORM = {
   code: '',
@@ -18298,9 +33447,123 @@ const EMPTY_FORM = {
   discountValue: '10',
   minOrderAmount: '0',
   maxDiscountAmount: '0',
+  applicableCategories: [],
+  applicableProducts: [],
   expiresAt: '',
   isActive: true,
 };
+
+const extractScopeIds = (list = []) =>
+  Array.isArray(list)
+    ? list
+        .map((item) => (typeof item === 'object' && item !== null ? item._id : item))
+        .filter(Boolean)
+        .map(String)
+    : [];
+
+function ScopeMultiPicker({
+  items,
+  selectedIds,
+  lookupMap,
+  onToggle,
+  onRemove,
+  searchValue,
+  onSearchChange,
+  searchPlaceholder,
+  emptyMessage,
+  renderMeta,
+  showThumb = false,
+}) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+      {selectedIds.length > 0 && (
+        <div className="coupon-selected-chips">
+          {selectedIds.map((id) => {
+            const item = lookupMap.get(id);
+            const label = item?.name || id;
+            return (
+              <span key={id} className="coupon-chip">
+                <span className="coupon-chip-label" title={label}>
+                  {label}
+                </span>
+                <button
+                  type="button"
+                  className="coupon-chip-remove"
+                  onClick={() => onRemove(id)}
+                  aria-label={`Remove ${label}`}
+                >
+                  <X size={11} />
+                </button>
+              </span>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="coupon-picker-search">
+        <Search className="coupon-picker-search-icon" size={14} />
+        <input
+          type="text"
+          value={searchValue}
+          onChange={(e) => onSearchChange(e.target.value)}
+          placeholder={searchPlaceholder}
+        />
+        {searchValue && (
+          <button
+            type="button"
+            className="coupon-picker-clear"
+            onClick={() => onSearchChange('')}
+            aria-label="Clear filter"
+          >
+            <X size={12} />
+          </button>
+        )}
+      </div>
+
+      <div className="coupon-picker-list">
+        {items.length === 0 ? (
+          <div className="coupon-picker-empty">{emptyMessage}</div>
+        ) : (
+          items.map((item) => {
+            const id = String(item._id);
+            const isSelected = selectedIds.includes(id);
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => onToggle(id)}
+                className={`coupon-picker-row ${isSelected ? 'is-selected' : ''}`}
+              >
+                <div className="coupon-picker-row-main">
+                  <span className="coupon-picker-check" aria-hidden="true">
+                    {isSelected && <Check size={12} />}
+                  </span>
+                  {showThumb && item.images?.[0] && (
+                    <img
+                      src={item.images[0]}
+                      alt={item.name}
+                      className="coupon-picker-thumb"
+                    />
+                  )}
+                  <div className="coupon-picker-copy">
+                    <span className="coupon-picker-name">{item.name}</span>
+                    {item.sku && (
+                      <span className="coupon-picker-sub">
+                        {item.sku}
+                        {item.category?.name ? ` • ${item.category.name}` : ''}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <span className="coupon-picker-meta">{renderMeta(item)}</span>
+              </button>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default function AdminCoupons() {
   const [coupons, setCoupons] = useState([]);
@@ -18324,6 +33587,14 @@ export default function AdminCoupons() {
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+
+  const [categories, setCategories] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [extraProductMap, setExtraProductMap] = useState({});
+  const [totalCatalogProducts, setTotalCatalogProducts] = useState(0);
+  const [scopeTab, setScopeTab] = useState('all');
+  const [categorySearch, setCategorySearch] = useState('');
+  const [productSearch, setProductSearch] = useState('');
 
   const fetchCoupons = useCallback(async () => {
     const { data } = await axiosInstance.get('/admin/coupons', {
@@ -18352,6 +33623,93 @@ export default function AdminCoupons() {
     };
   }, [fetchCoupons]);
 
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      axiosInstance.get('/admin/categories', { params: { page: 1, limit: 100 } }),
+      axiosInstance.get('/admin/products', { params: { page: 1, limit: 100 } }),
+    ])
+      .then(([catRes, prodRes]) => {
+        if (!active) return;
+        setCategories(catRes.data?.categories || []);
+        const loadedProducts = prodRes.data?.products || [];
+        setProducts(loadedProducts);
+        setTotalCatalogProducts(
+          prodRes.data?.pagination?.totalProducts ?? loadedProducts.length
+        );
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const cleanQuery = productSearch.trim();
+    if (!showModal || !cleanQuery || totalCatalogProducts <= products.length) {
+      return undefined;
+    }
+
+    let active = true;
+    const timer = setTimeout(() => {
+      axiosInstance
+        .get('/admin/products', { params: { search: cleanQuery, page: 1, limit: 50 } })
+        .then(({ data }) => {
+          if (!active) return;
+          const fetched = data?.products || [];
+          if (fetched.length > 0) {
+            setExtraProductMap((prev) => {
+              const next = { ...prev };
+              fetched.forEach((p) => {
+                next[String(p._id)] = p;
+              });
+              return next;
+            });
+          }
+        })
+        .catch(() => {});
+    }, 250);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [showModal, productSearch, totalCatalogProducts, products.length]);
+
+  const categoryLookup = useMemo(() => {
+    const map = new Map();
+    categories.forEach((cat) => map.set(String(cat._id), cat));
+    return map;
+  }, [categories]);
+
+  const allKnownProducts = useMemo(() => {
+    const map = new Map();
+    products.forEach((prod) => map.set(String(prod._id), prod));
+    Object.values(extraProductMap).forEach((prod) => {
+      if (prod?._id) map.set(String(prod._id), prod);
+    });
+    return map;
+  }, [products, extraProductMap]);
+
+  const filteredCategories = useMemo(() => {
+    const q = categorySearch.trim().toLowerCase();
+    if (!q) return categories;
+    return categories.filter((c) => c.name?.toLowerCase().includes(q));
+  }, [categories, categorySearch]);
+
+  const filteredProducts = useMemo(() => {
+    const q = productSearch.trim().toLowerCase();
+    const list = Array.from(allKnownProducts.values());
+    if (!q) return list;
+    return list.filter(
+      (p) =>
+        p.name?.toLowerCase().includes(q) ||
+        p.sku?.toLowerCase().includes(q) ||
+        p.category?.name?.toLowerCase().includes(q)
+    );
+  }, [allKnownProducts, productSearch]);
+
   const reloadCoupons = async () => {
     const data = await fetchCoupons();
     setCoupons(data.coupons || []);
@@ -18361,11 +33719,26 @@ export default function AdminCoupons() {
   const openCreateModal = () => {
     setEditingCoupon(null);
     setForm(EMPTY_FORM);
+    setScopeTab('all');
+    setCategorySearch('');
+    setProductSearch('');
     setShowModal(true);
   };
 
   const openEditModal = (coupon) => {
     setEditingCoupon(coupon);
+    if (Array.isArray(coupon.applicableProducts) && coupon.applicableProducts.length > 0) {
+      setExtraProductMap((prev) => {
+        const next = { ...prev };
+        coupon.applicableProducts.forEach((prod) => {
+          if (prod && typeof prod === 'object' && prod._id) {
+            next[String(prod._id)] = prod;
+          }
+        });
+        return next;
+      });
+    }
+
     setForm({
       code: coupon.code || '',
       title: coupon.title || '',
@@ -18374,10 +33747,32 @@ export default function AdminCoupons() {
       discountValue: String(coupon.discountValue ?? ''),
       minOrderAmount: String(coupon.minOrderAmount ?? 0),
       maxDiscountAmount: String(coupon.maxDiscountAmount ?? 0),
+      applicableCategories: extractScopeIds(coupon.applicableCategories),
+      applicableProducts: extractScopeIds(coupon.applicableProducts),
       expiresAt: coupon.expiresAt ? new Date(coupon.expiresAt).toISOString().slice(0, 10) : '',
       isActive: Boolean(coupon.isActive),
     });
+    setScopeTab(
+      coupon.applicableProducts?.length && !coupon.applicableCategories?.length
+        ? 'products'
+        : coupon.applicableCategories?.length || coupon.applicableProducts?.length
+          ? 'categories'
+          : 'all'
+    );
+    setCategorySearch('');
+    setProductSearch('');
     setShowModal(true);
+  };
+
+  const toggleScopeId = (field, id) => {
+    setForm((prev) => {
+      const current = prev[field] || [];
+      const exists = current.includes(id);
+      return {
+        ...prev,
+        [field]: exists ? current.filter((item) => item !== id) : [...current, id],
+      };
+    });
   };
 
   const handleSaveCoupon = async (e) => {
@@ -18392,6 +33787,8 @@ export default function AdminCoupons() {
         discountValue: Number(form.discountValue),
         minOrderAmount: Number(form.minOrderAmount || 0),
         maxDiscountAmount: Number(form.maxDiscountAmount || 0),
+        applicableCategories: form.applicableCategories,
+        applicableProducts: form.applicableProducts,
         expiresAt: form.expiresAt || null,
       };
       if (editingCoupon) {
@@ -18437,6 +33834,9 @@ export default function AdminCoupons() {
       setDeleting(false);
     }
   };
+
+  const totalSelectedScope =
+    form.applicableCategories.length + form.applicableProducts.length;
 
   return (
     <div className="categories-page">
@@ -18503,6 +33903,7 @@ export default function AdminCoupons() {
               <tr>
                 <th>Code &amp; Offer</th>
                 <th>Discount</th>
+                <th>Applies To</th>
                 <th>Min Order</th>
                 <th>Status</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
@@ -18511,81 +33912,123 @@ export default function AdminCoupons() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="table-empty-cell">
+                  <td colSpan={6} className="table-empty-cell">
                     Loading coupons...
                   </td>
                 </tr>
               ) : coupons.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="table-empty-cell">
+                  <td colSpan={6} className="table-empty-cell">
                     No coupons created yet.
                   </td>
                 </tr>
               ) : (
-                coupons.map((c) => (
-                  <tr key={c._id}>
-                    <td>
-                      <div className="category-name-cell">
-                        <div className="category-icon-box">
-                          <Ticket size={18} color="#ff5722" />
+                coupons.map((c) => {
+                  const catList = Array.isArray(c.applicableCategories)
+                    ? c.applicableCategories
+                    : [];
+                  const prodList = Array.isArray(c.applicableProducts)
+                    ? c.applicableProducts
+                    : [];
+                  const isSitewide = catList.length === 0 && prodList.length === 0;
+
+                  return (
+                    <tr key={c._id}>
+                      <td>
+                        <div className="category-name-cell">
+                          <div className="category-icon-box">
+                            <Ticket size={18} color="#ff5722" />
+                          </div>
+                          <div>
+                            <div className="category-title">{c.code}</div>
+                            <div className="category-desc">{c.title}</div>
+                          </div>
                         </div>
-                        <div>
-                          <div className="category-title">{c.code}</div>
-                          <div className="category-desc">{c.title}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <span className="items-count-pill">
-                        {c.discountType === 'flat'
-                          ? `₹${Number(c.discountValue).toLocaleString('en-IN')} OFF`
-                          : `${c.discountValue}% OFF`}
-                      </span>
-                    </td>
-                    <td>
-                      {c.minOrderAmount > 0
-                        ? `₹${Number(c.minOrderAmount).toLocaleString('en-IN')}`
-                        : 'No minimum'}
-                    </td>
-                    <td>
-                      <div className="status-switch-wrap">
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={c.isActive}
-                          disabled={togglingId === c._id}
-                          onClick={() => handleToggle(c)}
-                          className={`switch-toggle ${c.isActive ? 'is-on' : ''}`}
-                        >
-                          <span className="switch-knob" />
-                        </button>
-                        <span className={`status-label-text ${c.isActive ? 'active' : 'inactive'}`}>
-                          • {c.isActive ? 'Active' : 'Paused'}
+                      </td>
+                      <td>
+                        <span className="items-count-pill">
+                          {c.discountType === 'flat'
+                            ? `₹${Number(c.discountValue).toLocaleString('en-IN')} OFF`
+                            : `${c.discountValue}% OFF`}
                         </span>
-                      </div>
-                    </td>
-                    <td>
-                      <div className="category-actions">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(c)}
-                          className="cat-action-btn"
-                          title="Edit Coupon"
-                        >
-                          <Pencil size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(c)}
-                          className="cat-action-btn delete"
-                          title="Delete Coupon"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                      </td>
+                      <td>
+                        <div className="coupon-scope-badges">
+                          {isSitewide ? (
+                            <span className="coupon-scope-pill">All Products</span>
+                          ) : (
+                            <>
+                              {catList.length > 0 && (
+                                <span
+                                  className="coupon-scope-pill is-category"
+                                  title={catList.map((cat) => cat?.name || cat).join(', ')}
+                                >
+                                  <Layers size={11} />
+                                  {catList.length === 1
+                                    ? catList[0]?.name || '1 Category'
+                                    : `${catList.length} Categories`}
+                                </span>
+                              )}
+                              {prodList.length > 0 && (
+                                <span
+                                  className="coupon-scope-pill is-product"
+                                  title={prodList.map((prod) => prod?.name || prod).join(', ')}
+                                >
+                                  <Package size={11} />
+                                  {prodList.length === 1
+                                    ? prodList[0]?.name || '1 Product'
+                                    : `${prodList.length} Products`}
+                                </span>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </td>
+                      <td>
+                        {c.minOrderAmount > 0
+                          ? `₹${Number(c.minOrderAmount).toLocaleString('en-IN')}`
+                          : 'No minimum'}
+                      </td>
+                      <td>
+                        <div className="status-switch-wrap">
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={c.isActive}
+                            disabled={togglingId === c._id}
+                            onClick={() => handleToggle(c)}
+                            className={`switch-toggle ${c.isActive ? 'is-on' : ''}`}
+                          >
+                            <span className="switch-knob" />
+                          </button>
+                          <span className={`status-label-text ${c.isActive ? 'active' : 'inactive'}`}>
+                            • {c.isActive ? 'Active' : 'Paused'}
+                          </span>
+                        </div>
+                      </td>
+                      <td>
+                        <div className="category-actions">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(c)}
+                            className="cat-action-btn"
+                            title="Edit Coupon"
+                          >
+                            <Pencil size={15} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(c)}
+                            className="cat-action-btn delete"
+                            title="Delete Coupon"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -18649,16 +34092,34 @@ export default function AdminCoupons() {
         >
           <form
             onSubmit={handleSaveCoupon}
-            className="block-modal-card"
-            style={{ maxWidth: '480px', textAlign: 'left' }}
+            className="block-modal-card coupon-modal-card"
             role="dialog"
             aria-modal="true"
           >
-            <h2 style={{ marginBottom: '12px' }}>
-              {editingCoupon ? `Edit ${editingCoupon.code}` : 'Create Promo Coupon'}
-            </h2>
+            <div className="coupon-modal-header">
+              <div className="coupon-modal-title-wrap">
+                <div className="coupon-modal-icon">
+                  <Ticket size={18} />
+                </div>
+                <div>
+                  <h2>{editingCoupon ? `Edit ${editingCoupon.code}` : 'Create Promo Coupon'}</h2>
+                  <p className="coupon-modal-subtitle">
+                    Configure discount rules and target categories or specific products
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="coupon-modal-close"
+                onClick={() => setShowModal(false)}
+                disabled={saving}
+                aria-label="Close modal"
+              >
+                <X size={16} />
+              </button>
+            </div>
 
-            <div style={{ display: 'grid', gap: '12px' }}>
+            <div className="coupon-form-grid">
               <div className="cat-two-col">
                 <div className="cat-field">
                   <label htmlFor="coupon-code">Coupon Code *</label>
@@ -18687,17 +34148,30 @@ export default function AdminCoupons() {
                 </div>
               </div>
 
-              <div className="cat-field">
-                <label htmlFor="coupon-title">Offer Title *</label>
-                <input
-                  id="coupon-title"
-                  type="text"
-                  required
-                  value={form.title}
-                  onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  placeholder="Save 10% on robotics hardware"
-                  className="cat-input"
-                />
+              <div className="cat-two-col">
+                <div className="cat-field">
+                  <label htmlFor="coupon-title">Offer Title *</label>
+                  <input
+                    id="coupon-title"
+                    type="text"
+                    required
+                    value={form.title}
+                    onChange={(e) => setForm({ ...form, title: e.target.value })}
+                    placeholder="Save 10% on robotics hardware"
+                    className="cat-input"
+                  />
+                </div>
+                <div className="cat-field">
+                  <label htmlFor="coupon-desc">Description (Optional)</label>
+                  <input
+                    id="coupon-desc"
+                    type="text"
+                    value={form.description}
+                    onChange={(e) => setForm({ ...form, description: e.target.value })}
+                    placeholder="Valid on select items"
+                    className="cat-input"
+                  />
+                </div>
               </div>
 
               <div className="cat-two-col">
@@ -18752,9 +34226,108 @@ export default function AdminCoupons() {
                   />
                 </div>
               </div>
+
+              <div className="coupon-scope-box">
+                <div className="coupon-scope-top">
+                  <div>
+                    <div className="coupon-scope-title">
+                      Coupon Eligibility (Categories &amp; Products)
+                    </div>
+                    <div className="coupon-scope-sub">
+                      {totalSelectedScope === 0
+                        ? 'Applies storewide to all products.'
+                        : `Restricted to ${form.applicableCategories.length} category(ies) and ${form.applicableProducts.length} product(s).`}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="coupon-scope-segmented" role="tablist">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={scopeTab === 'all'}
+                    onClick={() => {
+                      setScopeTab('all');
+                      setForm((prev) => ({
+                        ...prev,
+                        applicableCategories: [],
+                        applicableProducts: [],
+                      }));
+                    }}
+                    className={`coupon-scope-seg-btn ${scopeTab === 'all' ? 'active' : ''}`}
+                  >
+                    All Products
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={scopeTab === 'categories'}
+                    onClick={() => setScopeTab('categories')}
+                    className={`coupon-scope-seg-btn ${scopeTab === 'categories' ? 'active' : ''}`}
+                  >
+                    <Layers size={13} />
+                    Categories
+                    <span className="coupon-scope-seg-count">
+                      {form.applicableCategories.length}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={scopeTab === 'products'}
+                    onClick={() => setScopeTab('products')}
+                    className={`coupon-scope-seg-btn ${scopeTab === 'products' ? 'active' : ''}`}
+                  >
+                    <Package size={13} />
+                    Products
+                    <span className="coupon-scope-seg-count">
+                      {form.applicableProducts.length}
+                    </span>
+                  </button>
+                </div>
+
+                {scopeTab === 'all' ? (
+                  <div className="coupon-scope-all-banner">
+                    <span>
+                      This coupon applies to <strong>all products</strong> across every category.
+                    </span>
+                  </div>
+                ) : scopeTab === 'categories' ? (
+                  <ScopeMultiPicker
+                    items={filteredCategories}
+                    selectedIds={form.applicableCategories}
+                    lookupMap={categoryLookup}
+                    onToggle={(id) => toggleScopeId('applicableCategories', id)}
+                    onRemove={(id) => toggleScopeId('applicableCategories', id)}
+                    searchValue={categorySearch}
+                    onSearchChange={setCategorySearch}
+                    searchPlaceholder="Filter categories by name..."
+                    emptyMessage="No categories found."
+                    renderMeta={(cat) =>
+                      `${cat.productCount ?? 0} ${cat.productCount === 1 ? 'product' : 'products'}`
+                    }
+                  />
+                ) : (
+                  <ScopeMultiPicker
+                    items={filteredProducts}
+                    selectedIds={form.applicableProducts}
+                    lookupMap={allKnownProducts}
+                    onToggle={(id) => toggleScopeId('applicableProducts', id)}
+                    onRemove={(id) => toggleScopeId('applicableProducts', id)}
+                    searchValue={productSearch}
+                    onSearchChange={setProductSearch}
+                    searchPlaceholder="Search products by name, SKU, or category..."
+                    emptyMessage="No matching products found."
+                    showThumb
+                    renderMeta={(prod) =>
+                      `₹${Number(prod.salePrice || 0).toLocaleString('en-IN')}`
+                    }
+                  />
+                )}
+              </div>
             </div>
 
-            <div className="block-modal-actions" style={{ marginTop: '18px' }}>
+            <div className="block-modal-actions coupon-modal-footer">
               <button
                 type="button"
                 className="block-modal-cancel"
@@ -18763,7 +34336,7 @@ export default function AdminCoupons() {
               >
                 Cancel
               </button>
-              <button type="submit" className="btn-add-category" disabled={saving}>
+              <button type="submit" className="btn-add-category" style={{ border: 'none' }} disabled={saving}>
                 <Check size={14} /> {saving ? 'Saving...' : 'Save Coupon'}
               </button>
             </div>
@@ -22063,6 +37636,37 @@ export default function ProductFormPage() {
 ### File: `frontend/src/pages/admin/products/ProductsListPage.css`
 
 ```css
+.products-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-deal-manager {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid #ffd5c2;
+  background-color: var(--primary-light);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-deal-manager:hover {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
 .products-admin-page {
   display: flex;
   flex-direction: column;
@@ -22230,6 +37834,18 @@ export default function ProductFormPage() {
     flex: 1;
   }
 }
+
+@media (max-width: 640px) {
+  .products-header-actions {
+    width: 100%;
+  }
+
+  .products-header-actions .btn-deal-manager,
+  .products-header-actions .btn-add-category {
+    flex: 1;
+    justify-content: center;
+  }
+}
 ```
 
 ### File: `frontend/src/pages/admin/products/ProductsListPage.jsx`
@@ -22247,9 +37863,11 @@ import {
   Trash2,
   ChevronLeft,
   ChevronRight,
+  Flame,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
+import DealOfTheDayModal from '@/components/admin/modals/DealOfTheDayModal';
 import MobifysSelect from '@/components/common/MobifysSelect';
 import PageLimitInput from '@/components/common/PageLimitInput';
 import '@/styles/adminList.css';
@@ -22262,7 +37880,7 @@ export default function ProductsList() {
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [stockFilter, setStockFilter] = useState('all');
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(8);
+  const [limit, setLimit] = useState(10);
   const [pagination, setPagination] = useState({
     currentPage: 1,
     totalPages: 1,
@@ -22275,6 +37893,7 @@ export default function ProductsList() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [confirmDeleteChecked, setConfirmDeleteChecked] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [showDealsModal, setShowDealsModal] = useState(false);
 
   const { register, control, handleSubmit, reset } = useForm({
     defaultValues: { search: '' },
@@ -22399,9 +38018,18 @@ export default function ProductsList() {
           <h1>Products</h1>
           <p>Manage autonomous hardware inventory, colorways, unit allocation, and pricing.</p>
         </div>
-        <Link to="/admin/products/new" className="btn-add-category">
-          <Plus size={15} /> Add Product
-        </Link>
+        <div className="products-header-actions">
+          <button
+            type="button"
+            onClick={() => setShowDealsModal(true)}
+            className="btn-deal-manager"
+          >
+            <Flame size={15} /> Deal of the Day
+          </button>
+          <Link to="/admin/products/new" className="btn-add-category">
+            <Plus size={15} /> Add Product
+          </Link>
+        </div>
       </div>
 
       <div className="categories-toolbar">
@@ -22700,6 +38328,11 @@ export default function ProductsList() {
           </div>
         </div>
       )}
+
+      <DealOfTheDayModal
+        isOpen={showDealsModal}
+        onClose={() => setShowDealsModal(false)}
+      />
     </div>
   );
 }
@@ -23735,6 +39368,986 @@ export default function AdminProfile() {
 }
 ```
 
+### File: `frontend/src/pages/admin/reviews/ReviewsPage.css`
+
+```css
+.reviews-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.reviews-stat-card {
+  background-color: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.reviews-stat-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.reviews-stat-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.reviews-stat-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-dark);
+  line-height: 1.2;
+}
+
+.reviews-stat-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.reviews-stat-icon.is-orange {
+  background-color: var(--primary-light);
+  color: var(--primary);
+}
+
+.reviews-stat-icon.is-amber {
+  background-color: #fffbeb;
+  color: #d97706;
+}
+
+.reviews-stat-icon.is-green {
+  background-color: var(--success-bg);
+  color: var(--success-text);
+}
+
+.reviews-stat-icon.is-rose {
+  background-color: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.reviews-toolbar {
+  background-color: #ffffff;
+  padding: 18px 20px;
+  border-radius: 16px;
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.reviews-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.reviews-filters-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.reviews-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.reviews-filter-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.reviews-product-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 210px;
+}
+
+.reviews-product-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid #ffe4d6;
+  background-color: #ffffff;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.reviews-product-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-dark);
+  text-decoration: none;
+}
+
+.reviews-product-name:hover {
+  color: var(--primary);
+}
+
+.reviews-product-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.reviews-cat-pill {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.reviews-customer-link {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dark);
+  text-decoration: none;
+}
+
+.reviews-customer-link:hover {
+  color: var(--primary);
+}
+
+.reviews-stars-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.reviews-rating-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.reviews-rating-num {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.reviews-comment-cell {
+  max-width: 320px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #334155;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.reviews-comment-empty {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--text-light);
+}
+
+.reviews-detail-card {
+  max-width: 540px !important;
+  text-align: left !important;
+}
+
+.reviews-detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.reviews-detail-header h2 {
+  text-align: left !important;
+  margin: 0;
+  font-size: 17px;
+}
+
+.reviews-detail-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid var(--border-color);
+  font-size: 12px;
+}
+
+.reviews-detail-comment {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: #ffffff;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text-dark);
+  white-space: pre-wrap;
+}
+
+@media (max-width: 960px) {
+  .reviews-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .reviews-filters-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .reviews-stats-grid,
+  .reviews-filters-grid,
+  .reviews-detail-meta {
+    grid-template-columns: 1fr;
+  }
+}
+```
+
+### File: `frontend/src/pages/admin/reviews/ReviewsPage.jsx`
+
+```jsx
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Search,
+  X,
+  RotateCcw,
+  Star,
+  Trash2,
+  Eye,
+  ChevronLeft,
+  ChevronRight,
+  MessageSquareText,
+  ThumbsUp,
+  AlertTriangle,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import axiosInstance from '@/api/axiosInstance';
+import MobifysSelect from '@/components/common/MobifysSelect';
+import PageLimitInput from '@/components/common/PageLimitInput';
+import '@/styles/adminConfirmModal.css';
+import '@/styles/adminList.css';
+import './ReviewsPage.css';
+
+const RATING_OPTIONS = [
+  { value: 'all', label: 'All Ratings' },
+  { value: '5', label: '5 Stars' },
+  { value: '4', label: '4 Stars' },
+  { value: '3', label: '3 Stars' },
+  { value: '2', label: '2 Stars' },
+  { value: '1', label: '1 Star' },
+];
+
+const SORT_OPTIONS = [
+  { value: 'newest', label: 'Newest First' },
+  { value: 'oldest', label: 'Oldest First' },
+  { value: 'highest', label: 'Highest Rating' },
+  { value: 'lowest', label: 'Lowest Rating' },
+];
+
+const renderStars = (rating = 0) => (
+  <span className="reviews-stars-wrap" aria-label={`${rating} out of 5 stars`}>
+    {[1, 2, 3, 4, 5].map((star) => (
+      <Star
+        key={star}
+        size={13}
+        fill={star <= rating ? '#f59e0b' : 'none'}
+        color={star <= rating ? '#f59e0b' : '#cbd5e1'}
+      />
+    ))}
+  </span>
+);
+
+const formatReviewDate = (isoDate) => {
+  if (!isoDate) return '—';
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+};
+
+export default function AdminReviewsPage() {
+  const [reviews, setReviews] = useState([]);
+  const [stats, setStats] = useState({
+    totalReviews: 0,
+    averageRating: 0,
+    fiveStarCount: 0,
+    lowRatingCount: 0,
+  });
+  const [categories, setCategories] = useState([]);
+  const [products, setProducts] = useState([]);
+
+  const [searchInput, setSearchInput] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [productFilter, setProductFilter] = useState('all');
+  const [ratingFilter, setRatingFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('newest');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [pagination, setPagination] = useState({
+    currentPage: 1,
+    totalPages: 1,
+    totalReviews: 0,
+    showingFrom: 0,
+    showingTo: 0,
+  });
+
+  const [loading, setLoading] = useState(true);
+  const [activeReview, setActiveReview] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      axiosInstance.get('/admin/categories', { params: { page: 1, limit: 100 } }),
+      axiosInstance.get('/admin/products', { params: { page: 1, limit: 100 } }),
+    ])
+      .then(([catRes, prodRes]) => {
+        if (!active) return;
+        setCategories(catRes.data?.categories || []);
+        setProducts(prodRes.data?.products || []);
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const fetchReviews = useCallback(async () => {
+    const { data } = await axiosInstance.get('/admin/reviews', {
+      params: {
+        search: appliedSearch,
+        category: categoryFilter,
+        productId: productFilter,
+        rating: ratingFilter,
+        sort: sortBy,
+        page,
+        limit,
+      },
+    });
+    return data;
+  }, [appliedSearch, categoryFilter, productFilter, ratingFilter, sortBy, page, limit]);
+
+  useEffect(() => {
+    let active = true;
+    fetchReviews()
+      .then((data) => {
+        if (!active) return;
+        setReviews(data.reviews || []);
+        if (data.stats) setStats(data.stats);
+        if (data.pagination) setPagination(data.pagination);
+      })
+      .catch((err) => {
+        if (active) toast.error(err.response?.data?.message || 'Failed to load reviews');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [fetchReviews]);
+
+  const reloadReviews = async () => {
+    try {
+      setLoading(true);
+      const data = await fetchReviews();
+      setReviews(data.reviews || []);
+      if (data.stats) setStats(data.stats);
+      if (data.pagination) setPagination(data.pagination);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to refresh reviews');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const categoryOptions = useMemo(
+    () => [
+      { value: 'all', label: 'All Categories' },
+      ...categories.map((cat) => ({ value: String(cat._id), label: cat.name })),
+    ],
+    [categories]
+  );
+
+  const visibleProductsForDropdown = useMemo(() => {
+    if (categoryFilter === 'all') return products;
+    return products.filter(
+      (prod) => String(prod.category?._id || prod.category || '') === categoryFilter
+    );
+  }, [products, categoryFilter]);
+
+  const productOptions = useMemo(
+    () => [
+      { value: 'all', label: 'All Products' },
+      ...visibleProductsForDropdown.map((prod) => ({
+        value: String(prod._id),
+        label: prod.name,
+      })),
+    ],
+    [visibleProductsForDropdown]
+  );
+
+  const handleCategoryChange = (nextCategory) => {
+    setCategoryFilter(nextCategory);
+    setPage(1);
+    if (nextCategory !== 'all' && productFilter !== 'all') {
+      const stillMatches = products.some(
+        (prod) =>
+          String(prod._id) === productFilter &&
+          String(prod.category?._id || prod.category || '') === nextCategory
+      );
+      if (!stillMatches) {
+        setProductFilter('all');
+      }
+    }
+  };
+
+  const handleResetFilters = () => {
+    setSearchInput('');
+    setAppliedSearch('');
+    setCategoryFilter('all');
+    setProductFilter('all');
+    setRatingFilter('all');
+    setSortBy('newest');
+    setPage(1);
+  };
+
+  const handleDeleteReview = async () => {
+    if (!deleteTarget?.product?._id || !deleteTarget?._id) return;
+    try {
+      setDeleting(true);
+      const { data } = await axiosInstance.delete(
+        `/admin/reviews/${deleteTarget.product._id}/${deleteTarget._id}`
+      );
+      toast.success(data.message || 'Review deleted');
+      setDeleteTarget(null);
+      if (activeReview?._id === deleteTarget._id) {
+        setActiveReview(null);
+      }
+      await reloadReviews();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to delete review');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <div className="categories-page">
+      <div className="categories-header-row">
+        <div>
+          <h1>Product Reviews</h1>
+          <p>
+            Inspect customer feedback across products, filter by category or specific product, and
+            moderate reviews
+          </p>
+        </div>
+      </div>
+
+      <div className="reviews-stats-grid">
+        <div className="reviews-stat-card">
+          <div className="reviews-stat-copy">
+            <span className="reviews-stat-label">Matching Reviews</span>
+            <div className="reviews-stat-value">{stats.totalReviews}</div>
+          </div>
+          <div className="reviews-stat-icon is-orange">
+            <MessageSquareText size={19} />
+          </div>
+        </div>
+        <div className="reviews-stat-card">
+          <div className="reviews-stat-copy">
+            <span className="reviews-stat-label">Average Rating</span>
+            <div className="reviews-stat-value">
+              {stats.averageRating ? stats.averageRating.toFixed(1) : '0.0'} ★
+            </div>
+          </div>
+          <div className="reviews-stat-icon is-amber">
+            <Star size={19} fill="#d97706" />
+          </div>
+        </div>
+        <div className="reviews-stat-card">
+          <div className="reviews-stat-copy">
+            <span className="reviews-stat-label">5-Star Reviews</span>
+            <div className="reviews-stat-value">{stats.fiveStarCount}</div>
+          </div>
+          <div className="reviews-stat-icon is-green">
+            <ThumbsUp size={19} />
+          </div>
+        </div>
+        <div className="reviews-stat-card">
+          <div className="reviews-stat-copy">
+            <span className="reviews-stat-label">Low Ratings (1–2 ★)</span>
+            <div className="reviews-stat-value">{stats.lowRatingCount}</div>
+          </div>
+          <div className="reviews-stat-icon is-rose">
+            <AlertTriangle size={19} />
+          </div>
+        </div>
+      </div>
+
+      <div className="reviews-toolbar">
+        <div className="reviews-search-row">
+          <div className="categories-search-group">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setPage(1);
+                setAppliedSearch(searchInput.trim());
+              }}
+              className="categories-search-box"
+            >
+              <Search className="categories-search-icon" size={16} />
+              <input
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Search by reviewer, comment, product name, or SKU..."
+                className="categories-search-input"
+              />
+              {(searchInput || appliedSearch) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInput('');
+                    setAppliedSearch('');
+                    setPage(1);
+                  }}
+                  title="Clear search"
+                  className="categories-clear-btn"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </form>
+            <button
+              type="button"
+              onClick={() => {
+                setPage(1);
+                setAppliedSearch(searchInput.trim());
+              }}
+              className="btn-search-submit"
+            >
+              Search
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            className="btn-reset-filters"
+            title="Reset all filters"
+          >
+            <RotateCcw size={14} /> Reset Filters
+          </button>
+        </div>
+
+        <div className="reviews-filters-grid">
+          <div className="reviews-filter-field">
+            <span className="reviews-filter-label">Category</span>
+            <MobifysSelect
+              id="review-category-filter"
+              variant="field"
+              value={categoryFilter}
+              onChange={handleCategoryChange}
+              options={categoryOptions}
+            />
+          </div>
+          <div className="reviews-filter-field">
+            <span className="reviews-filter-label">Specific Product</span>
+            <MobifysSelect
+              id="review-product-filter"
+              variant="field"
+              value={productFilter}
+              onChange={(val) => {
+                setProductFilter(val);
+                setPage(1);
+              }}
+              options={productOptions}
+            />
+          </div>
+          <div className="reviews-filter-field">
+            <span className="reviews-filter-label">Rating</span>
+            <MobifysSelect
+              id="review-rating-filter"
+              variant="field"
+              value={ratingFilter}
+              onChange={(val) => {
+                setRatingFilter(val);
+                setPage(1);
+              }}
+              options={RATING_OPTIONS}
+            />
+          </div>
+          <div className="reviews-filter-field">
+            <span className="reviews-filter-label">Sort By</span>
+            <MobifysSelect
+              id="review-sort-filter"
+              variant="field"
+              value={sortBy}
+              onChange={(val) => {
+                setSortBy(val);
+                setPage(1);
+              }}
+              options={SORT_OPTIONS}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="categories-table-card">
+        <div className="categories-table-scroll">
+          <table className="categories-table">
+            <thead>
+              <tr>
+                <th>Product &amp; Category</th>
+                <th>Customer</th>
+                <th>Rating</th>
+                <th>Review Comment</th>
+                <th>Date</th>
+                <th style={{ textAlign: 'right' }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="table-empty-cell">
+                    Loading reviews...
+                  </td>
+                </tr>
+              ) : reviews.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="table-empty-cell">
+                    No reviews match the selected filters.
+                  </td>
+                </tr>
+              ) : (
+                reviews.map((rev) => (
+                  <tr key={`${rev.product?._id}-${rev._id}`}>
+                    <td>
+                      <div className="reviews-product-cell">
+                        {rev.product?.image && (
+                          <img
+                            src={rev.product.image}
+                            alt={rev.product.name}
+                            className="reviews-product-thumb"
+                          />
+                        )}
+                        <div>
+                          <Link
+                            to={`/admin/products/edit/${rev.product?._id}`}
+                            className="reviews-product-name"
+                          >
+                            {rev.product?.name || 'Unknown Product'}
+                          </Link>
+                          <div className="reviews-product-meta">
+                            {rev.category?.name && (
+                              <span className="reviews-cat-pill">{rev.category.name}</span>
+                            )}
+                            {rev.product?.sku && <span>{rev.product.sku}</span>}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      {rev.userId ? (
+                        <Link to={`/admin/users/${rev.userId}`} className="reviews-customer-link">
+                          {rev.userName || 'Customer'}
+                        </Link>
+                      ) : (
+                        <span>{rev.userName || 'Customer'}</span>
+                      )}
+                    </td>
+                    <td>
+                      <div className="reviews-rating-row">
+                        {renderStars(rev.rating)}
+                        <span className="reviews-rating-num">{rev.rating}.0</span>
+                      </div>
+                    </td>
+                    <td>
+                      {rev.comment ? (
+                        <div className="reviews-comment-cell" title={rev.comment}>
+                          {rev.comment}
+                        </div>
+                      ) : (
+                        <span className="reviews-comment-empty">No written comment</span>
+                      )}
+                    </td>
+                    <td style={{ whiteSpace: 'nowrap' }}>{formatReviewDate(rev.createdAt)}</td>
+                    <td>
+                      <div className="category-actions">
+                        <button
+                          type="button"
+                          onClick={() => setActiveReview(rev)}
+                          className="cat-action-btn"
+                          title="Inspect Review"
+                        >
+                          <Eye size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(rev)}
+                          className="cat-action-btn delete"
+                          title="Delete Review"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="categories-footer">
+          <div className="categories-footer-left">
+            <div>
+              Showing <strong>{pagination.showingFrom}</strong>–
+              <strong>{pagination.showingTo}</strong> of{' '}
+              <strong>{pagination.totalReviews}</strong> reviews
+            </div>
+            <span className="footer-limit-dot" aria-hidden="true">•</span>
+            <PageLimitInput
+              id="reviews-page-limit"
+              value={limit}
+              onChange={(nextLimit) => {
+                setLimit(nextLimit);
+                setPage(1);
+              }}
+            />
+          </div>
+
+          <div className="categories-footer-right">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="cat-page-nav-btn"
+            >
+              <ChevronLeft size={14} />
+            </button>
+            {Array.from({ length: pagination.totalPages }, (_, i) => i + 1).map((pageNum) => (
+              <button
+                key={pageNum}
+                type="button"
+                onClick={() => setPage(pageNum)}
+                className={page === pageNum ? 'page-btn active' : 'page-btn'}
+              >
+                {pageNum}
+              </button>
+            ))}
+            <button
+              type="button"
+              disabled={page >= pagination.totalPages}
+              onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
+              className="cat-page-nav-btn"
+            >
+              <ChevronRight size={14} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {activeReview && (
+        <div
+          className="block-modal-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveReview(null);
+          }}
+        >
+          <div className="block-modal-card reviews-detail-card" role="dialog" aria-modal="true">
+            <div className="reviews-detail-header">
+              <h2>Review Details</h2>
+              <button
+                type="button"
+                onClick={() => setActiveReview(null)}
+                className="cat-action-btn"
+                aria-label="Close review details"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="reviews-detail-meta">
+              <div>
+                <strong>Product:</strong> {activeReview.product?.name}
+                {activeReview.category?.name ? ` (${activeReview.category.name})` : ''}
+              </div>
+              <div>
+                <strong>Reviewer:</strong> {activeReview.userName}
+              </div>
+              <div className="reviews-rating-row">
+                <strong>Rating:</strong> {renderStars(activeReview.rating)} ({activeReview.rating}/5)
+              </div>
+              <div>
+                <strong>Submitted:</strong> {formatReviewDate(activeReview.createdAt)}
+              </div>
+            </div>
+
+            <div className="reviews-detail-comment">
+              {activeReview.comment || 'No written comment provided.'}
+            </div>
+
+            <div className="block-modal-actions" style={{ justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                className="block-modal-cancel"
+                onClick={() => setActiveReview(null)}
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                className="block-modal-confirm"
+                onClick={() => setDeleteTarget(activeReview)}
+              >
+                Delete Review
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div
+          className="block-modal-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !deleting) setDeleteTarget(null);
+          }}
+        >
+          <div className="block-modal-card" role="dialog" aria-modal="true">
+            <div className="block-modal-icon">
+              <Trash2 size={22} />
+            </div>
+            <h2>Delete this review?</h2>
+            <p>
+              Remove {deleteTarget.userName}&apos;s {deleteTarget.rating}-star review from{' '}
+              <strong>{deleteTarget.product?.name}</strong>? The product&apos;s average rating will
+              be recalculated.
+            </p>
+            <div className="block-modal-actions">
+              <button
+                type="button"
+                className="block-modal-cancel"
+                onClick={() => setDeleteTarget(null)}
+                disabled={deleting}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="block-modal-confirm"
+                onClick={handleDeleteReview}
+                disabled={deleting}
+              >
+                {deleting ? 'Deleting...' : 'Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
+### File: `frontend/src/pages/admin/users/UserAvatar.jsx`
+
+```jsx
+import { useState } from 'react';
+
+const getInitials = (name = '') =>
+  name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2) || '?';
+
+/**
+ * Renders a user's profile avatar with graceful initials fallback and
+ * optional click-to-preview trigger when an image is available.
+ */
+export default function UserAvatar({ user, size = 'sm', onPreview }) {
+  const [failedSrc, setFailedSrc] = useState('');
+
+  const profileImage = user?.profileImage || '';
+  const hasImage = Boolean(profileImage && failedSrc !== profileImage);
+  const initials = getInitials(user?.name);
+  const isLarge = size === 'lg';
+
+  if (hasImage) {
+    return (
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          onPreview?.(user);
+        }}
+        className={isLarge ? 'details-avatar-btn' : 'user-avatar-btn'}
+        title="Click to preview image"
+        aria-label={`Preview ${user?.name || 'user'} profile image`}
+      >
+        <img
+          src={profileImage}
+          alt={user?.name || 'User'}
+          referrerPolicy="no-referrer"
+          onError={() => setFailedSrc(profileImage)}
+          className={isLarge ? 'details-avatar-lg-img' : 'user-avatar-img'}
+        />
+      </button>
+    );
+  }
+
+  return (
+    <div className={isLarge ? 'details-avatar-lg' : 'user-avatar-initials'}>
+      {initials}
+    </div>
+  );
+}
+```
+
 ### File: `frontend/src/pages/admin/users/UserDetailsPage.css`
 
 ```css
@@ -23761,6 +40374,31 @@ export default function AdminProfile() {
   align-items: center;
   gap: 16px;
   min-width: 0;
+}
+
+.details-avatar-btn {
+  padding: 0;
+  border: 2px solid var(--border-color);
+  background: #f9fafb;
+  border-radius: 16px;
+  display: inline-flex;
+  flex-shrink: 0;
+  overflow: hidden;
+  cursor: zoom-in;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.details-avatar-btn:hover {
+  transform: scale(1.04);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px var(--primary-light);
+}
+
+.details-avatar-lg-img {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  display: block;
 }
 
 .details-avatar-lg {
@@ -23958,6 +40596,8 @@ import { ArrowLeft, Ban, CheckCircle, MapPin, Mail, Phone } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import BlockConfirmModal from '@/components/admin/modals/BlockConfirmModal';
+import ImagePreviewModal from '@/components/admin/modals/ImagePreviewModal';
+import UserAvatar from './UserAvatar';
 import './UserDetailsPage.css';
 
 export default function UserDetails() {
@@ -23966,6 +40606,7 @@ export default function UserDetails() {
   const [addresses, setAddresses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
   const loadDetails = useCallback(async () => {
@@ -24018,9 +40659,7 @@ export default function UserDetails() {
     <div className="user-details-page">
       <div className="details-header-card">
         <div className="details-identity">
-          <div className="details-avatar-lg">
-            {user.name?.slice(0, 2).toUpperCase()}
-          </div>
+          <UserAvatar user={user} size="lg" onPreview={() => setPreviewOpen(true)} />
           <div>
             <div className="details-name-row">
               <h1>{user.name}</h1>
@@ -24091,6 +40730,13 @@ export default function UserDetails() {
         loading={actionLoading}
         onClose={() => setShowModal(false)}
         onConfirm={handleToggleBlock}
+      />
+
+      <ImagePreviewModal
+        imageUrl={previewOpen ? user.profileImage : ''}
+        title={user.name}
+        subtitle={user.email}
+        onClose={() => setPreviewOpen(false)}
       />
     </div>
   );
@@ -24384,6 +41030,22 @@ export default function UserDetails() {
   gap: 12px;
 }
 
+.user-avatar-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 50%;
+  display: inline-flex;
+  flex-shrink: 0;
+  cursor: zoom-in;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.user-avatar-btn:hover {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 3px var(--primary-light);
+}
+
 .user-avatar-img,
 .user-avatar-initials {
   width: 36px;
@@ -24593,8 +41255,10 @@ import {
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import BlockConfirmModal from '@/components/admin/modals/BlockConfirmModal';
+import ImagePreviewModal from '@/components/admin/modals/ImagePreviewModal';
 import MobifysSelect from '@/components/common/MobifysSelect';
 import PageLimitInput from '@/components/common/PageLimitInput';
+import UserAvatar from './UserAvatar';
 import './UsersListPage.css';
 
 const SORT_OPTIONS = [
@@ -24638,6 +41302,7 @@ export default function UsersList() {
   });
   const [loading, setLoading] = useState(true);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [previewUser, setPreviewUser] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
 
   const fetchUsers = useCallback(async () => {
@@ -24721,14 +41386,6 @@ export default function UsersList() {
       setLoading(false);
     }
   };
-
-  const getInitials = (name = '') =>
-    name
-      .split(' ')
-      .map((n) => n[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
 
   return (
     <div className="users-page">
@@ -24870,11 +41527,7 @@ export default function UsersList() {
                   <tr key={user._id}>
                     <td>
                       <div className="user-cell">
-                        {user.profileImage ? (
-                          <img src={user.profileImage} alt={user.name} className="user-avatar-img" />
-                        ) : (
-                          <div className="user-avatar-initials">{getInitials(user.name)}</div>
-                        )}
+                        <UserAvatar user={user} size="sm" onPreview={setPreviewUser} />
                         <div>
                           <div className="user-name">{user.name}</div>
                           <div className="user-sub">
@@ -24971,6 +41624,13 @@ export default function UsersList() {
         loading={actionLoading}
         onClose={() => setSelectedUser(null)}
         onConfirm={handleConfirmToggleBlock}
+      />
+
+      <ImagePreviewModal
+        imageUrl={previewUser?.profileImage}
+        title={previewUser?.name}
+        subtitle={previewUser?.email}
+        onClose={() => setPreviewUser(null)}
       />
     </div>
   );
@@ -25247,10 +41907,10 @@ export default function TermsPage({ audience = 'user' }) {
 ### File: `frontend/src/pages/user/account/AccountSecurityPage.jsx`
 
 ```jsx
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Mail, Lock, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, CheckCircle2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import { setUser } from '@/redux/slices/authSlice';
@@ -25280,6 +41940,7 @@ export default function AccountSecurity() {
   const [emailOtpSent, setEmailOtpSent] = useState(false);
   const [emailOtp, setEmailOtp] = useState('');
   const [emailLoading, setEmailLoading] = useState(false);
+  const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
 
   // Password toggles
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
@@ -25418,6 +42079,7 @@ export default function AccountSecurity() {
       setCurrentEmailVerified(false);
       setEmailOtp('');
       setEmailOtpSent(false);
+      setIsEmailModalOpen(false);
     } catch (err) {
       toast.error(err.response?.data?.message || 'OTP verification failed');
     } finally {
@@ -25425,7 +42087,7 @@ export default function AccountSecurity() {
     }
   };
 
-  const handleRestartEmailChange = () => {
+  const handleRestartEmailChange = useCallback(() => {
     currentEmailForm.reset({ currentEmail: '' });
     newEmailForm.reset({ newEmail: '' });
     setCurrentEmailOtp('');
@@ -25433,7 +42095,32 @@ export default function AccountSecurity() {
     setCurrentEmailVerified(false);
     setEmailOtp('');
     setEmailOtpSent(false);
+  }, [currentEmailForm, newEmailForm]);
+
+  const handleOpenEmailModal = () => {
+    handleRestartEmailChange();
+    setIsEmailModalOpen(true);
   };
+
+  const handleCloseEmailModal = () => {
+    if (emailLoading) return;
+    handleRestartEmailChange();
+    setIsEmailModalOpen(false);
+  };
+
+  useEffect(() => {
+    if (!isEmailModalOpen) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !emailLoading) {
+        handleRestartEmailChange();
+        setIsEmailModalOpen(false);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isEmailModalOpen, emailLoading, handleRestartEmailChange]);
 
   // Change Password
   const onChangePassword = async (values) => {
@@ -25455,199 +42142,320 @@ export default function AccountSecurity() {
         </div>
       </div>
 
-      {/* Section 1: Two-Step Email Verification */}
+      {/* Section 1: Minimal Email Verification Row + Focused OTP Modal */}
       <div className="account-card">
-        <div>
-          <h2>Email Address Verification</h2>
-          <p className="account-card-sub">
-            Current verified email: <strong>{currentEmail}</strong>
-          </p>
+        <div className="account-email-card-head">
+          <div>
+            <h2>Change Email Address</h2>
+            <p className="account-card-sub">
+              Manage the verified email linked to your Mobifys account.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleOpenEmailModal}
+            className="btn-account-dark"
+          >
+            Update Email
+          </button>
         </div>
 
-        <div className="account-email-box">
-          {!currentEmailVerified ? (
-            <form
-              onSubmit={currentEmailForm.handleSubmit(onSendCurrentEmailOtp, toastFirstFormError)}
-              noValidate
-            >
-              <div className="account-email-step-header">
-                <span className="account-email-step-badge">Step 1 of 2</span>
-                <label htmlFor="user-current-email-verify" className="account-email-step-title">
-                  <Mail size={13} />
-                  Verify Your Current Registered Email
-                </label>
-              </div>
-              <div className="account-inline-action-row" style={{ marginTop: '10px' }}>
-                <Controller
-                  name="currentEmail"
-                  control={currentEmailForm.control}
-                  rules={emailRules('Enter your current registered email address')}
-                  render={({ field }) => (
-                    <input
-                      id="user-current-email-verify"
-                      type="email"
-                      maxLength={EMAIL_MAX_LENGTH}
-                      value={field.value}
-                      onChange={(e) => {
-                        field.onChange(e.target.value);
-                        if (currentEmailOtpSent) {
-                          setCurrentEmailOtpSent(false);
-                          setCurrentEmailOtp('');
-                        }
-                      }}
-                      onBlur={field.onBlur}
-                      ref={field.ref}
-                      placeholder="Enter your current registered email"
-                      className={`account-email-input ${
-                        currentEmailForm.formState.errors.currentEmail ? 'has-error' : ''
-                      }`}
-                      disabled={emailLoading}
-                      aria-invalid={Boolean(currentEmailForm.formState.errors.currentEmail)}
-                    />
-                  )}
-                />
-                <button
-                  type="submit"
-                  disabled={emailLoading}
-                  className="btn-account-outline"
-                >
-                  {emailLoading && !currentEmailOtpSent ? (
-                    <OrbitLoader inline size="xs" label="Sending..." />
-                  ) : (
-                    'Send Verification OTP'
-                  )}
-                </button>
-              </div>
-              {currentEmailForm.formState.errors.currentEmail && (
-                <p className="account-field-error">
-                  {currentEmailForm.formState.errors.currentEmail.message}
-                </p>
-              )}
-
-              {currentEmailOtpSent && (
-                <div className="account-email-otp-row" style={{ marginTop: '12px' }}>
-                  <OtpInput
-                    value={currentEmailOtp}
-                    onChange={setCurrentEmailOtp}
-                    disabled={emailLoading}
-                    label="Current email 6-digit OTP"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleVerifyCurrentEmail}
-                    disabled={emailLoading || currentEmailOtp.length !== 6}
-                    className="btn-account-primary"
-                  >
-                    {emailLoading ? (
-                      <OrbitLoader inline size="xs" tone="light" label="Verifying..." />
-                    ) : (
-                      'Verify Current Email'
-                    )}
-                  </button>
-                </div>
-              )}
-            </form>
-          ) : (
-            <form
-              onSubmit={newEmailForm.handleSubmit(onSendEmailOtp, toastFirstFormError)}
-              noValidate
-            >
-              <div className="account-email-verified-banner">
-                <span className="account-email-verified-status">
-                  <CheckCircle2 size={15} />
-                  Current email verified ({currentEmail})
-                </span>
-                <button
-                  type="button"
-                  onClick={handleRestartEmailChange}
-                  disabled={emailLoading}
-                  className="account-email-restart-btn"
-                >
-                  Reset
-                </button>
-              </div>
-
-              <div className="account-email-step-header" style={{ marginTop: '12px' }}>
-                <span className="account-email-step-badge">Step 2 of 2</span>
-                <label htmlFor="user-new-email-verify" className="account-email-step-title">
-                  <Mail size={13} />
-                  Enter &amp; Verify Your New Email Address
-                </label>
-              </div>
-
-              <div className="account-inline-action-row" style={{ marginTop: '10px' }}>
-                <Controller
-                  name="newEmail"
-                  control={newEmailForm.control}
-                  rules={emailRules('Enter the new email address')}
-                  render={({ field }) => (
-                    <input
-                      id="user-new-email-verify"
-                      type="email"
-                      maxLength={EMAIL_MAX_LENGTH}
-                      value={field.value}
-                      onChange={(e) => {
-                        field.onChange(e.target.value);
-                        if (emailOtpSent) {
-                          setEmailOtpSent(false);
-                          setEmailOtp('');
-                        }
-                      }}
-                      onBlur={field.onBlur}
-                      ref={field.ref}
-                      placeholder="Enter new email address"
-                      className={`account-email-input ${
-                        newEmailForm.formState.errors.newEmail ? 'has-error' : ''
-                      }`}
-                      disabled={emailLoading}
-                      aria-invalid={Boolean(newEmailForm.formState.errors.newEmail)}
-                    />
-                  )}
-                />
-                <button
-                  type="submit"
-                  disabled={emailLoading}
-                  className="btn-account-outline"
-                >
-                  {emailLoading && !emailOtpSent ? (
-                    <OrbitLoader inline size="xs" label="Sending..." />
-                  ) : (
-                    'Send Verification OTP'
-                  )}
-                </button>
-              </div>
-              {newEmailForm.formState.errors.newEmail && (
-                <p className="account-field-error">
-                  {newEmailForm.formState.errors.newEmail.message}
-                </p>
-              )}
-
-              {emailOtpSent && (
-                <div className="account-email-otp-row" style={{ marginTop: '12px' }}>
-                  <OtpInput
-                    value={emailOtp}
-                    onChange={setEmailOtp}
-                    disabled={emailLoading}
-                    label="New email 6-digit OTP"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleVerifyEmailChange}
-                    disabled={emailLoading || emailOtp.length !== 6}
-                    className="btn-account-primary"
-                  >
-                    {emailLoading ? (
-                      <OrbitLoader inline size="xs" tone="light" label="Updating..." />
-                    ) : (
-                      'Verify & Update Email'
-                    )}
-                  </button>
-                </div>
-              )}
-            </form>
-          )}
+        <div className="account-email-summary-row">
+          <div className="account-email-summary-main">
+            <Mail size={16} className="account-email-summary-icon" />
+            <span className="account-email-summary-address">
+              {currentEmail || 'No email set'}
+            </span>
+          </div>
+          <span className="account-status-pill account-email-verified-pill"> 
+           Existing Email
+          </span>
         </div>
       </div>
+
+      {isEmailModalOpen && (
+        <div
+          className="account-confirm-backdrop"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              handleCloseEmailModal();
+            }
+          }}
+        >
+          <div
+            className="account-email-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="email-verify-modal-title"
+          >
+            <button
+              type="button"
+              onClick={handleCloseEmailModal}
+              disabled={emailLoading}
+              className="account-email-modal-close"
+              aria-label="Close email verification modal"
+            >
+              <X size={16} />
+            </button>
+
+            <div className="account-email-modal-icon">
+              <Mail size={20} />
+            </div>
+
+            <div className="account-email-modal-title-row">
+              <span className="account-email-step-badge">
+                Step {currentEmailVerified ? 2 : 1} of 2
+              </span>
+              <h3 id="email-verify-modal-title">
+                {currentEmailVerified ? 'Verify New Email' : 'Verify Current Email'}
+              </h3>
+            </div>
+
+            <p className="account-email-modal-desc">
+              {currentEmailVerified ? (
+                'Enter your new email address and confirm the 6-digit OTP sent to it.'
+              ) : (
+                <>
+                  Confirm ownership of <strong>{currentEmail}</strong> before entering a new
+                  email address.
+                </>
+              )}
+            </p>
+
+            {!currentEmailVerified ? (
+              <form
+                onSubmit={currentEmailForm.handleSubmit(
+                  onSendCurrentEmailOtp,
+                  toastFirstFormError
+                )}
+                className="account-email-modal-form"
+                noValidate
+              >
+                <div>
+                  <label
+                    htmlFor="user-current-email-verify"
+                    className="account-email-modal-label"
+                  >
+                    Current Registered Email
+                  </label>
+                  <Controller
+                    name="currentEmail"
+                    control={currentEmailForm.control}
+                    rules={emailRules('Enter your current registered email address')}
+                    render={({ field }) => (
+                      <input
+                        id="user-current-email-verify"
+                        type="email"
+                        maxLength={EMAIL_MAX_LENGTH}
+                        value={field.value}
+                        onChange={(e) => {
+                          field.onChange(e.target.value);
+                          if (currentEmailOtpSent) {
+                            setCurrentEmailOtpSent(false);
+                            setCurrentEmailOtp('');
+                          }
+                        }}
+                        onBlur={field.onBlur}
+                        ref={field.ref}
+                        placeholder="Enter your current registered email"
+                        className={`account-email-input account-email-input-full ${
+                          currentEmailForm.formState.errors.currentEmail ? 'has-error' : ''
+                        }`}
+                        disabled={emailLoading}
+                        aria-invalid={Boolean(currentEmailForm.formState.errors.currentEmail)}
+                      />
+                    )}
+                  />
+                  {currentEmailForm.formState.errors.currentEmail && (
+                    <p className="account-field-error">
+                      {currentEmailForm.formState.errors.currentEmail.message}
+                    </p>
+                  )}
+                </div>
+
+                {currentEmailOtpSent && (
+                  <div className="account-email-modal-otp-box">
+                    <div className="account-email-modal-otp-head">
+                      <span>6-Digit OTP</span>
+                      <button
+                        type="button"
+                        onClick={currentEmailForm.handleSubmit(
+                          onSendCurrentEmailOtp,
+                          toastFirstFormError
+                        )}
+                        disabled={emailLoading}
+                        className="account-email-resend-btn"
+                      >
+                        Resend
+                      </button>
+                    </div>
+                    <OtpInput
+                      value={currentEmailOtp}
+                      onChange={setCurrentEmailOtp}
+                      disabled={emailLoading}
+                      label="Current email 6-digit OTP"
+                    />
+                  </div>
+                )}
+
+                <div className="account-email-modal-actions">
+                  <button
+                    type="button"
+                    onClick={handleCloseEmailModal}
+                    disabled={emailLoading}
+                    className="account-confirm-cancel"
+                  >
+                    Cancel
+                  </button>
+                  {!currentEmailOtpSent ? (
+                    <button
+                      type="submit"
+                      disabled={emailLoading}
+                      className="btn-account-dark"
+                    >
+                      {emailLoading ? (
+                        <OrbitLoader inline size="xs" tone="light" label="Sending..." />
+                      ) : (
+                        'Send Verification OTP'
+                      )}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleVerifyCurrentEmail}
+                      disabled={emailLoading || currentEmailOtp.length !== 6}
+                      className="btn-account-primary"
+                    >
+                      {emailLoading ? (
+                        <OrbitLoader inline size="xs" tone="light" label="Verifying..." />
+                      ) : (
+                        'Verify Current Email'
+                      )}
+                    </button>
+                  )}
+                </div>
+              </form>
+            ) : (
+              <form
+                onSubmit={newEmailForm.handleSubmit(onSendEmailOtp, toastFirstFormError)}
+                className="account-email-modal-form"
+                noValidate
+              >
+                <div className="account-email-verified-banner">
+                  <span className="account-email-verified-status">
+                    <CheckCircle2 size={15} />
+                    Current email verified ({currentEmail})
+                  </span>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="user-new-email-verify"
+                    className="account-email-modal-label"
+                  >
+                    New Email Address
+                  </label>
+                  <Controller
+                    name="newEmail"
+                    control={newEmailForm.control}
+                    rules={emailRules('Enter the new email address')}
+                    render={({ field }) => (
+                      <input
+                        id="user-new-email-verify"
+                        type="email"
+                        maxLength={EMAIL_MAX_LENGTH}
+                        value={field.value}
+                        onChange={(e) => {
+                          field.onChange(e.target.value);
+                          if (emailOtpSent) {
+                            setEmailOtpSent(false);
+                            setEmailOtp('');
+                          }
+                        }}
+                        onBlur={field.onBlur}
+                        ref={field.ref}
+                        placeholder="Enter new email address"
+                        className={`account-email-input account-email-input-full ${
+                          newEmailForm.formState.errors.newEmail ? 'has-error' : ''
+                        }`}
+                        disabled={emailLoading}
+                        aria-invalid={Boolean(newEmailForm.formState.errors.newEmail)}
+                      />
+                    )}
+                  />
+                  {newEmailForm.formState.errors.newEmail && (
+                    <p className="account-field-error">
+                      {newEmailForm.formState.errors.newEmail.message}
+                    </p>
+                  )}
+                </div>
+
+                {emailOtpSent && (
+                  <div className="account-email-modal-otp-box">
+                    <div className="account-email-modal-otp-head">
+                      <span>6-Digit OTP</span>
+                      <button
+                        type="button"
+                        onClick={newEmailForm.handleSubmit(
+                          onSendEmailOtp,
+                          toastFirstFormError
+                        )}
+                        disabled={emailLoading}
+                        className="account-email-resend-btn"
+                      >
+                        Resend
+                      </button>
+                    </div>
+                    <OtpInput
+                      value={emailOtp}
+                      onChange={setEmailOtp}
+                      disabled={emailLoading}
+                      label="New email 6-digit OTP"
+                    />
+                  </div>
+                )}
+
+                <div className="account-email-modal-actions">
+                  <button
+                    type="button"
+                    onClick={handleRestartEmailChange}
+                    disabled={emailLoading}
+                    className="account-confirm-cancel"
+                  >
+                    Back
+                  </button>
+                  {!emailOtpSent ? (
+                    <button
+                      type="submit"
+                      disabled={emailLoading}
+                      className="btn-account-dark"
+                    >
+                      {emailLoading ? (
+                        <OrbitLoader inline size="xs" tone="light" label="Sending..." />
+                      ) : (
+                        'Send Verification OTP'
+                      )}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleVerifyEmailChange}
+                      disabled={emailLoading || emailOtp.length !== 6}
+                      className="btn-account-primary"
+                    >
+                      {emailLoading ? (
+                        <OrbitLoader inline size="xs" tone="light" label="Updating..." />
+                      ) : (
+                        'Verify & Update Email'
+                      )}
+                    </button>
+                  )}
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Section 2: Security & Password */}
       <form
@@ -25866,6 +42674,33 @@ export default function AccountSecurity() {
   width: 72px;
   height: 72px;
   flex: 0 0 72px;
+}
+
+.account-avatar-preview-btn {
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #fed7aa;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: zoom-in;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.account-avatar-preview-btn:hover {
+  transform: scale(1.04);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px var(--primary-light);
+}
+
+.account-avatar-preview-btn .account-identity-avatar {
+  width: 100%;
+  height: 100%;
+  border: none;
 }
 
 .account-identity-avatar {
@@ -26208,22 +43043,136 @@ export default function AccountSecurity() {
   letter-spacing: 0.03em;
 }
 
-/* Two-Step Email Change */
-.account-email-box {
-  padding: 16px;
-  border-radius: 14px;
-  background-color: #f9fafb;
-  border: 1px dashed #d1d5db;
+/* Two-Step Email Change (Minimal Row + Focused OTP Modal) */
+.account-email-card-head {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
 }
 
-.account-email-step-header {
+.account-email-summary-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background-color: #f9fafb;
+  border: 1px solid var(--border-color);
+}
+
+.account-email-summary-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.account-email-summary-icon {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.account-email-summary-address {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dark);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-email-verified-pill {
+  gap: 4px;
+  padding: 4px 10px;
+  font-size: 11px;
+}
+
+.account-email-modal {
+  position: relative;
+  width: 100%;
+  max-width: 450px;
+  padding: 24px;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
+}
+
+.account-email-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.account-email-modal-close:hover:not(:disabled) {
+  background-color: #f3f4f6;
+  color: var(--text-dark);
+}
+
+.account-email-modal-close:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.account-email-modal-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 12px;
+  border: 1px solid #ffe2d5;
+  border-radius: 14px;
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.account-email-modal-title-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.account-email-modal-title-row h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.account-email-modal-desc {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.account-email-modal-form {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.account-email-modal-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 6px;
 }
 
 .account-email-step-badge {
@@ -26237,36 +43186,27 @@ export default function AccountSecurity() {
   font-weight: 700;
 }
 
-.account-email-step-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-dark);
-}
-
-.account-inline-action-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
 .account-email-input {
   flex: 1;
   min-width: 220px;
   padding: 10px 14px;
   border-radius: 12px;
   border: 1px solid var(--border-color);
-  background-color: #ffffff;
+  background-color: #f9fafb;
   font-size: 13px;
   color: var(--text-dark);
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.account-email-input-full {
+  width: 100%;
+  min-width: 0;
 }
 
 .account-email-input:focus {
   outline: none;
   border-color: var(--primary);
+  background-color: #ffffff;
 }
 
 .account-email-input.has-error {
@@ -26274,16 +43214,55 @@ export default function AccountSecurity() {
   background-color: #fffafa;
 }
 
-.account-email-otp-row {
+.account-email-modal-otp-box {
+  padding: 14px;
+  border-radius: 12px;
+  background-color: #f9fafb;
+  border: 1px solid var(--border-color);
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.account-email-otp-row .otp-inputs {
-  width: auto;
+.account-email-modal-otp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+}
+
+.account-email-resend-btn {
+  border: none;
+  background: transparent;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.account-email-resend-btn:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.account-email-resend-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.account-email-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.account-email-modal-actions .account-confirm-cancel {
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .account-email-verified-banner {
@@ -26304,19 +43283,6 @@ export default function AccountSecurity() {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-
-.account-email-restart-btn {
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 600;
-  text-decoration: underline;
-}
-
-.account-email-restart-btn:hover {
-  color: var(--text-dark);
 }
 
 /* Confirmation Modal */
@@ -26432,16 +43398,19 @@ export default function AccountSecurity() {
     width: 100%;
   }
 
-  .account-email-input {
-    min-width: 0;
+  .account-email-card-head .btn-account-dark {
+    width: auto;
   }
 
-  .account-email-otp-row {
-    flex-direction: column;
-    align-items: stretch;
+  .account-email-modal {
+    padding: 20px 16px;
   }
 
-  .account-email-otp-row .otp-inputs {
+  .account-email-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .account-email-modal-actions button {
     width: 100%;
   }
 
@@ -27695,6 +44664,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { User, Phone, Save, Upload, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
+import ImagePreviewModal from '@/components/admin/modals/ImagePreviewModal';
 import { setUser } from '@/redux/slices/authSlice';
 import {
   NAME_MAX_LENGTH,
@@ -27727,6 +44697,7 @@ export default function UserProfile() {
   const [previewUrl, setPreviewUrl] = useState(authUser?.profileImage || '');
   const [imageFile, setImageFile] = useState(null);
   const [removeProfileImage, setRemoveProfileImage] = useState(false);
+  const [showImagePreview, setShowImagePreview] = useState(false);
   const [showRemoveImageModal, setShowRemoveImageModal] = useState(false);
   const [showSaveProfileModal, setShowSaveProfileModal] = useState(false);
   const [pendingProfileValues, setPendingProfileValues] = useState(null);
@@ -27925,11 +44896,20 @@ export default function UserProfile() {
         <div className="account-identity-box">
           <div className="account-avatar-preview-wrap">
             {previewUrl ? (
-              <img
-                src={previewUrl}
-                alt={watchedName || profile.name || 'User'}
-                className="account-identity-avatar"
-              />
+              <button
+                type="button"
+                className="account-avatar-preview-btn"
+                onClick={() => setShowImagePreview(true)}
+                title="Click to preview image"
+                aria-label="Preview profile image"
+              >
+                <img
+                  src={previewUrl}
+                  alt={watchedName || profile.name || 'User'}
+                  referrerPolicy="no-referrer"
+                  className="account-identity-avatar"
+                />
+              </button>
             ) : (
               <div className="account-identity-avatar">
                 {getInitials(watchedName || profile.name)}
@@ -28111,6 +45091,12 @@ export default function UserProfile() {
           </div>
         </div>
       )}
+      <ImagePreviewModal
+        imageUrl={showImagePreview ? previewUrl : ''}
+        title={watchedName || profile.name || 'My Profile'}
+        subtitle={profile.email}
+        onClose={() => setShowImagePreview(false)}
+      />
     </div>
   );
 }
@@ -28262,11 +45248,7 @@ export default function ReferAndEarn() {
           </div>
         </div>
 
-        <div className="account-inline-action-row">
-          <Link to="/profile/wallet" className="btn-account-outline">
-            Check Wallet Balance <ArrowRight size={14} />
-          </Link>
-        </div>
+        
       </div>
     </div>
   );
@@ -28394,14 +45376,7 @@ export default function MyWallet() {
           </div>
         </div>
 
-        <div className="account-inline-action-row">
-          <Link to="/cart" className="btn-account-outline">
-            Go to Cart <ArrowRight size={14} />
-          </Link>
-          <Link to="/profile/referral" className="btn-account-outline">
-            Refer &amp; Earn <ArrowRight size={14} />
-          </Link>
-        </div>
+        
       </div>
     </div>
   );
@@ -29806,6 +46781,89 @@ export default function UserLogin() {
 }
 ```
 
+### File: `frontend/src/pages/user/auth/OtpVerifiedPanel.jsx`
+
+```jsx
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight } from 'lucide-react';
+import './userAuth.css';
+
+/**
+ * Displays the animated OTP verification confirmation panel with a countdown
+ * before invoking `onContinue`, plus an immediate skip button.
+ */
+export default function OtpVerifiedPanel({
+  title = 'OTP Verified!',
+  badgeText = 'OTP Verified',
+  message,
+  countdownLabel = 'Redirecting',
+  actionLabel = 'Continue',
+  delaySeconds = 3,
+  onContinue,
+}) {
+  const [secondsLeft, setSecondsLeft] = useState(delaySeconds);
+  const onContinueRef = useRef(onContinue);
+
+  useEffect(() => {
+    onContinueRef.current = onContinue;
+  }, [onContinue]);
+
+  useEffect(() => {
+    if (secondsLeft <= 0) {
+      onContinueRef.current?.();
+      return undefined;
+    }
+
+    const timer = setTimeout(() => {
+      setSecondsLeft((prev) => prev - 1);
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [secondsLeft]);
+
+  return (
+    <div className="verified-state-panel" role="status" aria-live="polite">
+      <div className="user-auth-header" style={{ marginBottom: 0 }}>
+        <div className="verified-ring-icon" aria-hidden="true">
+          <svg className="verified-tick-svg" viewBox="0 0 24 24" fill="none">
+            <path
+              className="verified-tick-path"
+              pathLength="1"
+              d="M5.5 12.5l4.2 4.2L18.5 7.8"
+            />
+          </svg>
+        </div>
+        <span className="verified-status-pill">{badgeText}</span>
+        <h1>{title}</h1>
+        <p>{message}</p>
+      </div>
+
+      <div className="verified-countdown-box">
+        <div className="verified-countdown-row">
+          <span>{countdownLabel}</span>
+          <span className="verified-seconds-badge">{secondsLeft}s</span>
+        </div>
+        <div className="verified-progress-track" aria-hidden="true">
+          <div
+            className="verified-progress-fill"
+            style={{ animationDuration: `${delaySeconds}s` }}
+          />
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => onContinueRef.current?.()}
+        className="btn-user-submit"
+      >
+        {actionLabel}
+        <ArrowRight size={16} />
+      </button>
+    </div>
+  );
+}
+```
+
 ### File: `frontend/src/pages/user/auth/ResetPasswordPage.jsx`
 
 ```jsx
@@ -31042,23 +48100,170 @@ export default function UserSignup() {
 }
 
 .verified-ring-icon {
-  width: 64px;
-  height: 64px;
+  position: relative;
+  width: 72px;
+  height: 72px;
   border-radius: 50%;
-  border: 3px solid var(--primary);
-  background-color: var(--primary-light);
-  color: var(--primary);
+  border: 3px solid rgba(255, 255, 255, 0.92);
+  background: linear-gradient(135deg, #ff7043 0%, var(--primary) 55%, var(--primary-hover) 100%);
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   margin: 0 auto 18px;
+  box-shadow:
+    0 12px 26px -6px rgba(255, 87, 34, 0.48),
+    0 0 0 6px rgba(255, 87, 34, 0.14);
+  animation: verifiedPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.verified-ring-icon::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 87, 34, 0.45);
+  animation: verifiedPulseRing 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+.verified-tick-svg {
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.14));
+}
+
+.verified-tick-path {
+  stroke: #ffffff;
+  stroke-width: 2.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: verifiedTickDraw 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.16s forwards;
+}
+
+@keyframes verifiedPop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes verifiedTickDraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes verifiedPulseRing {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+.verified-state-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.verified-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: var(--success-bg);
+  color: var(--success-text);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.verified-countdown-box {
+  background-color: #f9fafb;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.verified-countdown-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.verified-seconds-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background-color: var(--primary-light);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.verified-progress-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background-color: #e5e7eb;
+  overflow: hidden;
+}
+
+.verified-progress-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background-color: var(--primary);
+  transform-origin: left center;
+  animation: verifiedCountdownBar 3s linear forwards;
+}
+
+@keyframes verifiedCountdownBar {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
 }
 ```
 
 ### File: `frontend/src/pages/user/auth/VerifyEmailOtpPage.jsx`
 
 ```jsx
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -31069,6 +48274,7 @@ import { setUser } from '@/redux/slices/authSlice';
 import OtpInput from '@/components/common/OtpInput';
 import OrbitLoader from '@/components/common/OrbitLoader';
 import { otpRules, toastAuthError, toastFirstFormError } from '@/utils/formValidation';
+import OtpVerifiedPanel from './OtpVerifiedPanel';
 import './userAuth.css';
 
 export default function VerifyEmailOtp() {
@@ -31078,6 +48284,7 @@ export default function VerifyEmailOtp() {
 
   const email = location.state?.email || '';
   const [timer, setTimer] = useState(120);
+  const [verifiedMessage, setVerifiedMessage] = useState('');
 
   const {
     control,
@@ -31095,11 +48302,15 @@ export default function VerifyEmailOtp() {
       navigate('/signup');
       return;
     }
-    if (timer <= 0) return;
+    if (timer <= 0 || verifiedMessage) return;
 
     const interval = setInterval(() => setTimer((prev) => prev - 1), 1000);
     return () => clearInterval(interval);
-  }, [email, timer, navigate]);
+  }, [email, timer, verifiedMessage, navigate]);
+
+  const handleContinueHome = useCallback(() => {
+    navigate('/', { replace: true });
+  }, [navigate]);
 
   const onVerify = async ({ otp }) => {
     try {
@@ -31108,8 +48319,9 @@ export default function VerifyEmailOtp() {
         otp,
       });
       dispatch(setUser(data.user));
-      toast.success(data.message);
-      navigate('/', { replace: true });
+      const successMessage = data.message || 'Account verified successfully!';
+      toast.success(successMessage);
+      setVerifiedMessage(successMessage);
     } catch (err) {
       toastAuthError(err, 'OTP verification failed');
     }
@@ -31131,77 +48343,87 @@ export default function VerifyEmailOtp() {
   return (
     <div className="user-auth-wrapper">
       <div className="user-auth-card">
-        <form
-          onSubmit={handleSubmit(onVerify, toastFirstFormError)}
-          className="user-auth-form"
-          noValidate
-        >
-          <div className="user-auth-header">
-            <div className="auth-badge-square">
-              <MailCheck size={24} />
-            </div>
-            <h1>Verify Your Email</h1>
-            <p>
-              We have sent a 6-digit verification code to <strong>{email}</strong>. Enter the code
-              below to proceed.
-            </p>
-          </div>
-
-          <div>
-            <Controller
-              name="otp"
-              control={control}
-              rules={otpRules()}
-              render={({ field }) => (
-                <OtpInput
-                  value={field.value}
-                  onChange={field.onChange}
-                  disabled={isSubmitting}
-                />
-              )}
-            />
-            {errors.otp && (
-              <p className="field-error-text" style={{ textAlign: 'center' }}>
-                {errors.otp.message}
-              </p>
-            )}
-          </div>
-
-          <div className="otp-resend-line">
-            Didn&apos;t receive the code?{' '}
-            {timer > 0 ? (
-              <span style={{ color: '#ff5722', fontWeight: 600 }}>
-                Resend in {String(Math.floor(timer / 60)).padStart(2, '0')}:
-                {String(timer % 60).padStart(2, '0')}
-              </span>
-            ) : (
-              <button type="button" onClick={handleResend}>
-                Resend OTP
-              </button>
-            )}
-          </div>
-
-          <button
-            type="submit"
-            disabled={isSubmitting || watchedOtp.length !== 6}
-            className="btn-user-submit"
+        {verifiedMessage ? (
+          <OtpVerifiedPanel
+            title="Email Verified!"
+            message={verifiedMessage}
+            countdownLabel="Redirecting to home page"
+            actionLabel="Continue to Home"
+            onContinue={handleContinueHome}
+          />
+        ) : (
+          <form
+            onSubmit={handleSubmit(onVerify, toastFirstFormError)}
+            className="user-auth-form"
+            noValidate
           >
-            {isSubmitting ? (
-              <OrbitLoader inline size="xs" tone="light" label="Verifying..." />
-            ) : (
-              <>
-                Verify &amp; Continue
-                <ArrowRight size={16} />
-              </>
-            )}
-          </button>
+            <div className="user-auth-header">
+              <div className="auth-badge-square">
+                <MailCheck size={24} />
+              </div>
+              <h1>Verify Your Email</h1>
+              <p>
+                We have sent a 6-digit verification code to <strong>{email}</strong>. Enter the code
+                below to proceed.
+              </p>
+            </div>
 
-          <div className="auth-switch-footer">
-            <Link to="/signup" className="orange-link" style={{ color: '#6b7280' }}>
-              <ArrowLeft size={13} style={{ verticalAlign: 'middle' }} /> Back to registration
-            </Link>
-          </div>
-        </form>
+            <div>
+              <Controller
+                name="otp"
+                control={control}
+                rules={otpRules()}
+                render={({ field }) => (
+                  <OtpInput
+                    value={field.value}
+                    onChange={field.onChange}
+                    disabled={isSubmitting}
+                  />
+                )}
+              />
+              {errors.otp && (
+                <p className="field-error-text" style={{ textAlign: 'center' }}>
+                  {errors.otp.message}
+                </p>
+              )}
+            </div>
+
+            <div className="otp-resend-line">
+              Didn&apos;t receive the code?{' '}
+              {timer > 0 ? (
+                <span style={{ color: '#ff5722', fontWeight: 600 }}>
+                  Resend in {String(Math.floor(timer / 60)).padStart(2, '0')}:
+                  {String(timer % 60).padStart(2, '0')}
+                </span>
+              ) : (
+                <button type="button" onClick={handleResend}>
+                  Resend OTP
+                </button>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSubmitting || watchedOtp.length !== 6}
+              className="btn-user-submit"
+            >
+              {isSubmitting ? (
+                <OrbitLoader inline size="xs" tone="light" label="Verifying..." />
+              ) : (
+                <>
+                  Verify &amp; Continue
+                  <ArrowRight size={16} />
+                </>
+              )}
+            </button>
+
+            <div className="auth-switch-footer">
+              <Link to="/signup" className="orange-link" style={{ color: '#6b7280' }}>
+                <ArrowLeft size={13} style={{ verticalAlign: 'middle' }} /> Back to registration
+              </Link>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );
@@ -31211,7 +48433,7 @@ export default function VerifyEmailOtp() {
 ### File: `frontend/src/pages/user/auth/VerifyResetOtpPage.jsx`
 
 ```jsx
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { ShieldCheck, ArrowRight, ArrowLeft } from 'lucide-react';
@@ -31220,6 +48442,7 @@ import axiosInstance from '@/api/axiosInstance';
 import OtpInput from '@/components/common/OtpInput';
 import OrbitLoader from '@/components/common/OrbitLoader';
 import { otpRules, toastAuthError, toastFirstFormError } from '@/utils/formValidation';
+import OtpVerifiedPanel from './OtpVerifiedPanel';
 import './userAuth.css';
 
 export default function UserVerifyResetOtp() {
@@ -31229,6 +48452,7 @@ export default function UserVerifyResetOtp() {
   const email = location.state?.email || '';
   const [timer, setTimer] = useState(120);
   const [resending, setResending] = useState(false);
+  const [verifiedInfo, setVerifiedInfo] = useState(null);
 
   const {
     control,
@@ -31246,11 +48470,19 @@ export default function UserVerifyResetOtp() {
       navigate('/forgot-password', { replace: true });
       return;
     }
-    if (timer <= 0) return;
+    if (timer <= 0 || verifiedInfo) return;
 
     const interval = setInterval(() => setTimer((prev) => prev - 1), 1000);
     return () => clearInterval(interval);
-  }, [email, timer, navigate]);
+  }, [email, timer, verifiedInfo, navigate]);
+
+  const handleContinueToReset = useCallback(() => {
+    if (!verifiedInfo) return;
+    navigate('/reset-password', {
+      state: { email: verifiedInfo.email, otpVerified: true },
+      replace: true,
+    });
+  }, [verifiedInfo, navigate]);
 
   const handleResendCode = async () => {
     try {
@@ -31274,10 +48506,11 @@ export default function UserVerifyResetOtp() {
         email,
         otp,
       });
-      toast.success(data.message);
-      navigate('/reset-password', {
-        state: { email: data.email || email, otpVerified: true },
-        replace: true,
+      const successMessage = data.message || 'OTP verified successfully!';
+      toast.success(successMessage);
+      setVerifiedInfo({
+        email: data.email || email,
+        message: successMessage,
       });
     } catch (err) {
       toastAuthError(err, 'Invalid OTP');
@@ -31291,11 +48524,20 @@ export default function UserVerifyResetOtp() {
   return (
     <div className="user-auth-wrapper">
       <div className="user-auth-card">
-        <form
-          onSubmit={handleSubmit(onVerifyOtp, toastFirstFormError)}
-          className="user-auth-form"
-          noValidate
-        >
+        {verifiedInfo ? (
+          <OtpVerifiedPanel
+            title="OTP Verified!"
+            message={verifiedInfo.message}
+            countdownLabel="Opening new password page"
+            actionLabel="Continue to Reset Password"
+            onContinue={handleContinueToReset}
+          />
+        ) : (
+          <form
+            onSubmit={handleSubmit(onVerifyOtp, toastFirstFormError)}
+            className="user-auth-form"
+            noValidate
+          >
           <div className="user-auth-header">
             <div className="auth-badge-square">
               <ShieldCheck size={24} />
@@ -31364,7 +48606,8 @@ export default function UserVerifyResetOtp() {
               <ArrowLeft size={13} style={{ verticalAlign: 'middle' }} /> Change email address
             </Link>
           </div>
-        </form>
+          </form>
+        )}
       </div>
     </div>
   );
@@ -32976,6 +50219,611 @@ export default function CheckoutPage() {
 }
 ```
 
+### File: `frontend/src/pages/user/CartPage.css`
+
+```css
+.cart-page {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 20px 24px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.cart-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.cart-header-row h1 {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--text-dark);
+}
+
+.cart-stepper {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-light);
+}
+
+.cart-step-active {
+  color: var(--success-text);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cart-step-num {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: var(--success-text);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cart-layout-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.65fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.cart-items-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cart-address-banner {
+  background-color: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cart-warning-banner {
+  padding: 12px 16px;
+  border-radius: 14px;
+  background-color: var(--danger-bg);
+  border: 1px solid #fecaca;
+  color: var(--danger-text);
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cart-item-card {
+  background-color: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 18px;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.cart-item-card.is-unavailable {
+  border-color: #fecaca;
+  background-color: #fffafa;
+}
+
+.cart-item-thumb {
+  width: 96px;
+  height: 96px;
+  border-radius: 14px;
+  border: 1px solid #f3f4f6;
+  background-color: #f9fafb;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.cart-item-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cart-item-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cart-item-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.cart-item-controls-row {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cart-summary-card {
+  background-color: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: sticky;
+  top: 126px;
+}
+
+.cart-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.cart-grand-total-row {
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.btn-checkout-primary {
+  width: 100%;
+  height: 46px;
+  border-radius: 12px;
+  border: none;
+  background-color: var(--primary);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-checkout-primary:hover:not(:disabled) {
+  background-color: var(--primary-hover);
+}
+
+.btn-checkout-primary:disabled {
+  background-color: #e5e7eb;
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .cart-layout-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cart-summary-card {
+    position: static;
+  }
+}
+
+@media (max-width: 540px) {
+  .cart-item-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cart-item-thumb {
+    width: 100%;
+    height: 160px;
+  }
+}
+```
+
+### File: `frontend/src/pages/user/CartPage.jsx`
+
+```jsx
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  ChevronRight,
+  MapPin,
+  Trash2,
+  AlertTriangle,
+  ArrowRight,
+  ShoppingBag,
+  ShieldCheck,
+  RotateCcw,
+  Award,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import axiosInstance from '../../api/axiosInstance';
+import { setCartData } from '../../redux/slices/cartSlice';
+import './CartPage.css';
+
+export default function CartPage() {
+  const dispatch = useDispatch();
+  const cart = useSelector((state) => state.cart);
+  const [defaultAddress, setDefaultAddress] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [updatingId, setUpdatingId] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    Promise.allSettled([
+      axiosInstance.get('/user/cart'),
+      axiosInstance.get('/user/addresses'),
+    ]).then(([cartRes, addrRes]) => {
+      if (!active) return;
+      if (cartRes.status === 'fulfilled') {
+        dispatch(setCartData(cartRes.value.data.cart));
+      }
+      if (addrRes.status === 'fulfilled') {
+        const list = addrRes.value.data.addresses || [];
+        setDefaultAddress(list.find((a) => a.isDefault) || list[0] || null);
+      }
+      setLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [dispatch]);
+
+  const handleQuantityChange = async (productId, action) => {
+    try {
+      setUpdatingId(productId);
+      const { data } = await axiosInstance.patch('/user/cart/update', {
+        productId,
+        action,
+      });
+      dispatch(setCartData(data.cart));
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not update quantity');
+      const refresh = await axiosInstance.get('/user/cart').catch(() => null);
+      if (refresh?.data?.cart) {
+        dispatch(setCartData(refresh.data.cart));
+      }
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const handleRemoveItem = async (productId) => {
+    try {
+      setUpdatingId(productId);
+      const { data } = await axiosInstance.delete(`/user/cart/remove/${productId}`);
+      dispatch(setCartData(data.cart));
+      toast.success(data.message || 'Item removed');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not remove item');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="cart-page">
+        <p style={{ fontSize: '13px', color: '#6b7280' }}>Loading your shopping cart...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="cart-page">
+      <nav className="catalog-breadcrumb" aria-label="Breadcrumb">
+        <Link to="/">Home</Link>
+        <ChevronRight size={13} />
+        <strong style={{ color: '#111827' }}>My Cart</strong>
+      </nav>
+
+      <div className="cart-header-row">
+        <h1>Shopping Cart</h1>
+        <div className="cart-stepper">
+          <span className="cart-step-active">
+            <span className="cart-step-num">1</span> Cart
+          </span>
+          <span>—</span>
+          <span>2 Delivery &amp; Payment</span>
+          <span>—</span>
+          <span>3 Confirmation</span>
+        </div>
+      </div>
+
+      {cart.items.length === 0 ? (
+        <div className="catalog-empty-state">
+          <ShoppingBag size={38} color="#ff5722" />
+          <h2 style={{ fontSize: '18px', fontWeight: 700 }}>Your cart is empty</h2>
+          <p style={{ fontSize: '12px', color: '#6b7280' }}>
+            Explore our autonomous robotics catalog and add hardware units to get started.
+          </p>
+          <Link to="/products" className="btn-add-category">
+            Browse Robotics Catalog
+          </Link>
+        </div>
+      ) : (
+        <div className="cart-layout-grid">
+          {/* Left Column: Address + Items */}
+          <div className="cart-items-col">
+            <div className="cart-address-banner">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px' }}>
+                <MapPin size={16} color="#ff5722" />
+                <div>
+                  {defaultAddress ? (
+                    <>
+                      <strong>
+                        Deliver to: {defaultAddress.city} {defaultAddress.pin}
+                      </strong>
+                      <div style={{ color: '#059669', fontSize: '11px' }}>
+                        ⚡ Free Express Delivery available
+                      </div>
+                    </>
+                  ) : (
+                    <strong>No delivery address selected</strong>
+                  )}
+                </div>
+              </div>
+              <Link
+                to="/profile/addresses"
+                style={{ fontSize: '12px', fontWeight: 700, color: '#ff5722' }}
+              >
+                Edit / Change
+              </Link>
+            </div>
+
+            {cart.hasUnavailableItems && (
+              <div className="cart-warning-banner">
+                <AlertTriangle size={18} />
+                <span>
+                  One or more items in your cart are out of stock, exceed available stock, or are
+                  no longer available. Remove or adjust them to proceed to checkout.
+                </span>
+              </div>
+            )}
+
+            {cart.items.map((item) => {
+              const p = item.product;
+              const disabledItem = item.isOutOfStock || !item.isAvailable;
+              const discountPct =
+                p.regularPrice > p.salePrice
+                  ? Math.round(((p.regularPrice - p.salePrice) / p.regularPrice) * 100)
+                  : 0;
+
+              return (
+                <div
+                  key={item._id || p._id}
+                  className={`cart-item-card ${disabledItem || item.exceedsStock ? 'is-unavailable' : ''}`}
+                >
+                  <Link to={`/products/${p.slug || p._id}`}>
+                    <img src={p.images?.[0]} alt={p.name} className="cart-item-thumb" />
+                  </Link>
+
+                  <div className="cart-item-info">
+                    <div className="cart-item-top-row">
+                      <span
+                        style={{
+                          fontSize: '10px',
+                          fontWeight: 700,
+                          textTransform: 'uppercase',
+                          color: '#9ca3af',
+                        }}
+                      >
+                        {p.category?.name || p.brand || 'ROBOTICS'}
+                      </span>
+
+                      {!item.isAvailable ? (
+                        <span style={{ fontSize: '11px', fontWeight: 700, color: '#dc2626' }}>
+                          • Unavailable / Unlisted
+                        </span>
+                      ) : item.isOutOfStock ? (
+                        <span style={{ fontSize: '11px', fontWeight: 700, color: '#dc2626' }}>
+                          • Out of Stock
+                        </span>
+                      ) : item.exceedsStock ? (
+                        <span style={{ fontSize: '11px', fontWeight: 700, color: '#dc2626' }}>
+                          • Only {p.stock} left in stock
+                        </span>
+                      ) : p.stock <= 5 ? (
+                        <span style={{ fontSize: '11px', fontWeight: 700, color: '#d97706' }}>
+                          {p.stock} left
+                        </span>
+                      ) : (
+                        <span style={{ fontSize: '11px', fontWeight: 700, color: '#059669' }}>
+                          • In Stock
+                        </span>
+                      )}
+                    </div>
+
+                    <Link to={`/products/${p.slug || p._id}`} className="cart-item-title">
+                      {p.name}
+                    </Link>
+
+                    {(item.selectedColor || item.selectedTier) && (
+                      <div style={{ fontSize: '11px', color: '#6b7280' }}>
+                        {item.selectedColor && `Color: ${item.selectedColor} `}
+                        {item.selectedTier && `• Tier: ${item.selectedTier}`}
+                      </div>
+                    )}
+
+                    <div className="cart-item-controls-row">
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+                          <strong style={{ fontSize: '17px' }}>
+                            ₹{Number(p.salePrice).toLocaleString('en-IN')}
+                          </strong>
+                          {p.regularPrice > p.salePrice && (
+                            <span
+                              style={{
+                                fontSize: '12px',
+                                color: '#9ca3af',
+                                textDecoration: 'line-through',
+                              }}
+                            >
+                              ₹{Number(p.regularPrice).toLocaleString('en-IN')}
+                            </span>
+                          )}
+                          {discountPct > 0 && (
+                            <span className="product-card-off">{discountPct}% OFF</span>
+                          )}
+                        </div>
+                        {item.lineSavings > 0 && !disabledItem && (
+                          <div style={{ fontSize: '11px', color: '#059669', fontWeight: 600 }}>
+                            You save ₹{item.lineSavings.toLocaleString('en-IN')}
+                          </div>
+                        )}
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <div className="pdp-qty-stepper">
+                          <button
+                            type="button"
+                            disabled={
+                              disabledItem ||
+                              updatingId === p._id ||
+                              item.quantity <= 1
+                            }
+                            onClick={() => handleQuantityChange(p._id, 'decrement')}
+                            aria-label="Decrease quantity"
+                          >
+                            −
+                          </button>
+                          <span>{item.quantity}</span>
+                          <button
+                            type="button"
+                            disabled={
+                              disabledItem ||
+                              updatingId === p._id ||
+                              item.quantity >= item.maxAllowed
+                            }
+                            onClick={() => handleQuantityChange(p._id, 'increment')}
+                            aria-label="Increase quantity"
+                          >
+                            +
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={updatingId === p._id}
+                          onClick={() => handleRemoveItem(p._id)}
+                          className="cat-action-btn delete"
+                          title="Remove from cart"
+                          aria-label="Remove from cart"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Right Column: Order Summary */}
+          <aside className="cart-summary-card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h2 style={{ fontSize: '18px', fontWeight: 800 }}>Order Summary</h2>
+              <span className="items-count-pill">{cart.totalItems} Items</span>
+            </div>
+
+            {cart.totalDiscount > 0 && (
+              <div
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: '10px',
+                  backgroundColor: '#ecfdf5',
+                  color: '#059669',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                }}
+              >
+                🎉 You are saving ₹{cart.totalDiscount.toLocaleString('en-IN')} on this order!
+              </div>
+            )}
+
+            <div className="cart-summary-row">
+              <span>Subtotal ({cart.totalItems} items)</span>
+              <strong>₹{cart.subtotalMrp.toLocaleString('en-IN')}</strong>
+            </div>
+
+            <div className="cart-summary-row">
+              <span>Retail Hardware Discount</span>
+              <strong style={{ color: '#059669' }}>
+                −₹{cart.totalDiscount.toLocaleString('en-IN')}
+              </strong>
+            </div>
+
+            <div className="cart-summary-row">
+              <span>Specialized Armored Shipping</span>
+              <strong style={{ color: '#059669' }}>FREE</strong>
+            </div>
+
+            <div className="cart-grand-total-row">
+              <div>
+                <strong style={{ fontSize: '15px' }}>Grand Total</strong>
+                <div style={{ fontSize: '10px', color: '#9ca3af' }}>Inclusive of GST</div>
+              </div>
+              <span style={{ fontSize: '24px', fontWeight: 800, color: '#ff5722' }}>
+                ₹{cart.subtotalSale.toLocaleString('en-IN')}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              disabled={!cart.canCheckout}
+              onClick={() => toast.success('Proceeding to Checkout (Module 18)')}
+              className="btn-checkout-primary"
+            >
+              Proceed to Checkout <ArrowRight size={16} />
+            </button>
+
+            <div className="pdp-trust-strip" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+              <div className="pdp-trust-card" style={{ flexDirection: 'column', textAlign: 'center' }}>
+                <ShieldCheck size={15} color="#ff5722" />
+                <span>100% Secure</span>
+              </div>
+              <div className="pdp-trust-card" style={{ flexDirection: 'column', textAlign: 'center' }}>
+                <RotateCcw size={15} color="#ff5722" />
+                <span>7-Day Swap</span>
+              </div>
+              <div className="pdp-trust-card" style={{ flexDirection: 'column', textAlign: 'center' }}>
+                <Award size={15} color="#ff5722" />
+                <span>OEM Warranty</span>
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
 ### File: `frontend/src/pages/user/catalog/HomePage.css`
 
 ```css
@@ -32995,6 +50843,51 @@ export default function CheckoutPage() {
 .home-categories-section {
   border-top: 1px solid var(--border-color);
   padding-top: 18px;
+}
+
+.home-recent-section {
+  border-top: 1px solid var(--border-color);
+  padding-top: 24px;
+  margin-top: 8px;
+}
+
+.recent-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.recent-heading-icon {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.section-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.btn-clear-recent {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background-color: #ffffff;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-clear-recent:hover {
+  color: var(--text-dark);
+  border-color: #cbd5e1;
+  background-color: #f9fafb;
 }
 
 .section-header {
@@ -33328,6 +51221,26 @@ export default function CheckoutPage() {
   font-weight: 600;
 }
 
+@media (hover: none), (pointer: coarse) {
+  .category-card:hover,
+  .category-card:focus-visible {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .category-card:hover .category-image-wrapper,
+  .category-card:hover .category-image,
+  .category-card:hover .category-icon,
+  .category-card:hover h3 {
+    transform: none;
+  }
+
+  .category-card:hover::before,
+  .category-card:hover .category-card-sheen {
+    opacity: 0;
+  }
+}
+
 @media (max-width: 1200px) {
   .products-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -33335,6 +51248,10 @@ export default function CheckoutPage() {
 }
 
 @media (max-width: 960px) {
+  .categories-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .products-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -33347,30 +51264,76 @@ export default function CheckoutPage() {
   }
 
   .categories-grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 
   .products-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
+    gap: 12px;
   }
 }
 
 @media (max-width: 480px) {
+  .home-container {
+    padding: 16px 12px 40px;
+    gap: 20px;
+  }
+
   .section-header {
     align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
   }
 
   .section-header h2 {
-    font-size: 22px;
+    font-size: 21px;
   }
 
   .section-header-centered h2 {
-    font-size: 26px;
+    font-size: 24px;
   }
 
-  .categories-grid,
+  .categories-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .category-card {
+    padding: 12px 10px;
+    border-radius: 14px;
+  }
+
+  .category-image-wrapper {
+    height: 112px;
+    padding: 6px;
+    margin-bottom: 8px;
+  }
+
+  .category-card h3 {
+    font-size: 14px;
+  }
+
+  .products-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .category-card {
+    padding: 10px 8px;
+  }
+
+  .category-image-wrapper {
+    height: 94px;
+    padding: 5px;
+  }
+
+  .category-card h3 {
+    font-size: 13px;
+  }
+
   .products-grid {
     grid-template-columns: 1fr;
   }
@@ -33391,6 +51354,8 @@ import {
   Cpu,
   ShoppingCart,
   PackageSearch,
+  Clock,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -33398,7 +51363,12 @@ import { setCartData } from '@/redux/slices/cartSlice';
 import { setUser } from '@/redux/slices/authSlice';
 import api from '@/api/axiosInstance';
 import HeroCarousel from '@/components/user/home/HeroCarousel';
+import DealOfTheDayBanner from '@/components/user/home/DealOfTheDayBanner';
 import ProductCard from '@/components/user/catalog/ProductCard';
+import {
+  clearRecentlyViewedProducts,
+  getRecentlyViewedProducts,
+} from '@/utils/recentlyViewed';
 
 import './HomePage.css';
 
@@ -33442,6 +51412,10 @@ export default function HomePage() {
 
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
+  const [deals, setDeals] = useState([]);
+  const [recentProducts, setRecentProducts] = useState(() =>
+    getRecentlyViewedProducts().slice(0, 5)
+  );
   const [failedImages, setFailedImages] = useState({});
 
   const [loadingCategories, setLoadingCategories] = useState(true);
@@ -33476,7 +51450,7 @@ export default function HomePage() {
       try {
         setLoadingProducts(true);
 
-        const response = await api.get('/products?limit=8');
+        const response = await api.get('/products?limit=10');
 
         if (isMounted) {
           setProducts(getProducts(response));
@@ -33496,6 +51470,38 @@ export default function HomePage() {
 
     fetchCategories();
     fetchProducts();
+
+    api
+      .get('/user/deals')
+      .then((response) => {
+        if (isMounted && Array.isArray(response?.data?.deals)) {
+          setDeals(response.data.deals);
+        }
+      })
+      .catch(() => {
+        if (isMounted) setDeals([]);
+      });
+
+    const storedRecent = getRecentlyViewedProducts().slice(0,5);
+    if (storedRecent.length > 0) {
+      const orderedIds = storedRecent.map((item) => String(item._id));
+      api
+        .get('/products', {
+          params: { ids: orderedIds.join(','), limit: orderedIds.length },
+        })
+        .then((response) => {
+          if (!isMounted) return;
+          const liveList = getProducts(response);
+          const liveMap = new Map(liveList.map((item) => [String(item._id), item]));
+          const orderedLive = orderedIds
+            .map((id) => liveMap.get(id))
+            .filter(Boolean);
+          setRecentProducts(orderedLive);
+        })
+        .catch(() => {
+          // Keep cached snapshots on transient network error
+        });
+    }
 
     return () => {
       isMounted = false;
@@ -33569,6 +51575,12 @@ export default function HomePage() {
     card.style.removeProperty('--ty');
     card.style.removeProperty('--mx');
     card.style.removeProperty('--my');
+  };
+
+  const handleClearRecent = () => {
+    clearRecentlyViewedProducts();
+    setRecentProducts([]);
+    toast.success('Recently viewed history cleared');
   };
 
   return (
@@ -33680,6 +51692,49 @@ export default function HomePage() {
           </div>
         )}
       </section>
+
+      {/* Deal of the Day Banner (Variant 01) */}
+      {deals.length > 0 && <DealOfTheDayBanner deals={deals} />}
+
+      {/* Recently Viewed Products Section */}
+      {recentProducts.length > 0 && (
+        <section className="home-section home-recent-section">
+          <div className="section-header">
+            <div>
+              <h2 className="recent-heading">
+                <Clock size={20} className="recent-heading-icon" aria-hidden="true" />
+                <span>Recently Viewed</span>
+              </h2>
+              <p>Pick up right where you left off.</p>
+            </div>
+
+            <div className="section-header-actions">
+              <button
+                type="button"
+                onClick={handleClearRecent}
+                className="btn-clear-recent"
+              >
+                <X size={13} />
+                Clear History
+              </button>
+              <Link to="/products" className="section-link">
+                Browse All
+                <ArrowRight size={15} />
+              </Link>
+            </div>
+          </div>
+
+          <div className="products-grid">
+            {recentProducts.map((product) => (
+              <ProductCard
+                key={product._id}
+                product={product}
+                onAddToCart={() => handleAddToCart(product)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
@@ -33770,19 +51825,36 @@ export default function HomePage() {
 }
 
 .pdp-gallery-panel {
-  position: sticky;
-  top: 84px;
-  align-self: start;
+  align-self: stretch;
+  height: 100%;
   min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.pdp-thumbs-rail {
+  width: 72px;
+  height: 0;
+  min-height: 100%;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  overflow-y: auto;
+  padding: 2px;
+  scrollbar-width: thin;
 }
 
 .pdp-main-zoom-stage {
   position: relative;
+  flex: 1;
+  min-width: 0;
   width: 100%;
-  height: clamp(390px, calc(100vh - 246px), 475px);
+  min-height: 440px;
+  height: 100%;
   padding: 16px;
   border-radius: 16px;
   border: 1px solid var(--border-color);
@@ -33795,8 +51867,8 @@ export default function HomePage() {
 }
 
 .pdp-inner-zoom {
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -33834,6 +51906,96 @@ export default function HomePage() {
   pointer-events: none;
 }
 
+.pdp-stage-expand-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: rgba(255, 255, 255, 0.92);
+  color: #374151;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(17, 24, 39, 0.08);
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.pdp-stage-expand-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background-color: #ffffff;
+}
+
+.pdp-stage-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  border: 1px solid #ffffff;
+  background: linear-gradient(145deg, #ffffff, #f1f5f9);
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow:
+    5px 5px 14px rgba(15, 23, 42, 0.1),
+    -4px -4px 10px rgba(255, 255, 255, 0.95);
+  transition:
+    color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+}
+
+.pdp-stage-nav-btn:hover {
+  color: var(--primary);
+  border-color: rgba(255, 87, 34, 0.25);
+  transform: translateY(calc(-50% - 2px));
+}
+
+.pdp-stage-nav-btn:active {
+  box-shadow:
+    inset 3px 3px 7px rgba(15, 23, 42, 0.12),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.95);
+  transform: translateY(-50%);
+}
+
+.pdp-stage-nav-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.pdp-stage-nav-btn.prev {
+  left: 12px;
+}
+
+.pdp-stage-nav-btn.next {
+  right: 12px;
+}
+
+.pdp-stage-counter {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  z-index: 2;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.72);
+  backdrop-filter: blur(4px);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
 .pdp-zoom-hint {
   position: absolute;
   bottom: 10px;
@@ -33851,15 +52013,9 @@ export default function HomePage() {
   pointer-events: none;
 }
 
-.pdp-thumbs-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 .pdp-thumb-btn {
-  width: 64px;
-  height: 64px;
+  width: 68px;
+  height: 68px;
   flex-shrink: 0;
   border-radius: 10px;
   border: 1.5px solid var(--border-color);
@@ -34686,33 +52842,78 @@ export default function HomePage() {
   gap: 10px;
 }
 
+.pdp-review-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .pdp-review-form-label {
   font-size: 12px;
   font-weight: 700;
   color: var(--text-dark);
 }
 
+.pdp-star-rating-readout {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
 .pdp-star-picker {
-  display: flex;
-  flex-wrap: wrap;
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
+  padding: 2px 0;
 }
 
 .pdp-star-btn {
-  padding: 5px 9px;
-  border-radius: 8px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  color: #9ca3af;
-  font-weight: 700;
-  font-size: 12px;
+  padding: 4px;
+  border: none;
+  background: transparent;
+  color: #e2e8f0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  transition: color 0.18s ease, transform 0.18s ease, filter 0.18s ease;
+}
+
+.pdp-star-btn:hover {
+  transform: scale(1.16);
 }
 
 .pdp-star-btn.active {
-  border-color: #fed7aa;
-  background: #fff3ed;
   color: var(--primary);
+  filter: drop-shadow(0 4px 10px rgba(255, 87, 34, 0.3));
+}
+
+.pdp-star-btn.is-waving {
+  animation: pdpStarWave 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pdp-star-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+@keyframes pdpStarWave {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(-7px) scale(1.24);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pdp-star-btn.is-waving {
+    animation: none;
+  }
 }
 
 .pdp-review-textarea {
@@ -34832,6 +53033,108 @@ export default function HomePage() {
   color: var(--text-dark);
 }
 
+/* Fullscreen Gallery Lightbox */
+.pdp-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(15, 23, 42, 0.82);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.pdp-lightbox-modal {
+  width: 100%;
+  max-width: 760px;
+  background-color: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 18px 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pdp-lightbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pdp-lightbox-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pdp-lightbox-title strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-dark);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdp-lightbox-title span {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: #f3f4f6;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pdp-lightbox-close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.pdp-lightbox-close:hover {
+  background-color: #f3f4f6;
+  color: var(--text-dark);
+}
+
+.pdp-lightbox-stage {
+  position: relative;
+  height: clamp(280px, 56vh, 460px);
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--border-color);
+  background-color: #f9fafb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pdp-lightbox-stage img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.pdp-lightbox-thumbs {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* Related Section */
 .pdp-related-section {
   display: flex;
@@ -34891,6 +53194,17 @@ export default function HomePage() {
 
   .pdp-gallery-panel {
     position: static;
+    height: auto;
+  }
+
+  .pdp-thumbs-rail {
+    height: clamp(340px, 60vw, 440px);
+    min-height: 0;
+  }
+
+  .pdp-main-zoom-stage {
+    height: clamp(340px, 60vw, 440px);
+    min-height: 0;
   }
 
   .pdp-buy-card {
@@ -34912,6 +53226,20 @@ export default function HomePage() {
     gap: 16px;
   }
 
+  .pdp-gallery-panel {
+    flex-direction: column-reverse;
+  }
+
+  .pdp-thumbs-rail {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: visible;
+  }
+
   .pdp-main-zoom-stage {
     height: auto;
     aspect-ratio: 1 / 1;
@@ -34920,9 +53248,17 @@ export default function HomePage() {
     border-radius: 12px;
   }
 
+  .pdp-inner-zoom {
+    inset: 12px;
+  }
+
   .pdp-thumb-btn {
     width: 56px;
     height: 56px;
+  }
+
+  .pdp-lightbox-modal {
+    padding: 14px;
   }
 
   .pdp-buy-card,
@@ -34973,17 +53309,20 @@ export default function HomePage() {
 ### File: `frontend/src/pages/user/catalog/ProductDetailsPage.jsx`
 
 ```jsx
-import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import InnerImageZoom from 'react-inner-image-zoom';
 import 'react-inner-image-zoom/lib/styles.min.css';
 import {
+  ChevronLeft,
   ChevronRight,
   Star,
   ShoppingBag,
   ArrowRight,
   ZoomIn,
+  Maximize2,
+  X,
   CheckCircle2,
   AlertTriangle,
   Cpu,
@@ -34999,10 +53338,12 @@ import { setCartData } from '@/redux/slices/cartSlice';
 import ProductCard from '@/components/user/catalog/ProductCard';
 import copyTextToClipboard from '@/utils/copyTextToClipboard';
 import { resolveColorHex } from '@/utils/colorSwatches';
+import { recordRecentlyViewedProduct } from '@/utils/recentlyViewed';
 import './ProductDetailsPage.css';
 
 export default function ProductDetailsPage() {
   const { idOrSlug } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { user } = useSelector((state) => state.auth);
@@ -35015,6 +53356,7 @@ export default function ProductDetailsPage() {
 
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [isImageZoomed, setIsImageZoomed] = useState(false);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
   const [selectedColor, setSelectedColor] = useState('');
   const [selectedTier, setSelectedTier] = useState('Standard');
@@ -35022,13 +53364,17 @@ export default function ProductDetailsPage() {
   const [addingToCart, setAddingToCart] = useState(false);
 
   const [activeTab, setActiveTab] = useState('reviews');
-  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewRating, setReviewRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [isStarWaveActive, setIsStarWaveActive] = useState(false);
+  const starWaveTimerRef = useRef(null);
   const [reviewComment, setReviewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
 
   const loading = loadedIdOrSlug !== idOrSlug;
 
   useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     let active = true;
 
     axiosInstance
@@ -35037,13 +53383,33 @@ export default function ProductDetailsPage() {
         if (!active) return;
         const p = data.product;
         setProduct(p);
+        recordRecentlyViewedProduct(p);
         setRelatedProducts(data.relatedProducts || []);
         setCoupons(data.coupons || []);
         setActiveImageIdx(0);
         setIsImageZoomed(false);
+        setIsLightboxOpen(false);
         setQuantity(1);
+        setReviewRating(0);
+        setHoverRating(0);
         if (p.variants?.length) {
+          const searchParams = new URLSearchParams(location.search);
+          const requestedColor = (searchParams.get('color') || '').trim().toLowerCase();
+          const requestedTier = (searchParams.get('tier') || '').trim().toLowerCase();
+
+          const matchedByQuery =
+            (requestedColor || requestedTier) &&
+            (p.variants.find(
+              (v) =>
+                (!requestedColor || String(v.color || '').trim().toLowerCase() === requestedColor) &&
+                (!requestedTier || String(v.tier || '').trim().toLowerCase() === requestedTier)
+            ) ||
+              p.variants.find(
+                (v) => requestedColor && String(v.color || '').trim().toLowerCase() === requestedColor
+              ));
+
           const preferred =
+            matchedByQuery ||
             p.variants.find((v) => v.isFeatured && (v.stock ?? p.stock ?? 0) > 0) ||
             p.variants[0];
           setSelectedColor(preferred.color || '');
@@ -35065,7 +53431,31 @@ export default function ProductDetailsPage() {
     return () => {
       active = false;
     };
-  }, [idOrSlug, navigate]);
+  }, [idOrSlug, location.search, navigate]);
+
+  useEffect(
+    () => () => {
+      if (starWaveTimerRef.current) {
+        clearTimeout(starWaveTimerRef.current);
+      }
+    },
+    []
+  );
+
+  const handleSelectReviewStar = (star) => {
+    setReviewRating(star);
+    setHoverRating(0);
+    setIsStarWaveActive(false);
+    if (starWaveTimerRef.current) {
+      clearTimeout(starWaveTimerRef.current);
+    }
+    requestAnimationFrame(() => {
+      setIsStarWaveActive(true);
+      starWaveTimerRef.current = setTimeout(() => {
+        setIsStarWaveActive(false);
+      }, 700);
+    });
+  };
 
   const handleAddToCart = async (redirectToCart = false) => {
     if (!user) {
@@ -35110,6 +53500,10 @@ export default function ProductDetailsPage() {
       navigate('/login');
       return;
     }
+    if (!reviewRating || reviewRating < 1) {
+      toast.error('Please select a star rating');
+      return;
+    }
     try {
       setSubmittingReview(true);
       const { data } = await axiosInstance.post(`/products/${product._id}/reviews`, {
@@ -35122,6 +53516,7 @@ export default function ProductDetailsPage() {
         ratingsAverage: data.product.ratingsAverage,
         ratingsCount: data.product.ratingsCount,
       }));
+      setReviewRating(0);
       setReviewComment('');
       toast.success('Review submitted!');
     } catch (err) {
@@ -35138,6 +53533,47 @@ export default function ProductDetailsPage() {
       setSubmittingReview(false);
     }
   };
+
+  const colorImageGroups = Array.isArray(product?.colorImages) ? product.colorImages : [];
+  const selectedColorGroup = selectedColor
+    ? colorImageGroups.find(
+        (group) =>
+          String(group?.color || '').trim().toLowerCase() ===
+          selectedColor.trim().toLowerCase()
+      )
+    : null;
+  const productImages =
+    selectedColorGroup && Array.isArray(selectedColorGroup.images) && selectedColorGroup.images.length > 0
+      ? selectedColorGroup.images
+      : Array.isArray(product?.images)
+        ? product.images
+        : [];
+  const safeActiveImageIdx =
+    activeImageIdx >= 0 && activeImageIdx < productImages.length ? activeImageIdx : 0;
+  const activeImageUrl = productImages[safeActiveImageIdx] || productImages[0] || '';
+
+  useEffect(() => {
+    if (!isLightboxOpen) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setIsLightboxOpen(false);
+      } else if (event.key === 'ArrowLeft' && productImages.length > 1) {
+        setActiveImageIdx((prev) => {
+          const current = prev >= 0 && prev < productImages.length ? prev : 0;
+          return (current - 1 + productImages.length) % productImages.length;
+        });
+      } else if (event.key === 'ArrowRight' && productImages.length > 1) {
+        setActiveImageIdx((prev) => {
+          const current = prev >= 0 && prev < productImages.length ? prev : 0;
+          return (current + 1) % productImages.length;
+        });
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isLightboxOpen, productImages.length]);
 
   if (loading) {
     return (
@@ -35221,24 +53657,6 @@ export default function ProductDetailsPage() {
     product.description ||
     '';
 
-  const colorImageGroups = Array.isArray(product.colorImages) ? product.colorImages : [];
-  const selectedColorGroup = selectedColor
-    ? colorImageGroups.find(
-        (group) =>
-          String(group?.color || '').trim().toLowerCase() ===
-          selectedColor.trim().toLowerCase()
-      )
-    : null;
-  const productImages =
-    selectedColorGroup && Array.isArray(selectedColorGroup.images) && selectedColorGroup.images.length > 0
-      ? selectedColorGroup.images
-      : Array.isArray(product.images)
-        ? product.images
-        : [];
-  const safeActiveImageIdx =
-    activeImageIdx >= 0 && activeImageIdx < productImages.length ? activeImageIdx : 0;
-  const activeImageUrl = productImages[safeActiveImageIdx] || productImages[0] || '';
-
   const handleSelectColor = (colorVal) => {
     setSelectedColor(colorVal);
     setActiveImageIdx(0);
@@ -35265,6 +53683,20 @@ export default function ProductDetailsPage() {
         if (compatible?.color) setSelectedColor(compatible.color);
       }
     }
+  };
+
+  const handleSelectImage = (idx) => {
+    setActiveImageIdx(idx);
+    setIsImageZoomed(false);
+  };
+
+  const handleStepImage = (delta) => {
+    if (productImages.length <= 1) return;
+    setActiveImageIdx((prev) => {
+      const current = prev >= 0 && prev < productImages.length ? prev : 0;
+      return (current + delta + productImages.length) % productImages.length;
+    });
+    setIsImageZoomed(false);
   };
 
   const handleScrollToReviews = () => {
@@ -35308,10 +53740,40 @@ export default function ProductDetailsPage() {
       {/* Main Gallery + Purchase Panel */}
       <div className="pdp-top-grid">
         <div className="pdp-gallery-panel">
+          {productImages.length > 1 && (
+            <div className="pdp-thumbs-rail" aria-label="Product angle thumbnails">
+              {productImages.map((imgUrl, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => handleSelectImage(idx)}
+                  aria-label={`View image ${idx + 1}`}
+                  aria-current={safeActiveImageIdx === idx ? 'true' : undefined}
+                  className={`pdp-thumb-btn ${safeActiveImageIdx === idx ? 'active' : ''}`}
+                >
+                  <img src={imgUrl} alt={`${product.name} view ${idx + 1}`} />
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="pdp-main-zoom-stage">
             {discountPct > 0 && (
               <span className="pdp-stage-badge">{discountPct}% OFF</span>
             )}
+
+            {activeImageUrl && !isImageZoomed && (
+              <button
+                type="button"
+                onClick={() => setIsLightboxOpen(true)}
+                className="pdp-stage-expand-btn"
+                aria-label="Open fullscreen image viewer"
+                title="Expand image"
+              >
+                <Maximize2 size={14} />
+              </button>
+            )}
+
             <InnerImageZoom
               key={activeImageUrl}
               src={activeImageUrl}
@@ -35326,31 +53788,40 @@ export default function ProductDetailsPage() {
               afterZoomIn={() => setIsImageZoomed(true)}
               afterZoomOut={() => setIsImageZoomed(false)}
             />
+
+            {productImages.length > 1 && !isImageZoomed && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleStepImage(-1)}
+                  className="pdp-stage-nav-btn prev"
+                  aria-label="Previous product image"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleStepImage(1)}
+                  className="pdp-stage-nav-btn next"
+                  aria-label="Next product image"
+                >
+                  <ChevronRight size={16} />
+                </button>
+              </>
+            )}
+
+            {productImages.length > 1 && !isImageZoomed && (
+              <span className="pdp-stage-counter">
+                {safeActiveImageIdx + 1} / {productImages.length}
+              </span>
+            )}
+
             {!isImageZoomed && (
               <span className="pdp-zoom-hint">
                 <ZoomIn size={12} /> Hover to inspect
               </span>
             )}
           </div>
-
-          {productImages.length > 1 && (
-            <div className="pdp-thumbs-row">
-              {productImages.map((imgUrl, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => {
-                    setActiveImageIdx(idx);
-                    setIsImageZoomed(false);
-                  }}
-                  aria-label={`View image ${idx + 1}`}
-                  className={`pdp-thumb-btn ${safeActiveImageIdx === idx ? 'active' : ''}`}
-                >
-                  <img src={imgUrl} alt={`${product.name} view ${idx + 1}`} />
-                </button>
-              ))}
-            </div>
-          )}
         </div>
 
         {/* Right Purchase Panel */}
@@ -35702,18 +54173,38 @@ export default function ProductDetailsPage() {
               </div>
 
               <form onSubmit={handleSubmitReview} className="pdp-review-form">
-                <label className="pdp-review-form-label">Rate this Unit</label>
-                <div className="pdp-star-picker">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => setReviewRating(star)}
-                      className={`pdp-star-btn ${reviewRating >= star ? 'active' : ''}`}
-                    >
-                      {star} ★
-                    </button>
-                  ))}
+                <div className="pdp-review-label-row">
+                  <label className="pdp-review-form-label">Rate this Unit</label>
+                  <span className="pdp-star-rating-readout">
+                    {hoverRating || reviewRating}.0 / 5.0
+                  </span>
+                </div>
+                <div
+                  className="pdp-star-picker"
+                  onMouseLeave={() => setHoverRating(0)}
+                >
+                  {[1, 2, 3, 4, 5].map((star) => {
+                    const displayRating = hoverRating || reviewRating;
+                    const isActive = displayRating >= star;
+                    const isWaving = isStarWaveActive && star <= reviewRating;
+
+                    return (
+                      <button
+                        key={star}
+                        type="button"
+                        onMouseEnter={() => setHoverRating(star)}
+                        onClick={() => handleSelectReviewStar(star)}
+                        aria-label={`Rate ${star} out of 5 stars`}
+                        aria-pressed={reviewRating === star}
+                        style={{ animationDelay: `${(star - 1) * 45}ms` }}
+                        className={`pdp-star-btn ${isActive ? 'active' : ''} ${
+                          isWaving ? 'is-waving' : ''
+                        }`}
+                      >
+                        <Star size={26} fill="currentColor" strokeWidth={0} />
+                      </button>
+                    );
+                  })}
                 </div>
                 <textarea
                   rows={3}
@@ -35798,6 +54289,87 @@ export default function ProductDetailsPage() {
       </section>
 
       {/* Similar Products */}
+      {isLightboxOpen && activeImageUrl && (
+        <div
+          className="pdp-lightbox-backdrop"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setIsLightboxOpen(false);
+            }
+          }}
+        >
+          <div
+            className="pdp-lightbox-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${product.name} image gallery`}
+          >
+            <div className="pdp-lightbox-head">
+              <div className="pdp-lightbox-title">
+                <strong>{product.name}</strong>
+                {productImages.length > 1 && (
+                  <span>
+                    {safeActiveImageIdx + 1} / {productImages.length}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsLightboxOpen(false)}
+                className="pdp-lightbox-close"
+                aria-label="Close fullscreen viewer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="pdp-lightbox-stage">
+              {productImages.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => handleStepImage(-1)}
+                  className="pdp-stage-nav-btn prev"
+                  aria-label="Previous image"
+                >
+                  <ChevronLeft size={18} />
+                </button>
+              )}
+
+              <img
+                src={activeImageUrl}
+                alt={`${product.name} view ${safeActiveImageIdx + 1}`}
+              />
+
+              {productImages.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => handleStepImage(1)}
+                  className="pdp-stage-nav-btn next"
+                  aria-label="Next image"
+                >
+                  <ChevronRight size={18} />
+                </button>
+              )}
+            </div>
+
+            {productImages.length > 1 && (
+              <div className="pdp-lightbox-thumbs">
+                {productImages.map((imgUrl, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => handleSelectImage(idx)}
+                    aria-label={`View image ${idx + 1}`}
+                    className={`pdp-thumb-btn ${safeActiveImageIdx === idx ? 'active' : ''}`}
+                  >
+                    <img src={imgUrl} alt={`${product.name} thumbnail ${idx + 1}`} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       {relatedProducts.length > 0 && (
         <section className="pdp-related-section">
           <div className="pdp-related-header">
@@ -36515,11 +55087,12 @@ export default function ProductDetailsPage() {
 
 @media (max-width: 520px) {
   .catalog-page {
-    padding: 16px 14px 48px;
+    padding: 16px 12px 44px;
   }
 
   .catalog-products-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .catalog-pagination-bar {
@@ -36531,6 +55104,12 @@ export default function ProductDetailsPage() {
   .catalog-pagination-controls {
     width: 100%;
     justify-content: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .catalog-products-grid {
+    grid-template-columns: 1fr;
   }
 }
 ```
@@ -37772,6 +56351,3193 @@ export default function ContactPage() {
 }
 ```
 
+### File: `frontend/src/pages/user/ProductCard.css`
+
+```css
+.store-product-card {
+  position: relative;
+  background-color: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.store-product-card:hover {
+  transform: translateY(-2px);
+  border-color: #ffd5c7;
+  box-shadow: 0 12px 26px rgba(15, 23, 42, 0.06);
+}
+
+.store-product-card.is-list-view {
+  flex-direction: row;
+  align-items: center;
+  gap: 20px;
+}
+
+.product-card-media {
+  position: relative;
+  width: 100%;
+  height: 164px;
+  border-radius: 11px;
+  background-color: #ffffff;
+  border: 1px solid #f1f5f9;
+  padding: 8px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.store-product-card.is-list-view .product-card-media {
+  width: 170px;
+  height: 150px;
+  flex-shrink: 0;
+}
+
+.product-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.25s ease;
+}
+
+.store-product-card:hover .product-card-media img {
+  transform: scale(1.03);
+}
+
+.product-card-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background-color: var(--primary);
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.product-card-badge.out-of-stock {
+  background-color: #dc2626;
+}
+
+.product-card-wish-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid #e5e7eb;
+  background-color: #ffffff;
+  color: #6b7280;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+.product-card-wish-btn:hover {
+  color: var(--primary);
+  border-color: #ffb99f;
+}
+
+.product-card-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.product-card-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.product-card-brand {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-light);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.product-card-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-dark);
+  flex-shrink: 0;
+}
+
+.product-card-rating span {
+  color: var(--text-light);
+  font-weight: 500;
+}
+
+.product-card-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-dark);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.product-card-title:hover {
+  color: var(--primary);
+}
+
+.product-card-specs {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 32px;
+}
+
+.product-card-price-row {
+  margin-top: auto;
+  padding-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.product-card-sale {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-dark);
+}
+
+.product-card-mrp {
+  font-size: 11px;
+  color: var(--text-light);
+  text-decoration: line-through;
+}
+
+.product-card-off {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background-color: var(--success-bg);
+  color: var(--success-text);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.store-product-card .btn-card-add-cart {
+  width: 100%;
+  margin-top: 6px;
+  height: 36px;
+  border-radius: 9px;
+  border: none;
+  background-color: #111827;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: background-color 0.15s ease;
+}
+
+.store-product-card .btn-card-add-cart:hover:not(:disabled) {
+  background-color: #000000;
+}
+
+.store-product-card .btn-card-add-cart:disabled {
+  background-color: #e5e7eb;
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .store-product-card.is-list-view {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .store-product-card.is-list-view .product-card-media {
+    width: 100%;
+  }
+}
+```
+
+### File: `frontend/src/pages/user/ProductCard.jsx`
+
+```jsx
+
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { Heart, ShoppingBag, Star } from 'lucide-react';
+import toast from 'react-hot-toast';
+
+import api from '../../api/axiosInstance';
+import { setCartData } from '../../redux/slices/cartSlice';
+import { setUser } from '../../redux/slices/authSlice';
+
+import './ProductCard.css';
+
+export default function ProductCard({
+  product,
+  viewMode = 'grid',
+  onAddToCart,
+  addingId = null,
+}) {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+
+  const [isAdding, setIsAdding] = useState(false);
+
+  const user = useSelector((state) => state.auth.user);
+  const isAuthenticated = Boolean(user);
+
+  const isOutOfStock = (product.stock ?? 0) <= 0;
+
+  const isCurrentlyAdding = addingId === product._id || isAdding;
+
+  const discountPct =
+    product.discountPercentage ||
+    (product.regularPrice > product.salePrice
+      ? Math.round(
+          ((product.regularPrice - product.salePrice) /
+            product.regularPrice) *
+            100
+        )
+      : 0);
+
+  const badgeText = isOutOfStock
+    ? 'OUT OF STOCK'
+    : product.isFeatured
+      ? 'FEATURED'
+      : discountPct >= 15
+        ? `${discountPct}% OFF`
+        : product.category?.name || '';
+
+  const specsSummary =
+    product.highlights?.length > 0
+      ? product.highlights.slice(0, 3).join(' • ')
+      : product.description || 'Autonomous hardware system';
+
+  // Default Add to Cart handler
+  const handleAddToCart = async () => {
+    // If a custom handler is provided, use it.
+    if (onAddToCart) {
+      onAddToCart(product);
+      return;
+    }
+
+    // Redirect unauthenticated users to login.
+    if (!isAuthenticated) {
+      toast('Please login to add products to your cart.');
+      navigate('/login');
+      return;
+    }
+
+    if (isOutOfStock || isAdding) return;
+
+    try {
+      setIsAdding(true);
+
+      const { data } = await api.post('/user/cart/add', {
+        productId: product._id,
+        quantity: 1,
+      });
+
+      // Update Redux cart.
+      if (data.cart) {
+        dispatch(setCartData(data.cart));
+      }
+
+      // Update Redux wishlist if returned by backend.
+      if (data.user?.wishlist) {
+        dispatch(
+          setUser({
+            ...user,
+            wishlist: data.user.wishlist,
+          })
+        );
+      }
+
+      toast.success(data.message || 'Product added to cart successfully!');
+    } catch (error) {
+      const status = error.response?.status;
+
+      if (status === 401) {
+        toast('Please login to continue.');
+        navigate('/login');
+        return;
+      }
+
+      toast.error(
+        error.response?.data?.message ||
+          'Unable to add product to cart. Please try again.'
+      );
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
+  return (
+    <article
+      className={`store-product-card ${
+        viewMode === 'list' ? 'is-list-view' : ''
+      }`}
+    >
+      <div className="product-card-media">
+        {badgeText && (
+          <span
+            className={`product-card-badge ${
+              isOutOfStock ? 'out-of-stock' : ''
+            }`}
+          >
+            {badgeText}
+          </span>
+        )}
+
+        <button
+          type="button"
+          className="product-card-wish-btn"
+          aria-label={`Add ${product.name} to wishlist`}
+          title="Save to Wishlist"
+        >
+          <Heart size={14} />
+        </button>
+
+        <Link
+          to={`/products/${product.slug || product._id}`}
+          style={{ width: '100%', height: '100%' }}
+        >
+          <img
+            src={product.images?.[0] || ''}
+            alt={product.name}
+            loading="lazy"
+          />
+        </Link>
+      </div>
+
+      <div className="product-card-body">
+        <div className="product-card-meta-row">
+          <span className="product-card-brand">
+            {product.brand || product.category?.name || 'MOBIFYS'}
+          </span>
+
+          <span className="product-card-rating">
+            <Star size={12} fill="#f59e0b" color="#f59e0b" />
+            {(product.ratingsAverage || 4.8).toFixed(1)}
+            <span>({product.ratingsCount || 0})</span>
+          </span>
+        </div>
+
+        <Link
+          to={`/products/${product.slug || product._id}`}
+          className="product-card-title"
+        >
+          {product.name}
+        </Link>
+
+        <p className="product-card-specs">{specsSummary}</p>
+
+        <div className="product-card-price-row">
+          <span className="product-card-sale">
+            ₹{Number(product.salePrice || 0).toLocaleString('en-IN')}
+          </span>
+
+          {product.regularPrice > product.salePrice && (
+            <span className="product-card-mrp">
+              ₹{Number(product.regularPrice).toLocaleString('en-IN')}
+            </span>
+          )}
+
+          {discountPct > 0 && (
+            <span className="product-card-off">
+              {discountPct}% OFF
+            </span>
+          )}
+        </div>
+
+        <button
+          type="button"
+          className="btn-card-add-cart"
+          disabled={isOutOfStock || isCurrentlyAdding}
+          onClick={handleAddToCart}
+        >
+          <ShoppingBag size={14} />
+
+          {isOutOfStock
+            ? 'Out of Stock'
+            : isCurrentlyAdding
+              ? 'Adding...'
+              : 'Add to Cart'}
+        </button>
+      </div>
+    </article>
+  );
+}
+```
+
+### File: `frontend/src/pages/user/ProductDetailsPage.css`
+
+```css
+.pdp-page {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 20px 24px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+/* Loading Skeleton */
+@keyframes pdp-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.pdp-skeleton-bar,
+.pdp-skeleton-gallery {
+  background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+  background-size: 200% 100%;
+  animation: pdp-shimmer 1.4s infinite linear;
+  border-radius: 10px;
+}
+
+.pdp-skeleton-gallery {
+  aspect-ratio: 1 / 1;
+  max-height: 500px;
+  border-radius: 20px;
+}
+
+.pdp-skeleton-panel {
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Breadcrumb */
+.pdp-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.pdp-breadcrumb a {
+  color: var(--text-muted);
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.15s ease;
+}
+
+.pdp-breadcrumb a:hover {
+  color: var(--primary);
+}
+
+.pdp-breadcrumb-current {
+  color: var(--text-dark);
+  font-weight: 700;
+}
+
+/* Main Grid */
+.pdp-top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.pdp-gallery-panel {
+  position: sticky;
+  top: 92px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pdp-main-zoom-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 510px;
+  padding: 20px;
+  border-radius: 22px;
+  border: 1px solid var(--border-color);
+  background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f9fafb 100%);
+  overflow: hidden;
+  cursor: zoom-in;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pdp-main-zoom-stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.14s ease-out;
+}
+
+.pdp-stage-badge {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 2;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background-color: var(--primary);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  box-shadow: 0 4px 10px rgba(255, 87, 34, 0.25);
+}
+
+.pdp-zoom-hint {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.72);
+  backdrop-filter: blur(4px);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.pdp-thumbs-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 10px;
+}
+
+.pdp-thumb-btn {
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-color);
+  background-color: #ffffff;
+  padding: 6px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pdp-thumb-btn:hover {
+  border-color: #d1d5db;
+}
+
+.pdp-thumb-btn.active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.pdp-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.pdp-trust-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pdp-trust-card {
+  padding: 11px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background-color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.pdp-trust-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background-color: #fff4ef;
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pdp-trust-card strong {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.pdp-trust-card span {
+  display: block;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+/* Purchase Card */
+.pdp-buy-card {
+  background-color: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 22px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-shadow: 0 8px 30px rgba(17, 24, 39, 0.03);
+}
+
+.pdp-header-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pdp-eyebrow-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pdp-brand-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background-color: #111827;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pdp-cat-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background-color: #fff4ef;
+  color: var(--primary);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.pdp-sku-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-left: auto;
+}
+
+.pdp-title {
+  font-size: 27px;
+  font-weight: 800;
+  color: var(--text-dark);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.pdp-rating-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pdp-rating-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background-color: #f9fafb;
+  font-size: 12px;
+  color: var(--text-dark);
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.pdp-rating-pill:hover {
+  border-color: #f59e0b;
+}
+
+.pdp-rating-pill span {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.pdp-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pdp-status-pill.in {
+  background-color: #ecfdf5;
+  color: #059669;
+}
+
+.pdp-status-pill.low {
+  background-color: #fffbeb;
+  color: #d97706;
+}
+
+.pdp-status-pill.out {
+  background-color: #fef2f2;
+  color: #dc2626;
+}
+
+/* Price Box */
+.pdp-price-box {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fafafa 0%, #f4f4f5 100%);
+  border: 1px solid #e5e7eb;
+}
+
+.pdp-price-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.pdp-sale-price {
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--text-dark);
+  letter-spacing: -0.02em;
+}
+
+.pdp-mrp-price {
+  font-size: 14px;
+  color: var(--text-light);
+  text-decoration: line-through;
+}
+
+.pdp-off-badge {
+  padding: 3px 9px;
+  border-radius: 6px;
+  background-color: var(--primary);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.pdp-price-subrow {
+  margin-top: 7px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.pdp-save-tag {
+  color: #059669;
+  font-weight: 700;
+}
+
+/* Accessible Variant Fieldsets & Radio Controls */
+.pdp-variant-group {
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.pdp-variant-legend {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin-bottom: 10px;
+  padding: 0;
+}
+
+.pdp-variant-selected-val {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.pdp-sr-radio {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+
+.pdp-radio-ring {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 2px solid #cbd5e1;
+  background-color: #ffffff;
+  position: relative;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.pdp-radio-ring.sm {
+  width: 15px;
+  height: 15px;
+  margin-left: 2px;
+}
+
+.pdp-radio-ring::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 999px;
+  background-color: var(--primary);
+  transform: scale(0);
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pdp-radio-ring.sm::after {
+  inset: 2.5px;
+}
+
+/* Color Radio Pills */
+.pdp-color-radio-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pdp-color-radio-card {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-color);
+  background-color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-dark);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pdp-color-radio-card:hover {
+  border-color: #cbd5e1;
+  background-color: #f9fafb;
+}
+
+.pdp-color-radio-card.selected {
+  border-color: var(--primary);
+  background-color: #fff7f4;
+  box-shadow: 0 0 0 3px rgba(255, 87, 34, 0.1);
+}
+
+.pdp-color-radio-card.selected .pdp-radio-ring {
+  border-color: var(--primary);
+}
+
+.pdp-color-radio-card.selected .pdp-radio-ring::after {
+  transform: scale(1);
+}
+
+.pdp-color-radio-card:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.pdp-color-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(17, 24, 39, 0.18);
+  flex-shrink: 0;
+}
+
+.pdp-color-name {
+  line-height: 1;
+}
+
+/* Configuration Tier Radio Cards */
+.pdp-tier-radio-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.pdp-tier-radio-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-color);
+  background-color: #f9fafb;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pdp-tier-radio-card:hover {
+  border-color: #cbd5e1;
+  background-color: #ffffff;
+}
+
+.pdp-tier-radio-card.selected {
+  border-color: var(--primary);
+  background-color: #fff8f5;
+  box-shadow: 0 0 0 3px rgba(255, 87, 34, 0.1);
+}
+
+.pdp-tier-radio-card.selected .pdp-radio-ring {
+  border-color: var(--primary);
+}
+
+.pdp-tier-radio-card.selected .pdp-radio-ring::after {
+  transform: scale(1);
+}
+
+.pdp-tier-radio-card:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.pdp-tier-radio-card.unavailable {
+  opacity: 0.72;
+}
+
+.pdp-tier-radio-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pdp-tier-radio-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pdp-tier-title-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.pdp-tier-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.pdp-tier-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background-color: #fff0e8;
+  color: var(--primary);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.pdp-tier-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.pdp-tier-radio-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.pdp-tier-price {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-dark);
+}
+
+.pdp-tier-mrp {
+  font-size: 11px;
+  color: var(--text-light);
+  text-decoration: line-through;
+}
+
+/* Quantity + CTA Footer */
+.pdp-purchase-footer {
+  padding-top: 14px;
+  border-top: 1px solid #f3f4f6;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pdp-qty-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.pdp-qty-label-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pdp-qty-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.pdp-qty-limit {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.pdp-qty-right-col {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pdp-subtotal-note {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.pdp-qty-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background-color: #f9fafb;
+  overflow: hidden;
+}
+
+.pdp-qty-stepper button {
+  width: 34px;
+  height: 34px;
+  border: none;
+  background: none;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-dark);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.pdp-qty-stepper button:hover:not(:disabled) {
+  background-color: #e5e7eb;
+}
+
+.pdp-qty-stepper button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pdp-qty-stepper span {
+  min-width: 36px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pdp-cta-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.btn-pdp-cart {
+  height: 48px;
+  border-radius: 12px;
+  border: none;
+  background-color: #111827;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.btn-pdp-cart:hover:not(:disabled) {
+  background-color: #1f2937;
+  transform: translateY(-1px);
+}
+
+.btn-pdp-buy {
+  height: 48px;
+  border-radius: 12px;
+  border: none;
+  background-color: var(--primary);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(255, 87, 34, 0.24);
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.btn-pdp-buy:hover:not(:disabled) {
+  background-color: var(--primary-hover);
+  transform: translateY(-1px);
+}
+
+.btn-pdp-cart:disabled,
+.btn-pdp-buy:disabled {
+  background-color: #e5e7eb;
+  color: #9ca3af;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* Spotlight Banner */
+.pdp-spotlight-banner {
+  background: radial-gradient(circle at 85% 20%, rgba(255, 87, 34, 0.14) 0%, transparent 45%),
+    linear-gradient(135deg, #111827 0%, #1c1917 100%);
+  border-radius: 22px;
+  padding: 36px;
+  color: #ffffff;
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 28px;
+  align-items: center;
+}
+
+.pdp-spotlight-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #ff8a65;
+  text-transform: uppercase;
+}
+
+.pdp-spotlight-copy h2 {
+  font-size: 26px;
+  font-weight: 800;
+  margin-top: 8px;
+  line-height: 1.2;
+}
+
+.pdp-spotlight-desc {
+  font-size: 13px;
+  color: #d1d5db;
+  margin-top: 12px;
+  line-height: 1.65;
+}
+
+.pdp-highlights-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+  font-size: 13px;
+  color: #e5e7eb;
+}
+
+.pdp-highlights-list.dark {
+  color: #374151;
+  margin-top: 20px;
+}
+
+.pdp-highlights-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.45;
+}
+
+.pdp-highlights-list li svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.pdp-spotlight-media {
+  text-align: center;
+}
+
+.pdp-spotlight-media img {
+  width: 100%;
+  max-height: 290px;
+  object-fit: contain;
+  border-radius: 16px;
+  background: #ffffff;
+  padding: 16px;
+}
+
+/* Tabs, Reviews & Specs */
+.pdp-tabs-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pdp-tabs-bar {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.pdp-tab-btn {
+  padding: 12px 8px;
+  border: none;
+  background: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.pdp-tab-btn:hover {
+  color: var(--text-dark);
+}
+
+.pdp-tab-btn.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+
+.pdp-reviews-grid {
+  display: grid;
+  grid-template-columns: 310px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.pdp-review-summary-card,
+.pdp-review-item-card,
+.pdp-specs-card {
+  background-color: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 22px;
+}
+
+.pdp-score-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+}
+
+.pdp-score-value {
+  font-size: 38px;
+  font-weight: 800;
+  color: var(--text-dark);
+  margin-top: 4px;
+  line-height: 1.1;
+}
+
+.pdp-score-value span {
+  font-size: 14px;
+  color: #9ca3af;
+  margin-left: 6px;
+  font-weight: 600;
+}
+
+.pdp-review-form {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pdp-review-form-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.pdp-star-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pdp-star-btn {
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #9ca3af;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.pdp-star-btn.active {
+  border-color: #fed7aa;
+  background: #fff3ed;
+  color: var(--primary);
+}
+
+.pdp-review-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  font-size: 12.5px;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.pdp-review-textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.pdp-submit-review-btn {
+  height: 40px;
+  border: none;
+  border-radius: 10px;
+  background-color: #111827;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.pdp-submit-review-btn:hover:not(:disabled) {
+  background-color: var(--primary);
+}
+
+.pdp-submit-review-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pdp-reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pdp-review-item-card.empty p {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.pdp-review-item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.pdp-reviewer-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pdp-reviewer-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background-color: #fff0e8;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pdp-review-stars {
+  font-size: 13px;
+  color: #f59e0b;
+  letter-spacing: 1px;
+}
+
+.pdp-review-comment {
+  font-size: 12.5px;
+  color: #4b5563;
+  margin-top: 8px;
+  line-height: 1.55;
+}
+
+/* Specs Grid */
+.pdp-specs-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.pdp-spec-cell {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background-color: #f9fafb;
+  border: 1px solid #f3f4f6;
+}
+
+.pdp-spec-cell span {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+
+.pdp-spec-cell strong {
+  font-size: 13px;
+  color: var(--text-dark);
+}
+
+/* Related Section */
+.pdp-related-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pdp-related-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pdp-related-header h2 {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-dark);
+}
+
+.pdp-related-header a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.pdp-related-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 1200px) {
+  .pdp-related-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .pdp-top-grid,
+  .pdp-spotlight-banner,
+  .pdp-reviews-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pdp-gallery-panel {
+    position: static;
+  }
+
+  .pdp-specs-meta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pdp-related-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .pdp-related-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .pdp-page {
+    padding: 14px 16px 48px;
+  }
+
+  .pdp-buy-card {
+    padding: 20px;
+  }
+
+  .pdp-trust-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pdp-cta-row,
+  .pdp-specs-meta-grid,
+  .pdp-related-grid {
+    grid-template-columns: 1fr;
+  }
+}
+```
+
+### File: `frontend/src/pages/user/ProductDetailsPage.jsx`
+
+```jsx
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  ChevronRight,
+  Star,
+  ShoppingBag,
+  ArrowRight,
+  ShieldCheck,
+  Truck,
+  RotateCcw,
+  Award,
+  ZoomIn,
+  CheckCircle2,
+  AlertTriangle,
+  Cpu,
+  Layers,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import axiosInstance from '../../api/axiosInstance';
+import { setUser } from '../../redux/slices/authSlice';
+import { setCartData } from '../../redux/slices/cartSlice';
+import ProductCard from '../../components/user/ProductCard';
+import './ProductDetailsPage.css';
+
+const COLOR_SWATCH_MAP = [
+  { keywords: ['obsidian', 'black', 'matte black', 'carbon', 'onyx'], hex: '#111827' },
+  { keywords: ['white', 'pearl', 'ivory', 'frost', 'arctic'], hex: '#f3f4f6' },
+  { keywords: ['silver', 'steel', 'titanium', 'chrome', 'alu'], hex: '#9ca3af' },
+  { keywords: ['grey', 'gray', 'slate', 'graphite', 'space'], hex: '#4b5563' },
+  { keywords: ['orange', 'copper', 'amber', 'coral', 'sunset'], hex: '#ff5722' },
+  { keywords: ['blue', 'cobalt', 'navy', 'cyan', 'azure'], hex: '#2563eb' },
+  { keywords: ['red', 'crimson', 'ruby'], hex: '#dc2626' },
+  { keywords: ['green', 'emerald', 'olive', 'mint'], hex: '#059669' },
+  { keywords: ['gold', 'champagne', 'brass'], hex: '#d97706' },
+];
+
+const resolveColorHex = (colorName = '') => {
+  const lower = colorName.toLowerCase();
+  const match = COLOR_SWATCH_MAP.find((entry) =>
+    entry.keywords.some((kw) => lower.includes(kw))
+  );
+  return match?.hex || '#ff5722';
+};
+
+export default function ProductDetailsPage() {
+  const { idOrSlug } = useParams();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const { user } = useSelector((state) => state.auth);
+
+  const [product, setProduct] = useState(null);
+  const [relatedProducts, setRelatedProducts] = useState([]);
+  const [loadedIdOrSlug, setLoadedIdOrSlug] = useState(null);
+
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50, active: false });
+
+  const [selectedColor, setSelectedColor] = useState('');
+  const [selectedTier, setSelectedTier] = useState('Standard');
+  const [quantity, setQuantity] = useState(1);
+  const [addingToCart, setAddingToCart] = useState(false);
+
+  const [activeTab, setActiveTab] = useState('reviews');
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+
+  const loading = loadedIdOrSlug !== idOrSlug;
+
+  useEffect(() => {
+    let active = true;
+
+    axiosInstance
+      .get(`/products/${idOrSlug}`)
+      .then(({ data }) => {
+        if (!active) return;
+        const p = data.product;
+        setProduct(p);
+        setRelatedProducts(data.relatedProducts || []);
+        setActiveImageIdx(0);
+        setQuantity(1);
+        if (p.variants?.length) {
+          const preferred =
+            p.variants.find((v) => v.isFeatured && (v.stock ?? p.stock ?? 0) > 0) ||
+            p.variants[0];
+          setSelectedColor(preferred.color || '');
+          setSelectedTier(preferred.tier || 'Standard');
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        toast.error(
+          err.response?.data?.message ||
+            'This product is unavailable or unlisted. Redirecting to catalog.'
+        );
+        navigate('/products', { replace: true });
+      })
+      .finally(() => {
+        if (active) setLoadedIdOrSlug(idOrSlug);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [idOrSlug, navigate]);
+
+  const handleMouseMoveZoom = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    setZoomOrigin({ x, y, active: true });
+  };
+
+  const handleAddToCart = async (redirectToCart = false) => {
+    if (!user) {
+      toast.error('Please sign in to add items to your cart');
+      navigate('/login');
+      return;
+    }
+
+    try {
+      setAddingToCart(true);
+      const { data } = await axiosInstance.post('/user/cart/add', {
+        productId: product._id,
+        quantity,
+        selectedColor,
+        selectedTier,
+      });
+
+      dispatch(setCartData(data.cart));
+      if (data.wishlist) {
+        dispatch(setUser({ ...user, wishlist: data.wishlist }));
+      }
+      toast.success(data.message || 'Added to cart');
+      if (redirectToCart) {
+        navigate('/cart');
+      }
+    } catch (err) {
+      if (err.response?.status === 410 || err.response?.data?.code === 'PRODUCT_UNAVAILABLE') {
+        toast.error('This product is no longer available');
+        navigate('/products', { replace: true });
+        return;
+      }
+      toast.error(err.response?.data?.message || 'Could not add to cart');
+    } finally {
+      setAddingToCart(false);
+    }
+  };
+
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+    if (!user) {
+      toast.error('Please sign in to submit a review');
+      navigate('/login');
+      return;
+    }
+    try {
+      setSubmittingReview(true);
+      const { data } = await axiosInstance.post(`/products/${product._id}/reviews`, {
+        rating: reviewRating,
+        comment: reviewComment,
+      });
+      setProduct((prev) => ({
+        ...prev,
+        reviews: data.product.reviews,
+        ratingsAverage: data.product.ratingsAverage,
+        ratingsCount: data.product.ratingsCount,
+      }));
+      setReviewComment('');
+      toast.success('Review submitted!');
+    } catch (err) {
+      if (err.response?.status === 410) {
+        toast.error('This product is no longer available');
+        navigate('/products', { replace: true });
+        return;
+      }
+      toast.error(err.response?.data?.message || 'Could not submit review');
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="pdp-page" aria-busy="true" aria-label="Loading product details">
+        <div className="pdp-skeleton-bar" style={{ width: '240px', height: '14px' }} />
+        <div className="pdp-top-grid">
+          <div className="pdp-skeleton-gallery" />
+          <div className="pdp-skeleton-panel">
+            <div className="pdp-skeleton-bar" style={{ width: '40%', height: '14px' }} />
+            <div className="pdp-skeleton-bar" style={{ width: '85%', height: '30px' }} />
+            <div className="pdp-skeleton-bar" style={{ width: '100%', height: '84px', borderRadius: '14px' }} />
+            <div className="pdp-skeleton-bar" style={{ width: '100%', height: '130px', borderRadius: '14px' }} />
+            <div className="pdp-skeleton-bar" style={{ width: '100%', height: '48px', borderRadius: '12px' }} />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!product) return null;
+
+  const variants = Array.isArray(product.variants) ? product.variants : [];
+  const uniqueColors = [...new Set(variants.map((v) => v.color).filter(Boolean))];
+  const uniqueTiers = [...new Set(variants.map((v) => v.tier).filter(Boolean))];
+
+  const findVariantFor = (colorVal, tierVal) =>
+    variants.find(
+      (v) =>
+        (!colorVal || v.color === colorVal) &&
+        (!tierVal || v.tier === tierVal)
+    ) ||
+    variants.find((v) => v.tier === tierVal) ||
+    variants.find((v) => v.color === colorVal) ||
+    null;
+
+  const activeVariant = variants.length > 0 ? findVariantFor(selectedColor, selectedTier) : null;
+
+  const displaySalePrice =
+    activeVariant && Number(activeVariant.salePrice) > 0
+      ? Number(activeVariant.salePrice)
+      : Number(product.salePrice || 0);
+  const displayRegularPrice =
+    activeVariant && Number(activeVariant.regularPrice) > 0
+      ? Number(activeVariant.regularPrice)
+      : Number(product.regularPrice || displaySalePrice);
+  const displayStock =
+    activeVariant && activeVariant.stock !== undefined && activeVariant.stock !== null
+      ? Number(activeVariant.stock)
+      : Number(product.stock ?? 0);
+  const displaySku = activeVariant?.sku || product.sku;
+
+  const isOutOfStock = displayStock <= 0;
+  const maxOrderQty = Math.max(1, Math.min(displayStock || 1, product.maxOrderQuantity || 5));
+  const clampedQty = isOutOfStock ? 0 : Math.min(quantity, maxOrderQty);
+
+  const discountPct =
+    displayRegularPrice > displaySalePrice
+      ? Math.round(((displayRegularPrice - displaySalePrice) / displayRegularPrice) * 100)
+      : product.discountPercentage || 0;
+  const savingsAmount =
+    displayRegularPrice > displaySalePrice ? displayRegularPrice - displaySalePrice : 0;
+
+  const productImages = Array.isArray(product.images) ? product.images : [];
+  const safeActiveImageIdx =
+    activeImageIdx >= 0 && activeImageIdx < productImages.length ? activeImageIdx : 0;
+
+  const handleSelectColor = (colorVal) => {
+    setSelectedColor(colorVal);
+    if (uniqueTiers.length > 0) {
+      const exactMatch = variants.find(
+        (v) => v.color === colorVal && v.tier === selectedTier
+      );
+      if (!exactMatch) {
+        const compatible = variants.find((v) => v.color === colorVal && v.tier);
+        if (compatible?.tier) setSelectedTier(compatible.tier);
+      }
+    }
+  };
+
+  const handleSelectTier = (tierVal) => {
+    setSelectedTier(tierVal);
+    if (uniqueColors.length > 0) {
+      const exactMatch = variants.find(
+        (v) => v.tier === tierVal && v.color === selectedColor
+      );
+      if (!exactMatch) {
+        const compatible = variants.find((v) => v.tier === tierVal && v.color);
+        if (compatible?.color) setSelectedColor(compatible.color);
+      }
+    }
+  };
+
+  const handleScrollToReviews = () => {
+    setActiveTab('reviews');
+    const el = document.getElementById('pdp-details-tabs');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  return (
+    <div className="pdp-page">
+      {/* Breadcrumbs */}
+      <nav className="pdp-breadcrumb" aria-label="Breadcrumb">
+        <Link to="/">Home</Link>
+        <ChevronRight size={13} />
+        <Link to="/products">Catalog</Link>
+        <ChevronRight size={13} />
+        {product.category && (
+          <>
+            <Link to={`/products?category=${product.category.slug}`}>{product.category.name}</Link>
+            <ChevronRight size={13} />
+          </>
+        )}
+        <span className="pdp-breadcrumb-current">{product.name}</span>
+      </nav>
+
+      {/* Main Gallery + Purchase Panel */}
+      <div className="pdp-top-grid">
+        <div className="pdp-gallery-panel">
+          <div
+            className="pdp-main-zoom-stage"
+            onMouseMove={handleMouseMoveZoom}
+            onMouseLeave={() => setZoomOrigin((z) => ({ ...z, active: false }))}
+          >
+            {discountPct > 0 && (
+              <span className="pdp-stage-badge">{discountPct}% OFF</span>
+            )}
+            <img
+              src={productImages[safeActiveImageIdx] || productImages[0]}
+              alt={product.name}
+              style={{
+                transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
+                transform: zoomOrigin.active ? 'scale(1.85)' : 'scale(1)',
+              }}
+            />
+            <span className="pdp-zoom-hint">
+              <ZoomIn size={12} /> Hover to inspect
+            </span>
+          </div>
+
+          {productImages.length > 1 && (
+            <div className="pdp-thumbs-row">
+              {productImages.map((imgUrl, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setActiveImageIdx(idx)}
+                  aria-label={`View image ${idx + 1}`}
+                  className={`pdp-thumb-btn ${safeActiveImageIdx === idx ? 'active' : ''}`}
+                >
+                  <img src={imgUrl} alt={`${product.name} view ${idx + 1}`} />
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="pdp-trust-strip">
+            <div className="pdp-trust-card">
+              <span className="pdp-trust-icon">
+                <ShieldCheck size={16} />
+              </span>
+              <div>
+                <strong>100% OEM</strong>
+                <span>Certified Unit</span>
+              </div>
+            </div>
+            <div className="pdp-trust-card">
+              <span className="pdp-trust-icon">
+                <Truck size={16} />
+              </span>
+              <div>
+                <strong>Secured Transit</strong>
+                <span>Insured Cargo</span>
+              </div>
+            </div>
+            <div className="pdp-trust-card">
+              <span className="pdp-trust-icon">
+                <RotateCcw size={16} />
+              </span>
+              <div>
+                <strong>7-Day Swap</strong>
+                <span>DOA Protection</span>
+              </div>
+            </div>
+            <div className="pdp-trust-card">
+              <span className="pdp-trust-icon">
+                <Award size={16} />
+              </span>
+              <div>
+                <strong>1-Yr Warranty</strong>
+                <span>Official Support</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Purchase Panel */}
+        <div className="pdp-buy-card">
+          <div className="pdp-header-block">
+            <div className="pdp-eyebrow-row">
+              {product.brand && <span className="pdp-brand-chip">{product.brand}</span>}
+              {product.category?.name && (
+                <span className="pdp-cat-chip">{product.category.name}</span>
+              )}
+              {displaySku && <span className="pdp-sku-label">SKU: {displaySku}</span>}
+            </div>
+
+            <h1 className="pdp-title">{product.name}</h1>
+
+            <div className="pdp-rating-row">
+              <button
+                type="button"
+                onClick={handleScrollToReviews}
+                className="pdp-rating-pill"
+              >
+                <Star size={14} fill="#f59e0b" color="#f59e0b" />
+                <strong>{(product.ratingsAverage || 4.8).toFixed(1)}</strong>
+                <span>({product.ratingsCount || 0} Reviews)</span>
+              </button>
+              <span className="pdp-stock-pill-wrap">
+                {isOutOfStock ? (
+                  <span className="pdp-status-pill out">
+                    <AlertTriangle size={13} /> Out of Stock
+                  </span>
+                ) : displayStock <= 5 ? (
+                  <span className="pdp-status-pill low">
+                    Low Stock • Only {displayStock} left
+                  </span>
+                ) : (
+                  <span className="pdp-status-pill in">
+                    In Stock • {displayStock} available
+                  </span>
+                )}
+              </span>
+            </div>
+          </div>
+
+          <div className="pdp-price-box">
+            <div className="pdp-price-line">
+              <span className="pdp-sale-price">
+                ₹{displaySalePrice.toLocaleString('en-IN')}
+              </span>
+              {displayRegularPrice > displaySalePrice && (
+                <span className="pdp-mrp-price">
+                  ₹{displayRegularPrice.toLocaleString('en-IN')}
+                </span>
+              )}
+              {discountPct > 0 && <span className="pdp-off-badge">{discountPct}% OFF</span>}
+            </div>
+            <div className="pdp-price-subrow">
+              <span>Inclusive of GST • Free Express Air Delivery across India</span>
+              {savingsAmount > 0 && (
+                <strong className="pdp-save-tag">
+                  Save ₹{savingsAmount.toLocaleString('en-IN')}
+                </strong>
+              )}
+            </div>
+          </div>
+
+          {/* Chassis Color Radio Group */}
+          {uniqueColors.length > 0 && (
+            <fieldset className="pdp-variant-group">
+              <legend className="pdp-variant-legend">
+                <span>Chassis Finish</span>
+                <strong className="pdp-variant-selected-val">{selectedColor}</strong>
+              </legend>
+              <div className="pdp-color-radio-grid">
+                {uniqueColors.map((col) => {
+                  const isSelected = selectedColor === col;
+                  const swatchHex = resolveColorHex(col);
+                  return (
+                    <label
+                      key={col}
+                      className={`pdp-color-radio-card ${isSelected ? 'selected' : ''}`}
+                    >
+                      <input
+                        type="radio"
+                        name="pdp-chassis-color"
+                        value={col}
+                        checked={isSelected}
+                        onChange={() => handleSelectColor(col)}
+                        className="pdp-sr-radio"
+                      />
+                      <span
+                        className="pdp-color-swatch"
+                        style={{ backgroundColor: swatchHex }}
+                        aria-hidden="true"
+                      />
+                      <span className="pdp-color-name">{col}</span>
+                      <span className="pdp-radio-ring sm" aria-hidden="true" />
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
+
+          {/* Configuration Tier Radio Group */}
+          {uniqueTiers.length > 0 && (
+            <fieldset className="pdp-variant-group">
+              <legend className="pdp-variant-legend">
+                <span>
+                  <Layers size={13} style={{ verticalAlign: '-2px', marginRight: '5px' }} />
+                  Configuration Tier
+                </span>
+                <strong className="pdp-variant-selected-val">{selectedTier}</strong>
+              </legend>
+
+              <div className="pdp-tier-radio-list" role="radiogroup" aria-label="Configuration Tier">
+                {uniqueTiers.map((tier) => {
+                  const isSelected = selectedTier === tier;
+                  const tierVariant = findVariantFor(selectedColor, tier);
+                  const tierPrice =
+                    tierVariant && Number(tierVariant.salePrice) > 0
+                      ? Number(tierVariant.salePrice)
+                      : Number(product.salePrice || 0);
+                  const tierRegularPrice =
+                    tierVariant && Number(tierVariant.regularPrice) > 0
+                      ? Number(tierVariant.regularPrice)
+                      : Number(product.regularPrice || tierPrice);
+                  const tierStock =
+                    tierVariant && tierVariant.stock !== undefined && tierVariant.stock !== null
+                      ? Number(tierVariant.stock)
+                      : Number(product.stock ?? 0);
+                  const tierSku = tierVariant?.sku;
+                  const tierOutOfStock = tierStock <= 0;
+
+                  return (
+                    <label
+                      key={tier}
+                      className={`pdp-tier-radio-card ${isSelected ? 'selected' : ''} ${
+                        tierOutOfStock ? 'unavailable' : ''
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="pdp-configuration-tier"
+                        value={tier}
+                        checked={isSelected}
+                        onChange={() => handleSelectTier(tier)}
+                        className="pdp-sr-radio"
+                      />
+
+                      <div className="pdp-tier-radio-left">
+                        <span className="pdp-radio-ring" aria-hidden="true" />
+                        <div className="pdp-tier-radio-copy">
+                          <div className="pdp-tier-title-line">
+                            <span className="pdp-tier-name">{tier}</span>
+                            {tierVariant?.isFeatured && (
+                              <span className="pdp-tier-badge">Popular</span>
+                            )}
+                          </div>
+                          <span className="pdp-tier-meta">
+                            {tierSku ? `SKU ${tierSku}` : 'Factory calibrated build'}
+                            {tierOutOfStock
+                              ? ' • Out of stock'
+                              : tierStock <= 5
+                                ? ` • Only ${tierStock} left`
+                                : ''}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="pdp-tier-radio-right">
+                        <strong className="pdp-tier-price">
+                          ₹{tierPrice.toLocaleString('en-IN')}
+                        </strong>
+                        {tierRegularPrice > tierPrice && (
+                          <span className="pdp-tier-mrp">
+                            ₹{tierRegularPrice.toLocaleString('en-IN')}
+                          </span>
+                        )}
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
+
+          <div className="pdp-purchase-footer">
+            {/* Quantity Selector */}
+            <div className="pdp-qty-row">
+              <div className="pdp-qty-label-col">
+                <span className="pdp-qty-title">Quantity</span>
+                <span className="pdp-qty-limit">Max {product.maxOrderQuantity || 5} per order</span>
+              </div>
+
+              <div className="pdp-qty-right-col">
+                <div className="pdp-qty-stepper">
+                  <button
+                    type="button"
+                    aria-label="Decrease quantity"
+                    disabled={isOutOfStock || clampedQty <= 1}
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  >
+                    −
+                  </button>
+                  <span>{clampedQty}</span>
+                  <button
+                    type="button"
+                    aria-label="Increase quantity"
+                    disabled={isOutOfStock || clampedQty >= maxOrderQty}
+                    onClick={() => setQuantity((q) => Math.min(maxOrderQty, q + 1))}
+                  >
+                    +
+                  </button>
+                </div>
+                {!isOutOfStock && clampedQty > 1 && (
+                  <span className="pdp-subtotal-note">
+                    Subtotal: ₹{(displaySalePrice * clampedQty).toLocaleString('en-IN')}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="pdp-cta-row">
+              <button
+                type="button"
+                disabled={isOutOfStock || addingToCart}
+                onClick={() => handleAddToCart(false)}
+                className="btn-pdp-cart"
+              >
+                <ShoppingBag size={16} />
+                {isOutOfStock ? 'Out of Stock' : addingToCart ? 'Adding...' : 'Add to Cart'}
+              </button>
+              <button
+                type="button"
+                disabled={isOutOfStock || addingToCart}
+                onClick={() => handleAddToCart(true)}
+                className="btn-pdp-buy"
+              >
+                {isOutOfStock ? 'Unavailable' : 'Buy Now'} <ArrowRight size={16} />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Product Highlights Spotlight */}
+      <section className="pdp-spotlight-banner">
+        <div className="pdp-spotlight-copy">
+          <span className="pdp-spotlight-eyebrow">
+            <Cpu size={13} /> {product.category?.name || 'AUTONOMOUS HARDWARE'}
+          </span>
+          <h2>Engineered for Precision &amp; Real-World Autonomy.</h2>
+          <p className="pdp-spotlight-desc">{product.description}</p>
+          {product.highlights?.length > 0 && (
+            <ul className="pdp-highlights-list">
+              {product.highlights.map((item, idx) => (
+                <li key={idx}>
+                  <CheckCircle2 size={15} color="#ff5722" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="pdp-spotlight-media">
+          <img src={product.images?.[1] || product.images?.[0]} alt={product.name} />
+        </div>
+      </section>
+
+      {/* Tabs: Customer Reviews & System Specs */}
+      <section id="pdp-details-tabs" className="pdp-tabs-section">
+        <div className="pdp-tabs-bar" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'reviews'}
+            onClick={() => setActiveTab('reviews')}
+            className={`pdp-tab-btn ${activeTab === 'reviews' ? 'active' : ''}`}
+          >
+            Customer Reviews ({product.reviews?.length || 0})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'specs'}
+            onClick={() => setActiveTab('specs')}
+            className={`pdp-tab-btn ${activeTab === 'specs' ? 'active' : ''}`}
+          >
+            System Specs &amp; Highlights
+          </button>
+        </div>
+
+        {activeTab === 'reviews' ? (
+          <div className="pdp-reviews-grid">
+            <div className="pdp-review-summary-card">
+              <div className="pdp-score-label">VERIFIED BUYER SCORE</div>
+              <div className="pdp-score-value">
+                {(product.ratingsAverage || 5.0).toFixed(1)}
+                <span>/ 5.0</span>
+              </div>
+
+              <form onSubmit={handleSubmitReview} className="pdp-review-form">
+                <label className="pdp-review-form-label">Rate this Unit</label>
+                <div className="pdp-star-picker">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setReviewRating(star)}
+                      className={`pdp-star-btn ${reviewRating >= star ? 'active' : ''}`}
+                    >
+                      {star} ★
+                    </button>
+                  ))}
+                </div>
+                <textarea
+                  rows={3}
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                  placeholder="Share your hardware experience..."
+                  className="pdp-review-textarea"
+                />
+                <button
+                  type="submit"
+                  disabled={submittingReview}
+                  className="pdp-submit-review-btn"
+                >
+                  {submittingReview ? 'Submitting...' : 'Submit Your Review'}
+                </button>
+              </form>
+            </div>
+
+            <div className="pdp-reviews-list">
+              {(product.reviews || []).length === 0 ? (
+                <div className="pdp-review-item-card empty">
+                  <p>No customer reviews yet. Be the first to review {product.name}!</p>
+                </div>
+              ) : (
+                product.reviews.map((rev, idx) => (
+                  <div key={rev._id || idx} className="pdp-review-item-card">
+                    <div className="pdp-review-item-head">
+                      <div className="pdp-reviewer-meta">
+                        <span className="pdp-reviewer-avatar">
+                          {(rev.userName || 'M').charAt(0).toUpperCase()}
+                        </span>
+                        <strong>{rev.userName}</strong>
+                      </div>
+                      <span className="pdp-review-stars">
+                        {'★'.repeat(rev.rating)}
+                      </span>
+                    </div>
+                    {rev.comment && <p className="pdp-review-comment">{rev.comment}</p>}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="pdp-specs-card">
+            <div className="pdp-specs-meta-grid">
+              <div className="pdp-spec-cell">
+                <span>Brand</span>
+                <strong>{product.brand || 'Mobifys OEM'}</strong>
+              </div>
+              <div className="pdp-spec-cell">
+                <span>Selected SKU</span>
+                <strong>{displaySku || 'N/A'}</strong>
+              </div>
+              <div className="pdp-spec-cell">
+                <span>Category</span>
+                <strong>{product.category?.name || 'Autonomous Robotics'}</strong>
+              </div>
+              <div className="pdp-spec-cell">
+                <span>Selected Configuration</span>
+                <strong>
+                  {[selectedColor, selectedTier].filter(Boolean).join(' • ') || 'Standard'}
+                </strong>
+              </div>
+            </div>
+
+            <ul className="pdp-highlights-list dark">
+              {(product.highlights?.length ? product.highlights : [product.description]).map(
+                (h, i) => (
+                  <li key={i}>
+                    <CheckCircle2 size={15} color="#ff5722" />
+                    <span>{h}</span>
+                  </li>
+                )
+              )}
+            </ul>
+          </div>
+        )}
+      </section>
+
+      {/* Similar Products */}
+      {relatedProducts.length > 0 && (
+        <section className="pdp-related-section">
+          <div className="pdp-related-header">
+            <h2>Similar Products</h2>
+            <Link to={`/products?category=${product.category?.slug || ''}`}>
+              View All <ArrowRight size={14} />
+            </Link>
+          </div>
+          <div className="pdp-related-grid">
+            {relatedProducts.map((rel) => (
+              <ProductCard key={rel._id} product={rel} />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+```
+
+### File: `frontend/src/pages/user/ProductListingPage.css`
+
+```css
+.catalog-page {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 20px 24px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.catalog-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.catalog-breadcrumb a:hover {
+  color: var(--primary);
+}
+
+.catalog-header-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.catalog-title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.catalog-title-group h1 {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--text-dark);
+}
+
+.catalog-units-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: var(--primary-light);
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.catalog-controls-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.catalog-active-search-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background-color: var(--primary-light);
+  border: 1px solid #ffd5c7;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.catalog-active-search-pill button {
+  background: none;
+  border: none;
+  color: var(--primary);
+  display: flex;
+  padding: 2px;
+}
+
+.view-mode-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background-color: #ffffff;
+  overflow: hidden;
+}
+
+.view-mode-btn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.view-mode-btn.active {
+  background-color: var(--primary-light);
+  color: var(--primary);
+}
+
+.catalog-layout-grid {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.catalog-sidebar {
+  background-color: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  position: sticky;
+  top: 126px;
+}
+
+.filter-sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.filter-sidebar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dark);
+}
+
+.btn-clear-all-filters {
+  background: none;
+  border: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.btn-clear-all-filters:hover {
+  text-decoration: underline;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.filter-group-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-light);
+}
+
+.filter-check-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: #374151;
+  cursor: pointer;
+}
+
+.filter-check-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.filter-check-left input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.filter-count-pill {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-light);
+}
+
+.filter-count-pill.is-active {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background-color: var(--primary);
+  color: #ffffff;
+}
+
+.price-inputs-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.price-box-field {
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 6px 10px;
+  background-color: #f9fafb;
+}
+
+.price-box-field span {
+  display: block;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--text-light);
+  text-transform: uppercase;
+}
+
+.price-box-field input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.price-box-field input:focus {
+  outline: none;
+}
+
+.price-range-slider {
+  width: 100%;
+  accent-color: var(--primary);
+}
+
+.tier-toggle-pills {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.tier-pill-btn {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background-color: #f9fafb;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.tier-pill-btn.active {
+  border-color: var(--primary);
+  background-color: var(--primary-light);
+  color: var(--primary);
+}
+
+.catalog-products-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.catalog-products-grid.is-list {
+  grid-template-columns: 1fr;
+}
+
+.catalog-empty-state {
+  background-color: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 56px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.catalog-pagination {
+  margin-top: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+@media (max-width: 1150px) {
+  .catalog-products-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .catalog-layout-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .catalog-sidebar {
+    position: static;
+  }
+
+  .catalog-products-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .catalog-page {
+    padding: 16px 14px 48px;
+  }
+
+  .catalog-products-grid {
+    grid-template-columns: 1fr;
+  }
+}
+```
+
+### File: `frontend/src/pages/user/ProductListingPage.jsx`
+
+```jsx
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  ChevronRight,
+  SlidersHorizontal,
+  LayoutGrid,
+  List,
+  X,
+  ChevronLeft,
+  PackageSearch,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import axiosInstance from '../../api/axiosInstance';
+import MobifysSelect from '../../components/MobifysSelect';
+import ProductCard from '../../components/user/ProductCard';
+import './ProductListingPage.css';
+
+const SORT_OPTIONS = [
+  { value: 'featured', label: 'Featured Allocations' },
+  { value: 'price_asc', label: 'Price: Low to High' },
+  { value: 'price_desc', label: 'Price: High to Low' },
+  { value: 'name_asc', label: 'Name: A–Z' },
+  { value: 'name_desc', label: 'Name: Z–A' },
+  { value: 'latest', label: 'Newest Arrivals' },
+];
+
+export default function ProductListingPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const [products, setProducts] = useState([]);
+  const [filterMeta, setFilterMeta] = useState({
+    categories: [],
+    brands: [],
+    priceRange: { min: 0, max: 1500000 },
+  });
+  const [pagination, setPagination] = useState({
+    currentPage: 1,
+    totalPages: 1,
+    totalProducts: 0,
+  });
+  const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState('grid');
+
+  // URL-synced query parameters
+  const searchQuery = searchParams.get('search') || '';
+  const selectedCategoryParam = searchParams.get('category') || '';
+  const selectedBrandParam = searchParams.get('brand') || '';
+  const selectedTier = searchParams.get('tier') || '';
+  const minPriceParam = searchParams.get('minPrice') || '';
+  const maxPriceParam = searchParams.get('maxPrice') || '';
+  const sortBy = searchParams.get('sort') || 'featured';
+  const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+
+  const selectedCategories = useMemo(
+    () => selectedCategoryParam.split(',').filter(Boolean),
+    [selectedCategoryParam]
+  );
+  const selectedBrands = useMemo(
+    () => selectedBrandParam.split(',').filter(Boolean),
+    [selectedBrandParam]
+  );
+
+  const [minPriceInput, setMinPriceInput] = useState(minPriceParam);
+  const [maxPriceInput, setMaxPriceInput] = useState(maxPriceParam);
+
+  useEffect(() => {
+    setMinPriceInput(minPriceParam);
+    setMaxPriceInput(maxPriceParam);
+  }, [minPriceParam, maxPriceParam]);
+
+  useEffect(() => {
+    axiosInstance
+      .get('/products/filters')
+      .then(({ data }) => {
+        setFilterMeta({
+          categories: data.categories || [],
+          brands: data.brands || [],
+          priceRange: data.priceRange || { min: 0, max: 1500000 },
+        });
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+
+    axiosInstance
+      .get('/products', {
+        params: {
+          search: searchQuery || undefined,
+          category: selectedCategoryParam || undefined,
+          brand: selectedBrandParam || undefined,
+          tier: selectedTier || undefined,
+          minPrice: minPriceParam || undefined,
+          maxPrice: maxPriceParam || undefined,
+          sort: sortBy,
+          page,
+          limit: 9,
+        },
+      })
+      .then(({ data }) => {
+        if (!active) return;
+        setProducts(data.products || []);
+        setPagination(data.pagination);
+      })
+      .catch((err) => {
+        if (active) {
+          toast.error(err.response?.data?.message || 'Failed to load products');
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    searchQuery,
+    selectedCategoryParam,
+    selectedBrandParam,
+    selectedTier,
+    minPriceParam,
+    maxPriceParam,
+    sortBy,
+    page,
+  ]);
+
+  const updateParams = (updates, resetPage = true) => {
+    const next = new URLSearchParams(searchParams);
+    Object.entries(updates).forEach(([key, val]) => {
+      if (val === undefined || val === null || val === '') {
+        next.delete(key);
+      } else {
+        next.set(key, String(val));
+      }
+    });
+    if (resetPage) {
+      next.delete('page');
+    }
+    setSearchParams(next);
+  };
+
+  const toggleCategorySlug = (slug) => {
+    const exists = selectedCategories.includes(slug);
+    const updated = exists
+      ? selectedCategories.filter((s) => s !== slug)
+      : [...selectedCategories, slug];
+    updateParams({ category: updated.join(',') });
+  };
+
+  const toggleBrandName = (brandName) => {
+    const exists = selectedBrands.includes(brandName);
+    const updated = exists
+      ? selectedBrands.filter((b) => b !== brandName)
+      : [...selectedBrands, brandName];
+    updateParams({ brand: updated.join(',') });
+  };
+
+  const applyPriceFilter = () => {
+    updateParams({
+      minPrice: minPriceInput.trim(),
+      maxPrice: maxPriceInput.trim(),
+    });
+  };
+
+  const handleClearAllFilters = () => {
+    setMinPriceInput('');
+    setMaxPriceInput('');
+    setSearchParams(searchQuery ? { search: searchQuery } : {});
+  };
+
+  const activeCategoryHeading = useMemo(() => {
+    if (selectedCategories.length === 1) {
+      const matched = filterMeta.categories.find((c) => c.slug === selectedCategories[0]);
+      if (matched) return `${matched.name} Robotics Catalog`;
+    }
+    if (searchQuery) {
+      return `Results for "${searchQuery}"`;
+    }
+    return 'All Autonomous Robotics Catalog';
+  }, [selectedCategories, filterMeta.categories, searchQuery]);
+
+  const hasActiveFilters = Boolean(
+    selectedCategories.length ||
+      selectedBrands.length ||
+      selectedTier ||
+      minPriceParam ||
+      maxPriceParam
+  );
+
+  return (
+    <div className="catalog-page">
+      <nav className="catalog-breadcrumb" aria-label="Breadcrumb">
+        <Link to="/">Home</Link>
+        <ChevronRight size={13} />
+        <span>Catalog</span>
+        {selectedCategories.length === 1 && (
+          <>
+            <ChevronRight size={13} />
+            <strong style={{ color: '#111827' }}>{selectedCategories[0]}</strong>
+          </>
+        )}
+      </nav>
+
+      <div className="catalog-header-bar">
+        <div className="catalog-title-group">
+          <h1>{activeCategoryHeading}</h1>
+          <span className="catalog-units-badge">
+            {pagination.totalProducts} Active {pagination.totalProducts === 1 ? 'Unit' : 'Units'}
+          </span>
+        </div>
+
+        <div className="catalog-controls-right">
+          {searchQuery && (
+            <span className="catalog-active-search-pill">
+              Search: "{searchQuery}"
+              <button
+                type="button"
+                onClick={() => updateParams({ search: '' })}
+                title="Clear search"
+                aria-label="Clear search"
+              >
+                <X size={13} />
+              </button>
+            </span>
+          )}
+
+          <MobifysSelect
+            id="catalog-sort-select"
+            value={sortBy}
+            onChange={(nextSort) => updateParams({ sort: nextSort })}
+            prefix="Sort by:"
+            align="right"
+            ariaLabel="Sort catalog products"
+            options={SORT_OPTIONS}
+          />
+
+          <div className="view-mode-toggle">
+            <button
+              type="button"
+              onClick={() => setViewMode('grid')}
+              className={`view-mode-btn ${viewMode === 'grid' ? 'active' : ''}`}
+              aria-label="Grid view"
+            >
+              <LayoutGrid size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className={`view-mode-btn ${viewMode === 'list' ? 'active' : ''}`}
+              aria-label="List view"
+            >
+              <List size={15} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="catalog-layout-grid">
+        {/* Left Filters Sidebar */}
+        <aside className="catalog-sidebar">
+          <div className="filter-sidebar-header">
+            <span className="filter-sidebar-title">
+              <SlidersHorizontal size={14} color="#ff5722" /> FILTERS
+            </span>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleClearAllFilters}
+                className="btn-clear-all-filters"
+              >
+                CLEAR ALL
+              </button>
+            )}
+          </div>
+
+          {/* Category Filter */}
+          <div className="filter-group">
+            <span className="filter-group-label">CATEGORY</span>
+            {filterMeta.categories.map((cat) => {
+              const isChecked = selectedCategories.includes(cat.slug);
+              return (
+                <label key={cat._id} className="filter-check-row">
+                  <span className="filter-check-left">
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={() => toggleCategorySlug(cat.slug)}
+                    />
+                    <span>{cat.name}</span>
+                  </span>
+                  <span className={`filter-count-pill ${isChecked ? 'is-active' : ''}`}>
+                    {cat.productCount}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+
+          {/* Price Bracket Filter */}
+          <div className="filter-group">
+            <span className="filter-group-label">PRICE BRACKET</span>
+            <div className="price-inputs-row">
+              <div className="price-box-field">
+                <span>MIN (₹)</span>
+                <input
+                  type="number"
+                  min="0"
+                  placeholder={String(filterMeta.priceRange.min)}
+                  value={minPriceInput}
+                  onChange={(e) => setMinPriceInput(e.target.value)}
+                  onBlur={applyPriceFilter}
+                  onKeyDown={(e) => e.key === 'Enter' && applyPriceFilter()}
+                />
+              </div>
+              <span style={{ color: '#9ca3af' }}>–</span>
+              <div className="price-box-field">
+                <span>MAX (₹)</span>
+                <input
+                  type="number"
+                  min="0"
+                  placeholder={String(filterMeta.priceRange.max)}
+                  value={maxPriceInput}
+                  onChange={(e) => setMaxPriceInput(e.target.value)}
+                  onBlur={applyPriceFilter}
+                  onKeyDown={(e) => e.key === 'Enter' && applyPriceFilter()}
+                />
+              </div>
+            </div>
+            <input
+              type="range"
+              min={filterMeta.priceRange.min || 0}
+              max={filterMeta.priceRange.max || 1500000}
+              step="1000"
+              value={Number(maxPriceInput) || filterMeta.priceRange.max || 1500000}
+              onChange={(e) => setMaxPriceInput(e.target.value)}
+              onMouseUp={applyPriceFilter}
+              onTouchEnd={applyPriceFilter}
+              className="price-range-slider"
+            />
+          </div>
+
+          {/* Brand Filter (Optional when brands exist) */}
+          {filterMeta.brands.length > 0 && (
+            <div className="filter-group">
+              <span className="filter-group-label">BRAND</span>
+              {filterMeta.brands.map((b) => {
+                const isChecked = selectedBrands.includes(b.name);
+                return (
+                  <label key={b.name} className="filter-check-row">
+                    <span className="filter-check-left">
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => toggleBrandName(b.name)}
+                      />
+                      <span>{b.name}</span>
+                    </span>
+                    <span className={`filter-count-pill ${isChecked ? 'is-active' : ''}`}>
+                      {b.count}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Variant Hardware Tier Filter */}
+          <div className="filter-group">
+            <span className="filter-group-label">VARIANT HARDWARE TIER</span>
+            <div className="tier-toggle-pills">
+              {['Standard', 'Pro'].map((tierName) => (
+                <button
+                  key={tierName}
+                  type="button"
+                  onClick={() =>
+                    updateParams({ tier: selectedTier === tierName ? '' : tierName })
+                  }
+                  className={`tier-pill-btn ${selectedTier === tierName ? 'active' : ''}`}
+                >
+                  {selectedTier === tierName ? `✓ ${tierName}` : tierName}
+                </button>
+              ))}
+            </div>
+          </div>
+        </aside>
+
+        {/* Main Products Grid */}
+        <div>
+          {loading ? (
+            <div className="catalog-empty-state">
+              <p style={{ fontSize: '13px', color: '#6b7280' }}>Loading robotics catalog...</p>
+            </div>
+          ) : products.length === 0 ? (
+            <div className="catalog-empty-state">
+              <PackageSearch size={36} color="#ff5722" />
+              <h3 style={{ fontSize: '17px', fontWeight: 700 }}>No matching robots found</h3>
+              <p style={{ fontSize: '12px', color: '#6b7280', maxWidth: '380px' }}>
+                Try clearing your search query or adjusting your category, price range, or brand filters.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setMinPriceInput('');
+                  setMaxPriceInput('');
+                  setSearchParams({});
+                }}
+                className="btn-add-category"
+              >
+                Reset All Filters
+              </button>
+            </div>
+          ) : (
+            <div className={`catalog-products-grid ${viewMode === 'list' ? 'is-list' : ''}`}>
+              {products.map((prod) => (
+                <ProductCard key={prod._id} product={prod} viewMode={viewMode} />
+              ))}
+            </div>
+          )}
+
+          {/* Backend Pagination */}
+          {pagination.totalPages > 1 && (
+            <div className="catalog-pagination">
+              <button
+                type="button"
+                className="cat-page-nav-btn"
+                disabled={page <= 1}
+                onClick={() => updateParams({ page: page - 1 }, false)}
+              >
+                <ChevronLeft size={14} />
+              </button>
+              {Array.from({ length: pagination.totalPages }, (_, i) => i + 1).map((pageNum) => (
+                <button
+                  key={pageNum}
+                  type="button"
+                  onClick={() => updateParams({ page: pageNum }, false)}
+                  className={page === pageNum ? 'page-btn active' : 'page-btn'}
+                >
+                  {pageNum}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="cat-page-nav-btn"
+                disabled={page >= pagination.totalPages}
+                onClick={() => updateParams({ page: page + 1 }, false)}
+              >
+                <ChevronRight size={14} />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+```
+
 ### File: `frontend/src/redux/slices/authSlice.js`
 
 ```javascript
@@ -38028,6 +59794,12 @@ export const adminRouteConfig = [
             Component: lazy(() => import('@/pages/admin/coupons/CouponsPage')),
           },
 
+          // Product Reviews
+          {
+            path: 'reviews',
+            Component: lazy(() => import('@/pages/admin/reviews/ReviewsPage')),
+          },
+
           // Admin Fallback
           {
             path: '*',
@@ -38043,7 +59815,7 @@ export const adminRouteConfig = [
 ### File: `frontend/src/routes/RouteGuards.jsx`
 
 ```jsx
-import { lazy, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import axiosInstance from '@/api/axiosInstance';
@@ -38061,8 +59833,6 @@ export function ProtectedUserRoute() {
   const { user, initialized } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
   const location = useLocation();
-
-  const [verifiedPathKey, setVerifiedPathKey] = useState(null);
 
   const currentPathKey = `${location.pathname}${location.search}`;
   const userId = user?._id;
@@ -38088,14 +59858,11 @@ export function ProtectedUserRoute() {
           return;
         }
 
-        dispatch(setUser(data.user));
-        setVerifiedPathKey(currentPathKey);
-      })
-      .catch(() => {
-        if (active) {
-          setVerifiedPathKey(currentPathKey);
+        if (data?.user) {
+          dispatch(setUser(data.user));
         }
-      });
+      })
+      .catch(() => {});
 
     return () => {
       active = false;
@@ -38120,10 +59887,6 @@ export function ProtectedUserRoute() {
         replace
       />
     );
-  }
-
-  if (verifiedPathKey !== currentPathKey) {
-    return <RouteFallback />;
   }
 
   return <Outlet />;
@@ -38178,7 +59941,9 @@ export function AdminLegalShell() {
       </header>
 
       <main className="admin-legal-public-main">
-        <Outlet />
+        <Suspense fallback={<OrbitLoader section delayMs={150} />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );
@@ -40263,6 +62028,77 @@ export const pinRules = () => ({
 });
 ```
 
+### File: `frontend/src/utils/recentlyViewed.js`
+
+```javascript
+const STORAGE_KEY = 'mobifys_recently_viewed';
+const MAX_RECENT_PRODUCTS = 10;
+
+const sanitizeRecentSnapshot = (product) => {
+  if (!product?._id) return null;
+
+  return {
+    _id: String(product._id),
+    slug: product.slug || '',
+    name: product.name || 'Untitled Product',
+    images: Array.isArray(product.images) ? product.images.slice(0, 1) : [],
+    regularPrice: Number(product.regularPrice) || 0,
+    salePrice: Number(product.salePrice) || 0,
+    discountPercentage: Number(product.discountPercentage) || 0,
+    stock: Number(product.stock ?? 0),
+    isFeatured: Boolean(product.isFeatured),
+    brand: product.brand || '',
+    category: product.category
+      ? {
+          _id: product.category._id || product.category,
+          name: product.category.name || '',
+          slug: product.category.slug || '',
+        }
+      : null,
+    ratingsAverage: Number(product.ratingsAverage) || 0,
+    ratingsCount: Number(product.ratingsCount) || 0,
+    viewedAt: Date.now(),
+  };
+};
+
+export const getRecentlyViewedProducts = () => {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((item) => item && item._id) : [];
+  } catch {
+    return [];
+  }
+};
+
+export const recordRecentlyViewedProduct = (product) => {
+  const snapshot = sanitizeRecentSnapshot(product);
+  if (!snapshot) return [];
+
+  const existing = getRecentlyViewedProducts().filter(
+    (item) => String(item._id) !== snapshot._id
+  );
+  const next = [snapshot, ...existing].slice(0, MAX_RECENT_PRODUCTS);
+
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota / private mode errors
+  }
+
+  return next;
+};
+
+export const clearRecentlyViewedProducts = () => {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+};
+```
+
 ### File: `frontend/vite.config.js`
 
 ```javascript
@@ -40308,6 +62144,389 @@ export default defineConfig(({ mode }) => {
 });
 ```
 
+### File: `Pending.js`
+
+```javascript
+Check an email already exist in users collection.
+
+**Controller**
+
+
+exports.checkEmailExists = async (req, res) => {
+  const { email } = req.body;
+
+  const exists = await userService.checkEmailExists(email);
+
+  res.json({
+    exists
+  });
+};
+
+
+Service
+
+
+exports.checkEmailExists = async (email) => {
+  return User.exists({ email });
+};
+
+
+1. Search Users by Name
+
+Controller
+
+exports.searchUsers = async (req, res) => {
+  const search = req.query.search || "";
+
+  const users = await userService.searchUsers(search);
+
+  res.render("admin/users", {
+    users,
+    search
+  });
+};
+
+Service
+
+exports.searchUsers = async (search) => {
+  return User.find({
+    name: {
+      $regex: search,
+      $options: "i"
+    }
+  });
+};
+
+---
+
+2. Active Users First
+
+Controller
+
+exports.getActiveFirstUsers = async (req, res) => {
+  const users = await userService.getActiveFirstUsers();
+
+  res.render("admin/users", {
+    users
+  });
+};
+
+Service
+
+exports.getActiveFirstUsers = async () => {
+  return User.find()
+    .sort({ isBlocked: 1 });
+};
+
+---
+
+3. Blocked Users First
+
+Controller
+
+exports.getBlockedFirstUsers = async (req, res) => {
+  const users = await userService.getBlockedFirstUsers();
+
+  res.render("admin/users", {
+    users
+  });
+};
+
+Service
+
+exports.getBlockedFirstUsers = async () => {
+  return User.find()
+    .sort({ isBlocked: -1 });
+};
+
+---
+
+4. Newest Users First
+
+Controller
+
+exports.getNewestUsers = async (req, res) => {
+  const users = await userService.getNewestUsers();
+
+  res.render("admin/users", {
+    users
+  });
+};
+
+Service
+
+exports.getNewestUsers = async () => {
+  return User.find()
+    .sort({ createdAt: -1 });
+};
+
+---
+
+5. Pagination
+
+Controller
+
+exports.getUsers = async (req, res) => {
+  const page = parseInt(req.query.page) || 1;
+  const limit = 5;
+
+  const data = await userService.getUsers(page, limit);
+
+  res.render("admin/users", {
+    users: data.users,
+    currentPage: page,
+    totalPages: data.totalPages
+  });
+};
+
+Service
+
+exports.getUsers = async (page, limit) => {
+  const skip = (page - 1) * limit;
+
+  const users = await User.find()
+    .skip(skip)
+    .limit(limit);
+
+  const totalUsers = await User.countDocuments();
+
+  const totalPages = Math.ceil(totalUsers / limit);
+
+  return {
+    users,
+    totalPages
+  };
+};
+
+---
+
+6. Search + Sort + Pagination
+
+Controller
+
+exports.getUsers = async (req, res) => {
+  const search = req.query.search || "";
+  const sort = req.query.sort || "newest";
+  const page = parseInt(req.query.page) || 1;
+
+  const data = await userService.getUsers({
+    search,
+    sort,
+    page
+  });
+
+  res.render("admin/users", {
+    users: data.users,
+    currentPage: page,
+    totalPages: data.totalPages,
+    search,
+    sort
+  });
+};
+
+Service
+
+exports.getUsers = async ({
+  search = "",
+  sort = "newest",
+  page = 1
+}) => {
+
+  const limit = 5;
+  const skip = (page - 1) * limit;
+
+  const query = {};
+
+  // Search
+  if (search) {
+    query.name = {
+      $regex: search,
+      $options: "i"
+    };
+  }
+
+  // Sort
+  let sortOption = { createdAt: -1 };
+
+  if (sort === "active") {
+    sortOption = { isBlocked: 1 };
+  }
+
+  if (sort === "blocked") {
+    sortOption = { isBlocked: -1 };
+  }
+
+  // Find
+  const users = await User.find(query)
+    .sort(sortOption)
+    .skip(skip)
+    .limit(limit);
+
+  // Count
+  const totalUsers = await User.countDocuments(query);
+
+  const totalPages = Math.ceil(totalUsers / limit);
+
+  return {
+    users,
+    totalPages
+  };
+};
+
+---
+
+7. Protect Home Route – Login Required
+
+Controller
+
+exports.getHome = async (req, res) => {
+  res.render("home");
+};
+
+Route
+
+router.get(
+  "/home",
+  isAuth,
+  homeController.getHome
+);
+
+Middleware
+
+const isAuth = (req, res, next) => {
+
+  if (req.isAuthenticated()) {
+    return next();
+  }
+
+  return res.redirect("/login");
+};
+
+---
+
+8. Generate OTP + Expiry
+
+Controller
+
+exports.sendOtp = async (req, res) => {
+
+  const { otp, expiry } =
+    authService.generateOtp();
+
+  req.session.otp = otp;
+  req.session.otpExpiry = expiry;
+
+  await emailService.sendOtpEmail(
+    req.body.email,
+    otp
+  );
+
+  res.render("verify-otp");
+};
+
+Service
+
+exports.generateOtp = () => {
+
+  const otp =
+    Math.floor(100000 + Math.random() * 900000).toString();
+
+  const expiry =
+    Date.now() + 2 * 60 * 1000;
+
+  return {
+    otp,
+    expiry
+  };
+};
+
+---
+
+9. Verify OTP
+
+Controller
+
+exports.verifyOtp = async (req, res) => {
+
+  const { otp } = req.body;
+
+  if (Date.now() > req.session.otpExpiry) {
+    return res.render("verify-otp", {
+      error: "OTP expired"
+    });
+  }
+
+  if (otp !== req.session.otp) {
+    return res.render("verify-otp", {
+      error: "Invalid OTP"
+    });
+  }
+
+  req.session.otp = null;
+  req.session.otpExpiry = null;
+
+  res.redirect("/login");
+};
+
+---
+
+IMPORTANT SYNTAX TO REMEMBER
+
+Search
+
+User.find({
+  name: {
+    $regex: search,
+    $options: "i"
+  }
+});
+
+Active First
+
+.sort({ isBlocked: 1 })
+
+Blocked First
+
+.sort({ isBlocked: -1 })
+
+Newest First
+
+.sort({ createdAt: -1 })
+
+Pagination
+
+const skip = (page - 1) * limit;
+
+.find()
+.skip(skip)
+.limit(limit);
+
+Total Pages
+
+const totalPages =
+  Math.ceil(totalUsers / limit);
+
+Auth Protection
+
+router.get(
+  "/home",
+  isAuth,
+  homeController.getHome
+);
+
+OTP Expiry – 2 Minutes
+
+Date.now() + 2 * 60 * 1000
+
+OTP Expiry – 5 Minutes
+
+Date.now() + 5 * 60 * 1000
+
+OTP Expiry – 10 Minutes
+
+Date.now() + 10 * 60 * 1000
+```
+
 ### File: `README.md`
 
 ````markdown
@@ -40322,7 +62541,7 @@ A full-stack e-commerce web application built with a React (Vite) frontend and a
 | Frontend     | React (Vite), React Router, Redux Toolkit, Axios, Lucide React, React Hot Toast, modular CSS |
 | Backend      | Node.js (ES Modules), Express 5, MongoDB (Mongoose), Multer           |
 | Auth         | Scoped JWT (access + rotating refresh HttpOnly cookies), OTP email, Passport Google OAuth 2.0, `bcryptjs` |
-| Storage/Mail | AWS S3 (`@aws-sdk/client-s3`) with local `/uploads` fallback, Nodemailer |
+| Storage/Mail | Cloudflare R2 with local `/uploads` fallback, Nodemailer |
 
 ## Repository Layout
 
@@ -40345,7 +62564,7 @@ mobifys/
 │   ├── README.md                 # Backend architecture notes
 │   └── src/
 │       ├── app.js                # Express app & middleware wiring
-│       ├── config/               # DB, env, Passport, and S3 configuration
+│       ├── config/               # DB, env, Passport, and Cloudflare R2 configuration
 │       ├── controllers/          # admin/ and user/ HTTP handlers
 │       ├── middlewares/          # Auth guards, error handler, Multer upload
 │       ├── models/               # Address, Otp, RefreshToken, User schemas
@@ -40365,7 +62584,7 @@ mobifys/
 
 ### User Storefront & Account
 - **Authentication**: Email/password signup with validation and 6-digit email OTP verification, login with Remember Me support, Google OAuth 2.0 SSO, and OTP-based forgot/reset password.
-- **Profile Management**: View and edit account details, upload profile avatar (AWS S3 or local `/uploads` fallback), change password with visibility toggles, and perform a 2-step OTP email update.
+- **Profile Management**: View and edit account details, upload profile avatar (Cloudflare R2 or local `/uploads` fallback), change password with visibility toggles, and perform a 2-step OTP email update.
 - **Address Management**: Create, update, and delete Indian delivery addresses with confirmation dialogs and field validation.
 
 ### Admin Console
@@ -40400,7 +62619,7 @@ npm install
 Copy-Item .env.example .env
 ```
 
-Update `backend/.env` with your MongoDB URI, email/OAuth/S3 credentials (if used), and strong random hex secrets (for example via `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"`).
+Update `backend/.env` with your MongoDB URI, email/OAuth/Cloudflare R2 credentials (if used), and strong random hex secrets (for example via `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"`).
 
 Key environment variables defined in [backend/.env.example](./backend/.env.example):
 - `PORT` (default `3001`), `NODE_ENV`, `MONGO_URI`, `CLIENT_URL` (default `http://localhost:5173`)
@@ -40408,7 +62627,7 @@ Key environment variables defined in [backend/.env.example](./backend/.env.examp
 - `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN`, `JWT_REMEMBER_REFRESH_EXPIRES_IN`, `COOKIE_SECRET`
 - `EMAIL_USER`, `EMAIL_PASS`
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`
-- `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_BUCKET_NAME`
+- `R2_ENDPOINT`, `R2_REGION`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`
 
 Seed the default super admin account (`admin@mobifys.in`) and start the backend server:
 
@@ -40442,6 +62661,29 @@ Current module: **Module 16 — Admin Side & User Side**.
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for Git workflow guidelines and [backend/README.md](./backend/README.md) for backend layer details.
 ````
 
+### File: `test.js`
+
+```javascript
+Check an email already exist in users collection.
+
+// Controller
+
+exports.checkEmailExits =async(req,res)=>{
+    const {email}=req.body
+
+    const exits= await userService.checkEmailExists(email)
+
+    res.json({exits})
+}
+
+
+//Service
+
+exports.checkEmailExists=async(email)=>{
+    return User.exits({email})
+}
+```
+
 ### File: `Working.md`
 
 ````markdown
@@ -40467,7 +62709,7 @@ flowchart LR
     Routes --> Controllers["Controllers (HTTP req/res)"]
     Controllers --> Services["Services (Business Logic)"]
     Services --> Models["Mongoose Models (MongoDB)"]
-    Services --> S3["AWS S3 or Local /uploads"]
+    Services --> R2["Cloudflare R2 or Local /uploads"]
     Services --> Mail["Nodemailer (OTP Emails)"]
 ```
 
@@ -40475,7 +62717,7 @@ flowchart LR
 | Layer | Technologies Used |
 | :--- | :--- |
 | **Frontend** | React 19, Vite 8, React Router v7, Redux Toolkit, Axios, React Hook Form, Lucide React, React Hot Toast, Three.js (3D Hero Carousel), `react-easy-crop`, `react-inner-image-zoom`, Tailwind CSS v4 + modular CSS |
-| **Backend** | Node.js (ES Modules), Express 5, MongoDB + Mongoose 9, Passport (`passport-google-oauth20`), `jsonwebtoken`, `bcryptjs`, `cookie-parser`, `multer`, `@aws-sdk/client-s3`, Nodemailer |
+| **Backend** | Node.js (ES Modules), Express 5, MongoDB + Mongoose 9, Passport (`passport-google-oauth20`), `jsonwebtoken`, `bcryptjs`, `cookie-parser`, `multer`, Cloudflare R2 (native `crypto`/`fetch`), Nodemailer |
 
 ---
 
@@ -40505,7 +62747,7 @@ backend/
     │   ├── env.js               # Loads .env & asserts 32+ char distinct JWT/cookie secrets
     │   ├── db.js                # Connects Mongoose to MongoDB
     │   ├── passport.js          # Configures Google OAuth 2.0 strategy
-    │   └── s3.js                # Configures AWS S3 client
+    │   └── r2.js                # Configures Cloudflare R2 request signing
     ├── middlewares/
     │   ├── authMiddleware.js    # protectUser, protectAdmin, adminOnly + blocked-user check
     │   ├── uploadMiddleware.js  # Multer in-memory image filter (5 MB limit)
@@ -40605,7 +62847,7 @@ Every backend feature follows a strict 4-layer separation:
 
 1. **Routes (`backend/src/routes/...`)** — Maps HTTP method + URL path, attaches `protectUser` / `protectAdmin` / `adminOnly` / `upload` middlewares.
 2. **Controllers (`backend/src/controllers/...`)** — Wrapped in `asyncHandler` (`src/utils/asyncHandler.js`). Extracts `req.params`, `req.query`, `req.body`, `req.user`, `req.file(s)`, calls a service, and sends JSON.
-3. **Services (`backend/src/services/...`)** — Contains all business rules, validation calls (`src/validators/`), database queries, S3 uploads, and email sending. Throws `ApiError(statusCode, message)` on failure.
+3. **Services (`backend/src/services/...`)** — Contains all business rules, validation calls (`src/validators/`), database queries, Cloudflare R2 uploads, and email sending. Throws `ApiError(statusCode, message)` on failure.
 4. **Models (`backend/src/models/...`)** — Mongoose schemas, indexes, and hooks (e.g., `Product.js` auto-generates slugs, variant SKUs, and `discountPercentage`; `User.js` auto-generates `referralCode` for users).
 
 If an error is thrown anywhere inside an `asyncHandler`, Express forwards it directly to `errorHandler` in `errorMiddleware.js`, which formats CastError, Mongoose ValidationError, duplicate key (`11000`), Multer size errors, and custom `ApiError` flags (`needsVerification`, `authProvider`, `code`) cleanly.
@@ -40724,12 +62966,12 @@ Protected by `ProtectedAdminRoute` and wrapped in **`AdminLayout.jsx`** (dark si
 
 ## 8. File Uploads & Email Infrastructure
 
-### Image Uploads (`uploadMiddleware.js` + `s3Service.js`)
+### Image Uploads (`uploadMiddleware.js` + `r2Service.js`)
 1. Multer accepts image files in memory (`5 MB` max per file; `upload.single(...)` for profiles/categories, `upload.array('images', 24)` for products).
-2. `s3Service.js` checks `hasValidAwsConfig()` (`AWS_ACCESS_KEY_ID` starting with `AKIA`, `AWS_SECRET_ACCESS_KEY`, `AWS_BUCKET_NAME`):
-   - **If AWS S3 is configured**: Uploads to S3 and returns `https://<bucket>.s3.<region>.amazonaws.com/<folder>/<random>.ext`.
-   - **If AWS S3 is not configured**: Falls back automatically to saving inside `backend/uploads/<folder>/` and returns `/uploads/<folder>/<random>.ext` (served statically by Express and proxied by Vite).
-3. Replacing or deleting an image automatically cleans up the previous file in S3 or local `uploads/`.
+2. `r2Service.js` checks `hasValidR2Config()` (`R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`):
+   - **If Cloudflare R2 is configured**: Uploads to R2 and returns `${R2_PUBLIC_URL}/<folder>/<random>.ext`.
+   - **If Cloudflare R2 is not configured**: Falls back automatically to saving inside `backend/uploads/<folder>/` and returns `/uploads/<folder>/<random>.ext` (served statically by Express and proxied by Vite).
+3. Replacing or deleting an image automatically cleans up the previous file in Cloudflare R2 or local `uploads/`.
 
 ### Email Service (`emailService.js` + `emailTemplates.js`)
 - Uses **Nodemailer** (`EMAIL_USER`, `EMAIL_PASS`) with styled HTML templates in `emailTemplates.js` to send 6-digit OTPs for user signup, user password reset, 2-step email change verification, and admin password reset.
@@ -40765,7 +63007,7 @@ Protected by `ProtectedAdminRoute` and wrapped in **`AdminLayout.jsx`** (dark si
 cd backend
 npm install
 Copy-Item .env.example .env
-# Fill MONGO_URI, 5 distinct 32+ char secrets (JWT_* and COOKIE_SECRET), and optional EMAIL/GOOGLE/AWS keys
+# Fill MONGO_URI, 5 distinct 32+ char secrets (JWT_* and COOKIE_SECRET), and optional EMAIL/GOOGLE/R2 keys
 npm run seed    # Creates default admin: admin@mobifys.in / Admin@123
 npm run dev     # Starts nodemon server.js
 ```
@@ -40782,3 +63024,12 @@ npm run dev     # Starts Vite dev server and proxies /api and /uploads to :3001
 - **Frontend Production Build**: `npm --prefix frontend run build`
 - **Backend Production Start**: `npm --prefix backend run start`
 ````
+
+---
+
+## Route & Verification Quick Reference
+
+- **Frontend Lint**: `npm --prefix frontend run lint`
+- **Frontend Production Build**: `npm --prefix frontend run build`
+- **Backend Production Start**: `npm --prefix backend run start`
+- **Backend Dev**: `npm --prefix backend run dev`

@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 import Coupon from '../../models/Coupon.js';
+import Category from '../../models/Category.js';
+import Product from '../../models/Product.js';
 import ApiError from '../../utils/ApiError.js';
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -144,9 +146,44 @@ export const validateCouponForCartItems = async ({ code, items = [], subtotalSal
 const parseObjectIdArray = (value) => {
   if (!value) return [];
   const arr = Array.isArray(value) ? value : [value];
-  return arr
-    .map((id) => String(id).trim())
-    .filter((id) => mongoose.Types.ObjectId.isValid(id));
+  const uniqueIds = new Set();
+  arr.forEach((entry) => {
+    const rawId = typeof entry === 'object' && entry !== null ? entry._id || entry.id : entry;
+    const id = String(rawId || '').trim();
+    if (mongoose.Types.ObjectId.isValid(id)) {
+      uniqueIds.add(id);
+    }
+  });
+  return Array.from(uniqueIds);
+};
+
+const ensureValidScopeRefs = async ({
+  applicableCategories = [],
+  applicableProducts = [],
+}) => {
+  if (applicableCategories.length > 0) {
+    const validCategories = await Category.find({
+      _id: { $in: applicableCategories },
+      isDeleted: false,
+    })
+      .select('_id')
+      .lean();
+    if (validCategories.length !== applicableCategories.length) {
+      throw new ApiError(400, 'One or more selected categories do not exist');
+    }
+  }
+
+  if (applicableProducts.length > 0) {
+    const validProducts = await Product.find({
+      _id: { $in: applicableProducts },
+      isDeleted: false,
+    })
+      .select('_id')
+      .lean();
+    if (validProducts.length !== applicableProducts.length) {
+      throw new ApiError(400, 'One or more selected products do not exist');
+    }
+  }
 };
 
 const validateCouponPayload = (body = {}, { partial = false } = {}) => {
@@ -251,6 +288,7 @@ export const listAdminCoupons = async ({ page = 1, limit = 10, search = '' }) =>
     Coupon.countDocuments(query),
     Coupon.find(query)
       .populate('applicableCategories', 'name slug')
+      .populate('applicableProducts', 'name slug sku salePrice images')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(parsedLimit)
@@ -272,11 +310,16 @@ export const listAdminCoupons = async ({ page = 1, limit = 10, search = '' }) =>
 
 export const createAdminCoupon = async (body) => {
   const validated = validateCouponPayload(body, { partial: false });
+  await ensureValidScopeRefs(validated);
   const exists = await Coupon.findOne({ code: validated.code, isDeleted: false }).lean();
   if (exists) {
     throw new ApiError(409, `Coupon code ${validated.code} already exists`);
   }
-  return Coupon.create(validated);
+  const created = await Coupon.create(validated);
+  return Coupon.findById(created._id)
+    .populate('applicableCategories', 'name slug')
+    .populate('applicableProducts', 'name slug sku salePrice images')
+    .lean();
 };
 
 export const updateAdminCoupon = async (couponId, body) => {
@@ -285,6 +328,7 @@ export const updateAdminCoupon = async (couponId, body) => {
     throw new ApiError(404, 'Coupon not found');
   }
   const validated = validateCouponPayload(body, { partial: true });
+  await ensureValidScopeRefs(validated);
   if (validated.code && validated.code !== coupon.code) {
     const exists = await Coupon.findOne({
       _id: { $ne: coupon._id },
@@ -297,7 +341,10 @@ export const updateAdminCoupon = async (couponId, body) => {
   }
   Object.assign(coupon, validated);
   await coupon.save();
-  return coupon;
+  return Coupon.findById(coupon._id)
+    .populate('applicableCategories', 'name slug')
+    .populate('applicableProducts', 'name slug sku salePrice images')
+    .lean();
 };
 
 export const toggleAdminCouponStatus = async (couponId) => {

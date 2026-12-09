@@ -9,7 +9,7 @@ A full-stack e-commerce web application built with a React (Vite) frontend and a
 | Frontend     | React (Vite), React Router, Redux Toolkit, Axios, Lucide React, React Hot Toast, modular CSS |
 | Backend      | Node.js (ES Modules), Express 5, MongoDB (Mongoose), Multer           |
 | Auth         | Scoped JWT (access + rotating refresh HttpOnly cookies), OTP email, Passport Google OAuth 2.0, `bcryptjs` |
-| Storage/Mail | AWS S3 (`@aws-sdk/client-s3`) with local `/uploads` fallback, Nodemailer |
+| Storage/Mail | Cloudflare R2 with local `/uploads` fallback, Nodemailer |
 
 ## Repository Layout
 
@@ -32,7 +32,7 @@ mobifys/
 │   ├── README.md                 # Backend architecture notes
 │   └── src/
 │       ├── app.js                # Express app & middleware wiring
-│       ├── config/               # DB, env, Passport, and S3 configuration
+│       ├── config/               # DB, env, Passport, and Cloudflare R2 configuration
 │       ├── controllers/          # admin/ and user/ HTTP handlers
 │       ├── middlewares/          # Auth guards, error handler, Multer upload
 │       ├── models/               # Address, Otp, RefreshToken, User schemas
@@ -52,7 +52,7 @@ mobifys/
 
 ### User Storefront & Account
 - **Authentication**: Email/password signup with validation and 6-digit email OTP verification, login with Remember Me support, Google OAuth 2.0 SSO, and OTP-based forgot/reset password.
-- **Profile Management**: View and edit account details, upload profile avatar (AWS S3 or local `/uploads` fallback), change password with visibility toggles, and perform a 2-step OTP email update.
+- **Profile Management**: View and edit account details, upload profile avatar (Cloudflare R2 or local `/uploads` fallback), change password with visibility toggles, and perform a 2-step OTP email update.
 - **Address Management**: Create, update, and delete Indian delivery addresses with confirmation dialogs and field validation.
 
 ### Admin Console
@@ -87,7 +87,7 @@ npm install
 Copy-Item .env.example .env
 ```
 
-Update `backend/.env` with your MongoDB URI, email/OAuth/S3 credentials (if used), and strong random hex secrets (for example via `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"`).
+Update `backend/.env` with your MongoDB URI, email/OAuth/Cloudflare R2 credentials (if used), and strong random hex secrets (for example via `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"`).
 
 Key environment variables defined in [backend/.env.example](./backend/.env.example):
 - `PORT` (default `3001`), `NODE_ENV`, `MONGO_URI`, `CLIENT_URL` (default `http://localhost:5173`)
@@ -95,7 +95,7 @@ Key environment variables defined in [backend/.env.example](./backend/.env.examp
 - `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN`, `JWT_REMEMBER_REFRESH_EXPIRES_IN`, `COOKIE_SECRET`
 - `EMAIL_USER`, `EMAIL_PASS`
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`
-- `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_BUCKET_NAME`
+- `R2_ENDPOINT`, `R2_REGION`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`
 
 Seed the default super admin account (`admin@mobifys.in`) and start the backend server:
 

@@ -18,6 +18,7 @@ import { computeShortestStepDiff } from './heroScenes/sceneUtils';
 import './HeroCarousel.css';
 
 const AUTO_SWITCH_MS = 3600;
+const SHOWCASE_AUTO_SWITCH_MS = 12000;
 
 const SCENE_CREATORS = {
   [HUMANOID_SHOWCASE.id]: createHumanoidScene,
@@ -57,16 +58,57 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
   const canvasHostRef = useRef(null);
   const targetStepRef = useRef(0);
   const switchPulseRef = useRef(0);
+  const showcaseElapsedRef = useRef(0);
+  const lastShowcaseIdRef = useRef(activeShowcaseId);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
   const handleSelectShowcase = (nextId) => {
     if (nextId === activeShowcaseId) return;
+    lastShowcaseIdRef.current = nextId;
+    showcaseElapsedRef.current = 0;
     targetStepRef.current = 0;
     switchPulseRef.current = 1;
     setActiveIndex(0);
     setSelectedId(nextId);
   };
+
+  useEffect(() => {
+    if (forcedShowcaseId || HERO_SHOWCASES.length <= 1) return undefined;
+
+    if (lastShowcaseIdRef.current !== activeShowcaseId) {
+      lastShowcaseIdRef.current = activeShowcaseId;
+      showcaseElapsedRef.current = 0;
+    }
+
+    if (isPaused) return undefined;
+
+    const remaining = Math.max(50, SHOWCASE_AUTO_SWITCH_MS - showcaseElapsedRef.current);
+    const startedAt = performance.now();
+
+    const timerId = setTimeout(() => {
+      showcaseElapsedRef.current = 0;
+      const currentIdx = HERO_SHOWCASES.findIndex((item) => item.id === activeShowcaseId);
+      const nextIdx = ((currentIdx >= 0 ? currentIdx : 0) + 1) % HERO_SHOWCASES.length;
+      const nextId = HERO_SHOWCASES[nextIdx].id;
+
+      lastShowcaseIdRef.current = nextId;
+      targetStepRef.current = 0;
+      switchPulseRef.current = 1;
+      setActiveIndex(0);
+      setSelectedId(nextId);
+    }, remaining);
+
+    return () => {
+      clearTimeout(timerId);
+      if (lastShowcaseIdRef.current === activeShowcaseId) {
+        showcaseElapsedRef.current = Math.min(
+          SHOWCASE_AUTO_SWITCH_MS,
+          showcaseElapsedRef.current + (performance.now() - startedAt)
+        );
+      }
+    };
+  }, [activeShowcaseId, forcedShowcaseId, isPaused]);
 
   useEffect(() => {
     if (isPaused || count <= 1) return undefined;
@@ -124,30 +166,6 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
       {isVacuumsMode && <div className="hero-vacuums-aurora" aria-hidden="true" />}
       <div className="hero-showcase-canvas" ref={canvasHostRef} aria-hidden="true" />
 
-      {!forcedShowcaseId && HERO_SHOWCASES.length > 1 && (
-        <>
-          <button
-            type="button"
-            className="hero-side-switch-btn is-prev hero-interactive-ui"
-            aria-label={`Previous showcase: ${prevShowcase.tabLabel}`}
-            title={prevShowcase.tabLabel}
-            onClick={() => handleSelectShowcase(prevShowcase.id)}
-          >
-            <ChevronLeft size={19} strokeWidth={2.2} />
-          </button>
-
-          <button
-            type="button"
-            className="hero-side-switch-btn is-next hero-interactive-ui"
-            aria-label={`Next showcase: ${nextShowcase.tabLabel}`}
-            title={nextShowcase.tabLabel}
-            onClick={() => handleSelectShowcase(nextShowcase.id)}
-          >
-            <ChevronRight size={19} strokeWidth={2.2} />
-          </button>
-        </>
-      )}
-
       <div className="hero-showcase-overlay">
         <div className="hero-showcase-copy">
           {showcase.badge && (
@@ -168,26 +186,67 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
           <p className="hero-showcase-subtitle">{showcase.subtitle}</p>
         </div>
 
-        <div
-          className="hero-toys-dots hero-interactive-ui"
-          role="tablist"
-          aria-label={showcase.ariaLabel}
-        >
-          {units.map((unit, idx) => {
-            const isActive = idx === activeIndex;
-            return (
+        <div className="hero-showcase-bottom-bar">
+          <div
+            className="hero-toys-dots hero-interactive-ui"
+            role="tablist"
+            aria-label={showcase.ariaLabel}
+          >
+            {units.map((unit, idx) => {
+              const isActive = idx === activeIndex;
+              return (
+                <button
+                  key={unit.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-label={`${unit.name || `Item ${idx + 1}`} (${idx + 1} of ${count})`}
+                  style={{ '--unit-accent': unit.accent }}
+                  className={`hero-toys-pill-dot ${isActive ? 'is-active' : ''}`}
+                  onClick={() => handleSelectUnit(idx)}
+                />
+              );
+            })}
+          </div>
+
+          {!forcedShowcaseId && HERO_SHOWCASES.length > 1 && (
+            <div className="hero-switch-pair hero-interactive-ui">
               <button
-                key={unit.id}
                 type="button"
-                role="tab"
-                aria-selected={isActive}
-                aria-label={`${unit.name || `Item ${idx + 1}`} (${idx + 1} of ${count})`}
-                style={{ '--unit-accent': unit.accent }}
-                className={`hero-toys-pill-dot ${isActive ? 'is-active' : ''}`}
-                onClick={() => handleSelectUnit(idx)}
-              />
-            );
-          })}
+                className="hero-ring-switch-btn is-prev"
+                aria-label={`Previous showcase: ${prevShowcase.tabLabel}`}
+                title={`Previous: ${prevShowcase.tabLabel}`}
+                onClick={() => handleSelectShowcase(prevShowcase.id)}
+              >
+                <ChevronLeft size={17} strokeWidth={2.2} />
+              </button>
+
+              <button
+                type="button"
+                className="hero-ring-switch-btn is-next"
+                aria-label={`Next showcase: ${nextShowcase.tabLabel}`}
+                title={`Next: ${nextShowcase.tabLabel}`}
+                onClick={() => handleSelectShowcase(nextShowcase.id)}
+              >
+                <svg className="hero-ring-progress" viewBox="0 0 42 42" aria-hidden="true">
+                  <circle className="hero-ring-track" cx="21" cy="21" r="19" />
+                  <circle
+                    key={activeShowcaseId}
+                    className="hero-ring-fill"
+                    cx="21"
+                    cy="21"
+                    r="19"
+                    pathLength="100"
+                    style={{
+                      animationDuration: `${SHOWCASE_AUTO_SWITCH_MS}ms`,
+                      animationPlayState: isPaused ? 'paused' : 'running',
+                    }}
+                  />
+                </svg>
+                <ChevronRight size={17} strokeWidth={2.2} />
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </section>

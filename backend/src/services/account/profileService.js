@@ -3,7 +3,7 @@ import User from '../../models/User.js';
 import Address from '../../models/Address.js';
 import Otp from '../../models/Otp.js';
 import ApiError from '../../utils/ApiError.js';
-import { syncProfileImage } from '../common/s3Service.js';
+import { syncProfileImage } from '../common/r2Service.js';
 import { createAndSendOtp, verifyOtpCode } from '../common/otpService.js';
 import { getScopeForRole, revokeAllUserTokens } from '../auth/tokenService.js';
 import { normalizeEmail, validateEmailAddress } from '../../validators/authValidator.js';

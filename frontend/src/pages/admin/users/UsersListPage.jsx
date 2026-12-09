@@ -15,8 +15,10 @@ import {
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import BlockConfirmModal from '@/components/admin/modals/BlockConfirmModal';
+import ImagePreviewModal from '@/components/admin/modals/ImagePreviewModal';
 import MobifysSelect from '@/components/common/MobifysSelect';
 import PageLimitInput from '@/components/common/PageLimitInput';
+import UserAvatar from './UserAvatar';
 import './UsersListPage.css';
 
 const SORT_OPTIONS = [
@@ -60,6 +62,7 @@ export default function UsersList() {
   });
   const [loading, setLoading] = useState(true);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [previewUser, setPreviewUser] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
 
   const fetchUsers = useCallback(async () => {
@@ -143,14 +146,6 @@ export default function UsersList() {
       setLoading(false);
     }
   };
-
-  const getInitials = (name = '') =>
-    name
-      .split(' ')
-      .map((n) => n[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
 
   return (
     <div className="users-page">
@@ -292,11 +287,7 @@ export default function UsersList() {
                   <tr key={user._id}>
                     <td>
                       <div className="user-cell">
-                        {user.profileImage ? (
-                          <img src={user.profileImage} alt={user.name} className="user-avatar-img" />
-                        ) : (
-                          <div className="user-avatar-initials">{getInitials(user.name)}</div>
-                        )}
+                        <UserAvatar user={user} size="sm" onPreview={setPreviewUser} />
                         <div>
                           <div className="user-name">{user.name}</div>
                           <div className="user-sub">
@@ -393,6 +384,13 @@ export default function UsersList() {
         loading={actionLoading}
         onClose={() => setSelectedUser(null)}
         onConfirm={handleConfirmToggleBlock}
+      />
+
+      <ImagePreviewModal
+        imageUrl={previewUser?.profileImage}
+        title={previewUser?.name}
+        subtitle={previewUser?.email}
+        onClose={() => setPreviewUser(null)}
       />
     </div>
   );
