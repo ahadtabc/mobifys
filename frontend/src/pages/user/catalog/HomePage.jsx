@@ -9,6 +9,8 @@ import {
   Cpu,
   ShoppingCart,
   PackageSearch,
+  Clock,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -16,7 +18,12 @@ import { setCartData } from '@/redux/slices/cartSlice';
 import { setUser } from '@/redux/slices/authSlice';
 import api from '@/api/axiosInstance';
 import HeroCarousel from '@/components/user/home/HeroCarousel';
+import DealOfTheDayBanner from '@/components/user/home/DealOfTheDayBanner';
 import ProductCard from '@/components/user/catalog/ProductCard';
+import {
+  clearRecentlyViewedProducts,
+  getRecentlyViewedProducts,
+} from '@/utils/recentlyViewed';
 
 import './HomePage.css';
 
@@ -60,6 +67,10 @@ export default function HomePage() {
 
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
+  const [deals, setDeals] = useState([]);
+  const [recentProducts, setRecentProducts] = useState(() =>
+    getRecentlyViewedProducts().slice(0, 5)
+  );
   const [failedImages, setFailedImages] = useState({});
 
   const [loadingCategories, setLoadingCategories] = useState(true);
@@ -94,7 +105,7 @@ export default function HomePage() {
       try {
         setLoadingProducts(true);
 
-        const response = await api.get('/products?limit=8');
+        const response = await api.get('/products?limit=10');
 
         if (isMounted) {
           setProducts(getProducts(response));
@@ -114,6 +125,38 @@ export default function HomePage() {
 
     fetchCategories();
     fetchProducts();
+
+    api
+      .get('/user/deals')
+      .then((response) => {
+        if (isMounted && Array.isArray(response?.data?.deals)) {
+          setDeals(response.data.deals);
+        }
+      })
+      .catch(() => {
+        if (isMounted) setDeals([]);
+      });
+
+    const storedRecent = getRecentlyViewedProducts().slice(0,5);
+    if (storedRecent.length > 0) {
+      const orderedIds = storedRecent.map((item) => String(item._id));
+      api
+        .get('/products', {
+          params: { ids: orderedIds.join(','), limit: orderedIds.length },
+        })
+        .then((response) => {
+          if (!isMounted) return;
+          const liveList = getProducts(response);
+          const liveMap = new Map(liveList.map((item) => [String(item._id), item]));
+          const orderedLive = orderedIds
+            .map((id) => liveMap.get(id))
+            .filter(Boolean);
+          setRecentProducts(orderedLive);
+        })
+        .catch(() => {
+          // Keep cached snapshots on transient network error
+        });
+    }
 
     return () => {
       isMounted = false;
@@ -187,6 +230,12 @@ export default function HomePage() {
     card.style.removeProperty('--ty');
     card.style.removeProperty('--mx');
     card.style.removeProperty('--my');
+  };
+
+  const handleClearRecent = () => {
+    clearRecentlyViewedProducts();
+    setRecentProducts([]);
+    toast.success('Recently viewed history cleared');
   };
 
   return (
@@ -298,6 +347,49 @@ export default function HomePage() {
           </div>
         )}
       </section>
+
+      {/* Deal of the Day Banner (Variant 01) */}
+      {deals.length > 0 && <DealOfTheDayBanner deals={deals} />}
+
+      {/* Recently Viewed Products Section */}
+      {recentProducts.length > 0 && (
+        <section className="home-section home-recent-section">
+          <div className="section-header">
+            <div>
+              <h2 className="recent-heading">
+                <Clock size={20} className="recent-heading-icon" aria-hidden="true" />
+                <span>Recently Viewed</span>
+              </h2>
+              <p>Pick up right where you left off.</p>
+            </div>
+
+            <div className="section-header-actions">
+              <button
+                type="button"
+                onClick={handleClearRecent}
+                className="btn-clear-recent"
+              >
+                <X size={13} />
+                Clear History
+              </button>
+              <Link to="/products" className="section-link">
+                Browse All
+                <ArrowRight size={15} />
+              </Link>
+            </div>
+          </div>
+
+          <div className="products-grid">
+            {recentProducts.map((product) => (
+              <ProductCard
+                key={product._id}
+                product={product}
+                onAddToCart={() => handleAddToCart(product)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

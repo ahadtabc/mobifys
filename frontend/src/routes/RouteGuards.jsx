@@ -1,4 +1,4 @@
-import { lazy, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import axiosInstance from '@/api/axiosInstance';
@@ -16,8 +16,6 @@ export function ProtectedUserRoute() {
   const { user, initialized } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
   const location = useLocation();
-
-  const [verifiedPathKey, setVerifiedPathKey] = useState(null);
 
   const currentPathKey = `${location.pathname}${location.search}`;
   const userId = user?._id;
@@ -43,14 +41,11 @@ export function ProtectedUserRoute() {
           return;
         }
 
-        dispatch(setUser(data.user));
-        setVerifiedPathKey(currentPathKey);
-      })
-      .catch(() => {
-        if (active) {
-          setVerifiedPathKey(currentPathKey);
+        if (data?.user) {
+          dispatch(setUser(data.user));
         }
-      });
+      })
+      .catch(() => {});
 
     return () => {
       active = false;
@@ -75,10 +70,6 @@ export function ProtectedUserRoute() {
         replace
       />
     );
-  }
-
-  if (verifiedPathKey !== currentPathKey) {
-    return <RouteFallback />;
   }
 
   return <Outlet />;
@@ -133,7 +124,9 @@ export function AdminLegalShell() {
       </header>
 
       <main className="admin-legal-public-main">
-        <Outlet />
+        <Suspense fallback={<OrbitLoader section delayMs={150} />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );

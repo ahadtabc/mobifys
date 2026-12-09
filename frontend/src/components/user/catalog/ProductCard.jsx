@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { Heart, ShoppingBag, Star } from 'lucide-react';
+import { Heart, ShoppingBag, Sparkles, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 import axiosInstance from '@/api/axiosInstance';
@@ -166,13 +166,21 @@ const ProductCard = ({
     <article className={`product-card ${viewMode === 'list' ? 'is-list-view' : ''}`}>
       {/* Studio Image Stage */}
       <div className="product-card-image-wrapper">
-        {outOfStock ? (
-          <span className="product-card-corner-badge out">Out of Stock</span>
-        ) : discountPct > 0 ? (
-          <span className="product-card-corner-badge sale">{discountPct}% OFF</span>
-        ) : isFeatured ? (
-          <span className="product-card-corner-badge featured">Featured</span>
-        ) : null}
+        {(isFeatured || outOfStock || discountPct > 0) && (
+          <div className="product-card-corner-badges">
+            {isFeatured && (
+              <span className="product-card-corner-badge featured">
+                <Sparkles size={10} aria-hidden="true" />
+                Featured
+              </span>
+            )}
+            {outOfStock ? (
+              <span className="product-card-corner-badge out">Out of Stock</span>
+            ) : discountPct > 0 ? (
+              <span className="product-card-corner-badge sale">{discountPct}% OFF</span>
+            ) : null}
+          </div>
+        )}
 
         <button
           type="button"

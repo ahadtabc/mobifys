@@ -1,19 +1,6 @@
 import mongoose from 'mongoose';
 import crypto from 'crypto';
-
-const productVariantSchema = new mongoose.Schema(
-  {
-    color: { type: String, trim: true, default: '' },
-    tier: { type: String, trim: true, default: '' },
-    sku: { type: String, trim: true, uppercase: true, default: '' },
-    regularPrice: { type: Number, min: 0, default: 0 },
-    salePrice: { type: Number, min: 0, default: 0 },
-    stock: { type: Number, min: 0, default: 0 },
-    maxOrderQuantity: { type: Number, min: 1, default: 5 },
-    isFeatured: { type: Boolean, default: false },
-  },
-  { _id: true }
-);
+import { computeDiscountPercentage } from './Variant.js';
 
 const colorImageGroupSchema = new mongoose.Schema(
   {
@@ -121,10 +108,6 @@ const productSchema = new mongoose.Schema(
       type: [colorImageGroupSchema],
       default: [],
     },
-    variants: {
-      type: [productVariantSchema],
-      default: [],
-    },
     isFeatured: {
       type: Boolean,
       default: false,
@@ -153,8 +136,19 @@ const productSchema = new mongoose.Schema(
       default: [],
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
+  }
 );
+
+productSchema.virtual('variants', {
+  ref: 'Variant',
+  localField: '_id',
+  foreignField: 'product',
+  match: { isDeleted: false },
+});
 
 productSchema.index({ isDeleted: 1, isListed: 1, createdAt: -1 });
 productSchema.index({ isDeleted: 1, category: 1, salePrice: 1 });
@@ -163,54 +157,12 @@ productSchema.index(
   { unique: true, partialFilterExpression: { isDeleted: false } }
 );
 
-const toSkuToken = (value = '') => {
-  const words = String(value)
-    .toUpperCase()
-    .split(/[^A-Z0-9]+/)
-    .filter(Boolean);
-  if (words.length === 0) return '';
-  if (words.length === 1) return words[0].slice(0, 3);
-  return words
-    .slice(0, 2)
-    .map((word) => word.slice(0, 2))
-    .join('');
-};
-
 productSchema.pre('validate', function () {
   if (!this.sku) {
     this.sku = 'MB-' + crypto.randomBytes(3).toString('hex').toUpperCase();
   }
 
-  if (Array.isArray(this.variants) && this.variants.length > 0) {
-    const usedSkus = new Set(
-      this.variants
-        .map((v) => (v?.sku ? String(v.sku).trim().toUpperCase() : ''))
-        .filter(Boolean)
-    );
-
-    this.variants.forEach((variant) => {
-      if (!variant || String(variant.sku || '').trim()) return;
-      const parts = [
-        this.sku,
-        toSkuToken(variant.color),
-        toSkuToken(variant.tier),
-      ].filter(Boolean);
-      const baseCode = parts.join('-') || this.sku;
-      let candidate = baseCode;
-      let suffix = 2;
-      while (usedSkus.has(candidate)) {
-        candidate = `${baseCode}-${suffix}`;
-        suffix += 1;
-      }
-      usedSkus.add(candidate);
-      variant.sku = candidate;
-    });
-  }
-
-  if (this.regularPrice > 0 && this.salePrice >= 0) {
-    const diff = Math.max(0, this.regularPrice - this.salePrice);
-    this.discountPercentage = Math.round((diff / this.regularPrice) * 100);
-  }
+  this.discountPercentage = computeDiscountPercentage(this.regularPrice, this.salePrice);
 });
 
 const Product = mongoose.model('Product', productSchema);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -12,6 +12,7 @@ import {
   Ticket,
   Gift,
   BarChart3,
+  Star,
   LogOut,
   LayoutGrid,
   ChevronRight,
@@ -21,6 +22,7 @@ import {
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import { logoutAdminState } from '@/redux/slices/authSlice';
+import OrbitLoader from '@/components/common/OrbitLoader';
 import mobifysLogo from '@/assets/mobifys-logo.png';
 import './AdminLayout.css';
 
@@ -28,6 +30,7 @@ const navItems = [
   { name: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
   { name: 'Products', path: '/admin/products', icon: Package },
   { name: 'Categories', path: '/admin/categories', icon: FolderTree },
+  { name: 'Reviews', path: '/admin/reviews', icon: Star },
   { name: 'Brands', path: '/admin/brands', icon: Award },
   { name: 'Orders', path: '/admin/orders', icon: ShoppingCart },
   { name: 'Returns', path: '/admin/returns', icon: RotateCcw },
@@ -223,7 +226,9 @@ export default function AdminLayout() {
         </header>
 
         <main className="admin-content-area">
-          <Outlet />
+          <Suspense fallback={<OrbitLoader section delayMs={150} />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
 

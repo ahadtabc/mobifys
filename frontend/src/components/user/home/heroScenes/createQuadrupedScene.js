@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {
+  applyResponsiveStagePlacement,
   bindCarouselInteractions,
   computeShortestStepDiff,
   createBaseRenderer,
@@ -130,8 +131,7 @@ export function createQuadrupedScene({
   const renderer = createBaseRenderer(host, width, height);
 
   const stageGroup = new THREE.Group();
-  const isNarrow = width < 760;
-  stageGroup.position.set(isNarrow ? 0 : 1.02, isNarrow ? -0.14 : 0.04, 0);
+  applyResponsiveStagePlacement(stageGroup, camera, width);
   scene.add(stageGroup);
 
   const auraGeo = new THREE.PlaneGeometry(7.6, 5.4);
@@ -247,10 +247,7 @@ export function createQuadrupedScene({
     camera.updateProjectionMatrix();
     renderer.setSize(nextW, nextH);
 
-    const compact = nextW < 760;
-    stageGroup.position.x = compact ? 0 : 1.02;
-    stageGroup.position.y = compact ? -0.14 : 0.04;
-    camera.position.z = compact ? 7.55 : 6.95;
+    applyResponsiveStagePlacement(stageGroup, camera, nextW);
   });
   resizeObserver.observe(host);
 

@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import InnerImageZoom from 'react-inner-image-zoom';
 import 'react-inner-image-zoom/lib/styles.min.css';
 import {
+  ChevronLeft,
   ChevronRight,
   Star,
   ShoppingBag,
   ArrowRight,
   ZoomIn,
+  Maximize2,
+  X,
   CheckCircle2,
   AlertTriangle,
   Cpu,
@@ -24,10 +27,12 @@ import { setCartData } from '@/redux/slices/cartSlice';
 import ProductCard from '@/components/user/catalog/ProductCard';
 import copyTextToClipboard from '@/utils/copyTextToClipboard';
 import { resolveColorHex } from '@/utils/colorSwatches';
+import { recordRecentlyViewedProduct } from '@/utils/recentlyViewed';
 import './ProductDetailsPage.css';
 
 export default function ProductDetailsPage() {
   const { idOrSlug } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { user } = useSelector((state) => state.auth);
@@ -40,6 +45,7 @@ export default function ProductDetailsPage() {
 
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [isImageZoomed, setIsImageZoomed] = useState(false);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
   const [selectedColor, setSelectedColor] = useState('');
   const [selectedTier, setSelectedTier] = useState('Standard');
@@ -47,13 +53,17 @@ export default function ProductDetailsPage() {
   const [addingToCart, setAddingToCart] = useState(false);
 
   const [activeTab, setActiveTab] = useState('reviews');
-  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewRating, setReviewRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [isStarWaveActive, setIsStarWaveActive] = useState(false);
+  const starWaveTimerRef = useRef(null);
   const [reviewComment, setReviewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
 
   const loading = loadedIdOrSlug !== idOrSlug;
 
   useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     let active = true;
 
     axiosInstance
@@ -62,13 +72,33 @@ export default function ProductDetailsPage() {
         if (!active) return;
         const p = data.product;
         setProduct(p);
+        recordRecentlyViewedProduct(p);
         setRelatedProducts(data.relatedProducts || []);
         setCoupons(data.coupons || []);
         setActiveImageIdx(0);
         setIsImageZoomed(false);
+        setIsLightboxOpen(false);
         setQuantity(1);
+        setReviewRating(0);
+        setHoverRating(0);
         if (p.variants?.length) {
+          const searchParams = new URLSearchParams(location.search);
+          const requestedColor = (searchParams.get('color') || '').trim().toLowerCase();
+          const requestedTier = (searchParams.get('tier') || '').trim().toLowerCase();
+
+          const matchedByQuery =
+            (requestedColor || requestedTier) &&
+            (p.variants.find(
+              (v) =>
+                (!requestedColor || String(v.color || '').trim().toLowerCase() === requestedColor) &&
+                (!requestedTier || String(v.tier || '').trim().toLowerCase() === requestedTier)
+            ) ||
+              p.variants.find(
+                (v) => requestedColor && String(v.color || '').trim().toLowerCase() === requestedColor
+              ));
+
           const preferred =
+            matchedByQuery ||
             p.variants.find((v) => v.isFeatured && (v.stock ?? p.stock ?? 0) > 0) ||
             p.variants[0];
           setSelectedColor(preferred.color || '');
@@ -90,7 +120,31 @@ export default function ProductDetailsPage() {
     return () => {
       active = false;
     };
-  }, [idOrSlug, navigate]);
+  }, [idOrSlug, location.search, navigate]);
+
+  useEffect(
+    () => () => {
+      if (starWaveTimerRef.current) {
+        clearTimeout(starWaveTimerRef.current);
+      }
+    },
+    []
+  );
+
+  const handleSelectReviewStar = (star) => {
+    setReviewRating(star);
+    setHoverRating(0);
+    setIsStarWaveActive(false);
+    if (starWaveTimerRef.current) {
+      clearTimeout(starWaveTimerRef.current);
+    }
+    requestAnimationFrame(() => {
+      setIsStarWaveActive(true);
+      starWaveTimerRef.current = setTimeout(() => {
+        setIsStarWaveActive(false);
+      }, 700);
+    });
+  };
 
   const handleAddToCart = async (redirectToCart = false) => {
     if (!user) {
@@ -135,6 +189,10 @@ export default function ProductDetailsPage() {
       navigate('/login');
       return;
     }
+    if (!reviewRating || reviewRating < 1) {
+      toast.error('Please select a star rating');
+      return;
+    }
     try {
       setSubmittingReview(true);
       const { data } = await axiosInstance.post(`/products/${product._id}/reviews`, {
@@ -147,6 +205,7 @@ export default function ProductDetailsPage() {
         ratingsAverage: data.product.ratingsAverage,
         ratingsCount: data.product.ratingsCount,
       }));
+      setReviewRating(0);
       setReviewComment('');
       toast.success('Review submitted!');
     } catch (err) {
@@ -163,6 +222,47 @@ export default function ProductDetailsPage() {
       setSubmittingReview(false);
     }
   };
+
+  const colorImageGroups = Array.isArray(product?.colorImages) ? product.colorImages : [];
+  const selectedColorGroup = selectedColor
+    ? colorImageGroups.find(
+        (group) =>
+          String(group?.color || '').trim().toLowerCase() ===
+          selectedColor.trim().toLowerCase()
+      )
+    : null;
+  const productImages =
+    selectedColorGroup && Array.isArray(selectedColorGroup.images) && selectedColorGroup.images.length > 0
+      ? selectedColorGroup.images
+      : Array.isArray(product?.images)
+        ? product.images
+        : [];
+  const safeActiveImageIdx =
+    activeImageIdx >= 0 && activeImageIdx < productImages.length ? activeImageIdx : 0;
+  const activeImageUrl = productImages[safeActiveImageIdx] || productImages[0] || '';
+
+  useEffect(() => {
+    if (!isLightboxOpen) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setIsLightboxOpen(false);
+      } else if (event.key === 'ArrowLeft' && productImages.length > 1) {
+        setActiveImageIdx((prev) => {
+          const current = prev >= 0 && prev < productImages.length ? prev : 0;
+          return (current - 1 + productImages.length) % productImages.length;
+        });
+      } else if (event.key === 'ArrowRight' && productImages.length > 1) {
+        setActiveImageIdx((prev) => {
+          const current = prev >= 0 && prev < productImages.length ? prev : 0;
+          return (current + 1) % productImages.length;
+        });
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isLightboxOpen, productImages.length]);
 
   if (loading) {
     return (
@@ -246,24 +346,6 @@ export default function ProductDetailsPage() {
     product.description ||
     '';
 
-  const colorImageGroups = Array.isArray(product.colorImages) ? product.colorImages : [];
-  const selectedColorGroup = selectedColor
-    ? colorImageGroups.find(
-        (group) =>
-          String(group?.color || '').trim().toLowerCase() ===
-          selectedColor.trim().toLowerCase()
-      )
-    : null;
-  const productImages =
-    selectedColorGroup && Array.isArray(selectedColorGroup.images) && selectedColorGroup.images.length > 0
-      ? selectedColorGroup.images
-      : Array.isArray(product.images)
-        ? product.images
-        : [];
-  const safeActiveImageIdx =
-    activeImageIdx >= 0 && activeImageIdx < productImages.length ? activeImageIdx : 0;
-  const activeImageUrl = productImages[safeActiveImageIdx] || productImages[0] || '';
-
   const handleSelectColor = (colorVal) => {
     setSelectedColor(colorVal);
     setActiveImageIdx(0);
@@ -290,6 +372,20 @@ export default function ProductDetailsPage() {
         if (compatible?.color) setSelectedColor(compatible.color);
       }
     }
+  };
+
+  const handleSelectImage = (idx) => {
+    setActiveImageIdx(idx);
+    setIsImageZoomed(false);
+  };
+
+  const handleStepImage = (delta) => {
+    if (productImages.length <= 1) return;
+    setActiveImageIdx((prev) => {
+      const current = prev >= 0 && prev < productImages.length ? prev : 0;
+      return (current + delta + productImages.length) % productImages.length;
+    });
+    setIsImageZoomed(false);
   };
 
   const handleScrollToReviews = () => {
@@ -333,10 +429,40 @@ export default function ProductDetailsPage() {
       {/* Main Gallery + Purchase Panel */}
       <div className="pdp-top-grid">
         <div className="pdp-gallery-panel">
+          {productImages.length > 1 && (
+            <div className="pdp-thumbs-rail" aria-label="Product angle thumbnails">
+              {productImages.map((imgUrl, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => handleSelectImage(idx)}
+                  aria-label={`View image ${idx + 1}`}
+                  aria-current={safeActiveImageIdx === idx ? 'true' : undefined}
+                  className={`pdp-thumb-btn ${safeActiveImageIdx === idx ? 'active' : ''}`}
+                >
+                  <img src={imgUrl} alt={`${product.name} view ${idx + 1}`} />
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="pdp-main-zoom-stage">
             {discountPct > 0 && (
               <span className="pdp-stage-badge">{discountPct}% OFF</span>
             )}
+
+            {activeImageUrl && !isImageZoomed && (
+              <button
+                type="button"
+                onClick={() => setIsLightboxOpen(true)}
+                className="pdp-stage-expand-btn"
+                aria-label="Open fullscreen image viewer"
+                title="Expand image"
+              >
+                <Maximize2 size={14} />
+              </button>
+            )}
+
             <InnerImageZoom
               key={activeImageUrl}
               src={activeImageUrl}
@@ -351,31 +477,40 @@ export default function ProductDetailsPage() {
               afterZoomIn={() => setIsImageZoomed(true)}
               afterZoomOut={() => setIsImageZoomed(false)}
             />
+
+            {productImages.length > 1 && !isImageZoomed && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleStepImage(-1)}
+                  className="pdp-stage-nav-btn prev"
+                  aria-label="Previous product image"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleStepImage(1)}
+                  className="pdp-stage-nav-btn next"
+                  aria-label="Next product image"
+                >
+                  <ChevronRight size={16} />
+                </button>
+              </>
+            )}
+
+            {productImages.length > 1 && !isImageZoomed && (
+              <span className="pdp-stage-counter">
+                {safeActiveImageIdx + 1} / {productImages.length}
+              </span>
+            )}
+
             {!isImageZoomed && (
               <span className="pdp-zoom-hint">
                 <ZoomIn size={12} /> Hover to inspect
               </span>
             )}
           </div>
-
-          {productImages.length > 1 && (
-            <div className="pdp-thumbs-row">
-              {productImages.map((imgUrl, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => {
-                    setActiveImageIdx(idx);
-                    setIsImageZoomed(false);
-                  }}
-                  aria-label={`View image ${idx + 1}`}
-                  className={`pdp-thumb-btn ${safeActiveImageIdx === idx ? 'active' : ''}`}
-                >
-                  <img src={imgUrl} alt={`${product.name} view ${idx + 1}`} />
-                </button>
-              ))}
-            </div>
-          )}
         </div>
 
         {/* Right Purchase Panel */}
@@ -727,18 +862,38 @@ export default function ProductDetailsPage() {
               </div>
 
               <form onSubmit={handleSubmitReview} className="pdp-review-form">
-                <label className="pdp-review-form-label">Rate this Unit</label>
-                <div className="pdp-star-picker">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => setReviewRating(star)}
-                      className={`pdp-star-btn ${reviewRating >= star ? 'active' : ''}`}
-                    >
-                      {star} ★
-                    </button>
-                  ))}
+                <div className="pdp-review-label-row">
+                  <label className="pdp-review-form-label">Rate this Unit</label>
+                  <span className="pdp-star-rating-readout">
+                    {hoverRating || reviewRating}.0 / 5.0
+                  </span>
+                </div>
+                <div
+                  className="pdp-star-picker"
+                  onMouseLeave={() => setHoverRating(0)}
+                >
+                  {[1, 2, 3, 4, 5].map((star) => {
+                    const displayRating = hoverRating || reviewRating;
+                    const isActive = displayRating >= star;
+                    const isWaving = isStarWaveActive && star <= reviewRating;
+
+                    return (
+                      <button
+                        key={star}
+                        type="button"
+                        onMouseEnter={() => setHoverRating(star)}
+                        onClick={() => handleSelectReviewStar(star)}
+                        aria-label={`Rate ${star} out of 5 stars`}
+                        aria-pressed={reviewRating === star}
+                        style={{ animationDelay: `${(star - 1) * 45}ms` }}
+                        className={`pdp-star-btn ${isActive ? 'active' : ''} ${
+                          isWaving ? 'is-waving' : ''
+                        }`}
+                      >
+                        <Star size={26} fill="currentColor" strokeWidth={0} />
+                      </button>
+                    );
+                  })}
                 </div>
                 <textarea
                   rows={3}
@@ -823,6 +978,87 @@ export default function ProductDetailsPage() {
       </section>
 
       {/* Similar Products */}
+      {isLightboxOpen && activeImageUrl && (
+        <div
+          className="pdp-lightbox-backdrop"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setIsLightboxOpen(false);
+            }
+          }}
+        >
+          <div
+            className="pdp-lightbox-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${product.name} image gallery`}
+          >
+            <div className="pdp-lightbox-head">
+              <div className="pdp-lightbox-title">
+                <strong>{product.name}</strong>
+                {productImages.length > 1 && (
+                  <span>
+                    {safeActiveImageIdx + 1} / {productImages.length}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsLightboxOpen(false)}
+                className="pdp-lightbox-close"
+                aria-label="Close fullscreen viewer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="pdp-lightbox-stage">
+              {productImages.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => handleStepImage(-1)}
+                  className="pdp-stage-nav-btn prev"
+                  aria-label="Previous image"
+                >
+                  <ChevronLeft size={18} />
+                </button>
+              )}
+
+              <img
+                src={activeImageUrl}
+                alt={`${product.name} view ${safeActiveImageIdx + 1}`}
+              />
+
+              {productImages.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => handleStepImage(1)}
+                  className="pdp-stage-nav-btn next"
+                  aria-label="Next image"
+                >
+                  <ChevronRight size={18} />
+                </button>
+              )}
+            </div>
+
+            {productImages.length > 1 && (
+              <div className="pdp-lightbox-thumbs">
+                {productImages.map((imgUrl, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => handleSelectImage(idx)}
+                    aria-label={`View image ${idx + 1}`}
+                    className={`pdp-thumb-btn ${safeActiveImageIdx === idx ? 'active' : ''}`}
+                  >
+                    <img src={imgUrl} alt={`${product.name} thumbnail ${idx + 1}`} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       {relatedProducts.length > 0 && (
         <section className="pdp-related-section">
           <div className="pdp-related-header">

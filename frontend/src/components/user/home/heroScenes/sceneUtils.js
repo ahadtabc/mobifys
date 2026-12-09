@@ -27,6 +27,43 @@ export function createBaseRenderer(host, width, height) {
   return renderer;
 }
 
+/**
+ * Adjusts 3D stage position and camera distance across mobile, tablet, and desktop widths.
+ */
+export function applyResponsiveStagePlacement(
+  stageGroup,
+  camera,
+  width,
+  {
+    desktopX = 1.02,
+    tabletX = 1.15,
+    desktopY = 0.04,
+    compactY = -0.18,
+    narrowY = -0.34,
+    desktopZ = 6.95,
+    compactZ = 7.55,
+    narrowZ = 8.35,
+  } = {}
+) {
+  if (width < 520) {
+    stageGroup.position.x = 0;
+    stageGroup.position.y = narrowY;
+    camera.position.z = narrowZ;
+  } else if (width < 760) {
+    stageGroup.position.x = 0;
+    stageGroup.position.y = compactY;
+    camera.position.z = compactZ;
+  } else if (width < 1024) {
+    stageGroup.position.x = tabletX;
+    stageGroup.position.y = desktopY;
+    camera.position.z = desktopZ + 0.4;
+  } else {
+    stageGroup.position.x = desktopX;
+    stageGroup.position.y = desktopY;
+    camera.position.z = desktopZ;
+  }
+}
+
 export function bindCarouselInteractions({
   host,
   containerEl,

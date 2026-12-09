@@ -7,7 +7,7 @@ Node.js + Express + MongoDB REST API for the Mobifys store, following the **MVC*
 ```
 backend/
 ├── src/
-│   ├── config/        # Connections and third-party setup (db.js, s3.js, passport.js, env.js)
+│   ├── config/        # Connections and third-party setup (db.js, r2.js, passport.js, env.js)
 │   ├── models/        # Mongoose schemas — the "M" in MVC (User, Address, Product, Order...)
 │   ├── controllers/   # The "C" in MVC — read req, call a service, send res
 │   ├── services/      # Business logic — reusable, has no req/res knowledge
@@ -30,7 +30,7 @@ backend/
 | Protect a route or check a role           | `middlewares/`         |
 | Say which URL hits which controller       | `routes/`              |
 | Check user input format                   | `validators/`          |
-| Connect to MongoDB / S3 / Passport        | `config/`              |
+| Connect to MongoDB / R2 / Passport        | `config/`              |
 
 **Controllers must stay thin.** Example flow for "block user":
 

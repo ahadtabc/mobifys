@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { ShieldCheck, ArrowRight, ArrowLeft } from 'lucide-react';
@@ -7,6 +7,7 @@ import axiosInstance from '@/api/axiosInstance';
 import OtpInput from '@/components/common/OtpInput';
 import OrbitLoader from '@/components/common/OrbitLoader';
 import { otpRules, toastAuthError, toastFirstFormError } from '@/utils/formValidation';
+import OtpVerifiedPanel from './OtpVerifiedPanel';
 import './userAuth.css';
 
 export default function UserVerifyResetOtp() {
@@ -16,6 +17,7 @@ export default function UserVerifyResetOtp() {
   const email = location.state?.email || '';
   const [timer, setTimer] = useState(120);
   const [resending, setResending] = useState(false);
+  const [verifiedInfo, setVerifiedInfo] = useState(null);
 
   const {
     control,
@@ -33,11 +35,19 @@ export default function UserVerifyResetOtp() {
       navigate('/forgot-password', { replace: true });
       return;
     }
-    if (timer <= 0) return;
+    if (timer <= 0 || verifiedInfo) return;
 
     const interval = setInterval(() => setTimer((prev) => prev - 1), 1000);
     return () => clearInterval(interval);
-  }, [email, timer, navigate]);
+  }, [email, timer, verifiedInfo, navigate]);
+
+  const handleContinueToReset = useCallback(() => {
+    if (!verifiedInfo) return;
+    navigate('/reset-password', {
+      state: { email: verifiedInfo.email, otpVerified: true },
+      replace: true,
+    });
+  }, [verifiedInfo, navigate]);
 
   const handleResendCode = async () => {
     try {
@@ -61,10 +71,11 @@ export default function UserVerifyResetOtp() {
         email,
         otp,
       });
-      toast.success(data.message);
-      navigate('/reset-password', {
-        state: { email: data.email || email, otpVerified: true },
-        replace: true,
+      const successMessage = data.message || 'OTP verified successfully!';
+      toast.success(successMessage);
+      setVerifiedInfo({
+        email: data.email || email,
+        message: successMessage,
       });
     } catch (err) {
       toastAuthError(err, 'Invalid OTP');
@@ -78,11 +89,20 @@ export default function UserVerifyResetOtp() {
   return (
     <div className="user-auth-wrapper">
       <div className="user-auth-card">
-        <form
-          onSubmit={handleSubmit(onVerifyOtp, toastFirstFormError)}
-          className="user-auth-form"
-          noValidate
-        >
+        {verifiedInfo ? (
+          <OtpVerifiedPanel
+            title="OTP Verified!"
+            message={verifiedInfo.message}
+            countdownLabel="Opening new password page"
+            actionLabel="Continue to Reset Password"
+            onContinue={handleContinueToReset}
+          />
+        ) : (
+          <form
+            onSubmit={handleSubmit(onVerifyOtp, toastFirstFormError)}
+            className="user-auth-form"
+            noValidate
+          >
           <div className="user-auth-header">
             <div className="auth-badge-square">
               <ShieldCheck size={24} />
@@ -151,7 +171,8 @@ export default function UserVerifyResetOtp() {
               <ArrowLeft size={13} style={{ verticalAlign: 'middle' }} /> Change email address
             </Link>
           </div>
-        </form>
+          </form>
+        )}
       </div>
     </div>
   );

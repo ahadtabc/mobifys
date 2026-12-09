@@ -1,7 +1,7 @@
 import Category from '../../models/Category.js';
 import Product from '../../models/Product.js';
 import ApiError from '../../utils/ApiError.js';
-import { syncProfileImage } from '../common/s3Service.js';
+import { syncProfileImage } from '../common/r2Service.js';
 import { validateCategoryPayload } from '../../validators/categoryValidator.js';
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

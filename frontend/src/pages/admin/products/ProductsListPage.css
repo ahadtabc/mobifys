@@ -1,3 +1,34 @@
+.products-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-deal-manager {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid #ffd5c2;
+  background-color: var(--primary-light);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-deal-manager:hover {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
 .products-admin-page {
   display: flex;
   flex-direction: column;
@@ -163,5 +194,17 @@
 
   .products-filter-row select {
     flex: 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .products-header-actions {
+    width: 100%;
+  }
+
+  .products-header-actions .btn-deal-manager,
+  .products-header-actions .btn-add-category {
+    flex: 1;
+    justify-content: center;
   }
 }

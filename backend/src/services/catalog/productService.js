@@ -1,8 +1,14 @@
 import Product from '../../models/Product.js';
 import Category from '../../models/Category.js';
 import ApiError from '../../utils/ApiError.js';
-import { uploadToS3, deleteFromS3 } from '../common/s3Service.js';
+import { uploadToR2, deleteFromR2 } from '../common/r2Service.js';
 import { validateProductPayload } from '../../validators/productValidator.js';
+import {
+  attachVariantsToProduct,
+  attachVariantsToProducts,
+  softDeleteVariantsForProduct,
+  syncProductVariants,
+} from './variantService.js';
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -48,10 +54,11 @@ export const listAdminProducts = async ({
       .lean(),
   ]);
 
+  const productsWithVariants = await attachVariantsToProducts(products);
   const totalPages = Math.ceil(totalProducts / parsedLimit) || 1;
 
   return {
-    products,
+    products: productsWithVariants,
     pagination: {
       currentPage: parsedPage,
       totalPages,
@@ -71,7 +78,7 @@ export const getAdminProductById = async (productId) => {
   if (!product) {
     throw new ApiError(404, 'Product not found');
   }
-  return product;
+  return attachVariantsToProduct(product);
 };
 
 const parseJsonPayload = (value, fieldLabel) => {
@@ -91,7 +98,7 @@ const resolveProductMedia = async ({ body, files = [], currentImages = [] }) => 
   }
 
   const newUploadedUrls = files.length
-    ? await Promise.all(files.map((file) => uploadToS3(file, 'products')))
+    ? await Promise.all(files.map((file) => uploadToR2(file, 'products')))
     : [];
 
   let orderedEntries = [
@@ -128,7 +135,7 @@ const resolveProductMedia = async ({ body, files = [], currentImages = [] }) => 
 
   const finalImages = orderedEntries.map((item) => item.url);
   if (finalImages.length < 3) {
-    await Promise.all(newUploadedUrls.map((url) => deleteFromS3(url).catch(() => {})));
+    await Promise.all(newUploadedUrls.map((url) => deleteFromR2(url).catch(() => {})));
     throw new ApiError(400, 'Please upload at least 3 cropped product images');
   }
 
@@ -179,17 +186,35 @@ export const createAdminProduct = async ({ body, files = [] }) => {
     throw new ApiError(404, 'Selected category does not exist');
   }
 
+  const { variants: validatedVariants = [], ...productFields } = validated;
+
   const { finalImages, colorImages } = await resolveProductMedia({
     body,
     files,
     currentImages: [],
   });
 
-  return Product.create({
-    ...validated,
+  const product = await Product.create({
+    ...productFields,
     images: finalImages,
     colorImages,
   });
+
+  try {
+    const savedVariants = await syncProductVariants({
+      productId: product._id,
+      baseSku: product.sku,
+      variants: validatedVariants,
+      colorImages,
+    });
+    return {
+      ...product.toObject(),
+      variants: savedVariants,
+    };
+  } catch (error) {
+    await Product.deleteOne({ _id: product._id }).catch(() => {});
+    throw error;
+  }
 };
 
 export const updateAdminProduct = async ({ productId, body, files = [] }) => {
@@ -225,14 +250,33 @@ export const updateAdminProduct = async ({ productId, body, files = [] }) => {
   });
 
   const removedUrls = product.images.filter((url) => !finalImages.includes(url));
-  await Promise.all(removedUrls.map((url) => deleteFromS3(url).catch(() => {})));
+  await Promise.all(removedUrls.map((url) => deleteFromR2(url).catch(() => {})));
 
-  Object.assign(product, validated);
+  const { variants: validatedVariants, ...productFields } = validated;
+
+  Object.assign(product, productFields);
   product.images = finalImages;
   product.colorImages = colorImages;
   await product.save();
 
-  return product;
+  if (validatedVariants !== undefined) {
+    const savedVariants = await syncProductVariants({
+      productId: product._id,
+      baseSku: product.sku,
+      variants: validatedVariants,
+      colorImages,
+    });
+    await Product.collection.updateOne(
+      { _id: product._id },
+      { $unset: { variants: '' } }
+    );
+    return {
+      ...product.toObject(),
+      variants: savedVariants,
+    };
+  }
+
+  return attachVariantsToProduct(product.toObject());
 };
 
 export const toggleAdminProductStatus = async (productId) => {
@@ -255,4 +299,5 @@ export const softDeleteAdminProduct = async (productId) => {
   product.isDeleted = true;
   product.isListed = false;
   await product.save();
+  await softDeleteVariantsForProduct(product._id);
 };

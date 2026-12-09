@@ -4,6 +4,8 @@ import { ArrowLeft, Ban, CheckCircle, MapPin, Mail, Phone } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import BlockConfirmModal from '@/components/admin/modals/BlockConfirmModal';
+import ImagePreviewModal from '@/components/admin/modals/ImagePreviewModal';
+import UserAvatar from './UserAvatar';
 import './UserDetailsPage.css';
 
 export default function UserDetails() {
@@ -12,6 +14,7 @@ export default function UserDetails() {
   const [addresses, setAddresses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
   const loadDetails = useCallback(async () => {
@@ -64,9 +67,7 @@ export default function UserDetails() {
     <div className="user-details-page">
       <div className="details-header-card">
         <div className="details-identity">
-          <div className="details-avatar-lg">
-            {user.name?.slice(0, 2).toUpperCase()}
-          </div>
+          <UserAvatar user={user} size="lg" onPreview={() => setPreviewOpen(true)} />
           <div>
             <div className="details-name-row">
               <h1>{user.name}</h1>
@@ -137,6 +138,13 @@ export default function UserDetails() {
         loading={actionLoading}
         onClose={() => setShowModal(false)}
         onConfirm={handleToggleBlock}
+      />
+
+      <ImagePreviewModal
+        imageUrl={previewOpen ? user.profileImage : ''}
+        title={user.name}
+        subtitle={user.email}
+        onClose={() => setPreviewOpen(false)}
       />
     </div>
   );

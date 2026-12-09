@@ -4,6 +4,10 @@ import User from '../../models/User.js';
 import ApiError from '../../utils/ApiError.js';
 import { validateObjectId } from '../../validators/authValidator.js';
 import { validateCouponForCartItems } from '../shopping/couponService.js';
+import {
+  attachVariantsToProduct,
+  attachVariantsToProducts,
+} from '../catalog/variantService.js';
 
 const findMatchingVariant = (product, selectedColor = '', selectedTier = '') => {
   const variants = Array.isArray(product?.variants) ? product.variants : [];
@@ -52,6 +56,7 @@ const resolveItemMetrics = (product, selectedColor = '', selectedTier = '') => {
       : Number(product.maxOrderQuantity || 5);
 
   return {
+    variantId: variant?._id || null,
     stock,
     regularPrice,
     salePrice,
@@ -90,10 +95,16 @@ const buildCartPayload = async (userId) => {
   let subtotalSale = 0;
   let hasUnavailableItems = false;
 
-  const formattedItems = cart.items
-    .filter((item) => item.product)
-    .map((item) => {
-      const p = item.product;
+  const activeCartItems = cart.items.filter((item) => item.product);
+  const productsWithVariants = await attachVariantsToProducts(
+    activeCartItems.map((item) => item.product)
+  );
+  const productMap = new Map(
+    productsWithVariants.map((prod) => [String(prod._id), prod])
+  );
+
+  const formattedItems = activeCartItems.map((item) => {
+    const p = productMap.get(String(item.product._id)) || item.product;
       const metrics = resolveItemMetrics(p, item.selectedColor, item.selectedTier);
       const isCategoryActive = Boolean(
         p.category && !p.category.isDeleted && p.category.isListed
@@ -120,6 +131,7 @@ const buildCartPayload = async (userId) => {
 
       return {
         _id: item._id,
+        variantId: metrics.variantId,
         product: {
           ...p,
           stock: metrics.stock,
@@ -167,9 +179,10 @@ export const addItemToCart = async ({
   validateObjectId(productId, 'Product');
   const addQty = Math.max(1, parseInt(quantity, 10) || 1);
 
-  const product = await Product.findById(productId)
+  const rawProduct = await Product.findById(productId)
     .populate('category', 'isListed isDeleted')
     .lean();
+  const product = await attachVariantsToProduct(rawProduct);
 
   if (
     !product ||
@@ -224,6 +237,7 @@ export const addItemToCart = async ({
       );
     }
     cart.items[existingIndex].quantity = Math.min(maxLimit, currentQty + addQty);
+    cart.items[existingIndex].variant = metrics.variantId;
     if (selectedColor) cart.items[existingIndex].selectedColor = selectedColor;
     if (selectedTier) cart.items[existingIndex].selectedTier = selectedTier;
   } else {
@@ -232,6 +246,7 @@ export const addItemToCart = async ({
     }
     cart.items.push({
       product: product._id,
+      variant: metrics.variantId,
       quantity: addQty,
       selectedColor: nextColor,
       selectedTier: nextTier || 'Standard',
@@ -271,9 +286,10 @@ export const updateCartItemQuantity = async ({ userId, productId, action, quanti
     throw new ApiError(404, 'Item not found in cart');
   }
 
-  const product = await Product.findById(productId)
+  const rawProduct = await Product.findById(productId)
     .populate('category', 'isListed isDeleted')
     .lean();
+  const product = await attachVariantsToProduct(rawProduct);
 
   if (
     !product ||

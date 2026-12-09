@@ -3,12 +3,22 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const MIN_SECRET_LENGTH = 32;
+const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '::1']);
+const TUNNEL_SUFFIXES = [
+  '.devtunnels.ms',
+  '.ngrok-free.app',
+  '.ngrok.io',
+  '.trycloudflare.com',
+  '.loca.lt',
+];
 
 const parseCsv = (value = '') =>
   value
     .split(',')
     .map((item) => item.trim())
     .filter(Boolean);
+
+const getFirstHeaderValue = (value = '') => String(value).split(',')[0].trim();
 
 const clientUrls = parseCsv(process.env.CLIENT_URL).map((url) => url.replace(/\/+$/, ''));
 
@@ -39,13 +49,21 @@ export const env = {
   email: {
     user: process.env.EMAIL_USER || '',
     pass: process.env.EMAIL_PASS || '',
+    fromName: process.env.EMAIL_FROM_NAME || 'Mobifys',
+    fromAddress: process.env.EMAIL_FROM || process.env.EMAIL_USER || '',
+    replyTo: process.env.EMAIL_REPLY_TO || process.env.EMAIL_USER || '',
+    smtpHost: process.env.SMTP_HOST || '',
+    smtpPort: Number(process.env.SMTP_PORT) || 0,
+    smtpSecure: process.env.SMTP_SECURE === 'true',
   },
 
-  aws: {
-    region: process.env.AWS_REGION || '',
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID || '',
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || '',
-    bucketName: process.env.AWS_BUCKET_NAME || '',
+  r2: {
+    endpoint: (process.env.R2_ENDPOINT || '').replace(/\/+$/, ''),
+    region: process.env.R2_REGION || 'auto',
+    accessKeyId: process.env.R2_ACCESS_KEY_ID || '',
+    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY || '',
+    bucketName: process.env.R2_BUCKET_NAME || '',
+    publicUrl: (process.env.R2_PUBLIC_URL || '').replace(/\/+$/, ''),
   },
 
   google: {
@@ -59,8 +77,81 @@ export const env = {
   },
 };
 
+export const isTunnelHostname = (hostname = '') => {
+  const lower = hostname.toLowerCase();
+  return TUNNEL_SUFFIXES.some((suffix) => lower.endsWith(suffix));
+};
+
+export const isAllowedOrigin = (origin) => {
+  if (!origin) return false;
+  if (env.clientUrls.includes(origin)) return true;
+  try {
+    const { hostname } = new URL(origin);
+    const lower = hostname.toLowerCase();
+    if (LOCAL_HOSTNAMES.has(lower)) return true;
+    return env.corsAllowedHosts.some((rule) =>
+      rule.startsWith('.') ? lower.endsWith(rule) || lower === rule.slice(1) : lower === rule
+    );
+  } catch {
+    return false;
+  }
+};
+
+export const resolveRequestOrigin = (req) => {
+  if (!req?.get) return '';
+  const forwardedHost = getFirstHeaderValue(req.get('x-forwarded-host'));
+  const rawHost = forwardedHost || getFirstHeaderValue(req.get('host'));
+  if (!rawHost) return '';
+
+  const [rawHostname, rawPort] = rawHost.split(':');
+  const hostname = (rawHostname || '').toLowerCase();
+  if (!hostname) return '';
+
+  const forwardedProto = getFirstHeaderValue(req.get('x-forwarded-proto')).toLowerCase();
+  const isTunnel = isTunnelHostname(hostname);
+  const proto =
+    forwardedProto === 'https' || req.secure || isTunnel
+      ? 'https'
+      : req.protocol || 'http';
+
+  const normalizedHost = isTunnel ? hostname : rawPort ? `${hostname}:${rawPort}` : hostname;
+
+  try {
+    const normalizedOrigin = new URL(`${proto}://${normalizedHost}`).origin;
+    return isAllowedOrigin(normalizedOrigin) ? normalizedOrigin : '';
+  } catch {
+    return '';
+  }
+};
+
+export const resolveGoogleCallbackUrl = (req) => {
+  const origin = resolveRequestOrigin(req);
+  if (origin) {
+    try {
+      const { hostname } = new URL(origin);
+      if (!LOCAL_HOSTNAMES.has(hostname.toLowerCase())) {
+        return `${origin}/api/user/auth/google/callback`;
+      }
+    } catch {
+      // Fall back to configured callbackUrl below.
+    }
+  }
+  return env.google.callbackUrl;
+};
+
 export const resolveClientBaseUrl = (req) => {
   if (env.clientUrl) return env.clientUrl;
+  const origin = resolveRequestOrigin(req);
+  if (origin) {
+    try {
+      const { hostname } = new URL(origin);
+      if (!LOCAL_HOSTNAMES.has(hostname.toLowerCase())) {
+        return origin;
+      }
+    } catch {
+      // Fall through to local defaults.
+    }
+  }
   if (req?.get?.('x-forwarded-host')) return '';
   return env.isProd ? '' : 'http://localhost:5173';
 };

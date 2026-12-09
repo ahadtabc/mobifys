@@ -10,9 +10,11 @@ import {
   Trash2,
   ChevronLeft,
   ChevronRight,
+  Flame,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
+import DealOfTheDayModal from '@/components/admin/modals/DealOfTheDayModal';
 import MobifysSelect from '@/components/common/MobifysSelect';
 import PageLimitInput from '@/components/common/PageLimitInput';
 import '@/styles/adminList.css';
@@ -25,7 +27,7 @@ export default function ProductsList() {
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [stockFilter, setStockFilter] = useState('all');
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(8);
+  const [limit, setLimit] = useState(10);
   const [pagination, setPagination] = useState({
     currentPage: 1,
     totalPages: 1,
@@ -38,6 +40,7 @@ export default function ProductsList() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [confirmDeleteChecked, setConfirmDeleteChecked] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [showDealsModal, setShowDealsModal] = useState(false);
 
   const { register, control, handleSubmit, reset } = useForm({
     defaultValues: { search: '' },
@@ -162,9 +165,18 @@ export default function ProductsList() {
           <h1>Products</h1>
           <p>Manage autonomous hardware inventory, colorways, unit allocation, and pricing.</p>
         </div>
-        <Link to="/admin/products/new" className="btn-add-category">
-          <Plus size={15} /> Add Product
-        </Link>
+        <div className="products-header-actions">
+          <button
+            type="button"
+            onClick={() => setShowDealsModal(true)}
+            className="btn-deal-manager"
+          >
+            <Flame size={15} /> Deal of the Day
+          </button>
+          <Link to="/admin/products/new" className="btn-add-category">
+            <Plus size={15} /> Add Product
+          </Link>
+        </div>
       </div>
 
       <div className="categories-toolbar">
@@ -463,6 +475,11 @@ export default function ProductsList() {
           </div>
         </div>
       )}
+
+      <DealOfTheDayModal
+        isOpen={showDealsModal}
+        onClose={() => setShowDealsModal(false)}
+      />
     </div>
   );
 }

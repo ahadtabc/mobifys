@@ -1,30 +1,7 @@
-import humanoid1 from '../assets/humanoids/humanoid-1.png';
-import humanoid2 from '../assets/humanoids/humanoid-2.png';
-import humanoid3 from '../assets/humanoids/humanoid-3.png';
-import humanoid4 from '../assets/humanoids/humanoid-4.png';
-import humanoid5 from '../assets/humanoids/humanoid-5.png';
-import humanoid6 from '../assets/humanoids/humanoid-6.png';
-import humanoid7 from '../assets/humanoids/humanoid-7.png';
-import humanoid8 from '../assets/humanoids/humanoid-8.png';
-import humanoid9 from '../assets/humanoids/humanoid-9.png';
+const R2_HERO_BASE_URL =
+  'https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/hero';
 
-import toy1 from '../assets/toys/toy-1.png';
-import toy2 from '../assets/toys/toy-2.png';
-import toy3 from '../assets/toys/toy-3.png';
-import toy4 from '../assets/toys/toy-4.png';
-import toy5 from '../assets/toys/toy-5.webp';
-import toy6 from '../assets/toys/toy-6.png';
-
-import quadruped1 from '../assets/quadrupeds/quadruped-1.jpg';
-import quadruped2 from '../assets/quadrupeds/quadruped-2.jpg';
-import quadruped3 from '../assets/quadrupeds/quadruped-3.jpg';
-import quadruped4 from '../assets/quadrupeds/quadruped-4.png';
-import quadruped5 from '../assets/quadrupeds/quadruped-5.png';
-
-import vacuum1 from '../assets/vacuums/vacuum-1.jpg';
-import vacuum2 from '../assets/vacuums/vacuum-2.png';
-import vacuum3 from '../assets/vacuums/vacuum-3.png';
-import vacuum4 from '../assets/vacuums/vacuum-4.webp';
+const heroAsset = (folder, fileName) => `${R2_HERO_BASE_URL}/${folder}/${fileName}`;
 
 export const HUMANOID_SHOWCASE = {
   id: 'humanoids',
@@ -41,63 +18,63 @@ export const HUMANOID_SHOWCASE = {
       name: 'Unit H-01',
       tagline: 'Bipedal Flagship',
       accent: '#0f172a',
-      image: humanoid1,
+      image: heroAsset('humanoids', 'humanoid-1.png'),
     },
     {
       id: 'unit-02',
       name: 'Unit H-02',
       tagline: 'Adaptive Motion',
       accent: '#ff5722',
-      image: humanoid2,
+      image: heroAsset('humanoids', 'humanoid-2.png'),
     },
     {
       id: 'unit-03',
       name: 'Unit H-03',
       tagline: 'Vision Core',
       accent: '#3b82f6',
-      image: humanoid3,
+      image: heroAsset('humanoids', 'humanoid-3.png'),
     },
     {
       id: 'unit-04',
       name: 'Unit H-04',
       tagline: 'Industrial Torque',
       accent: '#0ea5e9',
-      image: humanoid4,
+      image: heroAsset('humanoids', 'humanoid-4.png'),
     },
     {
       id: 'unit-05',
       name: 'Unit H-05',
       tagline: 'Precision Dexterity',
       accent: '#6366f1',
-      image: humanoid5,
+      image: heroAsset('humanoids', 'humanoid-5.png'),
     },
     {
       id: 'unit-06',
       name: 'Unit H-06',
       tagline: 'Autonomous Patrol',
       accent: '#14b8a6',
-      image: humanoid6,
+      image: heroAsset('humanoids', 'humanoid-6.png'),
     },
     {
       id: 'unit-07',
       name: 'Unit H-07',
       tagline: 'Spatial AI',
       accent: '#f97316',
-      image: humanoid7,
+      image: heroAsset('humanoids', 'humanoid-7.png'),
     },
     {
       id: 'unit-08',
       name: 'Unit H-08',
       tagline: 'Neural Balance',
       accent: '#475569',
-      image: humanoid8,
+      image: heroAsset('humanoids', 'humanoid-8.png'),
     },
     {
       id: 'unit-09',
       name: 'Unit H-09',
       tagline: 'Studio Prototype',
       accent: '#64748b',
-      image: humanoid9,
+      image: heroAsset('humanoids', 'humanoid-9.png'),
     },
   ],
 };
@@ -117,42 +94,42 @@ export const TOYS_SHOWCASE = {
       name: 'Miko 3',
       tagline: 'Smart Playmate',
       accent: '#fb7185',
-      image: toy4,
+      image: heroAsset('toys', 'toy-4.png'),
     },
     {
       id: 'toy-01',
       name: 'Eilik',
       tagline: 'Desktop Buddy',
       accent: '#2dd4bf',
-      image: toy1,
+      image: heroAsset('toys', 'toy-1.png'),
     },
     {
       id: 'toy-02',
       name: 'EMO Skate',
       tagline: 'Beatbox Cruiser',
       accent: '#8b5cf6',
-      image: toy2,
+      image: heroAsset('toys', 'toy-2.png'),
     },
     {
       id: 'toy-03',
       name: 'MarsCat',
       tagline: 'Bionic Feline',
       accent: '#38bdf8',
-      image: toy3,
+      image: heroAsset('toys', 'toy-3.png'),
     },
     {
       id: 'toy-05',
       name: 'Sony aibo',
       tagline: 'Strawberry Milk',
       accent: '#f472b6',
-      image: toy5,
+      image: heroAsset('toys', 'toy-5.webp'),
     },
     {
       id: 'toy-06',
       name: 'AIBI Pocket',
       tagline: 'Pocket AI Pet',
       accent: '#4ade80',
-      image: toy6,
+      image: heroAsset('toys', 'toy-6.png'),
     },
   ],
 };
@@ -172,35 +149,35 @@ export const QUADRUPEDS_SHOWCASE = {
       name: 'D1 Bionic',
       tagline: 'Agile Companion',
       accent: '#10b981',
-      image: quadruped3,
+      image: heroAsset('quadrupeds', 'quadruped-3.jpg'),
     },
     {
       id: 'quad-01',
       name: 'Unitree Go2',
       tagline: '4D LiDAR Explorer',
       accent: '#38bdf8',
-      image: quadruped1,
+      image: heroAsset('quadrupeds', 'quadruped-1.jpg'),
     },
     {
       id: 'quad-02',
       name: 'Boston Spot',
       tagline: 'Industrial Rover',
       accent: '#f59e0b',
-      image: quadruped2,
+      image: heroAsset('quadrupeds', 'quadruped-2.jpg'),
     },
     {
       id: 'quad-04',
       name: 'CyberDog 2',
       tagline: 'Bio-Inspired Core',
       accent: '#6366f1',
-      image: quadruped4,
+      image: heroAsset('quadrupeds', 'quadruped-4.png'),
     },
     {
       id: 'quad-05',
       name: 'CyberDog',
       tagline: 'Vision Navigator',
       accent: '#ef4444',
-      image: quadruped5,
+      image: heroAsset('quadrupeds', 'quadruped-5.png'),
     },
   ],
 };
@@ -220,28 +197,28 @@ export const VACUUMS_SHOWCASE = {
       name: 'Ecovacs T30 Omni',
       tagline: 'Dual-Tank Auto Wash',
       accent: '#0891b2',
-      image: vacuum1,
+      image: heroAsset('vacuums', 'vacuum-1.jpg'),
     },
     {
       id: 'vac-02',
       name: 'Roborock Q7B',
       tagline: 'Precision LiDAR Sweep',
       accent: '#475569',
-      image: vacuum2,
+      image: heroAsset('vacuums', 'vacuum-2.png'),
     },
     {
       id: 'vac-03',
       name: 'Narwal Freo X10',
       tagline: 'Adaptive Flow Dock',
       accent: '#0284c7',
-      image: vacuum3,
+      image: heroAsset('vacuums', 'vacuum-3.png'),
     },
     {
       id: 'vac-04',
       name: 'Dreame X50 Ultra',
       tagline: 'Champagne Flagship Dock',
       accent: '#b45309',
-      image: vacuum4,
+      image: heroAsset('vacuums', 'vacuum-4.webp'),
     },
   ],
 };

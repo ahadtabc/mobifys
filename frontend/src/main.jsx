@@ -15,7 +15,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         containerStyle={{
           bottom: 20,
           right: 20,
-          zIndex: 1000,
+          zIndex: 2000,
         }}
         toastOptions={{
           duration: 3000,

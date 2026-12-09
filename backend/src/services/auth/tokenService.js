@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import RefreshToken from '../../models/RefreshToken.js';
 import User from '../../models/User.js';
-import { env } from '../../config/env.js';
+import { env, isTunnelHostname } from '../../config/env.js';
 
 const TOKEN_ISSUER = 'mobifys';
 
@@ -81,17 +81,33 @@ export const isTokenIssuedBeforePasswordChange = (user, tokenIatSeconds) => {
   return passwordChangedSec > tokenIatSeconds;
 };
 
-const getBaseCookieOptions = () => ({
+const isSecureRequest = (req) => {
+  if (env.isProd) return true;
+  if (!req) return false;
+  if (req.secure) return true;
+  const forwardedProto = String(req.get?.('x-forwarded-proto') || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  if (forwardedProto === 'https') return true;
+  const forwardedHost = String(req.get?.('x-forwarded-host') || '')
+    .split(',')[0]
+    .trim();
+  const hostname = forwardedHost.split(':')[0];
+  return isTunnelHostname(hostname);
+};
+
+const getBaseCookieOptions = (req) => ({
   httpOnly: true,
-  secure: env.isProd,
+  secure: isSecureRequest(req),
   sameSite: 'lax',
 });
 
-export const clearAuthCookies = (res, scope) => {
+export const clearAuthCookies = (res, scope, req = res?.req) => {
   const cfg = SCOPE_CONFIG[scope];
   if (!cfg) return;
 
-  const base = getBaseCookieOptions();
+  const base = getBaseCookieOptions(req);
   res.clearCookie(cfg.accessCookieName, { ...base, path: '/' });
   res.clearCookie(cfg.refreshCookieName, { ...base, path: cfg.refreshCookiePath });
 };
@@ -199,7 +215,7 @@ export const issueAuthTokens = async ({
     ip: req?.ip || '',
   });
 
-  const baseCookie = getBaseCookieOptions();
+  const baseCookie = getBaseCookieOptions(req);
   res.cookie(cfg.accessCookieName, accessToken, {
     ...baseCookie,
     path: '/',

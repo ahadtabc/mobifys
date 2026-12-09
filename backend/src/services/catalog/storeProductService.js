@@ -4,6 +4,12 @@ import Product from '../../models/Product.js';
 import Category from '../../models/Category.js';
 import ApiError from '../../utils/ApiError.js';
 import { getAvailableCouponsForProduct } from '../shopping/couponService.js';
+import {
+  attachVariantsToProduct,
+  attachVariantsToProducts,
+  findProductIdsByTier,
+} from './variantService.js';
+import { recalculateProductRatingStats } from './reviewService.js';
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -39,6 +45,7 @@ export const listStorefrontProducts = async ({
   maxPrice,
   sort = 'featured',
   featuredOnly = false,
+  ids = '',
 }) => {
   const parsedPage = Math.max(1, parseInt(page, 10) || 1);
   const parsedLimit = Math.min(48, Math.max(1, parseInt(limit, 10) || 9));
@@ -66,6 +73,17 @@ export const listStorefrontProducts = async ({
 
   if (featuredOnly === true || featuredOnly === 'true') {
     query.isFeatured = true;
+  }
+
+  // Optional explicit product ID list (e.g. recently viewed lookup)
+  if (ids !== undefined && ids !== '') {
+    const rawIds = Array.isArray(ids) ? ids : String(ids).split(',');
+    const validIds = [...new Set(rawIds.map((id) => String(id).trim()))]
+      .filter((id) => mongoose.Types.ObjectId.isValid(id))
+      .slice(0, 24)
+      .map((id) => new mongoose.Types.ObjectId(id));
+
+    query._id = { $in: validIds };
   }
 
   // Category filter supports comma-separated slugs or ObjectIds
@@ -111,12 +129,22 @@ export const listStorefrontProducts = async ({
     }
   }
 
-  // Variant tier filter (e.g., Standard / Pro)
+  // Variant tier filter (e.g., Standard / Pro) across Variant collection + legacy embedded fallback
   if (tier && tier !== 'all') {
-    query['variants.tier'] = {
+    const matchingProductIds = await findProductIdsByTier(tier);
+    const tierRegex = {
       $regex: `^${escapeRegex(String(tier).trim())}$`,
       $options: 'i',
     };
+    query.$and = [
+      ...(query.$and || []),
+      {
+        $or: [
+          { _id: { $in: matchingProductIds } },
+          { 'variants.tier': tierRegex },
+        ],
+      },
+    ];
   }
 
   // Price range filter
@@ -183,10 +211,11 @@ export const listStorefrontProducts = async ({
     productsQuery,
   ]);
 
+  const productsWithVariants = await attachVariantsToProducts(products);
   const totalPages = Math.ceil(totalProducts / parsedLimit) || 1;
 
   return {
-    products,
+    products: productsWithVariants,
     pagination: {
       currentPage: parsedPage,
       totalPages,
@@ -284,7 +313,7 @@ export const getStorefrontProductDetails = async (idOrSlug) => {
     );
   }
 
-  const [relatedProducts, coupons] = await Promise.all([
+  const [relatedProducts, coupons, productWithVariants] = await Promise.all([
     Product.find({
       _id: { $ne: product._id },
       category: product.category._id,
@@ -293,12 +322,19 @@ export const getStorefrontProductDetails = async (idOrSlug) => {
     })
       .populate('category', 'name slug')
       .sort({ isFeatured: -1, createdAt: -1 })
-      .limit(4)
+      .limit(5)
       .lean(),
     getAvailableCouponsForProduct(product),
+    attachVariantsToProduct(product),
   ]);
 
-  return { product, relatedProducts, coupons };
+  const relatedWithVariants = await attachVariantsToProducts(relatedProducts);
+
+  return {
+    product: productWithVariants,
+    relatedProducts: relatedWithVariants,
+    coupons,
+  };
 };
 
 // Add or update a storefront product review
@@ -369,17 +405,7 @@ export const addStorefrontProductReview = async ({
   }
 
   // Recalculate rating statistics
-  product.ratingsCount = product.reviews.length;
-
-  const sum = product.reviews.reduce(
-    (acc, r) => acc + r.rating,
-    0
-  );
-
-  product.ratingsAverage =
-    product.ratingsCount > 0
-      ? Number((sum / product.ratingsCount).toFixed(1))
-      : 0;
+  recalculateProductRatingStats(product);
 
   await product.save();
 

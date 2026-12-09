@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {
+  applyResponsiveStagePlacement,
   bindCarouselInteractions,
   computeShortestStepDiff,
   createBaseRenderer,
@@ -155,8 +156,14 @@ export function createToysScene({
   scene.add(ambientLight, keyLight, rimLight);
 
   const stageGroup = new THREE.Group();
-  const isNarrow = width < 760;
-  stageGroup.position.set(isNarrow ? 0 : 1.02, isNarrow ? -0.28 : -0.02, 0);
+  applyResponsiveStagePlacement(stageGroup, camera, width, {
+    desktopY: -0.02,
+    compactY: -0.22,
+    narrowY: -0.36,
+    desktopZ: 6.85,
+    compactZ: 7.5,
+    narrowZ: 8.25,
+  });
   scene.add(stageGroup);
 
   const { charms, dispose: disposeCharms } = createPlayfulCharms(stageGroup);
@@ -275,10 +282,14 @@ export function createToysScene({
     camera.updateProjectionMatrix();
     renderer.setSize(nextW, nextH);
 
-    const compact = nextW < 760;
-    stageGroup.position.x = compact ? 0 : 1.02;
-    stageGroup.position.y = compact ? -0.22 : -0.02;
-    camera.position.z = compact ? 7.5 : 6.85;
+    applyResponsiveStagePlacement(stageGroup, camera, nextW, {
+      desktopY: -0.02,
+      compactY: -0.22,
+      narrowY: -0.36,
+      desktopZ: 6.85,
+      compactZ: 7.5,
+      narrowZ: 8.25,
+    });
   });
   resizeObserver.observe(host);
 

@@ -141,11 +141,7 @@ export default function ReferAndEarn() {
           </div>
         </div>
 
-        <div className="account-inline-action-row">
-          <Link to="/profile/wallet" className="btn-account-outline">
-            Check Wallet Balance <ArrowRight size={14} />
-          </Link>
-        </div>
+        
       </div>
     </div>
   );

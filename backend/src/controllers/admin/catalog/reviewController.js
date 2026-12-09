@@ -1,0 +1,39 @@
+import asyncHandler from '../../../utils/asyncHandler.js';
+import { validateObjectId } from '../../../validators/authValidator.js';
+import {
+  deleteAdminProductReview,
+  listAdminReviews,
+} from '../../../services/catalog/reviewService.js';
+
+export const getReviews = asyncHandler(async (req, res) => {
+  const result = await listAdminReviews({
+    page: req.query.page,
+    limit: req.query.limit,
+    search: req.query.search,
+    category: req.query.category,
+    productId: req.query.productId,
+    rating: req.query.rating,
+    sort: req.query.sort,
+  });
+
+  res.status(200).json({
+    success: true,
+    ...result,
+  });
+});
+
+export const deleteReview = asyncHandler(async (req, res) => {
+  validateObjectId(req.params.productId, 'Product');
+  validateObjectId(req.params.reviewId, 'Review');
+
+  const result = await deleteAdminProductReview({
+    productId: req.params.productId,
+    reviewId: req.params.reviewId,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: 'Review deleted successfully',
+    ...result,
+  });
+});

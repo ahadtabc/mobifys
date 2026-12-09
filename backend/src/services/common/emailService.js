@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import nodemailer from 'nodemailer';
 import { env } from '../../config/env.js';
 import { buildOtpEmail } from '../../templates/emailTemplates.js';
@@ -6,19 +7,35 @@ let cachedTransporter = null;
 
 const getTransporter = () => {
   if (!cachedTransporter) {
-    cachedTransporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: env.email.user,
-        pass: env.email.pass,
-      },
-    });
+    const auth = {
+      user: env.email.user,
+      pass: env.email.pass,
+    };
+
+    if (env.email.smtpHost) {
+      const port = env.email.smtpPort || 587;
+      cachedTransporter = nodemailer.createTransport({
+        host: env.email.smtpHost,
+        port,
+        secure: env.email.smtpSecure || port === 465,
+        pool: true,
+        auth,
+      });
+    } else {
+      cachedTransporter = nodemailer.createTransport({
+        host: 'smtp.gmail.com',
+        port: 465,
+        secure: true,
+        pool: true,
+        auth,
+      });
+    }
   }
   return cachedTransporter;
 };
 
 export const sendOtpEmail = async (toEmail, otp, purpose) => {
-  const { subject, html } = buildOtpEmail(otp, purpose);
+  const { subject, text, html } = buildOtpEmail(otp, purpose);
 
   // Local dev fallback if Gmail credentials are not configured
   if (!env.email.user || !env.email.pass || env.email.user === 'your_email@gmail.com') {
@@ -29,10 +46,20 @@ export const sendOtpEmail = async (toEmail, otp, purpose) => {
     return;
   }
 
+  const fromAddress = env.email.fromAddress || env.email.user;
+  const fromDomain = fromAddress.split('@')[1] || 'gmail.com';
+  const fromName = env.email.fromName || 'Mobifys';
+
   await getTransporter().sendMail({
-    from: `"Mobifys" <${env.email.user}>`,
+    from: `"${fromName}" <${fromAddress}>`,
+    replyTo: env.email.replyTo || fromAddress,
     to: toEmail,
     subject,
+    text,
     html,
+    messageId: `<${crypto.randomUUID()}@${fromDomain}>`,
+    headers: {
+      'X-Auto-Response-Suppress': 'OOF, AutoReply',
+    },
   });
 };
