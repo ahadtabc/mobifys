@@ -1,3 +1,5 @@
+// Admin Profile Routes: view, update profile, and change password
+
 import express from 'express';
 import {
   getAdminProfile,
@@ -11,7 +13,10 @@ const router = express.Router();
 
 router.use(protectAdmin);
 
+// --- Get ---
 router.get('/', getAdminProfile);
+
+// --- Update ---
 router.put('/', upload.single('profileImage'), updateAdminProfile);
 router.put('/change-password', updateAdminPassword);
 

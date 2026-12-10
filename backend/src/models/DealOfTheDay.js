@@ -1,5 +1,8 @@
+// DealOfTheDay Model: time-limited storefront deals and countdown pricing
+
 import mongoose from 'mongoose';
 
+// --- Schema ---
 const dealOfTheDaySchema = new mongoose.Schema(
   {
     product: {
@@ -89,6 +92,7 @@ const dealOfTheDaySchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// --- Indexes ---
 dealOfTheDaySchema.index({ isActive: 1, endsAt: 1, sortOrder: 1 });
 
 export default mongoose.model('DealOfTheDay', dealOfTheDaySchema);

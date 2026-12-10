@@ -1,7 +1,10 @@
+// Product Model: catalog items, pricing, galleries, and reviews
+
 import mongoose from 'mongoose';
 import crypto from 'crypto';
 import { computeDiscountPercentage } from './Variant.js';
 
+// --- Sub-Schemas ---
 const colorImageGroupSchema = new mongoose.Schema(
   {
     color: { type: String, trim: true, required: true },
@@ -29,6 +32,7 @@ const reviewSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// --- Schema ---
 const productSchema = new mongoose.Schema(
   {
     name: {
@@ -143,6 +147,7 @@ const productSchema = new mongoose.Schema(
   }
 );
 
+// --- Virtuals ---
 productSchema.virtual('variants', {
   ref: 'Variant',
   localField: '_id',
@@ -150,6 +155,7 @@ productSchema.virtual('variants', {
   match: { isDeleted: false },
 });
 
+// --- Indexes ---
 productSchema.index({ isDeleted: 1, isListed: 1, createdAt: -1 });
 productSchema.index({ isDeleted: 1, category: 1, salePrice: 1 });
 productSchema.index(
@@ -157,6 +163,7 @@ productSchema.index(
   { unique: true, partialFilterExpression: { isDeleted: false } }
 );
 
+// --- Middleware ---
 productSchema.pre('validate', function () {
   if (!this.sku) {
     this.sku = 'MB-' + crypto.randomBytes(3).toString('hex').toUpperCase();

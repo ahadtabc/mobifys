@@ -1,9 +1,12 @@
+// R2 Storage Service: upload, delete, and sync images
+
 import crypto from 'crypto';
 import path from 'path';
 import fs from 'fs/promises';
 import { deleteR2Object, hasValidR2Config, putR2Object } from '../../config/r2.js';
 import { env } from '../../config/env.js';
 
+// --- Helpers ---
 const extractObjectKey = (fileUrl = '') => {
   if (!fileUrl) return '';
   if (env.r2.publicUrl && fileUrl.startsWith(`${env.r2.publicUrl}/`)) {
@@ -15,6 +18,7 @@ const extractObjectKey = (fileUrl = '') => {
   return '';
 };
 
+// --- Upload & Delete ---
 export const uploadToR2 = async (file, folder = 'profiles') => {
   const ext = path.extname(file.originalname || '');
   const randomName = `${crypto.randomBytes(16).toString('hex')}${ext}`;
@@ -54,6 +58,7 @@ export const deleteFromR2 = async (fileUrl) => {
   await deleteR2Object({ key });
 };
 
+// --- Image Sync ---
 export const syncProfileImage = async ({
   currentImageUrl = '',
   file,

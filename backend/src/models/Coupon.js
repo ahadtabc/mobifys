@@ -1,5 +1,8 @@
+// Coupon Model: promotional discount rules, restrictions, and expiry
+
 import mongoose from 'mongoose';
 
+// --- Schema ---
 const couponSchema = new mongoose.Schema(
   {
     code: {
@@ -63,6 +66,7 @@ const couponSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// --- Indexes ---
 couponSchema.index(
   { code: 1 },
   { unique: true, partialFilterExpression: { isDeleted: false } }

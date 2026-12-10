@@ -1,3 +1,5 @@
+// Cart Routes: protected shopping cart CRUD and checkout validation
+
 import express from 'express';
 import {
   addToCart,
@@ -12,6 +14,7 @@ const router = express.Router();
 
 router.use(protectUser);
 
+// --- Cart Operations ---
 router.get('/', getCart);
 router.post('/add', addToCart);
 router.patch('/update', updateCartQuantity);

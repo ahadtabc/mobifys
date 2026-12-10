@@ -1,3 +1,5 @@
+// React Page: Shopping Cart Page (CartPage)
+
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -18,12 +20,14 @@ import { setCartData } from '../../redux/slices/cartSlice';
 import './CartPage.css';
 
 export default function CartPage() {
+  // --- Component State & Hooks ---
   const dispatch = useDispatch();
   const cart = useSelector((state) => state.cart);
   const [defaultAddress, setDefaultAddress] = useState(null);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
 
+  // --- Load Data on Mount (useEffect) ---
   useEffect(() => {
     let active = true;
     Promise.allSettled([
@@ -46,6 +50,7 @@ export default function CartPage() {
     };
   }, [dispatch]);
 
+  // --- Event Handlers (Clicks / Submits) ---
   const handleQuantityChange = async (productId, action) => {
     try {
       setUpdatingId(productId);
@@ -78,6 +83,7 @@ export default function CartPage() {
     }
   };
 
+  // --- UI Render (JSX) ---
   if (loading) {
     return (
       <div className="cart-page">
@@ -88,6 +94,7 @@ export default function CartPage() {
 
   return (
     <div className="cart-page">
+      {/* Breadcrumb Navigation */}
       <nav className="catalog-breadcrumb" aria-label="Breadcrumb">
         <Link to="/">Home</Link>
         <ChevronRight size={13} />
@@ -122,6 +129,7 @@ export default function CartPage() {
         <div className="cart-layout-grid">
           {/* Left Column: Address + Items */}
           <div className="cart-items-col">
+            {/* Delivery Address Banner */}
             <div className="cart-address-banner">
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px' }}>
                 <MapPin size={16} color="#ff5722" />
@@ -148,6 +156,7 @@ export default function CartPage() {
               </Link>
             </div>
 
+            {/* Stock / Availability Warning Banner */}
             {cart.hasUnavailableItems && (
               <div className="cart-warning-banner">
                 <AlertTriangle size={18} />
@@ -158,6 +167,7 @@ export default function CartPage() {
               </div>
             )}
 
+            {/* Cart Line Items List */}
             {cart.items.map((item) => {
               const p = item.product;
               const disabledItem = item.isOutOfStock || !item.isAvailable;
@@ -355,6 +365,7 @@ export default function CartPage() {
               Proceed to Checkout <ArrowRight size={16} />
             </button>
 
+            {/* Trust & Warranty Badges */}
             <div className="pdp-trust-strip" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
               <div className="pdp-trust-card" style={{ flexDirection: 'column', textAlign: 'center' }}>
                 <ShieldCheck size={15} color="#ff5722" />

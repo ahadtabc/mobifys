@@ -1,5 +1,8 @@
+// Address Model: user delivery address schema and indexes
+
 import mongoose from 'mongoose';
 
+// --- Schema ---
 const addressSchema = new mongoose.Schema(
   {
     userId: {
@@ -56,6 +59,7 @@ const addressSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// --- Indexes ---
 addressSchema.index({ userId: 1, status: 1, isDefault: -1, createdAt: -1 });
 
 const Address = mongoose.model('Address', addressSchema);

@@ -1,3 +1,5 @@
+// ProductListingPage: browsable product catalog with filters, sorting, and pagination
+
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -15,6 +17,7 @@ import MobifysSelect from '../../components/MobifysSelect';
 import ProductCard from '../../components/user/ProductCard';
 import './ProductListingPage.css';
 
+// --- Constants ---
 const SORT_OPTIONS = [
   { value: 'featured', label: 'Featured Allocations' },
   { value: 'price_asc', label: 'Price: Low to High' },
@@ -25,6 +28,7 @@ const SORT_OPTIONS = [
 ];
 
 export default function ProductListingPage() {
+  // --- State ---
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [products, setProducts] = useState([]);
@@ -41,7 +45,6 @@ export default function ProductListingPage() {
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState('grid');
 
-  // URL-synced query parameters
   const searchQuery = searchParams.get('search') || '';
   const selectedCategoryParam = searchParams.get('category') || '';
   const selectedBrandParam = searchParams.get('brand') || '';
@@ -63,6 +66,7 @@ export default function ProductListingPage() {
   const [minPriceInput, setMinPriceInput] = useState(minPriceParam);
   const [maxPriceInput, setMaxPriceInput] = useState(maxPriceParam);
 
+  // --- Effects ---
   useEffect(() => {
     setMinPriceInput(minPriceParam);
     setMaxPriceInput(maxPriceParam);
@@ -127,6 +131,7 @@ export default function ProductListingPage() {
     page,
   ]);
 
+  // --- Handlers ---
   const updateParams = (updates, resetPage = true) => {
     const next = new URLSearchParams(searchParams);
     Object.entries(updates).forEach(([key, val]) => {
@@ -190,8 +195,10 @@ export default function ProductListingPage() {
       maxPriceParam
   );
 
+  // --- Render ---
   return (
     <div className="catalog-page">
+      {/* Breadcrumb */}
       <nav className="catalog-breadcrumb" aria-label="Breadcrumb">
         <Link to="/">Home</Link>
         <ChevronRight size={13} />
@@ -204,6 +211,7 @@ export default function ProductListingPage() {
         )}
       </nav>
 
+      {/* Header */}
       <div className="catalog-header-bar">
         <div className="catalog-title-group">
           <h1>{activeCategoryHeading}</h1>
@@ -259,7 +267,7 @@ export default function ProductListingPage() {
       </div>
 
       <div className="catalog-layout-grid">
-        {/* Left Filters Sidebar */}
+        {/* Filters Sidebar */}
         <aside className="catalog-sidebar">
           <div className="filter-sidebar-header">
             <span className="filter-sidebar-title">
@@ -276,7 +284,6 @@ export default function ProductListingPage() {
             )}
           </div>
 
-          {/* Category Filter */}
           <div className="filter-group">
             <span className="filter-group-label">CATEGORY</span>
             {filterMeta.categories.map((cat) => {
@@ -299,7 +306,6 @@ export default function ProductListingPage() {
             })}
           </div>
 
-          {/* Price Bracket Filter */}
           <div className="filter-group">
             <span className="filter-group-label">PRICE BRACKET</span>
             <div className="price-inputs-row">
@@ -342,7 +348,6 @@ export default function ProductListingPage() {
             />
           </div>
 
-          {/* Brand Filter (Optional when brands exist) */}
           {filterMeta.brands.length > 0 && (
             <div className="filter-group">
               <span className="filter-group-label">BRAND</span>
@@ -367,7 +372,6 @@ export default function ProductListingPage() {
             </div>
           )}
 
-          {/* Variant Hardware Tier Filter */}
           <div className="filter-group">
             <span className="filter-group-label">VARIANT HARDWARE TIER</span>
             <div className="tier-toggle-pills">
@@ -387,7 +391,7 @@ export default function ProductListingPage() {
           </div>
         </aside>
 
-        {/* Main Products Grid */}
+        {/* Product Grid */}
         <div>
           {loading ? (
             <div className="catalog-empty-state">
@@ -420,7 +424,7 @@ export default function ProductListingPage() {
             </div>
           )}
 
-          {/* Backend Pagination */}
+          {/* Pagination */}
           {pagination.totalPages > 1 && (
             <div className="catalog-pagination">
               <button

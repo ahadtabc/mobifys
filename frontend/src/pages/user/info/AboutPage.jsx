@@ -1,7 +1,10 @@
+// React Page: About Mobifys — Displays the public "About Us" page introducing Mobifys, key...
+
 import { Link } from 'react-router-dom';
 import { ArrowRight, Bot, Cpu, ShieldCheck, Sparkles, Truck, Wrench } from 'lucide-react';
 import '@/styles/infoPages.css';
 
+// --- Config / Constants ---
 const HIGHLIGHTS = [
   { label: 'Verified Robotics Brands', value: '25+' },
   { label: 'Pin Codes Served Across India', value: '14,000+' },
@@ -36,7 +39,9 @@ const PILLARS = [
   },
 ];
 
+// --- Component Definition ---
 export default function AboutPage() {
+  // --- UI Render (JSX) ---
   return (
     <div className="store-info-page">
       <section className="info-hero-card">
@@ -66,6 +71,7 @@ export default function AboutPage() {
         ))}
       </div>
 
+      {/* Product & service pillars grid */}
       <div className="info-grid-2">
         {PILLARS.map((pillar) => {
           const Icon = pillar.icon;

@@ -1,3 +1,5 @@
+// User Management Service: list, inspect, and block customer accounts
+
 import User from '../../models/User.js';
 import Address from '../../models/Address.js';
 import ApiError from '../../utils/ApiError.js';
@@ -12,6 +14,7 @@ const USER_SORT_OPTIONS = {
   wallet_asc: { walletBalance: 1, createdAt: -1 },
 };
 
+// --- List Users ---
 export const listUsers = async ({
   page = 1,
   limit = 10,
@@ -83,6 +86,7 @@ export const listUsers = async ({
   };
 };
 
+// --- Get User Details ---
 export const getUserDetails = async (userId) => {
   const [user, addresses] = await Promise.all([
     User.findOne({ _id: userId, role: 'user' }).select('-passwordHash').lean(),
@@ -98,6 +102,7 @@ export const getUserDetails = async (userId) => {
   return { user, addresses };
 };
 
+// --- Block / Unblock User ---
 export const toggleUserBlockStatus = async (userId) => {
   const user = await User.findOne({ _id: userId, role: 'user' });
   if (!user) {

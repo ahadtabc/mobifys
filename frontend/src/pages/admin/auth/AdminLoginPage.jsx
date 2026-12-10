@@ -1,3 +1,5 @@
+// Admin Login: administrator sign-in page with form validation
+
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
@@ -12,6 +14,7 @@ import { EMAIL_MAX_LENGTH, emailRules, toastFirstFormError } from '@/utils/formV
 import './adminAuth.css';
 
 export default function AdminLogin() {
+  // --- State ---
   const [showPassword, setShowPassword] = useState(false);
 
   const dispatch = useDispatch();
@@ -31,6 +34,7 @@ export default function AdminLogin() {
     reValidateMode: 'onChange',
   });
 
+  // --- Handlers ---
   const onSubmit = async ({ email, password, keepSignedIn }) => {
     try {
       const { data } = await axiosInstance.post('/admin/auth/login', {
@@ -47,8 +51,10 @@ export default function AdminLogin() {
     }
   };
 
+  // --- Render ---
   return (
     <div className="admin-auth-page">
+      {/* Header */}
       <header className="admin-auth-header">
         <div className="admin-brand-icon">
           <img src={mobifysLogo} alt="Mobifys" />
@@ -66,6 +72,7 @@ export default function AdminLogin() {
             <p>Enter your credentials to access the console</p>
           </div>
 
+          {/* Form */}
           <form
             onSubmit={handleSubmit(onSubmit, toastFirstFormError)}
             className="admin-auth-form"
@@ -133,6 +140,7 @@ export default function AdminLogin() {
           </form>
         </div>
 
+        {/* Footer */}
         <footer className="admin-auth-footer">
           <div className="admin-auth-footer-links">
             <Link to="/admin/privacy-policy">Privacy Policy</Link>

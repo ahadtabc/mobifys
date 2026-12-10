@@ -1,6 +1,9 @@
+// Address Validator: validate and normalize customer shipping address fields
+
 import ApiError from '../utils/ApiError.js';
 import { normalizeName, validateIndianPhone } from './authValidator.js';
 
+// --- Constants & Patterns ---
 export const ADDRESS_LABELS = ['Home', 'Work', 'Other'];
 export const INDIAN_STATES = [
   'Andaman and Nicobar Islands',
@@ -51,6 +54,7 @@ const ADDRESS_LINE_REGEX = /^[A-Za-z0-9\s,./#&()-]+$/;
 const CITY_REGEX = /^[A-Za-z]+(?:[ .'-][A-Za-z]+)*$/;
 const INDIAN_PIN_REGEX = /^[1-9]\d{5}$/;
 
+// --- Field Validators ---
 export const validateAddressLine = (value, label = 'Address', min = ADDRESS_MIN_LENGTH, max = ADDRESS_MAX_LENGTH) => {
   const clean = normalizeName(value);
   if (!clean) {
@@ -116,6 +120,7 @@ export const validateAddressLabel = (label) => {
   return label;
 };
 
+// --- Payload Validation ---
 export const validateAddressPayload = (payload, { partial = false } = {}) => {
   const cleaned = {};
 

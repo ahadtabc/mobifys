@@ -1,5 +1,8 @@
+// Scene Utils: shared Three.js carousel math, renderer, and pointer helpers
+
 import * as THREE from 'three';
 
+// --- Carousel Math ---
 export function wrapOffset(index, currentPos, total) {
   let diff = (((index - currentPos) % total) + total) % total;
   if (diff > total / 2) diff -= total;
@@ -14,6 +17,7 @@ export function computeShortestStepDiff(targetIndex, currentStep, count) {
   return diff;
 }
 
+// --- Renderer ---
 export function createBaseRenderer(host, width, height) {
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -27,6 +31,7 @@ export function createBaseRenderer(host, width, height) {
   return renderer;
 }
 
+// --- Pointer Interactions ---
 export function bindCarouselInteractions({
   host,
   containerEl,

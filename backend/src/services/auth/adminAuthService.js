@@ -1,3 +1,5 @@
+// Admin Auth Service: handle admin login, OTP reset, and profile
+
 import bcrypt from 'bcryptjs';
 import User from '../../models/User.js';
 import ApiError from '../../utils/ApiError.js';
@@ -12,6 +14,7 @@ import {
 
 const ADMIN_ROLES = ['admin'];
 
+// --- Admin Login ---
 export const authenticateAdmin = async ({ email, password }) => {
   const admin = await User.findOne({
     email: normalizeEmail(email),
@@ -34,6 +37,7 @@ export const authenticateAdmin = async ({ email, password }) => {
   return admin;
 };
 
+// --- Password Reset (OTP) ---
 export const sendAdminForgotPasswordOtp = async ({ email }) => {
   const admin = await User.findOne({
     email: normalizeEmail(email),
@@ -81,6 +85,7 @@ export const resetAdminAccountPassword = async ({ email, newPassword }) => {
   return admin.email;
 };
 
+// --- Password & Profile Update ---
 export const updateAdminAccountPassword = async ({ adminId, currentPassword, newPassword }) => {
   const admin = await User.findById(adminId);
   if (!admin) {

@@ -1,6 +1,9 @@
+// Auth Validator: normalize and validate common user inputs
+
 import mongoose from 'mongoose';
 import ApiError from '../utils/ApiError.js';
 
+// --- Constants ---
 export const NAME_MIN_LENGTH = 2;
 export const NAME_MAX_LENGTH = 50;
 export const PASSWORD_MIN_LENGTH = 8;
@@ -10,12 +13,14 @@ const NAME_REGEX = /^[A-Za-z]+(?:[ .'-][A-Za-z]+)*$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const INDIAN_PHONE_REGEX = /^(?:\+91|91|0)?([6-9]\d{9})$/;
 
+// --- Normalization ---
 export const normalizeEmail = (email) =>
   typeof email === 'string' ? email.toLowerCase().trim() : '';
 
 export const normalizeName = (name) =>
   typeof name === 'string' ? name.trim().replace(/\s+/g, ' ') : '';
 
+// --- Field Validators ---
 export const requireFields = (fields, message = 'All required fields must be filled') => {
   const missing = fields.some((value) =>
     typeof value === 'string' ? !value.trim() : value === undefined || value === null || value === ''
@@ -71,6 +76,7 @@ export const validateIndianPhone = (phone) => {
   return `+91 ${match[1]}`;
 };
 
+// --- Password & ID Validators ---
 export const validatePasswordPair = (password, confirmPassword, minLength = PASSWORD_MIN_LENGTH) => {
   if (password !== confirmPassword) {
     throw new ApiError(400, 'Passwords do not match');

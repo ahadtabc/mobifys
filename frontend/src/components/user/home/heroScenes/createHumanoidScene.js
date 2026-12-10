@@ -1,3 +1,5 @@
+// Humanoid Scene: 3D WebGL carousel for humanoid robots
+
 import * as THREE from 'three';
 import {
   applyResponsiveStagePlacement,
@@ -7,6 +9,7 @@ import {
   wrapOffset,
 } from './sceneUtils';
 
+// --- Shaders ---
 const ROBOT_VERTEX_SHADER = `
   varying vec2 vUv;
   void main() {
@@ -29,7 +32,6 @@ const ROBOT_FRAGMENT_SHADER = `
     float minC = min(tex.r, min(tex.g, tex.b));
     float chroma = maxC - minC;
 
-    // Preserve 100% of white armor highlights on transparent PNG cutouts
     float whiteMask = smoothstep(0.955, 0.992, minC) * (1.0 - smoothstep(0.015, 0.055, chroma));
     float keyFactor = mix(1.0 - whiteMask, 1.0, hasTransparentBg);
 
@@ -92,9 +94,6 @@ const MOTE_FRAGMENT_SHADER = `
   }
 `;
 
-/**
- * Mounts the architectural silver-slate 3D Humanoid gallery scene.
- */
 export function createHumanoidScene({
   host,
   containerEl,
@@ -103,6 +102,7 @@ export function createHumanoidScene({
   switchPulseRef,
   onActiveChange,
 }) {
+  // --- Scene Setup ---
   const count = units.length;
   const scene = new THREE.Scene();
 
@@ -118,6 +118,7 @@ export function createHumanoidScene({
   applyResponsiveStagePlacement(stageGroup, camera, width);
   scene.add(stageGroup);
 
+  // --- Aura & Motes ---
   const auraGeo = new THREE.PlaneGeometry(7.4, 5.4);
   const auraMat = new THREE.ShaderMaterial({
     vertexShader: ROBOT_VERTEX_SHADER,
@@ -155,6 +156,7 @@ export function createHumanoidScene({
   const motes = new THREE.Points(moteGeo, moteMat);
   stageGroup.add(motes);
 
+  // --- Product Cards ---
   const loader = new THREE.TextureLoader();
   const cardGeometry = new THREE.PlaneGeometry(2.45, 2.45);
 
@@ -187,6 +189,7 @@ export function createHumanoidScene({
     robotMeshes.push(robotMesh);
   });
 
+  // --- Interactions & Resize ---
   const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
   let continuousPos = targetStepRef.current;
 
@@ -227,6 +230,7 @@ export function createHumanoidScene({
   });
   resizeObserver.observe(host);
 
+  // --- Animation Loop ---
   const clock = new THREE.Clock();
   let frameId = 0;
 
@@ -284,6 +288,7 @@ export function createHumanoidScene({
 
   animate();
 
+  // --- Cleanup ---
   return () => {
     cancelAnimationFrame(frameId);
     resizeObserver.disconnect();

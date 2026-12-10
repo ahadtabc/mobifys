@@ -1,3 +1,5 @@
+// Cart Service: cart summary, item management, and stock validation
+
 import Cart from '../models/Cart.js';
 import Product from '../models/Product.js';
 import Category from '../models/Category.js';
@@ -5,6 +7,7 @@ import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import { validateObjectId } from '../validators/authValidator.js';
 
+// --- Build Cart Payload ---
 const buildCartPayload = async (userId) => {
   const cart = await Cart.findOne({ userId })
     .populate({
@@ -95,8 +98,10 @@ const buildCartPayload = async (userId) => {
   };
 };
 
+// --- Get Cart ---
 export const getUserCart = async (userId) => buildCartPayload(userId);
 
+// --- Add Item ---
 export const addItemToCart = async ({
   userId,
   productId,
@@ -165,7 +170,6 @@ export const addItemToCart = async ({
 
   await cart.save();
 
-  // Automatically remove product from user's wishlist when added to cart
   const updatedUser = await User.findByIdAndUpdate(
     userId,
     { $pull: { wishlist: product._id } },
@@ -181,6 +185,7 @@ export const addItemToCart = async ({
   };
 };
 
+// --- Update Quantity ---
 export const updateCartItemQuantity = async ({ userId, productId, action, quantity }) => {
   validateObjectId(productId, 'Product');
 
@@ -246,6 +251,7 @@ export const updateCartItemQuantity = async ({ userId, productId, action, quanti
   return buildCartPayload(userId);
 };
 
+// --- Remove Item ---
 export const removeCartItem = async ({ userId, productId }) => {
   validateObjectId(productId, 'Product');
 

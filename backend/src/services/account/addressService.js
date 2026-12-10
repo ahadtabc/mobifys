@@ -1,7 +1,10 @@
+// Account Address Service: manage user addresses and PIN lookups
+
 import Address from '../../models/Address.js';
 import ApiError from '../../utils/ApiError.js';
 import { INDIAN_STATES } from '../../validators/addressValidator.js';
 
+// --- Constants & Helpers ---
 const POSTAL_PINCODE_API_BASE = 'https://api.postalpincode.in/pincode';
 const POSTAL_LOOKUP_TIMEOUT_MS = 6000;
 
@@ -40,6 +43,7 @@ const normalizePostalCity = (rawCity = '') => {
   return clean;
 };
 
+// --- PIN Code Lookup ---
 export const lookupIndianPincode = async (pin) => {
   let response;
   try {
@@ -87,11 +91,13 @@ export const lookupIndianPincode = async (pin) => {
   };
 };
 
+// --- Get Addresses ---
 export const listUserAddresses = (userId) =>
   Address.find({ userId, status: 'active' })
     .sort({ isDefault: -1, createdAt: -1 })
     .lean();
 
+// --- Create Address ---
 export const createUserAddress = async ({
   userId,
   label,
@@ -126,6 +132,7 @@ export const createUserAddress = async ({
   });
 };
 
+// --- Update Address ---
 export const updateUserAddress = async ({ userId, addressId, payload }) => {
   const { label, address, street, city, state, pin, phone, isDefault } = payload;
   const addr = await Address.findOne({ _id: addressId, userId, status: 'active' });
@@ -154,6 +161,7 @@ export const updateUserAddress = async ({ userId, addressId, payload }) => {
   return addr;
 };
 
+// --- Delete Address ---
 export const softDeleteUserAddress = async ({ userId, addressId }) => {
   const addr = await Address.findOne({ _id: addressId, userId, status: 'active' });
 

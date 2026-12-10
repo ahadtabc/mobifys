@@ -1,8 +1,11 @@
+// header subtitle, styling, and navigation links based on whether the viewer
+
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { ArrowLeft, FileText } from 'lucide-react';
 import '@/styles/infoPages.css';
 
+// --- Config / Constants (Terms Content) ---
 const USER_TERMS = [
   {
     title: 'Account Eligibility & Security',
@@ -68,6 +71,7 @@ const ADMIN_TERMS = [
 ];
 
 export default function TermsPage({ audience = 'user' }) {
+  // --- Component State & Hooks ---
   const isAdmin = audience === 'admin';
   const { admin } = useSelector((state) => state.auth);
   const sections = isAdmin ? ADMIN_TERMS : USER_TERMS;
@@ -76,6 +80,7 @@ export default function TermsPage({ audience = 'user' }) {
   const backLabel = isAdmin ? (admin ? 'Back to Console' : 'Back to Admin Sign In') : 'Back to Store';
   const privacyTarget = isAdmin ? '/admin/privacy-policy' : '/privacy-policy';
 
+  // --- UI Render (JSX) ---
   return (
     <div className={`store-info-page ${isAdmin ? 'is-admin-legal' : ''}`}>
       <div className="legal-header-bar">

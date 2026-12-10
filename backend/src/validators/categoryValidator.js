@@ -1,10 +1,14 @@
+// Category Validator: sanitize slugs and validate category payloads
+
 import ApiError from '../utils/ApiError.js';
 import { normalizeName } from './authValidator.js';
 
+// --- Constants ---
 export const CATEGORY_NAME_MIN = 2;
 export const CATEGORY_NAME_MAX = 60;
 export const CATEGORY_DESC_MAX = 240;
 
+// --- Slug Helper ---
 export const toSlug = (value = '') =>
   value
     .toString()
@@ -16,6 +20,7 @@ export const toSlug = (value = '') =>
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '');
 
+// --- Payload Validator ---
 export const validateCategoryPayload = (body = {}, { partial = false } = {}) => {
   const cleaned = {};
 

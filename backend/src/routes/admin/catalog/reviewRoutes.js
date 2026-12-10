@@ -1,3 +1,5 @@
+// Admin Review Routes: list and delete product reviews
+
 import express from 'express';
 import {
   deleteReview,
@@ -9,7 +11,10 @@ const router = express.Router();
 
 router.use(protectAdmin, adminOnly);
 
+// --- Get ---
 router.get('/', getReviews);
+
+// --- Delete ---
 router.delete('/:productId/:reviewId', deleteReview);
 
 export default router;

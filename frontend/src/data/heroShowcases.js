@@ -1,7 +1,13 @@
+// Hero Showcases: category and unit data for hero carousel
+
+// --- Config & Asset Helpers ---
+
 const R2_HERO_BASE_URL =
   'https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/hero';
 
 const heroAsset = (folder, fileName) => `${R2_HERO_BASE_URL}/${folder}/${fileName}`;
+
+// --- Category Showcases ---
 
 export const HUMANOID_SHOWCASE = {
   id: 'humanoids',
@@ -222,6 +228,8 @@ export const VACUUMS_SHOWCASE = {
     },
   ],
 };
+
+// --- Exports ---
 
 export const HERO_SHOWCASES = [
   HUMANOID_SHOWCASE,

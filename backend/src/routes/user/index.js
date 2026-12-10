@@ -1,3 +1,5 @@
+// User Router: mount customer-facing feature route modules
+
 import express from 'express';
 import authRoutes from './auth/authRoutes.js';
 import profileRoutes from './account/profileRoutes.js';
@@ -11,14 +13,21 @@ import dealRoutes from './marketing/dealRoutes.js';
 
 const router = express.Router();
 
+// --- Auth & Account ---
 router.use('/auth', authRoutes);
 router.use('/profile', profileRoutes);
 router.use('/addresses', addressRoutes);
+
+// --- Catalog ---
 router.use('/categories', categoryRoutes);
 router.use('/products', productRoutes);
+
+// --- Shopping ---
 router.use('/cart', cartRoutes);
 router.use('/wishlist', wishlistRoutes);
 router.use('/coupons', couponRoutes);
+
+// --- Marketing ---
 router.use('/deals', dealRoutes);
 
 export default router;

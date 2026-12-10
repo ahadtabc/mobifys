@@ -1,3 +1,4 @@
+// VerifyResetOtpPage: verify password-reset OTP and proceed to reset
 import { useState, useEffect, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -11,6 +12,7 @@ import OtpVerifiedPanel from './OtpVerifiedPanel';
 import './userAuth.css';
 
 export default function UserVerifyResetOtp() {
+  // --- State ---
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -30,6 +32,7 @@ export default function UserVerifyResetOtp() {
 
   const watchedOtp = useWatch({ control, name: 'otp', defaultValue: '' });
 
+  // --- Effects ---
   useEffect(() => {
     if (!email) {
       navigate('/forgot-password', { replace: true });
@@ -41,6 +44,7 @@ export default function UserVerifyResetOtp() {
     return () => clearInterval(interval);
   }, [email, timer, verifiedInfo, navigate]);
 
+  // --- Handlers ---
   const handleContinueToReset = useCallback(() => {
     if (!verifiedInfo) return;
     navigate('/reset-password', {
@@ -86,6 +90,7 @@ export default function UserVerifyResetOtp() {
     return null;
   }
 
+  // --- Render ---
   return (
     <div className="user-auth-wrapper">
       <div className="user-auth-card">
@@ -103,6 +108,7 @@ export default function UserVerifyResetOtp() {
             className="user-auth-form"
             noValidate
           >
+          {/* Header */}
           <div className="user-auth-header">
             <div className="auth-badge-square">
               <ShieldCheck size={24} />
@@ -113,6 +119,7 @@ export default function UserVerifyResetOtp() {
             </p>
           </div>
 
+          {/* OTP Input */}
           <div className="field-block">
             <label>6-DIGIT VERIFICATION CODE</label>
             <Controller
@@ -161,6 +168,7 @@ export default function UserVerifyResetOtp() {
             )}
           </button>
 
+          {/* Footer */}
           <div className="auth-switch-footer">
             <Link
               to="/forgot-password"

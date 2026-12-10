@@ -1,12 +1,15 @@
+// Token Service: manage JWT tokens, cookies, and rotation
+
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import RefreshToken from '../../models/RefreshToken.js';
 import User from '../../models/User.js';
 import { env, isTunnelHostname } from '../../config/env.js';
+import { stripSensitiveUserFields } from '../../utils/serializers.js';
 
+// --- Config ---
 const TOKEN_ISSUER = 'mobifys';
 
-// Scope configuration (separate cookies & secrets for user vs admin)
 const SCOPE_CONFIG = {
   user: {
     getSecrets: () => ({
@@ -38,6 +41,8 @@ const UNIT_MS = {
   h: 60 * 60 * 1000,
   d: 24 * 60 * 60 * 1000,
 };
+
+// --- Helpers ---
 
 export const getScopeForRole = (role) => (role === 'admin' ? 'admin' : 'user');
 
@@ -81,6 +86,7 @@ export const isTokenIssuedBeforePasswordChange = (user, tokenIatSeconds) => {
   return passwordChangedSec > tokenIatSeconds;
 };
 
+// --- Cookies & Verification ---
 const isSecureRequest = (req) => {
   if (env.isProd) return true;
   if (!req) return false;
@@ -112,7 +118,6 @@ export const clearAuthCookies = (res, scope, req = res?.req) => {
   res.clearCookie(cfg.refreshCookieName, { ...base, path: cfg.refreshCookiePath });
 };
 
-// JWT verification helpers
 const verifyScopedJwt = (token, scope, expectedType) => {
   const cfg = getScopeConfig(scope);
   const secret = expectedType === 'refresh' ? cfg.refreshSecret : cfg.accessSecret;
@@ -137,10 +142,7 @@ const verifyScopedJwt = (token, scope, expectedType) => {
 export const verifyAccessToken = (token, scope) => verifyScopedJwt(token, scope, 'access');
 export const verifyRefreshToken = (token, scope) => verifyScopedJwt(token, scope, 'refresh');
 
-/**
- * Issue a short-lived JWT access token and a persistent, hashed refresh token
- * stored in MongoDB, setting both as HttpOnly cookies scoped to user or admin.
- */
+// --- Issue & Revoke Tokens ---
 export const issueAuthTokens = async ({
   req,
   res,
@@ -242,10 +244,7 @@ export const revokeAllUserTokens = async (userId, scope = null) => {
   await RefreshToken.updateMany(filter, { $set: { revokedAt: new Date() } });
 };
 
-/**
- * Rotate a refresh token: verifies JWT signature, atomically revokes the old
- * DB token, detects token reuse across a family, and issues fresh cookies.
- */
+// --- Rotate Refresh Token ---
 export const rotateRefreshToken = async ({ req, res, scope }) => {
   const cfg = getScopeConfig(scope);
   const rawRefreshToken = req.cookies?.[cfg.refreshCookieName];
@@ -308,11 +307,13 @@ export const rotateRefreshToken = async ({ req, res, scope }) => {
     return { ok: false, status: 401, message: 'Session invalidated, please log in again' };
   }
 
-  const user = await User.findById(existingRecord.userId).select('-passwordHash').lean();
-  if (!user || !cfg.allowedRoles.includes(user.role)) {
+  const rawUser = await User.findById(existingRecord.userId).lean();
+  if (!rawUser || !cfg.allowedRoles.includes(rawUser.role)) {
     clearAuthCookies(res, scope);
     return { ok: false, status: 401, message: 'Account not found' };
   }
+
+  const user = stripSensitiveUserFields(rawUser);
 
   if (user.isBlocked || user.status === 'blocked') {
     await revokeAllUserTokens(user._id, scope);
@@ -347,6 +348,7 @@ export const rotateRefreshToken = async ({ req, res, scope }) => {
   return { ok: true, user };
 };
 
+// --- Logout ---
 export const revokeSessionToken = async (req, res, scope) => {
   const cfg = SCOPE_CONFIG[scope];
   const rawRefreshToken = cfg ? req.cookies?.[cfg.refreshCookieName] : null;

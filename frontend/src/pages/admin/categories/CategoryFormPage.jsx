@@ -1,3 +1,5 @@
+// Category Form Page: create or edit product category details
+
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useForm, useWatch } from 'react-hook-form';
@@ -8,6 +10,7 @@ import OrbitLoader from '@/components/common/OrbitLoader';
 import { toastFirstFormError } from '@/utils/formValidation';
 import '@/styles/adminForm.css';
 
+// --- Helpers ---
 const toSlug = (text = '') =>
   text
     .toLowerCase()
@@ -19,6 +22,7 @@ const toSlug = (text = '') =>
     .replace(/^-|-$/g, '');
 
 export default function CategoryFormPage() {
+  // --- State ---
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
@@ -57,6 +61,7 @@ export default function CategoryFormPage() {
   const watchedIsListed = useWatch({ control, name: 'isListed', defaultValue: true });
   const watchedIndexing = useWatch({ control, name: 'storefrontIndexing', defaultValue: true });
 
+  // --- Effects ---
   useEffect(() => {
     if (!isEdit && !slugTouched) {
       setValue('slug', toSlug(watchedName));
@@ -96,6 +101,7 @@ export default function CategoryFormPage() {
     []
   );
 
+  // --- Handlers ---
   const applySelectedFile = (file) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
@@ -171,6 +177,7 @@ export default function CategoryFormPage() {
     }
   };
 
+  // --- Render ---
   if (loadingData) {
     return <div style={{ fontSize: '12px', color: '#6b7280' }}>Loading category...</div>;
   }
@@ -181,6 +188,7 @@ export default function CategoryFormPage() {
       className="cat-form-page"
       noValidate
     >
+      {/* Header */}
       <div className="cat-form-header">
         <div>
           <div className="cat-form-title-row">
@@ -195,7 +203,7 @@ export default function CategoryFormPage() {
         </Link>
       </div>
 
-      {/* Section 01: Basic Information */}
+      {/* Basic Information */}
       <div className="cat-section-card">
         <div className="cat-section-head">
           <div className="cat-section-title-group">
@@ -288,7 +296,7 @@ export default function CategoryFormPage() {
         </div>
       </div>
 
-      {/* Section 02: Storefront Description */}
+      {/* Description */}
       <div className="cat-section-card">
         <div className="cat-section-head">
           <div className="cat-section-title-group">
@@ -315,7 +323,7 @@ export default function CategoryFormPage() {
         </div>
       </div>
 
-      {/* Section 03: Category Media & Icon */}
+      {/* Media & Icon */}
       <div className="cat-section-card">
         <div className="cat-section-head">
           <div className="cat-section-title-group">
@@ -386,7 +394,7 @@ export default function CategoryFormPage() {
         </div>
       </div>
 
-      {/* Footer Actions */}
+      {/* Footer */}
       <div className="cat-form-footer">
         <span style={{ fontSize: '11px', color: '#6b7280' }}>
           All category taxonomy and storefront routes validate against master catalog rules.

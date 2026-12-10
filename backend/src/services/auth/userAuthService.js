@@ -1,3 +1,5 @@
+// User Auth Service: customer signup, login, and password reset flows
+
 import bcrypt from 'bcryptjs';
 import User from '../../models/User.js';
 import Otp from '../../models/Otp.js';
@@ -6,6 +8,7 @@ import { createAndSendOtp, verifyOtpCode } from '../common/otpService.js';
 import { revokeAllUserTokens } from '../auth/tokenService.js';
 import { normalizeEmail } from '../../validators/authValidator.js';
 
+// --- Config ---
 const FORGOT_PASSWORD_RESET_WINDOW_MS = 15 * 60 * 1000;
 const GOOGLE_SIGNIN_ACCOUNT_MESSAGE =
   'This account uses Google Sign-In. Please sign in with Google.';
@@ -14,6 +17,7 @@ const GOOGLE_SIGNUP_BLOCKED_MESSAGE =
 const GOOGLE_FORGOT_PASSWORD_MESSAGE =
   'This account uses Google Sign-In. Password reset is not available';
 
+// --- Validation ---
 const assertPasswordBasedAccount = (user, { statusCode = 400, message } = {}) => {
   if (user && !user.passwordHash && (user.googleId || user.status === 'active')) {
     throw new ApiError(statusCode, message || GOOGLE_SIGNIN_ACCOUNT_MESSAGE, {
@@ -22,6 +26,7 @@ const assertPasswordBasedAccount = (user, { statusCode = 400, message } = {}) =>
   }
 };
 
+// --- Signup & Verification ---
 export const signupUserAccount = async ({ name, email, phone, password }) => {
   const cleanEmail = normalizeEmail(email);
   const existingUser = await User.findOne({ email: cleanEmail });
@@ -121,6 +126,7 @@ export const resendUserOtpCode = async ({ email, purpose }) => {
   return { expiresAt };
 };
 
+// --- Login ---
 export const authenticateUser = async ({ email, password }) => {
   const cleanEmail = normalizeEmail(email);
   const user = await User.findOne({ email: cleanEmail, role: 'user' });
@@ -151,6 +157,7 @@ export const authenticateUser = async ({ email, password }) => {
   return user;
 };
 
+// --- Forgot & Reset Password ---
 export const sendUserForgotPasswordOtp = async ({ email }) => {
   const cleanEmail = normalizeEmail(email);
   const user = await User.findOne({ email: cleanEmail, role: 'user' })
@@ -199,7 +206,6 @@ export const verifyUserForgotPasswordOtp = async ({ email, otp }) => {
     purpose: 'forgot_password',
   });
 
-  // Keep the verified OTP alive during the password reset window.
   record.expiresAt = new Date(Date.now() + FORGOT_PASSWORD_RESET_WINDOW_MS);
   await record.save();
 

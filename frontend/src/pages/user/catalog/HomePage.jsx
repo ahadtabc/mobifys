@@ -1,3 +1,5 @@
+// Renders the main storefront home page with a hero carousel, category cards,
+
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
@@ -27,6 +29,7 @@ import {
 
 import './HomePage.css';
 
+// --- Constants & Response Helpers ---
 const categoryIcons = [Bot, Sparkles, Cpu, ShieldCheck];
 
 const getCategoryId = (category) =>
@@ -61,6 +64,7 @@ const getCategories = (response) => {
 };
 
 export default function HomePage() {
+  // --- Component State & Hooks ---
   const dispatch = useDispatch();
 
   const { user } = useSelector((state) => state.auth);
@@ -76,6 +80,7 @@ export default function HomePage() {
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [loadingProducts, setLoadingProducts] = useState(true);
 
+  // --- Load Data on Mount (useEffect) ---
   useEffect(() => {
     let isMounted = true;
 
@@ -163,6 +168,7 @@ export default function HomePage() {
     };
   }, []);
 
+  // --- Event Handlers (Clicks / Submits) ---
   const handleAddToCart = async (product) => {
     if (!user?._id) {
       toast('Please login to add products to your cart.');
@@ -238,8 +244,10 @@ export default function HomePage() {
     toast.success('Recently viewed history cleared');
   };
 
+  // --- UI Render (JSX) ---
   return (
     <div className="home-container">
+      {/* Top promotional slider */}
       <HeroCarousel />
 
       {/* Categories Section */}

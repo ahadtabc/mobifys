@@ -1,8 +1,11 @@
+// Wishlist Service: fetch and toggle user wishlist items
+
 import mongoose from 'mongoose';
 import Product from '../models/Product.js';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 
+// --- Get Wishlist ---
 export const getUserWishlist = async (userId) => {
   const user = await User.findById(userId)
     .populate({
@@ -20,6 +23,7 @@ export const getUserWishlist = async (userId) => {
   return (user.wishlist || []).filter(Boolean);
 };
 
+// --- Toggle Wishlist Item ---
 export const toggleWishlistItem = async ({ userId, productId }) => {
   if (!mongoose.Types.ObjectId.isValid(productId)) {
     throw new ApiError(400, 'Invalid product id');

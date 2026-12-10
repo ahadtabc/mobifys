@@ -1,3 +1,5 @@
+// User Addresses: manage saved addresses and PIN lookups
+
 import asyncHandler from '../../../utils/asyncHandler.js';
 import { validateObjectId } from '../../../validators/authValidator.js';
 import { validateIndianPin, validateAddressPayload } from '../../../validators/addressValidator.js';
@@ -9,6 +11,7 @@ import {
   updateUserAddress,
 } from '../../../services/account/addressService.js';
 
+// --- Read & PIN Lookup ---
 export const getAddresses = asyncHandler(async (req, res) => {
   const addresses = await listUserAddresses(req.user._id);
   res.status(200).json({ success: true, addresses });
@@ -23,6 +26,7 @@ export const lookupPincode = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Create ---
 export const addAddress = asyncHandler(async (req, res) => {
   const validated = validateAddressPayload(req.body, { partial: false });
 
@@ -38,6 +42,7 @@ export const addAddress = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Update ---
 export const updateAddress = asyncHandler(async (req, res) => {
   validateObjectId(req.params.id, 'Address');
   const validated = validateAddressPayload(req.body, { partial: true });
@@ -55,6 +60,7 @@ export const updateAddress = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Delete ---
 export const deleteAddress = asyncHandler(async (req, res) => {
   validateObjectId(req.params.id, 'Address');
   await softDeleteUserAddress({

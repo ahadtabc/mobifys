@@ -1,3 +1,5 @@
+// HeroCarousel: interactive 3D hero showcase banner with category tabs
+
 import { useEffect, useRef, useState } from 'react';
 
 import {
@@ -16,6 +18,7 @@ import { computeShortestStepDiff } from './heroScenes/sceneUtils';
 
 import './HeroCarousel.css';
 
+// --- Constants ---
 const AUTO_SWITCH_MS = 3600;
 
 const SCENE_CREATORS = {
@@ -33,6 +36,7 @@ const THEME_CLASS_BY_ID = {
 };
 
 export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
+  // --- State ---
   const [selectedId, setSelectedId] = useState(
     forcedShowcaseId && HERO_SHOWCASE_BY_ID[forcedShowcaseId]
       ? forcedShowcaseId
@@ -59,6 +63,7 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
+  // --- Handlers ---
   const handleSelectShowcase = (nextId) => {
     if (nextId === activeShowcaseId) return;
     targetStepRef.current = 0;
@@ -67,6 +72,7 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
     setSelectedId(nextId);
   };
 
+  // --- Effects ---
   useEffect(() => {
     if (isPaused || count <= 1) return undefined;
 
@@ -95,6 +101,7 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
     });
   }, [showcase.id, units, count]);
 
+  // --- Handlers ---
   const handleSelectUnit = (targetIndex) => {
     const diff = computeShortestStepDiff(targetIndex, targetStepRef.current, count);
     if (diff === 0) return;
@@ -103,6 +110,7 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
     setActiveIndex(targetIndex);
   };
 
+  // --- Render ---
   return (
     <section
       ref={containerRef}
@@ -111,6 +119,7 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
+      {/* Background & Canvas */}
       <div className="hero-showcase-atmosphere" aria-hidden="true" />
       {isToysMode && <div className="hero-toys-aurora" aria-hidden="true" />}
       {isQuadrupedsMode && <div className="hero-quad-aurora" aria-hidden="true" />}
@@ -118,6 +127,7 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
       <div className="hero-showcase-canvas" ref={canvasHostRef} aria-hidden="true" />
 
       <div className="hero-showcase-overlay">
+        {/* Category Tabs */}
         {!forcedShowcaseId && (
           <div className="hero-world-switcher-row">
             <div
@@ -144,6 +154,7 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
           </div>
         )}
 
+        {/* Copy */}
         <div className="hero-showcase-copy">
           {showcase.badge && (
             <div className="hero-showcase-pill">
@@ -163,6 +174,7 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
           <p className="hero-showcase-subtitle">{showcase.subtitle}</p>
         </div>
 
+        {/* Unit Dots */}
         <div
           className="hero-toys-dots hero-interactive-ui"
           role="tablist"

@@ -1,5 +1,8 @@
+// Email Templates: build OTP verification and recovery email payloads
+
 import { env } from '../config/env.js';
 
+// --- Config ---
 const DEFAULT_LOGO_URL =
   'https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/brand/mobifys-logo.png';
 
@@ -36,6 +39,7 @@ const DEFAULT_OTP_CONTENT = {
   subtitle: 'Enter the one-time verification code below to continue.',
 };
 
+// --- Helpers ---
 const escapeHtml = (value = '') =>
   String(value)
     .replace(/&/g, '&amp;')
@@ -44,6 +48,7 @@ const escapeHtml = (value = '') =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
+// --- OTP Email Builder ---
 export const buildOtpEmail = (otp, purpose) => {
   const { subject, subtitle } = OTP_CONTENT[purpose] || DEFAULT_OTP_CONTENT;
   const logoUrl = getBrandLogoUrl();

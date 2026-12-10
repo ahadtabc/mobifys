@@ -1,3 +1,5 @@
+// Admin Profile Controller: get, update profile, and change password
+
 import asyncHandler from '../../../utils/asyncHandler.js';
 import { sanitizeAdmin } from '../../../utils/serializers.js';
 import { requireFields, validatePasswordPair } from '../../../validators/authValidator.js';
@@ -8,10 +10,12 @@ import {
 } from '../../../services/auth/adminAuthService.js';
 import { updateProfileDetails } from '../../../services/account/profileService.js';
 
+// --- Get Profile ---
 export const getAdminProfile = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, admin: sanitizeAdmin(req.user) });
 });
 
+// --- Update Profile ---
 export const updateAdminProfile = asyncHandler(async (req, res) => {
   const { name, phone, removeProfileImage } = req.body;
   const admin = await updateProfileDetails({
@@ -46,6 +50,7 @@ export const updateAdminAuthProfile = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Update Password ---
 export const updateAdminPassword = asyncHandler(async (req, res) => {
   const { currentPassword, newPassword, confirmPassword } = req.body;
   requireFields([currentPassword, newPassword, confirmPassword], 'All password fields are required');

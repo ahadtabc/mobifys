@@ -1,3 +1,5 @@
+// Admin Coupon Controller: manage promotional discount coupons
+
 import asyncHandler from '../../../utils/asyncHandler.js';
 import { validateObjectId } from '../../../validators/authValidator.js';
 import {
@@ -8,6 +10,7 @@ import {
   updateAdminCoupon,
 } from '../../../services/shopping/couponService.js';
 
+// --- Get Coupons ---
 export const getCoupons = asyncHandler(async (req, res) => {
   const result = await listAdminCoupons({
     page: req.query.page,
@@ -21,6 +24,7 @@ export const getCoupons = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Create Coupon ---
 export const createCoupon = asyncHandler(async (req, res) => {
   const coupon = await createAdminCoupon(req.body);
   res.status(201).json({
@@ -30,6 +34,7 @@ export const createCoupon = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Update Coupon ---
 export const updateCoupon = asyncHandler(async (req, res) => {
   validateObjectId(req.params.id, 'Coupon');
   const coupon = await updateAdminCoupon(req.params.id, req.body);
@@ -52,6 +57,7 @@ export const toggleCouponStatus = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Delete Coupon ---
 export const deleteCoupon = asyncHandler(async (req, res) => {
   validateObjectId(req.params.id, 'Coupon');
   await softDeleteAdminCoupon(req.params.id);

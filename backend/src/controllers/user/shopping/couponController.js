@@ -1,3 +1,5 @@
+// Coupon Controller: list and apply storefront promo coupons
+
 import asyncHandler from '../../../utils/asyncHandler.js';
 import { getUserCart } from '../../../services/shopping/cartService.js';
 import {
@@ -5,6 +7,7 @@ import {
   validateCouponForCartItems,
 } from '../../../services/shopping/couponService.js';
 
+// --- Get Available Coupons ---
 export const getAvailableCoupons = asyncHandler(async (req, res) => {
   const coupons = await listStorefrontCoupons();
   res.status(200).json({
@@ -13,6 +16,7 @@ export const getAvailableCoupons = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Apply Coupon ---
 export const applyCoupon = asyncHandler(async (req, res) => {
   const cart = await getUserCart(req.user._id);
   const result = await validateCouponForCartItems({

@@ -1,3 +1,5 @@
+// User Cart Controller: manage customer shopping cart items
+
 import asyncHandler from '../../utils/asyncHandler.js';
 import {
   addItemToCart,
@@ -6,6 +8,7 @@ import {
   updateCartItemQuantity,
 } from '../../services/cartService.js';
 
+// --- Get Cart ---
 export const getCart = asyncHandler(async (req, res) => {
   const cart = await getUserCart(req.user._id);
   res.status(200).json({
@@ -14,6 +17,7 @@ export const getCart = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Add to Cart ---
 export const addToCart = asyncHandler(async (req, res) => {
   const { productId, quantity, selectedColor, selectedTier } = req.body;
   const { cart, wishlist } = await addItemToCart({
@@ -32,6 +36,7 @@ export const addToCart = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Update Cart ---
 export const updateCartQuantity = asyncHandler(async (req, res) => {
   const { productId, action, quantity } = req.body;
   const cart = await updateCartItemQuantity({
@@ -47,6 +52,7 @@ export const updateCartQuantity = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Delete Cart Item ---
 export const deleteCartItem = asyncHandler(async (req, res) => {
   const cart = await removeCartItem({
     userId: req.user._id,

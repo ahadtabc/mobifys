@@ -1,3 +1,5 @@
+// Displays the full detail view for a single product:
+
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -31,6 +33,7 @@ import { recordRecentlyViewedProduct } from '@/utils/recentlyViewed';
 import './ProductDetailsPage.css';
 
 export default function ProductDetailsPage() {
+  // --- Component State & Hooks ---
   const { idOrSlug } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -62,6 +65,7 @@ export default function ProductDetailsPage() {
 
   const loading = loadedIdOrSlug !== idOrSlug;
 
+  // --- Load Data on Mount (useEffect) ---
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     let active = true;
@@ -131,6 +135,7 @@ export default function ProductDetailsPage() {
     []
   );
 
+  // --- Event Handlers (Clicks / Submits) ---
   const handleSelectReviewStar = (star) => {
     setReviewRating(star);
     setHoverRating(0);
@@ -223,6 +228,7 @@ export default function ProductDetailsPage() {
     }
   };
 
+  // --- Derived Gallery Images & Lightbox Keyboard Listener ---
   const colorImageGroups = Array.isArray(product?.colorImages) ? product.colorImages : [];
   const selectedColorGroup = selectedColor
     ? colorImageGroups.find(
@@ -264,6 +270,7 @@ export default function ProductDetailsPage() {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isLightboxOpen, productImages.length]);
 
+  // --- Loading & Empty State Guards ---
   if (loading) {
     return (
       <div className="pdp-page" aria-busy="true" aria-label="Loading product details">
@@ -284,6 +291,7 @@ export default function ProductDetailsPage() {
 
   if (!product) return null;
 
+  // --- Variant Pricing, Stock & Description Calculations ---
   const variants = Array.isArray(product.variants) ? product.variants : [];
   const uniqueColors = [...new Set(variants.map((v) => v.color).filter(Boolean))];
   const uniqueTiers = [...new Set(variants.map((v) => v.tier).filter(Boolean))];
@@ -346,6 +354,7 @@ export default function ProductDetailsPage() {
     product.description ||
     '';
 
+  // --- Variant, Gallery & Coupon Handlers ---
   const handleSelectColor = (colorVal) => {
     setSelectedColor(colorVal);
     setActiveImageIdx(0);
@@ -409,6 +418,7 @@ export default function ProductDetailsPage() {
   const avgRatingDisplay =
     reviewCount > 0 ? Number(product.ratingsAverage || 0).toFixed(1) : '0.0';
 
+  // --- UI Render (JSX) ---
   return (
     <div className="pdp-page">
       {/* Breadcrumbs */}
@@ -1059,6 +1069,7 @@ export default function ProductDetailsPage() {
           </div>
         </div>
       )}
+      {/* Related Products Grid */}
       {relatedProducts.length > 0 && (
         <section className="pdp-related-section">
           <div className="pdp-related-header">

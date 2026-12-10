@@ -1,3 +1,5 @@
+// ProductCard.jsx — React Component (Catalog)
+
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -16,6 +18,7 @@ const ProductCard = ({
   onAddToCart,
   addingId,
 }) => {
+  // --- Component State & Hooks ---
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
@@ -26,6 +29,7 @@ const ProductCard = ({
 
   if (!product) return null;
 
+  // --- Derived Product Data & Helpers ---
   const {
     _id,
     name,
@@ -69,6 +73,7 @@ const ProductCard = ({
   const avgRating = reviewCount > 0 ? Number(ratingsAverage || 0) : 0;
   const filledStars = Math.round(avgRating);
 
+  // --- Event Handlers (Clicks / Submits) ---
   const handleCardAdd = async () => {
     if (onAddToCart) {
       return onAddToCart(product);
@@ -162,6 +167,7 @@ const ProductCard = ({
     }
   };
 
+  // --- UI Render (JSX) ---
   return (
     <article className={`product-card ${viewMode === 'list' ? 'is-list-view' : ''}`}>
       {/* Studio Image Stage */}
@@ -182,6 +188,7 @@ const ProductCard = ({
           </div>
         )}
 
+        {/* Wishlist heart toggle button */}
         <button
           type="button"
           className={`product-card-wish-btn ${isWishlisted ? 'active' : ''}`}
@@ -217,6 +224,7 @@ const ProductCard = ({
 
       {/* Product Information */}
       <div className="product-card-content">
+        {/* Category and brand label row */}
         {(category?.name || brandLabel) && (
           <div className="product-card-eyebrow">
             {category?.name ? (

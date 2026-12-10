@@ -1,15 +1,20 @@
+// React Component: OtpInput — A 6-box numeric One-Time Password (OTP) input field with...
+
 import { useRef } from 'react';
 import './OtpInput.css';
 
+// --- Component State & Derived Values ---
 export default function OtpInput({ value = '', onChange, disabled = false, label }) {
   const inputRefs = useRef([]);
   const cleanValue = String(value).replace(/\D/g, '').slice(0, 6);
   const digits = Array.from({ length: 6 }, (_, index) => cleanValue[index] || '');
 
+  // --- Helper Functions ---
   const updateDigits = (nextDigits) => {
     onChange(nextDigits.join('').replace(/\D/g, '').slice(0, 6));
   };
 
+  // --- Event Handlers (Typing, Keyboard Navigation, Paste) ---
   const handleChange = (index, rawValue) => {
     const cleaned = rawValue.replace(/\D/g, '');
 
@@ -71,6 +76,7 @@ export default function OtpInput({ value = '', onChange, disabled = false, label
     inputRefs.current[focusIndex]?.focus();
   };
 
+  // --- UI Render (JSX) ---
   return (
     <div className="otp-inputs" role="group" aria-label={label || '6-digit verification code'}>
       {digits.map((digit, index) => (

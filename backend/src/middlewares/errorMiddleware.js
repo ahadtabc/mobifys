@@ -1,16 +1,20 @@
+// Error Middleware: handle 404 routes and global errors
 
+// --- Not Found ---
 export const notFound = (req, res, next) => {
   const error = new Error(`Route Not Found - ${req.originalUrl}`);
   res.status(404);
   next(error);
 };
 
+// --- Error Handler ---
 export const errorHandler = (err, req, res, next) => {
   let statusCode =
     err.statusCode || (res.statusCode === 200 ? 500 : res.statusCode);
 
   let message = err.message || 'Internal Server Error';
 
+  // --- Known Error Mapping ---
   if (err.name === 'CastError') {
     statusCode = 400;
     message = `Invalid ${err.path}: ${err.value}`;
@@ -31,6 +35,7 @@ export const errorHandler = (err, req, res, next) => {
         : err.message;
   }
 
+  // --- Error Response ---
   const payload = {
     success: false,
     message,
@@ -44,7 +49,6 @@ export const errorHandler = (err, req, res, next) => {
     payload.authProvider = err.authProvider;
   }
 
-  // Include error code if it is a string
   if (err.code && typeof err.code === 'string') {
     payload.code = err.code;
   }

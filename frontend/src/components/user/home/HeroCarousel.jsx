@@ -1,3 +1,5 @@
+// HeroCarousel: interactive 3D hero showcase with auto-switching categories
+
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
@@ -17,6 +19,7 @@ import { computeShortestStepDiff } from './heroScenes/sceneUtils';
 
 import './HeroCarousel.css';
 
+// --- Constants ---
 const AUTO_SWITCH_MS = 3600;
 const SHOWCASE_AUTO_SWITCH_MS = 12000;
 
@@ -35,6 +38,7 @@ const THEME_CLASS_BY_ID = {
 };
 
 export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
+  // --- State ---
   const [selectedId, setSelectedId] = useState(
     forcedShowcaseId && HERO_SHOWCASE_BY_ID[forcedShowcaseId]
       ? forcedShowcaseId
@@ -63,6 +67,7 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
+  // --- Handlers ---
   const handleSelectShowcase = (nextId) => {
     if (nextId === activeShowcaseId) return;
     lastShowcaseIdRef.current = nextId;
@@ -73,6 +78,7 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
     setSelectedId(nextId);
   };
 
+  // --- Effects ---
   useEffect(() => {
     if (forcedShowcaseId || HERO_SHOWCASES.length <= 1) return undefined;
 
@@ -138,6 +144,7 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
     });
   }, [showcase.id, units, count]);
 
+  // --- Handlers & Lookups ---
   const handleSelectUnit = (targetIndex) => {
     const diff = computeShortestStepDiff(targetIndex, targetStepRef.current, count);
     if (diff === 0) return;
@@ -152,6 +159,7 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
     HERO_SHOWCASES[(safeShowcaseIdx - 1 + HERO_SHOWCASES.length) % HERO_SHOWCASES.length];
   const nextShowcase = HERO_SHOWCASES[(safeShowcaseIdx + 1) % HERO_SHOWCASES.length];
 
+  // --- Render ---
   return (
     <section
       ref={containerRef}
@@ -160,12 +168,14 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
+      {/* 3D Canvas & Backdrop */}
       <div className="hero-showcase-atmosphere" aria-hidden="true" />
       {isToysMode && <div className="hero-toys-aurora" aria-hidden="true" />}
       {isQuadrupedsMode && <div className="hero-quad-aurora" aria-hidden="true" />}
       {isVacuumsMode && <div className="hero-vacuums-aurora" aria-hidden="true" />}
       <div className="hero-showcase-canvas" ref={canvasHostRef} aria-hidden="true" />
 
+      {/* Overlay & Controls */}
       <div className="hero-showcase-overlay">
         <div className="hero-showcase-copy">
           {showcase.badge && (

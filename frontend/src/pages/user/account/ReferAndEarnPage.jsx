@@ -1,3 +1,5 @@
+// React Page: Refer & Earn (`ReferAndEarnPage.jsx`)
+
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -9,12 +11,14 @@ import copyTextToClipboard from '@/utils/copyTextToClipboard';
 import './accountShared.css';
 
 export default function ReferAndEarn() {
+  // --- Component State & Hooks ---
   const authUser = useSelector((state) => state.auth.user);
   const [profile, setProfile] = useState(authUser || null);
   const [loading, setLoading] = useState(!authUser);
   const [copied, setCopied] = useState(false);
   const dispatch = useDispatch();
 
+  // --- Load Data on Mount (useEffect) ---
   useEffect(() => {
     let active = true;
 
@@ -39,6 +43,7 @@ export default function ReferAndEarn() {
     };
   }, [dispatch]);
 
+  // --- Event Handlers (Clicks / Submits) ---
   const handleCopyReferralCode = async () => {
     if (!profile?.referralCode) return;
     try {
@@ -51,6 +56,7 @@ export default function ReferAndEarn() {
     }
   };
 
+  // --- UI Render (JSX) ---
   if (loading) {
     return (
       <div className="account-page">
@@ -63,6 +69,7 @@ export default function ReferAndEarn() {
 
   return (
     <div className="account-page">
+      {/* Page Header & Wallet Shortcut */}
       <div className="account-page-header">
         <div>
           <h1>Refer &amp; Earn</h1>
@@ -74,6 +81,7 @@ export default function ReferAndEarn() {
         </Link>
       </div>
 
+      {/* Referral Code Card */}
       <div className="account-card">
         <div>
           <h2>Your Referral Code</h2>
@@ -115,6 +123,7 @@ export default function ReferAndEarn() {
           </p>
         </div>
 
+        {/* Two-Step How-It-Works Summary */}
         <div className="account-summary-grid">
           <div className="account-summary-box">
             <div className="account-summary-label">

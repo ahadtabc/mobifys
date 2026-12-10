@@ -1,5 +1,8 @@
+// Validator & Form Utility — Shared Frontend Form Rules
+
 import toast from 'react-hot-toast';
 
+// --- Field Limits & Reference Lists ---
 export const NAME_MIN_LENGTH = 2;
 export const NAME_MAX_LENGTH = 50;
 export const EMAIL_MAX_LENGTH = 100;
@@ -53,6 +56,7 @@ export const INDIAN_STATES = [
   'West Bengal',
 ];
 
+// --- Validation Regex Patterns ---
 const NAME_REGEX = /^[A-Za-z]+(?:[ .'-][A-Za-z]+)*$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const INDIAN_PHONE_REGEX = /^[6-9]\d{9}$/;
@@ -61,6 +65,7 @@ const ADDRESS_LINE_REGEX = /^[A-Za-z0-9\s,./#&()-]+$/;
 const CITY_REGEX = /^[A-Za-z]+(?:[ .'-][A-Za-z]+)*$/;
 const INDIAN_PIN_REGEX = /^[1-9]\d{5}$/;
 
+// --- Input Sanitizers & Password Strength Helpers ---
 export function normalizeText(value) {
   return typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
 }
@@ -94,6 +99,7 @@ export function getPasswordChecks(password = '') {
   };
 }
 
+// --- Toast Error Helpers ---
 function findFirstErrorMessage(errorNode) {
   if (!errorNode || typeof errorNode !== 'object') return null;
   if (typeof errorNode.message === 'string' && errorNode.message) {
@@ -123,6 +129,7 @@ export function toastAuthError(error, fallbackMessage) {
   toast.error(message);
 }
 
+// --- React Hook Form Validation Rules ---
 export const nameRules = (requiredMessage = 'Full name is required') => ({
   validate: (value) => {
     const clean = normalizeText(value);

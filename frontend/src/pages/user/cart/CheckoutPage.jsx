@@ -1,3 +1,5 @@
+// React Page — Purpose: Verifies cart stock and coupon pricing with the backend, lets the...
+
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
@@ -15,6 +17,7 @@ import { setCartData } from '@/redux/slices/cartSlice';
 import './cartShared.css';
 
 export default function CheckoutPage() {
+  // --- Component State & Hooks ---
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
@@ -25,6 +28,7 @@ export default function CheckoutPage() {
   const [addresses, setAddresses] = useState([]);
   const [selectedAddressId, setSelectedAddressId] = useState('');
 
+  // --- Load Data on Mount (useEffect) ---
   useEffect(() => {
     let active = true;
 
@@ -58,6 +62,9 @@ export default function CheckoutPage() {
     };
   }, [dispatch, navigate, initialCouponCode]);
 
+  // --- Event Handlers (Clicks / Submits) ---
+
+  // --- UI Render (JSX) ---
   if (loading || !verifiedData) {
     return (
       <div className="cart-page">
@@ -70,6 +77,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="cart-page">
+      {/* Breadcrumb Navigation */}
       <nav className="cart-breadcrumb" aria-label="Breadcrumb">
         <Link to="/">Home</Link>
         <ChevronRight size={13} />
@@ -93,6 +101,7 @@ export default function CheckoutPage() {
 
       <div className="cart-layout-grid">
         <div className="cart-items-col">
+          {/* Delivery Address Selector */}
           <div className="cart-address-banner" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -146,6 +155,7 @@ export default function CheckoutPage() {
             )}
           </div>
 
+          {/* Stock-Verified Cart Items List */}
           {cart.items.map((item) => (
             <div key={item._id || item.product._id} className="cart-item-card">
               <img
