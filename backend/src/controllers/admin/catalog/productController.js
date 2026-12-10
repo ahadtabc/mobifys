@@ -1,3 +1,5 @@
+// Admin Product Controller: manage catalog products in the admin panel
+
 import asyncHandler from '../../../utils/asyncHandler.js';
 import { validateObjectId } from '../../../validators/authValidator.js';
 import {
@@ -9,6 +11,7 @@ import {
   updateAdminProduct,
 } from '../../../services/catalog/productService.js';
 
+// --- Get Products ---
 export const getProducts = asyncHandler(async (req, res) => {
   const result = await listAdminProducts({
     page: req.query.page,
@@ -34,6 +37,7 @@ export const getProductById = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Create Product ---
 export const createProduct = asyncHandler(async (req, res) => {
   const product = await createAdminProduct({
     body: req.body,
@@ -47,6 +51,7 @@ export const createProduct = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Update Product ---
 export const updateProduct = asyncHandler(async (req, res) => {
   validateObjectId(req.params.id, 'Product');
   const product = await updateAdminProduct({
@@ -75,6 +80,7 @@ export const toggleProductStatus = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Delete Product ---
 export const deleteProduct = asyncHandler(async (req, res) => {
   validateObjectId(req.params.id, 'Product');
   await softDeleteAdminProduct(req.params.id);

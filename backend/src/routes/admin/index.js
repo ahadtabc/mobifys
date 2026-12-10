@@ -1,3 +1,5 @@
+// Admin Router: aggregate all admin sub-routers under /api/admin
+
 import express from 'express';
 import adminAuthRoutes from './auth/adminAuthRoutes.js';
 import adminProfileRoutes from './account/adminProfileRoutes.js';
@@ -10,6 +12,7 @@ import dealRoutes from './marketing/dealRoutes.js';
 
 const router = express.Router();
 
+// --- Routes ---
 router.use('/auth', adminAuthRoutes);
 router.use('/profile', adminProfileRoutes);
 router.use('/users', userManagementRoutes);

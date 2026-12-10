@@ -1,5 +1,8 @@
+// Category Model: product categories, slugs, and visibility flags
+
 import mongoose from 'mongoose';
 
+// --- Schema ---
 const categorySchema = new mongoose.Schema(
   {
     name: {
@@ -39,6 +42,7 @@ const categorySchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// --- Indexes ---
 categorySchema.index({ isDeleted: 1, createdAt: -1 });
 categorySchema.index({ isDeleted: 1, isListed: 1 });
 categorySchema.index(

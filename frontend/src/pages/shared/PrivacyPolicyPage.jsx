@@ -1,8 +1,11 @@
+// policy sections, styling, and navigation links depending on whether it is
+
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { ArrowLeft, Shield } from 'lucide-react';
 import '@/styles/infoPages.css';
 
+// --- Config / Constants (Policy Content) ---
 const USER_SECTIONS = [
   {
     title: 'Information We Collect',
@@ -71,6 +74,7 @@ const ADMIN_SECTIONS = [
 ];
 
 export default function PrivacyPolicyPage({ audience = 'user' }) {
+  // --- Component State & Hooks ---
   const isAdmin = audience === 'admin';
   const { admin } = useSelector((state) => state.auth);
   const sections = isAdmin ? ADMIN_SECTIONS : USER_SECTIONS;
@@ -79,6 +83,7 @@ export default function PrivacyPolicyPage({ audience = 'user' }) {
   const backLabel = isAdmin ? (admin ? 'Back to Console' : 'Back to Admin Sign In') : 'Back to Store';
   const termsTarget = isAdmin ? '/admin/terms' : '/terms';
 
+  // --- UI Render (JSX) ---
   return (
     <div className={`store-info-page ${isAdmin ? 'is-admin-legal' : ''}`}>
       <div className="legal-header-bar">

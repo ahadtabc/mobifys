@@ -1,3 +1,5 @@
+// React Component: Image Cropper Modal
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Cropper from 'react-easy-crop';
 import 'react-easy-crop/react-easy-crop.css';
@@ -5,6 +7,7 @@ import { X, Check, ZoomIn, Maximize2, Minimize2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import './ImageCropperModal.css';
 
+// --- Helper Functions ---
 const createImageElement = (src) =>
   new Promise((resolve, reject) => {
     const img = new Image();
@@ -13,6 +16,7 @@ const createImageElement = (src) =>
     img.src = src;
   });
 
+// --- Modal Wrapper Component ---
 export default function ImageCropperModal({
   file,
   cropKey,
@@ -36,7 +40,9 @@ export default function ImageCropperModal({
   );
 }
 
+// --- Inner Dialog Component ---
 function ImageCropperDialog({ file, queueCount, onCancel, onCropped }) {
+  // --- Component State & Hooks ---
   const [imageSrc, setImageSrc] = useState('');
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imgDimensions, setImgDimensions] = useState({ width: 1, height: 1 });
@@ -48,6 +54,7 @@ function ImageCropperDialog({ file, queueCount, onCancel, onCropped }) {
 
   const backdropPointerDownRef = useRef(false);
 
+  // --- Load Data / Side Effects (useEffect) ---
   // Load selected file via FileReader so React StrictMode double-mounts never hit a revoked blob URL
   useEffect(() => {
     let cancelled = false;
@@ -76,6 +83,7 @@ function ImageCropperDialog({ file, queueCount, onCancel, onCropped }) {
     };
   }, [file, onCancel]);
 
+  // --- Zoom & Framing Calculations ---
   const numericAspect = aspectRatio === '4:3' ? 4 / 3 : 1;
 
   const computeFitZoom = (natW, natH, targetAspect) => {
@@ -92,6 +100,7 @@ function ImageCropperDialog({ file, queueCount, onCancel, onCropped }) {
   );
   const minZoom = Math.min(0.4, fitZoom);
 
+  // --- Event Handlers (Clicks / Crop Actions) ---
   const handleMediaLoaded = (mediaSize) => {
     const natW = mediaSize.naturalWidth || 1;
     const natH = mediaSize.naturalHeight || 1;
@@ -194,6 +203,7 @@ function ImageCropperDialog({ file, queueCount, onCancel, onCropped }) {
     }
   };
 
+  // --- UI Render (JSX) ---
   return (
     <div
       className="crop-modal-backdrop"

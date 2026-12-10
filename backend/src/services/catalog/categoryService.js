@@ -1,11 +1,15 @@
+// Category Service: manage admin and storefront product categories
+
 import Category from '../../models/Category.js';
 import Product from '../../models/Product.js';
 import ApiError from '../../utils/ApiError.js';
 import { syncProfileImage } from '../common/r2Service.js';
 import { validateCategoryPayload } from '../../validators/categoryValidator.js';
 
+// --- Helpers ---
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+// --- Read ---
 export const listAdminCategories = async ({
   page = 1,
   limit = 10,
@@ -141,6 +145,7 @@ const assertUniqueCategory = async ({ name, slug, excludeId = null }) => {
   }
 };
 
+// --- Create ---
 export const createAdminCategory = async ({ body, file }) => {
   const validated = validateCategoryPayload(body, { partial: false });
   await assertUniqueCategory({ name: validated.name, slug: validated.slug });
@@ -158,6 +163,7 @@ export const createAdminCategory = async ({ body, file }) => {
   });
 };
 
+// --- Update ---
 export const updateAdminCategory = async ({ categoryId, body, file }) => {
   const category = await Category.findOne({ _id: categoryId, isDeleted: false });
   if (!category) {
@@ -193,6 +199,7 @@ export const toggleAdminCategoryStatus = async (categoryId) => {
   return category;
 };
 
+// --- Delete ---
 export const softDeleteAdminCategory = async (categoryId) => {
   const category = await Category.findOne({ _id: categoryId, isDeleted: false });
   if (!category) {
@@ -204,6 +211,7 @@ export const softDeleteAdminCategory = async (categoryId) => {
   await category.save();
 };
 
+// --- Storefront Query ---
 export const listStorefrontCategories = async () =>
   Category.find({
     isDeleted: false,

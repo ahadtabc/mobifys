@@ -1,5 +1,8 @@
+// Renders the animated SVG robot mascot panel shown beside auth forms. Its
+
 import './LoginPage.css';
 
+// --- Component Props & Mood Status ---
 export function SplitStudioBotPanel({
   mood = 'idle',
   subtitle = 'Smart robotics marketplace access',
@@ -13,6 +16,7 @@ export function SplitStudioBotPanel({
           ? 'Please check highlighted fields'
           : subtitle;
 
+  // --- UI Render (JSX) ---
   return (
     <aside className={`split-bot-panel mood-${mood}`} aria-hidden="true">
       <div className="split-bot-visual">

@@ -1,6 +1,9 @@
+// PageLimitInput: inline numeric page-limit input with validation
+
 import { useRef, useState } from 'react';
 import './PageLimitInput.css';
 
+// --- State ---
 export default function PageLimitInput({
   id,
   value,
@@ -18,6 +21,7 @@ export default function PageLimitInput({
     setDraft(String(value));
   }
 
+  // --- Validation ---
   const commitLimit = () => {
     const parsed = parseInt(draft.trim(), 10);
     if (Number.isNaN(parsed)) {
@@ -33,6 +37,7 @@ export default function PageLimitInput({
     }
   };
 
+  // --- Handlers ---
   const handleSubmit = (event) => {
     event.preventDefault();
     commitLimit();
@@ -46,6 +51,7 @@ export default function PageLimitInput({
     }
   };
 
+  // --- Render ---
   return (
     <form className="page-limit-ghost" onSubmit={handleSubmit}>
       <input

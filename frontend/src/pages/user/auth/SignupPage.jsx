@@ -1,3 +1,5 @@
+// SignupPage: user registration form with mascot feedback
+
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -25,6 +27,7 @@ import './LoginPage.css';
 import './SignupPage.css';
 
 export default function UserSignup() {
+  // --- State ---
   const [showPass, setShowPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
   const [focusedField, setFocusedField] = useState(null);
@@ -60,6 +63,7 @@ export default function UserSignup() {
   const watchedAgreed = useWatch({ control, name: 'agreed', defaultValue: false });
   const { hasMinMaxLen, hasUpperLower, hasNumber, hasSymbol } = getPasswordChecks(watchedPassword);
 
+  // --- Effects ---
   useEffect(() => {
     return () => {
       if (rafRef.current) {
@@ -68,6 +72,7 @@ export default function UserSignup() {
     };
   }, []);
 
+  // --- Handlers ---
   const isTrackingField =
     focusedField === 'name' || focusedField === 'email' || focusedField === 'phone';
 
@@ -116,6 +121,7 @@ export default function UserSignup() {
     window.location.href = `${API_BASE_URL}/user/auth/google`;
   };
 
+  // --- Derived State ---
   const hasAnyError = Boolean(
     errors.name ||
       errors.email ||
@@ -167,6 +173,7 @@ export default function UserSignup() {
     confirmPasswordRules(() => getValues('password'))
   );
 
+  // --- Render ---
   return (
     <section
       ref={stageRef}
@@ -175,11 +182,13 @@ export default function UserSignup() {
       onMouseLeave={handleStageMouseLeave}
     >
       <div className="auth-split-card signup-split-card" style={cardTrackStyle}>
+        {/* Mascot Panel */}
         <SplitStudioBotPanel
           mood={mascotMood}
           subtitle="Join Mobifys robotics marketplace"
         />
 
+        {/* Registration Form */}
         <div className="auth-split-form-pane signup-form-pane">
           <header className="auth-form-header signup-form-header">
             <h1>Create Your Account</h1>
@@ -374,6 +383,7 @@ export default function UserSignup() {
                 )}
               </div>
 
+              {/* Password Strength */}
               <div className="signup-password-meter signup-col-span-2">
                 {(() => {
                   const checks = [
@@ -412,6 +422,7 @@ export default function UserSignup() {
               </div>
             </div>
 
+            {/* Terms */}
             <div className="signup-terms-wrapper">
               <label className="signup-terms-row">
                 <input
@@ -444,6 +455,7 @@ export default function UserSignup() {
               {errors.agreed && <p className="login-field-error">{errors.agreed.message}</p>}
             </div>
 
+            {/* Actions */}
             <div className="signup-actions-row">
               <button
                 type="submit"
@@ -489,6 +501,7 @@ export default function UserSignup() {
             </div>
           </form>
 
+          {/* Footer */}
           <footer className="login-switch-footer signup-switch-footer">
             Already have an account?{' '}
             <Link to="/login" className="login-accent-link">

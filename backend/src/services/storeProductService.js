@@ -1,9 +1,11 @@
+// Storefront Product Service: list, filter, inspect, and review products
 
 import mongoose from 'mongoose';
 import Product from '../models/Product.js';
 import Category from '../models/Category.js';
 import ApiError from '../utils/ApiError.js';
 
+// --- Helpers ---
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const SORT_MAP = {
@@ -27,6 +29,7 @@ const getActiveCategoryIds = async () => {
   return activeCategories;
 };
 
+// --- List & Filter Products ---
 export const listStorefrontProducts = async ({
   page = 1,
   limit = 9,
@@ -67,7 +70,6 @@ export const listStorefrontProducts = async ({
     query.isFeatured = true;
   }
 
-  // Category filter supports comma-separated slugs or ObjectIds
   if (category && category !== 'all') {
     const tokens = String(category)
       .split(',')
@@ -94,7 +96,6 @@ export const listStorefrontProducts = async ({
     }
   }
 
-  // Brand filter (comma-separated brand names)
   if (brand && brand !== 'all') {
     const brandList = String(brand)
       .split(',')
@@ -110,7 +111,6 @@ export const listStorefrontProducts = async ({
     }
   }
 
-  // Variant tier filter (e.g., Standard / Pro)
   if (tier && tier !== 'all') {
     query['variants.tier'] = {
       $regex: `^${escapeRegex(String(tier).trim())}$`,
@@ -118,7 +118,6 @@ export const listStorefrontProducts = async ({
     };
   }
 
-  // Price range filter
   const parsedMin =
     minPrice !== undefined && minPrice !== '' ? Number(minPrice) : null;
 
@@ -148,7 +147,6 @@ export const listStorefrontProducts = async ({
     }
   }
 
-  // Search query across name, brand, description, highlights, sku
   if (cleanSearch) {
     const regex = {
       $regex: escapeRegex(cleanSearch),
@@ -197,6 +195,7 @@ export const listStorefrontProducts = async ({
   };
 };
 
+// --- Filter Metadata ---
 export const getStorefrontFilterMetadata = async () => {
   const activeCategories = await getActiveCategoryIds();
   const activeIds = activeCategories.map((c) => c._id);
@@ -256,6 +255,7 @@ export const getStorefrontFilterMetadata = async () => {
   };
 };
 
+// --- Product Details ---
 export const getStorefrontProductDetails = async (idOrSlug) => {
   const filter = { isDeleted: false };
 
@@ -297,7 +297,7 @@ export const getStorefrontProductDetails = async (idOrSlug) => {
   return { product, relatedProducts };
 };
 
-// Add or update a storefront product review
+// --- Product Reviews ---
 export const addStorefrontProductReview = async ({
   idOrSlug,
   user,
@@ -344,18 +344,15 @@ export const addStorefrontProductReview = async ({
     );
   }
 
-  // Check whether the user has already reviewed this product
   const existingIdx = product.reviews.findIndex(
     (r) => r.userId.toString() === user._id.toString()
   );
 
   if (existingIdx > -1) {
-    // Update existing review
     product.reviews[existingIdx].rating = numericRating;
     product.reviews[existingIdx].comment = String(comment).trim();
     product.reviews[existingIdx].userName = user.name;
   } else {
-    // Add new review
     product.reviews.unshift({
       userId: user._id,
       userName: user.name,
@@ -364,7 +361,6 @@ export const addStorefrontProductReview = async ({
     });
   }
 
-  // Recalculate rating statistics
   product.ratingsCount = product.reviews.length;
 
   const sum = product.reviews.reduce(

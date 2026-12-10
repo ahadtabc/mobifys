@@ -1,3 +1,5 @@
+// Wishlist Routes: fetch and toggle saved wishlist products
+
 import express from 'express';
 import {
   getWishlist,
@@ -9,7 +11,10 @@ const router = express.Router();
 
 router.use(protectUser);
 
+// --- Get Wishlist ---
 router.get('/', getWishlist);
+
+// --- Toggle ---
 router.post('/toggle', toggleWishlist);
 
 export default router;

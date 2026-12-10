@@ -1,5 +1,8 @@
+// Redux Slice: Authentication State (`authSlice`)
+
 import { createSlice } from '@reduxjs/toolkit';
 
+// --- Initial State ---
 const initialState = {
   user: null,
   admin: null,
@@ -7,6 +10,7 @@ const initialState = {
   initialized: false,
 };
 
+// --- Slice & Reducers ---
 const authSlice = createSlice({
   name: 'auth',
   initialState,
@@ -29,6 +33,7 @@ const authSlice = createSlice({
   },
 });
 
+// --- Exports ---
 export const {
   setAdmin,
   logoutAdminState,

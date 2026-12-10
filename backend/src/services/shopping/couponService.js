@@ -1,9 +1,12 @@
+// Coupon Service: calculate discounts, validate codes, and manage coupons
+
 import mongoose from 'mongoose';
 import Coupon from '../../models/Coupon.js';
 import Category from '../../models/Category.js';
 import Product from '../../models/Product.js';
 import ApiError from '../../utils/ApiError.js';
 
+// --- Discount & Filter Helpers ---
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const buildActiveCouponFilter = () => {
@@ -36,6 +39,7 @@ export const calculateCouponDiscount = (coupon, eligibleSubtotal) => {
   return Math.max(0, Math.min(discount, subtotal));
 };
 
+// --- Storefront & Cart Validation ---
 export const getAvailableCouponsForProduct = async (product) => {
   if (!product?._id) return [];
 
@@ -143,6 +147,7 @@ export const validateCouponForCartItems = async ({ code, items = [], subtotalSal
   };
 };
 
+// --- Validation ---
 const parseObjectIdArray = (value) => {
   if (!value) return [];
   const arr = Array.isArray(value) ? value : [value];
@@ -272,6 +277,7 @@ const validateCouponPayload = (body = {}, { partial = false } = {}) => {
   return cleaned;
 };
 
+// --- Admin List ---
 export const listAdminCoupons = async ({ page = 1, limit = 10, search = '' }) => {
   const parsedPage = Math.max(1, parseInt(page, 10) || 1);
   const parsedLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
@@ -308,6 +314,7 @@ export const listAdminCoupons = async ({ page = 1, limit = 10, search = '' }) =>
   };
 };
 
+// --- Admin Create & Update ---
 export const createAdminCoupon = async (body) => {
   const validated = validateCouponPayload(body, { partial: false });
   await ensureValidScopeRefs(validated);
@@ -357,6 +364,7 @@ export const toggleAdminCouponStatus = async (couponId) => {
   return coupon;
 };
 
+// --- Admin Delete ---
 export const softDeleteAdminCoupon = async (couponId) => {
   const coupon = await Coupon.findOne({ _id: couponId, isDeleted: false });
   if (!coupon) {

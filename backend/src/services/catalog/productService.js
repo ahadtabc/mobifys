@@ -1,3 +1,5 @@
+// Product Service: manage admin catalog products, media, and variants
+
 import Product from '../../models/Product.js';
 import Category from '../../models/Category.js';
 import ApiError from '../../utils/ApiError.js';
@@ -10,8 +12,10 @@ import {
   syncProductVariants,
 } from './variantService.js';
 
+// --- Helpers ---
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+// --- Read ---
 export const listAdminProducts = async ({
   page = 1,
   limit = 10,
@@ -81,6 +85,7 @@ export const getAdminProductById = async (productId) => {
   return attachVariantsToProduct(product);
 };
 
+// --- Media Helpers ---
 const parseJsonPayload = (value, fieldLabel) => {
   if (value === undefined) return undefined;
   try {
@@ -172,6 +177,7 @@ const resolveProductMedia = async ({ body, files = [], currentImages = [] }) => 
   };
 };
 
+// --- Create ---
 export const createAdminProduct = async ({ body, files = [] }) => {
   const validated = validateProductPayload(body, { partial: false });
 
@@ -217,6 +223,7 @@ export const createAdminProduct = async ({ body, files = [] }) => {
   }
 };
 
+// --- Update ---
 export const updateAdminProduct = async ({ productId, body, files = [] }) => {
   const product = await Product.findOne({ _id: productId, isDeleted: false });
   if (!product) {
@@ -290,6 +297,7 @@ export const toggleAdminProductStatus = async (productId) => {
   return product;
 };
 
+// --- Delete ---
 export const softDeleteAdminProduct = async (productId) => {
   const product = await Product.findOne({ _id: productId, isDeleted: false });
   if (!product) {

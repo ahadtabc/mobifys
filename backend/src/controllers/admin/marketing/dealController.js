@@ -1,3 +1,5 @@
+// Admin Deal Controller: manage Deal of the Day offers
+
 import asyncHandler from '../../../utils/asyncHandler.js';
 import {
   createAdminDeal,
@@ -7,11 +9,13 @@ import {
   updateAdminDeal,
 } from '../../../services/marketing/dealService.js';
 
+// --- Get Deals ---
 export const getDeals = asyncHandler(async (req, res) => {
   const deals = await listAdminDeals();
   res.status(200).json({ success: true, deals });
 });
 
+// --- Create Deal ---
 export const createDeal = asyncHandler(async (req, res) => {
   const deal = await createAdminDeal(req.body);
   res.status(201).json({
@@ -21,6 +25,7 @@ export const createDeal = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Update Deal ---
 export const updateDeal = asyncHandler(async (req, res) => {
   const deal = await updateAdminDeal(req.params.id, req.body);
   res.status(200).json({
@@ -39,6 +44,7 @@ export const toggleDealStatus = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Delete Deal ---
 export const deleteDeal = asyncHandler(async (req, res) => {
   await deleteAdminDeal(req.params.id);
   res.status(200).json({

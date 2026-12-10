@@ -1,3 +1,5 @@
+// React Page: ResetPasswordPage (UserResetPassword)
+
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -15,6 +17,7 @@ import {
 import './userAuth.css';
 
 export default function UserResetPassword() {
+  // --- Component State & Hooks ---
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -39,12 +42,14 @@ export default function UserResetPassword() {
     reValidateMode: 'onChange',
   });
 
+  // --- Route Guard Effect (useEffect) ---
   useEffect(() => {
     if (!email || !otpVerified) {
       navigate('/forgot-password', { replace: true });
     }
   }, [email, otpVerified, navigate]);
 
+  // --- Event Handlers (Clicks / Submits) ---
   const onResetSubmit = async ({ newPassword, confirmPassword }) => {
     try {
       const { data } = await axiosInstance.post('/user/auth/reset-password', {
@@ -63,6 +68,7 @@ export default function UserResetPassword() {
     return null;
   }
 
+  // --- UI Render (JSX) ---
   return (
     <div className="user-auth-wrapper">
       <div className="user-auth-card">

@@ -1,4 +1,8 @@
+// Scene Utils: shared Three.js helpers for hero 3D carousels
+
 import * as THREE from 'three';
+
+// --- Carousel Math ---
 
 export function wrapOffset(index, currentPos, total) {
   let diff = (((index - currentPos) % total) + total) % total;
@@ -14,6 +18,8 @@ export function computeShortestStepDiff(targetIndex, currentStep, count) {
   return diff;
 }
 
+// --- Renderer & Stage ---
+
 export function createBaseRenderer(host, width, height) {
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -27,9 +33,6 @@ export function createBaseRenderer(host, width, height) {
   return renderer;
 }
 
-/**
- * Adjusts 3D stage position and camera distance across mobile, tablet, and desktop widths.
- */
 export function applyResponsiveStagePlacement(
   stageGroup,
   camera,
@@ -63,6 +66,8 @@ export function applyResponsiveStagePlacement(
     camera.position.z = desktopZ;
   }
 }
+
+// --- Pointer Interactions ---
 
 export function bindCarouselInteractions({
   host,

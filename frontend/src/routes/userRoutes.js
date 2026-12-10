@@ -1,9 +1,12 @@
+// Route Configuration — User Storefront & Account Routes
+
 import { createElement, lazy } from 'react';
 import { Navigate } from 'react-router-dom';
 import UserLayout from '@/components/user/layout/UserLayout';
 import HomePage from '@/pages/user/catalog/HomePage';
 import { ProtectedUserRoute } from './RouteGuards';
 
+// --- Lazy-Loaded Shared Pages ---
 const ComingSoonPage = lazy(
   () => import('@/pages/user/account/ComingSoonPage')
 );
@@ -12,6 +15,7 @@ const PrivacyPolicyPage = lazy(
 );
 const TermsPage = lazy(() => import('@/pages/shared/TermsPage'));
 
+// --- Storefront & Account Route Configuration ---
 export const userRouteConfig = {
   path: '/',
   Component: UserLayout,

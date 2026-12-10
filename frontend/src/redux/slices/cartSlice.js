@@ -1,6 +1,9 @@
 
+// Redux Slice: Shopping Cart State (`cartSlice`)
+
 import { createSlice } from '@reduxjs/toolkit';
 
+// --- Initial State ---
 const initialState = {
   items: [],
   totalItems: 0,
@@ -12,6 +15,7 @@ const initialState = {
   loaded: false,
 };
 
+// --- Slice & Reducers ---
 const cartSlice = createSlice({
   name: 'cart',
   initialState,
@@ -48,6 +52,7 @@ const cartSlice = createSlice({
   },
 });
 
+// --- Exports ---
 export const { setCartData, clearCartState } = cartSlice.actions;
 
 export default cartSlice.reducer;

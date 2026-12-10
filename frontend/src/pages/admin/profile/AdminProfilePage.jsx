@@ -1,3 +1,5 @@
+// Admin Profile Page: view and update admin profile details and password
+
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useForm, useWatch } from 'react-hook-form';
@@ -27,6 +29,7 @@ import {
 } from '@/utils/formValidation';
 import './AdminProfilePage.css';
 
+// --- Helpers ---
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 
 function getInitials(name = '') {
@@ -42,6 +45,7 @@ function getInitials(name = '') {
 }
 
 export default function AdminProfile() {
+  // --- State ---
   const { admin } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
 
@@ -53,7 +57,6 @@ export default function AdminProfile() {
   const [pendingProfileValues, setPendingProfileValues] = useState(null);
   const [savingProfile, setSavingProfile] = useState(false);
 
-  // Password toggles
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -89,6 +92,7 @@ export default function AdminProfile() {
     }
   };
 
+  // --- Effects ---
   useEffect(() => {
     let active = true;
     axiosInstance
@@ -144,6 +148,7 @@ export default function AdminProfile() {
   const { hasMinMaxLen, hasUpperLower, hasNumber, hasSymbol } =
     getPasswordChecks(watchedNewPassword);
 
+  // --- Handlers ---
   const handleFileChange = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -237,6 +242,7 @@ export default function AdminProfile() {
     }
   };
 
+  // --- Render ---
   return (
     <div className="admin-profile-page">
       <div className="admin-profile-header">
@@ -244,7 +250,7 @@ export default function AdminProfile() {
         <p>Manage your profile image, contact details, and password.</p>
       </div>
 
-      {/* Section 1: Avatar & Personal Information */}
+      {/* Profile Form */}
       <form
         onSubmit={profileForm.handleSubmit(onSaveProfileSubmit, toastFirstFormError)}
         className="admin-profile-card"
@@ -356,7 +362,7 @@ export default function AdminProfile() {
         </div>
       </form>
 
-      {/* Section 2: Security & Password */}
+      {/* Password Form */}
       <form
         onSubmit={passwordForm.handleSubmit(onUpdatePassword, toastFirstFormError)}
         className="admin-profile-card"
@@ -501,6 +507,7 @@ export default function AdminProfile() {
         </div>
       </form>
 
+      {/* Remove Photo Modal */}
       {showRemoveImageModal && (
         <div
           className="admin-profile-confirm-backdrop"
@@ -542,6 +549,7 @@ export default function AdminProfile() {
         </div>
       )}
 
+      {/* Save Profile Modal */}
       {showSaveProfileModal && (
         <div
           className="admin-profile-confirm-backdrop"

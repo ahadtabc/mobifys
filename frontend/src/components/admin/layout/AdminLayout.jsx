@@ -1,3 +1,5 @@
+// AdminLayout: main shell with sidebar, topbar, and logout modal
+
 import { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -26,6 +28,7 @@ import OrbitLoader from '@/components/common/OrbitLoader';
 import mobifysLogo from '@/assets/mobifys-logo.png';
 import './AdminLayout.css';
 
+// --- Config ---
 const navItems = [
   { name: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
   { name: 'Products', path: '/admin/products', icon: Package },
@@ -41,6 +44,7 @@ const navItems = [
 ];
 
 export default function AdminLayout() {
+  // --- State ---
   const { admin } = useSelector((state) => state.auth);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -69,6 +73,7 @@ export default function AdminLayout() {
     .toUpperCase()
     .slice(0, 2);
 
+  // --- Effects ---
   useEffect(() => {
     if (!isLogoutModalOpen && !isMobileNavOpen) return undefined;
 
@@ -86,6 +91,7 @@ export default function AdminLayout() {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isLogoutModalOpen, isLoggingOut, isMobileNavOpen]);
 
+  // --- Handlers ---
   const handleLogout = async () => {
     try {
       setIsLoggingOut(true);
@@ -101,6 +107,7 @@ export default function AdminLayout() {
     }
   };
 
+  // --- Render ---
   return (
     <div className="admin-shell">
       {isMobileNavOpen && (
@@ -111,6 +118,7 @@ export default function AdminLayout() {
         />
       )}
 
+      {/* Sidebar */}
       <aside className={`admin-sidebar ${isMobileNavOpen ? 'is-open' : ''}`}>
         <div className="sidebar-brand">
           <div className="admin-brand-icon">
@@ -174,6 +182,7 @@ export default function AdminLayout() {
         </div>
       </aside>
 
+      {/* Main Content */}
       <div className="admin-main-wrapper">
         <header className="admin-topbar">
           <button
@@ -232,7 +241,7 @@ export default function AdminLayout() {
         </main>
       </div>
 
-      {/* Logout confirmation modal */}
+      {/* Logout Modal */}
       {isLogoutModalOpen && (
         <div
           className="admin-logout-backdrop"

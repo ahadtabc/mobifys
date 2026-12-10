@@ -1,8 +1,11 @@
+// Email Service: create SMTP transporter and send OTP emails
+
 import crypto from 'crypto';
 import nodemailer from 'nodemailer';
 import { env } from '../../config/env.js';
 import { buildOtpEmail } from '../../templates/emailTemplates.js';
 
+// --- Transporter Setup ---
 let cachedTransporter = null;
 
 const getTransporter = () => {
@@ -34,10 +37,10 @@ const getTransporter = () => {
   return cachedTransporter;
 };
 
+// --- Send Email ---
 export const sendOtpEmail = async (toEmail, otp, purpose) => {
   const { subject, text, html } = buildOtpEmail(otp, purpose);
 
-  // Local dev fallback if Gmail credentials are not configured
   if (!env.email.user || !env.email.pass || env.email.user === 'your_email@gmail.com') {
     console.log(`\n========================================`);
     console.log(`[DEV OTP] To: ${toEmail} | Purpose: ${purpose}`);

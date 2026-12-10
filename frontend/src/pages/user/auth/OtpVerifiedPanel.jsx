@@ -1,11 +1,9 @@
+// React Component: OtpVerifiedPanel — Displays an animated checkmark confirmation panel with...
+
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import './userAuth.css';
 
-/**
- * Displays the animated OTP verification confirmation panel with a countdown
- * before invoking `onContinue`, plus an immediate skip button.
- */
 export default function OtpVerifiedPanel({
   title = 'OTP Verified!',
   badgeText = 'OTP Verified',
@@ -15,9 +13,11 @@ export default function OtpVerifiedPanel({
   delaySeconds = 3,
   onContinue,
 }) {
+  // --- Component State & Hooks ---
   const [secondsLeft, setSecondsLeft] = useState(delaySeconds);
   const onContinueRef = useRef(onContinue);
 
+  // --- Countdown Timer & Side Effects (useEffect) ---
   useEffect(() => {
     onContinueRef.current = onContinue;
   }, [onContinue]);
@@ -35,6 +35,7 @@ export default function OtpVerifiedPanel({
     return () => clearTimeout(timer);
   }, [secondsLeft]);
 
+  // --- UI Render (JSX) ---
   return (
     <div className="verified-state-panel" role="status" aria-live="polite">
       <div className="user-auth-header" style={{ marginBottom: 0 }}>

@@ -1,7 +1,10 @@
+// Product Validator: sanitize and validate product payloads
+
 import ApiError from '../utils/ApiError.js';
 import { normalizeName, validateObjectId } from './authValidator.js';
 import { toSlug } from './categoryValidator.js';
 
+// --- Parsing Helpers ---
 const parseJsonArray = (value, fallback = []) => {
   if (Array.isArray(value)) return value;
   if (typeof value === 'string' && value.trim()) {
@@ -18,9 +21,11 @@ const parseJsonArray = (value, fallback = []) => {
   return fallback;
 };
 
+// --- Payload Validator ---
 export const validateProductPayload = (body = {}, { partial = false } = {}) => {
   const cleaned = {};
 
+  // --- Identity & Category ---
   if (!partial || body.name !== undefined) {
     const cleanName = normalizeName(body.name);
     if (!cleanName || cleanName.length < 2 || cleanName.length > 120) {
@@ -46,6 +51,7 @@ export const validateProductPayload = (body = {}, { partial = false } = {}) => {
     cleaned.category = body.category;
   }
 
+  // --- Descriptions & Highlights ---
   if (body.description !== undefined) {
     cleaned.description = typeof body.description === 'string' ? body.description.trim() : '';
   }
@@ -71,6 +77,7 @@ export const validateProductPayload = (body = {}, { partial = false } = {}) => {
       .filter(Boolean);
   }
 
+  // --- Pricing & Stock ---
   if (!partial || body.regularPrice !== undefined) {
     const regPrice = Number(body.regularPrice);
     if (!Number.isFinite(regPrice) || regPrice <= 0) {
@@ -111,6 +118,7 @@ export const validateProductPayload = (body = {}, { partial = false } = {}) => {
     cleaned.maxOrderQuantity = maxQty;
   }
 
+  // --- Visibility Flags ---
   if (body.isFeatured !== undefined) {
     cleaned.isFeatured = body.isFeatured === true || body.isFeatured === 'true';
   }
@@ -119,6 +127,7 @@ export const validateProductPayload = (body = {}, { partial = false } = {}) => {
     cleaned.isListed = body.isListed === true || body.isListed === 'true';
   }
 
+  // --- Variants ---
   if (body.variants !== undefined) {
     const rawVariants = parseJsonArray(body.variants, []);
     cleaned.variants = rawVariants

@@ -1,3 +1,5 @@
+// WishlistPage: display and manage saved wishlist products
+
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -8,6 +10,7 @@ import { setUser } from '@/redux/slices/authSlice';
 import { setCartData } from '@/redux/slices/cartSlice';
 import './accountShared.css';
 
+// --- State ---
 export default function WishlistPage() {
   const dispatch = useDispatch();
   const { user } = useSelector((state) => state.auth);
@@ -15,6 +18,7 @@ export default function WishlistPage() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
 
+  // --- Effects ---
   useEffect(() => {
     let active = true;
     axiosInstance
@@ -38,6 +42,7 @@ export default function WishlistPage() {
     };
   }, []);
 
+  // --- Handlers ---
   const handleMoveToCart = async (product) => {
     try {
       setBusyId(product._id);
@@ -76,8 +81,10 @@ export default function WishlistPage() {
     }
   };
 
+  // --- Render ---
   return (
     <div className="account-page">
+      {/* Header */}
       <div className="account-page-header">
         <div>
           <h1>My Wishlist</h1>
@@ -85,6 +92,7 @@ export default function WishlistPage() {
         </div>
       </div>
 
+      {/* Wishlist Items */}
       {loading ? (
         <div className="account-coming-soon-card">
           <p style={{ margin: 0 }}>Loading your saved hardware...</p>

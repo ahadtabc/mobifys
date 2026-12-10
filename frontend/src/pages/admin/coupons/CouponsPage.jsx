@@ -1,3 +1,5 @@
+// React Page: Admin Coupons Management (`CouponsPage.jsx`)
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Search,
@@ -21,6 +23,7 @@ import '@/styles/adminList.css';
 import '@/styles/adminForm.css';
 import './CouponsPage.css';
 
+// --- Default Form & Scope Helpers ---
 const EMPTY_FORM = {
   code: '',
   title: '',
@@ -102,6 +105,7 @@ function ScopeMultiPicker({
         )}
       </div>
 
+      {/* Scrollable list of selectable items */}
       <div className="coupon-picker-list">
         {items.length === 0 ? (
           <div className="coupon-picker-empty">{emptyMessage}</div>
@@ -148,6 +152,7 @@ function ScopeMultiPicker({
 }
 
 export default function AdminCoupons() {
+  // --- Component State & Hooks ---
   const [coupons, setCoupons] = useState([]);
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
@@ -178,6 +183,7 @@ export default function AdminCoupons() {
   const [categorySearch, setCategorySearch] = useState('');
   const [productSearch, setProductSearch] = useState('');
 
+  // --- Load Data on Mount (useEffect) & Derived Lookups ---
   const fetchCoupons = useCallback(async () => {
     const { data } = await axiosInstance.get('/admin/coupons', {
       params: { search: appliedSearch, page, limit },
@@ -292,6 +298,7 @@ export default function AdminCoupons() {
     );
   }, [allKnownProducts, productSearch]);
 
+  // --- Event Handlers (Clicks / Submits) ---
   const reloadCoupons = async () => {
     const data = await fetchCoupons();
     setCoupons(data.coupons || []);
@@ -420,6 +427,7 @@ export default function AdminCoupons() {
   const totalSelectedScope =
     form.applicableCategories.length + form.applicableProducts.length;
 
+  // --- UI Render (JSX) ---
   return (
     <div className="categories-page">
       <div className="categories-header-row">
@@ -432,6 +440,7 @@ export default function AdminCoupons() {
         </button>
       </div>
 
+      {/* Search toolbar */}
       <div className="categories-toolbar">
         <div className="categories-search-group">
           <form
@@ -478,6 +487,7 @@ export default function AdminCoupons() {
         </div>
       </div>
 
+      {/* Coupons table & pagination footer */}
       <div className="categories-table-card">
         <div className="categories-table-scroll">
           <table className="categories-table">
@@ -926,6 +936,7 @@ export default function AdminCoupons() {
         </div>
       )}
 
+      {/* Delete confirmation modal */}
       {deleteTarget && (
         <div
           className="block-modal-backdrop"

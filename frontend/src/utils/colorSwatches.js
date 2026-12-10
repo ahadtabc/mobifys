@@ -1,3 +1,6 @@
+// Utility — Product Color Swatch Mapper
+
+// --- Exact & Keyword Color Maps ---
 const EXACT_COLOR_HEX = {
   'ceramic white': '#f3f4f6',
   'obsidian black': '#18181b',
@@ -35,6 +38,7 @@ const ADMIN_SWATCH_RULES = [
   { keywords: ['silver', 'grey', 'gray'], hex: '#94a3b8' },
 ];
 
+// --- Internal Matching Helper ---
 const matchSwatchRule = (rules, lowerName) => {
   const match = rules.find((entry) =>
     entry.keywords.some((kw) => lowerName.includes(kw))
@@ -42,6 +46,7 @@ const matchSwatchRule = (rules, lowerName) => {
   return match?.hex || '#ff5722';
 };
 
+// --- Exported Swatch Resolvers ---
 export const getSwatchColor = (colorName = '') => {
   const key = String(colorName).trim().toLowerCase();
   if (EXACT_COLOR_HEX[key]) return EXACT_COLOR_HEX[key];

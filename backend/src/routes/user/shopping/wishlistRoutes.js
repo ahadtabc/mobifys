@@ -1,3 +1,5 @@
+// Wishlist Routes: fetch and toggle user wishlist items
+
 import express from 'express';
 import {
   getWishlist,
@@ -9,6 +11,7 @@ const router = express.Router();
 
 router.use(protectUser);
 
+// --- Wishlist Operations ---
 router.get('/', getWishlist);
 router.post('/toggle', toggleWishlist);
 

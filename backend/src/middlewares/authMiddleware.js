@@ -1,4 +1,7 @@
+// Auth Middleware: verify JWT tokens and role permissions
+
 import User from '../models/User.js';
+import { stripSensitiveUserFields } from '../utils/serializers.js';
 import {
   clearAuthCookies,
   getScopeConfig,
@@ -7,6 +10,7 @@ import {
   verifyAccessToken,
 } from '../services/auth/tokenService.js';
 
+// --- Token Extraction ---
 const extractAccessToken = (req, cookieName) => {
   if (req.cookies?.[cookieName]) {
     return req.cookies[cookieName];
@@ -18,6 +22,7 @@ const extractAccessToken = (req, cookieName) => {
   return null;
 };
 
+// --- Route Protection ---
 const createProtectMiddleware = (scope) => async (req, res, next) => {
   try {
     const cfg = getScopeConfig(scope);
@@ -28,7 +33,7 @@ const createProtectMiddleware = (scope) => async (req, res, next) => {
     }
 
     const decoded = verifyAccessToken(token, scope);
-    const user = await User.findById(decoded.userId).select('-passwordHash').lean();
+    const user = await User.findById(decoded.userId).lean();
 
     if (!user || !cfg.allowedRoles.includes(user.role)) {
       return res.status(401).json({ success: false, message: 'User account not found' });
@@ -51,17 +56,19 @@ const createProtectMiddleware = (scope) => async (req, res, next) => {
       });
     }
 
-    req.user = user;
+    req.user = stripSensitiveUserFields(user);
     next();
   } catch {
     return res.status(401).json({ success: false, message: 'Session expired, please log in again' });
   }
 };
 
+// --- Auth Guards ---
 export const protectUser = createProtectMiddleware('user');
 export const protectAdmin = createProtectMiddleware('admin');
 export const protect = protectUser;
 
+// --- Admin Guard ---
 export const adminOnly = (req, res, next) => {
   if (req.user && req.user.role === 'admin') {
     return next();

@@ -1,3 +1,5 @@
+// ProductDetailsPage: product gallery, variants, reviews, and cart actions
+
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -23,6 +25,7 @@ import { setCartData } from '../../redux/slices/cartSlice';
 import ProductCard from '../../components/user/ProductCard';
 import './ProductDetailsPage.css';
 
+// --- Helpers ---
 const COLOR_SWATCH_MAP = [
   { keywords: ['obsidian', 'black', 'matte black', 'carbon', 'onyx'], hex: '#111827' },
   { keywords: ['white', 'pearl', 'ivory', 'frost', 'arctic'], hex: '#f3f4f6' },
@@ -44,6 +47,7 @@ const resolveColorHex = (colorName = '') => {
 };
 
 export default function ProductDetailsPage() {
+  // --- State ---
   const { idOrSlug } = useParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -68,6 +72,7 @@ export default function ProductDetailsPage() {
 
   const loading = loadedIdOrSlug !== idOrSlug;
 
+  // --- Effects ---
   useEffect(() => {
     let active = true;
 
@@ -105,6 +110,7 @@ export default function ProductDetailsPage() {
     };
   }, [idOrSlug, navigate]);
 
+  // --- Handlers ---
   const handleMouseMoveZoom = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * 100;
@@ -181,6 +187,7 @@ export default function ProductDetailsPage() {
     }
   };
 
+  // --- Derived State ---
   if (loading) {
     return (
       <div className="pdp-page" aria-busy="true" aria-label="Loading product details">
@@ -278,6 +285,7 @@ export default function ProductDetailsPage() {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  // --- Render ---
   return (
     <div className="pdp-page">
       {/* Breadcrumbs */}
@@ -295,7 +303,7 @@ export default function ProductDetailsPage() {
         <span className="pdp-breadcrumb-current">{product.name}</span>
       </nav>
 
-      {/* Main Gallery + Purchase Panel */}
+      {/* Gallery & Purchase Panel */}
       <div className="pdp-top-grid">
         <div className="pdp-gallery-panel">
           <div
@@ -375,7 +383,7 @@ export default function ProductDetailsPage() {
           </div>
         </div>
 
-        {/* Right Purchase Panel */}
+        {/* Purchase Panel */}
         <div className="pdp-buy-card">
           <div className="pdp-header-block">
             <div className="pdp-eyebrow-row">
@@ -438,7 +446,7 @@ export default function ProductDetailsPage() {
             </div>
           </div>
 
-          {/* Chassis Color Radio Group */}
+          {/* Color Selector */}
           {uniqueColors.length > 0 && (
             <fieldset className="pdp-variant-group">
               <legend className="pdp-variant-legend">
@@ -476,7 +484,7 @@ export default function ProductDetailsPage() {
             </fieldset>
           )}
 
-          {/* Configuration Tier Radio Group */}
+          {/* Tier Selector */}
           {uniqueTiers.length > 0 && (
             <fieldset className="pdp-variant-group">
               <legend className="pdp-variant-legend">
@@ -619,7 +627,7 @@ export default function ProductDetailsPage() {
         </div>
       </div>
 
-      {/* Product Highlights Spotlight */}
+      {/* Spotlight */}
       <section className="pdp-spotlight-banner">
         <div className="pdp-spotlight-copy">
           <span className="pdp-spotlight-eyebrow">
@@ -644,7 +652,7 @@ export default function ProductDetailsPage() {
         </div>
       </section>
 
-      {/* Tabs: Customer Reviews & System Specs */}
+      {/* Reviews & Specs Tabs */}
       <section id="pdp-details-tabs" className="pdp-tabs-section">
         <div className="pdp-tabs-bar" role="tablist">
           <button

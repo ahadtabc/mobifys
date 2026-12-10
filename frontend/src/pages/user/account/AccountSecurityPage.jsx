@@ -1,3 +1,6 @@
+// Account Security Page: manage user email and password
+
+import { Link } from 'react-router-dom';
 import { useCallback, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -19,12 +22,13 @@ import {
 import './accountShared.css';
 
 export default function AccountSecurity() {
+  // --- State ---
   const { user } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
+  const isGoogleUser = Boolean(user?.isGoogleUser);
 
   const [currentEmail, setCurrentEmail] = useState(user?.email || '');
 
-  // Two-Step Email Change with OTP (1: Current Email OTP, 2: New Email OTP)
   const [currentEmailOtpSent, setCurrentEmailOtpSent] = useState(false);
   const [currentEmailOtp, setCurrentEmailOtp] = useState('');
   const [currentEmailVerified, setCurrentEmailVerified] = useState(false);
@@ -33,7 +37,6 @@ export default function AccountSecurity() {
   const [emailLoading, setEmailLoading] = useState(false);
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
 
-  // Password toggles
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -60,6 +63,7 @@ export default function AccountSecurity() {
     reValidateMode: 'onChange',
   });
 
+  // --- Effects ---
   useEffect(() => {
     let active = true;
 
@@ -89,7 +93,7 @@ export default function AccountSecurity() {
   const { hasMinMaxLen, hasUpperLower, hasNumber, hasSymbol } =
     getPasswordChecks(watchedNewPassword);
 
-  // Step 1a: Send OTP to Current Registered Email
+  // --- Handlers ---
   const onSendCurrentEmailOtp = async ({ currentEmail: enteredCurrentEmail }) => {
     try {
       setEmailLoading(true);
@@ -106,7 +110,6 @@ export default function AccountSecurity() {
     }
   };
 
-  // Step 1b: Verify Current Email OTP -> Unlock New Email Step
   const handleVerifyCurrentEmail = async () => {
     if (currentEmailOtp.trim().length !== 6) {
       return toast.error('Enter the 6-digit OTP sent to your current email');
@@ -129,7 +132,6 @@ export default function AccountSecurity() {
     }
   };
 
-  // Step 2a: Request OTP for New Email
   const onSendEmailOtp = async ({ newEmail }) => {
     try {
       setEmailLoading(true);
@@ -146,7 +148,6 @@ export default function AccountSecurity() {
     }
   };
 
-  // Step 2b: Verify New Email OTP & Update Email
   const handleVerifyEmailChange = async () => {
     if (emailOtp.trim().length !== 6) {
       return toast.error('Enter the 6-digit OTP sent to your new email');
@@ -213,7 +214,6 @@ export default function AccountSecurity() {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isEmailModalOpen, emailLoading, handleRestartEmailChange]);
 
-  // Change Password
   const onChangePassword = async (values) => {
     try {
       const { data } = await axiosInstance.put('/user/profile/change-password', values);
@@ -224,6 +224,34 @@ export default function AccountSecurity() {
     }
   };
 
+  // --- Render ---
+  if (isGoogleUser) {
+    return (
+      <div className="account-page">
+        <div className="account-page-header">
+          <div>
+            <h1>Account Security</h1>
+            <p>Your account is authenticated with Google Sign-In.</p>
+          </div>
+        </div>
+
+        <div className="account-card">
+          <div>
+            <h2>Managed by Google</h2>
+            <p className="account-card-sub">
+              Email address and password changes are not needed because you signed in with Google ({currentEmail || user?.email}).
+            </p>
+          </div>
+          <div className="account-card-actions" style={{ justifyContent: 'flex-start' }}>
+            <Link to="/profile" className="btn-account-primary">
+              Back to My Profile
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="account-page">
       <div className="account-page-header">
@@ -233,7 +261,7 @@ export default function AccountSecurity() {
         </div>
       </div>
 
-      {/* Section 1: Minimal Email Verification Row + Focused OTP Modal */}
+      {/* Email Section */}
       <div className="account-card">
         <div className="account-email-card-head">
           <div>
@@ -264,6 +292,7 @@ export default function AccountSecurity() {
         </div>
       </div>
 
+      {/* Email Modal */}
       {isEmailModalOpen && (
         <div
           className="account-confirm-backdrop"
@@ -548,7 +577,7 @@ export default function AccountSecurity() {
         </div>
       )}
 
-      {/* Section 2: Security & Password */}
+      {/* Password Form */}
       <form
         onSubmit={passwordForm.handleSubmit(onChangePassword, toastFirstFormError)}
         className="account-card"

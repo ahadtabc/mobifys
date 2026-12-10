@@ -1,3 +1,5 @@
+// Profile Routes: manage user profile, avatar, email, and password
+
 import express from 'express';
 import {
   getUserProfile,
@@ -15,12 +17,17 @@ const router = express.Router();
 
 router.use(protectUser);
 
+// --- Profile ---
 router.get('/', getUserProfile);
 router.put('/', upload.single('profileImage'), updateUserProfile);
+
+// --- Email OTP ---
 router.post('/request-current-email-otp', requestCurrentEmailOtp);
 router.post('/verify-current-email', verifyCurrentEmail);
 router.post('/request-email-change', requestEmailChangeOtp);
 router.post('/verify-email-change', verifyEmailChange);
+
+// --- Password ---
 router.put('/change-password', changeUserPassword);
 
 export default router;

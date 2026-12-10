@@ -1,3 +1,4 @@
+// CartPage: display cart items, coupons, and checkout summary
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -21,6 +22,7 @@ import { setCartData } from '@/redux/slices/cartSlice';
 import './cartShared.css';
 
 export default function CartPage() {
+  // --- State ---
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const cart = useSelector((state) => state.cart);
@@ -35,6 +37,7 @@ export default function CartPage() {
   const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [checkingOut, setCheckingOut] = useState(false);
 
+  // --- Effects ---
   useEffect(() => {
     let active = true;
     Promise.allSettled([
@@ -61,6 +64,7 @@ export default function CartPage() {
     };
   }, [dispatch]);
 
+  // --- Handlers ---
   const revalidateAppliedCoupon = async (activeCode, nextCart) => {
     if (!activeCode) return;
     if (!nextCart?.items?.length || (nextCart.subtotalSale || 0) <= 0) {
@@ -175,6 +179,7 @@ export default function CartPage() {
 
   const grandTotal = Math.max(0, (cart.subtotalSale || 0) - couponDiscount);
 
+  // --- Render ---
   if (loading) {
     return (
       <div className="cart-page">
@@ -185,12 +190,14 @@ export default function CartPage() {
 
   return (
     <div className="cart-page">
+      {/* Breadcrumb */}
       <nav className="cart-breadcrumb" aria-label="Breadcrumb">
         <Link to="/">Home</Link>
         <ChevronRight size={13} />
         <strong>My Cart</strong>
       </nav>
 
+      {/* Header */}
       <div className="cart-header-row">
         <div className="cart-title-stack">
           <h1>Shopping Cart</h1>
@@ -232,6 +239,7 @@ export default function CartPage() {
         </div>
       </div>
 
+      {/* Cart Content */}
       {cart.items.length === 0 ? (
         <div className="cart-empty-card">
           <div className="cart-empty-icon">
@@ -247,8 +255,9 @@ export default function CartPage() {
         </div>
       ) : (
         <div className="cart-layout-grid">
-          {/* Left Column: Address + Items */}
+          {/* Cart Items */}
           <div className="cart-items-col">
+            {/* Delivery Address */}
             <div className="cart-address-banner">
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px' }}>
                 <MapPin size={16} color="#ff5722" />
@@ -428,14 +437,14 @@ export default function CartPage() {
             })}
           </div>
 
-          {/* Right Column: Order Summary */}
+          {/* Order Summary */}
           <aside className="cart-summary-card">
             <div className="cart-summary-header">
               <h2>Order Summary</h2>
               <span className="cart-items-count-pill">{cart.totalItems} Items</span>
             </div>
 
-            {/* Coupon Application */}
+            {/* Coupon */}
             <div className="cart-coupon-box">
               <div className="cart-coupon-label">
                 <Ticket size={14} color="#ff5722" />
@@ -517,6 +526,7 @@ export default function CartPage() {
               </div>
             )}
 
+            {/* Price Breakdown */}
             <div className="cart-summary-row">
               <span>Subtotal ({cart.totalItems} items)</span>
               <strong>₹{cart.subtotalMrp.toLocaleString('en-IN')}</strong>

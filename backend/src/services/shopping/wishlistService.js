@@ -1,9 +1,12 @@
+// Wishlist Service: fetch and toggle user wishlist items
+
 import mongoose from 'mongoose';
 import Product from '../../models/Product.js';
 import User from '../../models/User.js';
 import ApiError from '../../utils/ApiError.js';
 import { attachVariantsToProducts } from '../catalog/variantService.js';
 
+// --- Get Wishlist ---
 export const getUserWishlist = async (userId) => {
   const user = await User.findById(userId)
     .populate({
@@ -21,6 +24,8 @@ export const getUserWishlist = async (userId) => {
   const activeWishlist = (user.wishlist || []).filter(Boolean);
   return attachVariantsToProducts(activeWishlist);
 };
+
+// --- Toggle Wishlist ---
 
 export const toggleWishlistItem = async ({ userId, productId }) => {
   if (!mongoose.Types.ObjectId.isValid(productId)) {

@@ -1,3 +1,5 @@
+// Admin Category Controller: manage product categories in the admin panel
+
 import asyncHandler from '../../../utils/asyncHandler.js';
 import { validateObjectId } from '../../../validators/authValidator.js';
 import {
@@ -9,6 +11,7 @@ import {
   updateAdminCategory,
 } from '../../../services/catalog/categoryService.js';
 
+// --- Get Categories ---
 export const getCategories = asyncHandler(async (req, res) => {
   const result = await listAdminCategories({
     page: req.query.page,
@@ -39,6 +42,7 @@ export const getCategoryById = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Create Category ---
 export const createCategory = asyncHandler(async (req, res) => {
   const category = await createAdminCategory({
     body: req.body,
@@ -52,6 +56,7 @@ export const createCategory = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Update Category ---
 export const updateCategory = asyncHandler(async (req, res) => {
   validateObjectId(req.params.id, 'Category');
   const category = await updateAdminCategory({
@@ -80,6 +85,7 @@ export const toggleCategoryStatus = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Delete Category ---
 export const deleteCategory = asyncHandler(async (req, res) => {
   validateObjectId(req.params.id, 'Category');
   await softDeleteAdminCategory(req.params.id);

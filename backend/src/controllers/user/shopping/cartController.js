@@ -1,3 +1,5 @@
+// Cart Controller: manage user shopping cart endpoints
+
 import asyncHandler from '../../../utils/asyncHandler.js';
 import {
   addItemToCart,
@@ -7,6 +9,7 @@ import {
   validateCartForCheckout,
 } from '../../../services/shopping/cartService.js';
 
+// --- Get Cart ---
 export const getCart = asyncHandler(async (req, res) => {
   const cart = await getUserCart(req.user._id);
   res.status(200).json({
@@ -15,6 +18,7 @@ export const getCart = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Add to Cart ---
 export const addToCart = asyncHandler(async (req, res) => {
   const { productId, quantity, selectedColor, selectedTier } = req.body;
   const { cart, wishlist } = await addItemToCart({
@@ -33,6 +37,7 @@ export const addToCart = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Update Quantity ---
 export const updateCartQuantity = asyncHandler(async (req, res) => {
   const { productId, action, quantity } = req.body;
   const cart = await updateCartItemQuantity({
@@ -48,6 +53,7 @@ export const updateCartQuantity = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Remove Item ---
 export const deleteCartItem = asyncHandler(async (req, res) => {
   const cart = await removeCartItem({
     userId: req.user._id,
@@ -61,6 +67,7 @@ export const deleteCartItem = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Validate Checkout ---
 export const validateCheckout = asyncHandler(async (req, res) => {
   const result = await validateCartForCheckout({
     userId: req.user._id,

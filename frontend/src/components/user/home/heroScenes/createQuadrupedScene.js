@@ -1,3 +1,5 @@
+// Quadruped Scene: 3D WebGL carousel for quadruped robots
+
 import * as THREE from 'three';
 import {
   applyResponsiveStagePlacement,
@@ -7,6 +9,7 @@ import {
   wrapOffset,
 } from './sceneUtils';
 
+// --- Shaders ---
 const QUADRUPED_VERTEX_SHADER = `
   varying vec2 vUv;
   void main() {
@@ -29,7 +32,6 @@ const QUADRUPED_FRAGMENT_SHADER = `
     float minC = min(tex.r, min(tex.g, tex.b));
     float chroma = maxC - minC;
 
-    // Cleanly remove white/off-white studio backgrounds while keeping metallic & colored chassis intact
     float whiteMask = smoothstep(0.92, 0.975, minC) * (1.0 - smoothstep(0.015, 0.06, chroma));
     float keyFactor = mix(1.0 - whiteMask, 1.0, hasTransparentBg);
 
@@ -42,7 +44,6 @@ const QUADRUPED_FRAGMENT_SHADER = `
   }
 `;
 
-// Architectural studio aura with subtle sweeping LiDAR terrain contour lines (no 3D toy shapes)
 const AURA_FRAGMENT_SHADER = `
   uniform float uTime;
   uniform float uPulse;
@@ -57,7 +58,6 @@ const AURA_FRAGMENT_SHADER = `
     float amberGlow = exp(-length(p - vec2(0.09 + drift, -0.05)) * 4.3);
     float cyanGlow = exp(-length(p + vec2(0.11 - drift, 0.05)) * 4.6);
 
-    // Subtle undulating LiDAR contour bands in the lower studio field
     float waveY = p.y + 0.12 + sin(p.x * 5.5 + uTime * 0.65) * 0.028 + cos(p.x * 3.0 - uTime * 0.4) * 0.018;
     float contourWave = abs(fract(waveY * 7.5 - uTime * 0.14) - 0.5);
     float contourLine = (1.0 - smoothstep(0.0, 0.045, contourWave)) * exp(-dist * dist * 4.2) * smoothstep(0.22, -0.25, p.y);
@@ -75,7 +75,6 @@ const AURA_FRAGMENT_SHADER = `
   }
 `;
 
-// Diagonal terrain airflow dust motes unique to Quadrupeds
 const AIRFLOW_MOTE_VERTEX_SHADER = `
   attribute float aScale;
   attribute float aPhase;
@@ -107,10 +106,6 @@ const AIRFLOW_MOTE_FRAGMENT_SHADER = `
   }
 `;
 
-/**
- * Mounts the architectural all-terrain studio 3D Quadrupeds gallery scene
- * (matching Humanoids' clean studio aesthetic without floating 3D geometric props).
- */
 export function createQuadrupedScene({
   host,
   containerEl,
@@ -122,6 +117,7 @@ export function createQuadrupedScene({
   const count = units.length;
   const scene = new THREE.Scene();
 
+  // --- Scene Setup ---
   const width = host.clientWidth || 760;
   const height = host.clientHeight || 500;
 
@@ -134,6 +130,7 @@ export function createQuadrupedScene({
   applyResponsiveStagePlacement(stageGroup, camera, width);
   scene.add(stageGroup);
 
+  // --- Aura & Motes ---
   const auraGeo = new THREE.PlaneGeometry(7.6, 5.4);
   const auraMat = new THREE.ShaderMaterial({
     vertexShader: QUADRUPED_VERTEX_SHADER,
@@ -175,6 +172,7 @@ export function createQuadrupedScene({
   const motes = new THREE.Points(moteGeo, moteMat);
   stageGroup.add(motes);
 
+  // --- Product Cards ---
   const loader = new THREE.TextureLoader();
   const cardGeometry = new THREE.PlaneGeometry(2.45, 2.45);
   const textures = [];
@@ -211,6 +209,7 @@ export function createQuadrupedScene({
     quadMeshes.push(mesh);
   });
 
+  // --- Interactions & Resize ---
   const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
   let continuousPos = targetStepRef.current;
 
@@ -251,6 +250,7 @@ export function createQuadrupedScene({
   });
   resizeObserver.observe(host);
 
+  // --- Animation Loop ---
   const clock = new THREE.Clock();
   let frameId = 0;
 
@@ -309,6 +309,7 @@ export function createQuadrupedScene({
 
   animate();
 
+  // --- Cleanup ---
   return () => {
     cancelAnimationFrame(frameId);
     resizeObserver.disconnect();

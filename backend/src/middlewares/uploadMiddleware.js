@@ -1,5 +1,8 @@
+// Upload Middleware: configure Multer for in-memory image uploads
+
 import multer from 'multer';
 
+// --- Storage & Filter ---
 const storage = multer.memoryStorage();
 
 const fileFilter = (req, file, cb) => {
@@ -10,6 +13,7 @@ const fileFilter = (req, file, cb) => {
   }
 };
 
+// --- Multer Instance ---
 const upload = multer({
   storage,
   limits: { fileSize: 5 * 1024 * 1024 },

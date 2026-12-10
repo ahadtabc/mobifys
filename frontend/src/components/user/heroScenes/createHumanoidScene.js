@@ -1,3 +1,5 @@
+// 3D Scene Builder (Three.js Utility)
+
 import * as THREE from 'three';
 import {
   bindCarouselInteractions,
@@ -6,6 +8,7 @@ import {
   wrapOffset,
 } from './sceneUtils';
 
+// --- GLSL Shaders (GPU Programs) ---
 const ROBOT_VERTEX_SHADER = `
   varying vec2 vUv;
   void main() {
@@ -102,6 +105,7 @@ export function createHumanoidScene({
   switchPulseRef,
   onActiveChange,
 }) {
+  // --- Scene Setup & Camera ---
   const count = units.length;
   const scene = new THREE.Scene();
 
@@ -118,6 +122,7 @@ export function createHumanoidScene({
   stageGroup.position.set(isNarrow ? 0 : 1.02, isNarrow ? -0.14 : 0.04, 0);
   scene.add(stageGroup);
 
+  // --- Background Aura & Floating Particles ---
   const auraGeo = new THREE.PlaneGeometry(7.4, 5.4);
   const auraMat = new THREE.ShaderMaterial({
     vertexShader: ROBOT_VERTEX_SHADER,
@@ -155,6 +160,7 @@ export function createHumanoidScene({
   const motes = new THREE.Points(moteGeo, moteMat);
   stageGroup.add(motes);
 
+  // --- Product Card Meshes & Textures ---
   const loader = new THREE.TextureLoader();
   const cardGeometry = new THREE.PlaneGeometry(2.45, 2.45);
 
@@ -187,6 +193,7 @@ export function createHumanoidScene({
     robotMeshes.push(robotMesh);
   });
 
+  // --- Mouse / Drag Interactions & Resize Handling ---
   const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
   let continuousPos = targetStepRef.current;
 
@@ -230,6 +237,7 @@ export function createHumanoidScene({
   });
   resizeObserver.observe(host);
 
+  // --- Animation Loop (Runs Every Frame) ---
   const clock = new THREE.Clock();
   let frameId = 0;
 
@@ -287,6 +295,7 @@ export function createHumanoidScene({
 
   animate();
 
+  // --- Cleanup Function (Runs on Unmount) ---
   return () => {
     cancelAnimationFrame(frameId);
     resizeObserver.disconnect();

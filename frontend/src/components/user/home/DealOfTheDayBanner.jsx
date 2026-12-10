@@ -1,9 +1,12 @@
+// DealOfTheDayBanner: promotional banner with live countdown and deal switcher
+
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Bot, ChevronLeft, ChevronRight } from 'lucide-react';
 import { resolveColorHex } from '@/utils/colorSwatches';
 import './DealOfTheDayBanner.css';
 
+// --- Helpers ---
 const getRemainingParts = (endsAt, nowMs) => {
   if (!endsAt) {
     return { days: '00', hours: '00', minutes: '00', seconds: '00', expired: false };
@@ -28,19 +31,17 @@ const getRemainingParts = (endsAt, nowMs) => {
   };
 };
 
-/**
- * Renders Variant 01 (Obsidian Spotlight Hero) Deal of the Day banner
- * with a live countdown timer, animated product spotlight, and prev/next switch controls.
- */
 export default function DealOfTheDayBanner({
   deals = [],
   isPreview = false,
   compact = false,
 }) {
+  // --- State ---
   const [activeIndex, setActiveIndex] = useState(0);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [failedSrc, setFailedSrc] = useState('');
 
+  // --- Effects ---
   useEffect(() => {
     if (!deals.length) return undefined;
     const intervalId = setInterval(() => {
@@ -51,6 +52,7 @@ export default function DealOfTheDayBanner({
 
   if (!deals.length) return null;
 
+  // --- Derived Data ---
   const safeIndex = ((activeIndex % deals.length) + deals.length) % deals.length;
   const deal = deals[safeIndex];
   const product = deal.product || {};
@@ -118,14 +120,17 @@ export default function DealOfTheDayBanner({
         { label: 'SEC', value: countdown.seconds },
       ];
 
+  // --- Handlers ---
   const handleStep = (delta) => {
     setActiveIndex((prev) => (prev + delta + deals.length) % deals.length);
   };
 
+  // --- Render ---
   return (
     <section className="deal-banner-section" aria-label="Deal of the Day">
       <div className={`deal-obsidian-card ${compact ? 'is-compact' : ''}`}>
         <div className="deal-obsidian-grid">
+          {/* Deal Details */}
           <div className="deal-copy-col">
             <div className="deal-top-row">
               <span className="deal-badge-pill">
@@ -198,6 +203,7 @@ export default function DealOfTheDayBanner({
             </div>
           </div>
 
+          {/* Product Visual */}
           <div className="deal-visual-col">
             <div className="deal-spotlight-aura" aria-hidden="true" />
             <div className="deal-image-stage" key={deal._id || safeIndex}>
@@ -217,6 +223,7 @@ export default function DealOfTheDayBanner({
           </div>
         </div>
 
+        {/* Switcher Bar */}
         {deals.length > 1 && (
           <div className="deal-switch-bar">
             <div className="deal-switch-dots" role="tablist" aria-label="Switch Deal of the Day">

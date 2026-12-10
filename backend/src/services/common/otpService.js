@@ -1,3 +1,5 @@
+// OTP Service: generate, send, and verify 6-digit OTPs
+
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import Otp from '../../models/Otp.js';
@@ -7,6 +9,7 @@ import { sendOtpEmail } from '../common/emailService.js';
 const OTP_TTL_MS = 2 * 60 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
 
+// --- Create & Send OTP ---
 export const createAndSendOtp = async ({ email, purpose, userId = null }) => {
   await Otp.deleteMany({ email, purpose, verifiedAt: null });
 
@@ -26,6 +29,7 @@ export const createAndSendOtp = async ({ email, purpose, userId = null }) => {
   return { expiresAt };
 };
 
+// --- Verify OTP ---
 export const verifyOtpCode = async ({ email, otp, purpose }) => {
   const record = await Otp.findOne({ email, purpose, verifiedAt: null }).sort({
     createdAt: -1,

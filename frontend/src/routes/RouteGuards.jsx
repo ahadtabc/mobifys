@@ -1,3 +1,5 @@
+// Route Guards & Layout Shells (`RouteGuards.jsx`)
+
 import { lazy, Suspense, useEffect } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -6,13 +8,16 @@ import { logoutUserState, setUser } from '@/redux/slices/authSlice';
 import OrbitLoader from '@/components/common/OrbitLoader';
 import mobifysLogo from '@/assets/mobifys-logo.png';
 
+// --- Lazy Imports & Loading Fallback ---
 const AdminLayout = lazy(() => import('@/components/admin/layout/AdminLayout'));
 
 export function RouteFallback() {
   return <OrbitLoader fullPage delayMs={450} />;
 }
 
+// --- Protected User Route Guard ---
 export function ProtectedUserRoute() {
+  // --- Component State & Hooks ---
   const { user, initialized } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
   const location = useLocation();
@@ -24,6 +29,7 @@ export function ProtectedUserRoute() {
     user && (user.isBlocked || user.status === 'blocked')
   );
 
+  // --- Load Data on Mount / Navigation (useEffect) ---
   useEffect(() => {
     if (!initialized || !userId || isBlockedUser) {
       return undefined;
@@ -58,6 +64,7 @@ export function ProtectedUserRoute() {
     dispatch,
   ]);
 
+  // --- UI Render / Guard Redirects ---
   if (!initialized) {
     return <RouteFallback />;
   }
@@ -75,6 +82,7 @@ export function ProtectedUserRoute() {
   return <Outlet />;
 }
 
+// --- Protected Admin Route Guard ---
 export function ProtectedAdminRoute() {
   const { admin, initialized } = useSelector((state) => state.auth);
   const location = useLocation();
@@ -94,6 +102,7 @@ export function ProtectedAdminRoute() {
   );
 }
 
+// --- Admin Legal Shell ---
 export function AdminLegalShell() {
   const { admin, initialized } = useSelector((state) => state.auth);
 

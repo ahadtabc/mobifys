@@ -1,3 +1,5 @@
+// AdminReviewsPage: admin product reviews moderation and filtering dashboard
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -21,6 +23,7 @@ import '@/styles/adminConfirmModal.css';
 import '@/styles/adminList.css';
 import './ReviewsPage.css';
 
+// --- Helpers ---
 const RATING_OPTIONS = [
   { value: 'all', label: 'All Ratings' },
   { value: '5', label: '5 Stars' },
@@ -62,6 +65,7 @@ const formatReviewDate = (isoDate) => {
 };
 
 export default function AdminReviewsPage() {
+  // --- State ---
   const [reviews, setReviews] = useState([]);
   const [stats, setStats] = useState({
     totalReviews: 0,
@@ -93,6 +97,7 @@ export default function AdminReviewsPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
+  // --- Effects ---
   useEffect(() => {
     let active = true;
     Promise.all([
@@ -187,6 +192,7 @@ export default function AdminReviewsPage() {
     [visibleProductsForDropdown]
   );
 
+  // --- Handlers ---
   const handleCategoryChange = (nextCategory) => {
     setCategoryFilter(nextCategory);
     setPage(1);
@@ -232,8 +238,10 @@ export default function AdminReviewsPage() {
     }
   };
 
+  // --- Render ---
   return (
     <div className="categories-page">
+      {/* Header */}
       <div className="categories-header-row">
         <div>
           <h1>Product Reviews</h1>
@@ -244,6 +252,7 @@ export default function AdminReviewsPage() {
         </div>
       </div>
 
+      {/* Stats */}
       <div className="reviews-stats-grid">
         <div className="reviews-stat-card">
           <div className="reviews-stat-copy">
@@ -285,6 +294,7 @@ export default function AdminReviewsPage() {
         </div>
       </div>
 
+      {/* Filters */}
       <div className="reviews-toolbar">
         <div className="reviews-search-row">
           <div className="categories-search-group">
@@ -393,6 +403,7 @@ export default function AdminReviewsPage() {
         </div>
       </div>
 
+      {/* Reviews Table */}
       <div className="categories-table-card">
         <div className="categories-table-scroll">
           <table className="categories-table">
@@ -499,6 +510,7 @@ export default function AdminReviewsPage() {
           </table>
         </div>
 
+        {/* Pagination */}
         <div className="categories-footer">
           <div className="categories-footer-left">
             <div>
@@ -548,6 +560,7 @@ export default function AdminReviewsPage() {
         </div>
       </div>
 
+      {/* Review Details Modal */}
       {activeReview && (
         <div
           className="block-modal-backdrop"
@@ -608,6 +621,7 @@ export default function AdminReviewsPage() {
         </div>
       )}
 
+      {/* Delete Modal */}
       {deleteTarget && (
         <div
           className="block-modal-backdrop"

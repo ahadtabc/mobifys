@@ -1,7 +1,10 @@
+// Environment Config: load env variables, origin helpers, and secret validation
+
 import dotenv from 'dotenv';
 
 dotenv.config();
 
+// --- Helpers ---
 const MIN_SECRET_LENGTH = 32;
 const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '::1']);
 const TUNNEL_SUFFIXES = [
@@ -25,6 +28,7 @@ const clientUrls = parseCsv(process.env.CLIENT_URL).map((url) => url.replace(/\/
 const port = Number(process.env.PORT) || 3001;
 const isProd = process.env.NODE_ENV === 'production';
 
+// --- Configuration ---
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   isProd,
@@ -77,6 +81,7 @@ export const env = {
   },
 };
 
+// --- Origin Resolution ---
 export const isTunnelHostname = (hostname = '') => {
   const lower = hostname.toLowerCase();
   return TUNNEL_SUFFIXES.some((suffix) => lower.endsWith(suffix));
@@ -133,7 +138,6 @@ export const resolveGoogleCallbackUrl = (req) => {
         return `${origin}/api/user/auth/google/callback`;
       }
     } catch {
-      // Fall back to configured callbackUrl below.
     }
   }
   return env.google.callbackUrl;
@@ -149,17 +153,13 @@ export const resolveClientBaseUrl = (req) => {
         return origin;
       }
     } catch {
-      // Fall through to local defaults.
     }
   }
   if (req?.get?.('x-forwarded-host')) return '';
   return env.isProd ? '' : 'http://localhost:5173';
 };
 
-/**
- * Validate required JWT and cookie secrets on boot so missing or weak
- * configuration fails fast instead of falling back to hardcoded values.
- */
+// --- Validation ---
 export const assertAuthEnv = () => {
   const requiredSecrets = [
     ['JWT_USER_ACCESS_SECRET', env.jwt.userAccessSecret],

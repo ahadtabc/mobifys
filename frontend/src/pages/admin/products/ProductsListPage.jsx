@@ -1,3 +1,5 @@
+// ProductsList: admin product catalog table with filters and actions
+
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useForm, useWatch } from 'react-hook-form';
@@ -21,6 +23,7 @@ import '@/styles/adminList.css';
 import './ProductsListPage.css';
 
 export default function ProductsList() {
+  // --- State ---
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [appliedSearch, setAppliedSearch] = useState('');
@@ -47,6 +50,7 @@ export default function ProductsList() {
   });
   const watchedSearch = useWatch({ control, name: 'search', defaultValue: '' });
 
+  // --- Effects ---
   useEffect(() => {
     axiosInstance
       .get('/admin/categories', { params: { limit: 100 } })
@@ -87,6 +91,7 @@ export default function ProductsList() {
     };
   }, [fetchProducts]);
 
+  // --- Handlers ---
   const reloadProducts = async () => {
     try {
       setLoading(true);
@@ -158,8 +163,10 @@ export default function ProductsList() {
     return <span className="stock-badge-pill in-stock">• In Stock</span>;
   };
 
+  // --- Render ---
   return (
     <div className="categories-page">
+      {/* Header */}
       <div className="categories-header-row">
         <div>
           <h1>Products</h1>
@@ -179,6 +186,7 @@ export default function ProductsList() {
         </div>
       </div>
 
+      {/* Toolbar */}
       <div className="categories-toolbar">
         <div className="categories-search-group">
           <form onSubmit={onSearchSubmit} className="categories-search-box">
@@ -251,6 +259,7 @@ export default function ProductsList() {
         </div>
       </div>
 
+      {/* Product Table */}
       <div className="categories-table-card">
         <div className="categories-table-scroll">
           <table className="categories-table">
@@ -429,7 +438,7 @@ export default function ProductsList() {
         </div>
       </div>
 
-      {/* Delete Product Confirmation Modal (matching Figma) */}
+      {/* Delete Modal */}
       {deleteTarget && (
         <div
           className="block-modal-backdrop"
@@ -476,6 +485,7 @@ export default function ProductsList() {
         </div>
       )}
 
+      {/* Deals Modal */}
       <DealOfTheDayModal
         isOpen={showDealsModal}
         onClose={() => setShowDealsModal(false)}

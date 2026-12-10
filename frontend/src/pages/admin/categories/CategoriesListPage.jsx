@@ -1,3 +1,4 @@
+// Categories List Page: paginated admin view for managing product categories
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useForm, useWatch } from 'react-hook-form';
@@ -21,6 +22,7 @@ import '@/styles/adminConfirmModal.css';
 import '@/styles/adminList.css';
 
 export default function CategoriesList() {
+  // --- State ---
   const [categories, setCategories] = useState([]);
   const [appliedSearch, setAppliedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -44,6 +46,7 @@ export default function CategoriesList() {
   });
   const watchedSearch = useWatch({ control, name: 'search', defaultValue: '' });
 
+  // --- Effects ---
   const fetchCategories = useCallback(async () => {
     const { data } = await axiosInstance.get('/admin/categories', {
       params: {
@@ -79,6 +82,7 @@ export default function CategoriesList() {
     };
   }, [fetchCategories]);
 
+  // --- Handlers ---
   const handleSearchSubmit = handleSubmit(({ search }) => {
     setPage(1);
     setAppliedSearch(search.trim());
@@ -135,8 +139,10 @@ export default function CategoriesList() {
     }
   };
 
+  // --- Render ---
   return (
     <div className="categories-page">
+      {/* Header */}
       <div className="categories-header-row">
         <div>
           <h1>Categories</h1>
@@ -147,6 +153,7 @@ export default function CategoriesList() {
         </Link>
       </div>
 
+      {/* Toolbar */}
       <div className="categories-toolbar">
         <div className="categories-search-group">
           <form onSubmit={handleSearchSubmit} className="categories-search-box">
@@ -198,6 +205,7 @@ export default function CategoriesList() {
         </div>
       </div>
 
+      {/* Table */}
       <div className="categories-table-card">
         <div className="categories-table-scroll">
           <table className="categories-table">
@@ -360,7 +368,7 @@ export default function CategoriesList() {
         </div>
       </div>
 
-      {/* Soft Delete Confirmation Modal */}
+      {/* Modal */}
       {deleteTarget && (
         <div
           className="block-modal-backdrop"

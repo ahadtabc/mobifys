@@ -1,6 +1,10 @@
+// Utility — Recently Viewed Products Storage
+
+// --- Storage Config ---
 const STORAGE_KEY = 'mobifys_recently_viewed';
 const MAX_RECENT_PRODUCTS = 10;
 
+// --- Snapshot Sanitizer Helper ---
 const sanitizeRecentSnapshot = (product) => {
   if (!product?._id) return null;
 
@@ -28,6 +32,7 @@ const sanitizeRecentSnapshot = (product) => {
   };
 };
 
+// --- Read, Record & Clear Functions ---
 export const getRecentlyViewedProducts = () => {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);

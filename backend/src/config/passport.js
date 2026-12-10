@@ -1,8 +1,11 @@
+// Passport Config: register Google OAuth 2.0 login strategy
+
 import passport from 'passport';
 import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
 import User from '../models/User.js';
 import { env } from './env.js';
 
+// --- Google Strategy ---
 const configurePassport = () => {
   if (!env.google.clientId || !env.google.clientSecret) {
     return;
@@ -25,6 +28,7 @@ const configurePassport = () => {
 
           let user = await User.findOne({ email });
 
+          // --- Existing User ---
           if (user) {
             if (user.role !== 'user') {
               return done(null, false, { message: 'Use the admin portal to sign in' });
@@ -42,6 +46,7 @@ const configurePassport = () => {
             return done(null, user);
           }
 
+          // --- New User ---
           user = await User.create({
             name: profile.displayName || 'Mobifys User',
             email,

@@ -1,8 +1,11 @@
+// Seed Admin: create default admin user and clean customer fields
+
 import bcrypt from 'bcryptjs';
 import './src/config/env.js';
 import connectDB from './src/config/db.js';
 import User from './src/models/User.js';
 
+// --- Seeding Logic ---
 const seedData = async () => {
   try {
     await connectDB();
