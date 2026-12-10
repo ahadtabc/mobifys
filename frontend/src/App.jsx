@@ -1,3 +1,5 @@
+// Root React Component (App Shell, Routing & Auth Bootstrapping)
+
 import { Suspense, useEffect, useRef } from 'react';
 import {
   BrowserRouter,
@@ -16,17 +18,21 @@ import { RouteFallback } from '@/routes/RouteGuards';
 import { userRouteConfig } from '@/routes/userRoutes';
 import { adminRouteConfig } from '@/routes/adminRoutes';
 
+// --- Route Matcher Helper ---
 function AppRoutes() {
   return useRoutes([userRouteConfig, ...adminRouteConfig]);
 }
 
+// --- Session & Blocked-Account Monitor ---
 function SessionMonitor() {
+  // --- Component State & Hooks ---
   const { user } = useSelector((state) => state.auth);
   const navigate = useNavigate();
   const location = useLocation();
 
   const lastCheckRef = useRef(0);
 
+  // --- Listen for Forced Logout Events (useEffect) ---
   useEffect(() => {
     const handleForcedLogout = (event) => {
       const scope = event.detail?.scope;
@@ -53,6 +59,7 @@ function SessionMonitor() {
     };
   }, [navigate, location.pathname]);
 
+  // --- Re-verify Session on Window Focus (useEffect) ---
   useEffect(() => {
     if (!user?._id) {
       return undefined;
@@ -80,10 +87,12 @@ function SessionMonitor() {
   return null;
 }
 
+// --- Initial Auth Check on App Startup ---
 function AuthInitializer({ children }) {
   const dispatch = useDispatch();
   const { initialized } = useSelector((state) => state.auth);
 
+  // --- Load Current Session on Mount (useEffect) ---
   useEffect(() => {
     if (initialized) return undefined;
 
@@ -121,6 +130,7 @@ function AuthInitializer({ children }) {
   return children;
 }
 
+// --- Root App Export & UI Render (JSX) ---
 export default function App() {
   return (
     <BrowserRouter>

@@ -1,3 +1,5 @@
+// Renders the user Sign In page with email/password validation, "Remember me",
+
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
@@ -12,6 +14,7 @@ import { SplitStudioBotPanel } from './LoginMascots';
 import './LoginPage.css';
 
 export default function UserLogin() {
+  // --- Component State, Hooks & Form Setup ---
   const [showPassword, setShowPassword] = useState(false);
   const [focusedField, setFocusedField] = useState(null);
   const stageRef = useRef(null);
@@ -39,6 +42,7 @@ export default function UserLogin() {
   const watchedEmail = useWatch({ control, name: 'email', defaultValue: '' });
   const watchedRemember = useWatch({ control, name: 'rememberMe', defaultValue: false });
 
+  // --- Load Data / Side Effects (useEffect) ---
   useEffect(() => {
     const error = searchParams.get('error');
     if (error === 'sso_failed') {
@@ -55,6 +59,7 @@ export default function UserLogin() {
     };
   }, []);
 
+  // --- Event Handlers (Mouse Tracking, Submit & SSO) ---
   const handleStageMouseMove = (event) => {
     const stageEl = stageRef.current;
     if (!stageEl || focusedField === 'email') return;
@@ -126,6 +131,7 @@ export default function UserLogin() {
       ? { '--look-x': emailLookX.toFixed(3), '--look-y': '0.35' }
       : undefined;
 
+  // --- UI Render (JSX) ---
   return (
     <section
       ref={stageRef}
@@ -134,6 +140,7 @@ export default function UserLogin() {
       onMouseLeave={handleStageMouseLeave}
     >
       <div className="auth-split-card" style={cardTrackStyle}>
+        {/* Left side: interactive robot mascot */}
         <SplitStudioBotPanel
           mood={mascotMood}
           subtitle="Smart robotics marketplace access"
@@ -150,6 +157,7 @@ export default function UserLogin() {
             className="login-card-form"
             noValidate
           >
+            {/* Email input group */}
             <div className="login-field-group">
               <label htmlFor="login-email" className="login-field-label">
                 EMAIL
@@ -237,6 +245,7 @@ export default function UserLogin() {
               </Link>
             </div>
 
+            {/* Primary Sign In submit button */}
             <button type="submit" disabled={isSubmitting} className="login-submit-pill">
               {isSubmitting ? (
                 <OrbitLoader inline size="xs" tone="light" label="Signing in..." />
@@ -250,6 +259,7 @@ export default function UserLogin() {
             <span>or</span>
           </div>
 
+          {/* Google OAuth sign-in button */}
           <button type="button" onClick={handleGoogleSSO} className="login-google-pill">
             <svg className="login-google-icon" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -272,6 +282,7 @@ export default function UserLogin() {
             Continue with Google
           </button>
 
+          {/* Footer link to account registration */}
           <footer className="login-switch-footer">
             New to mobifys?{' '}
             <Link to="/signup" className="login-accent-link">

@@ -1,8 +1,11 @@
+// API Client & HTTP Interceptor Configuration (Axios)
+
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { store } from '../redux/store';
 import { logoutAdminState, logoutUserState } from '../redux/slices/authSlice';
 
+// --- Config / Constants ---
 export const API_BASE_URL =
   import.meta.env.VITE_API_URL || '/api';
 
@@ -31,6 +34,7 @@ const AUTH_SKIP_PATHS = [
   '/verify-',
 ];
 
+// --- Helper Functions ---
 const isBlockedResponse = (error) =>
   error?.response?.status === 403 &&
   error?.response?.data?.code === 'ACCOUNT_BLOCKED';
@@ -59,6 +63,7 @@ const forceLogoutBlockedScope = (scope, message) => {
   );
 };
 
+// --- Response Interceptor (Blocked Account & Silent Token Refresh) ---
 axiosInstance.interceptors.response.use(
   (response) => response,
   async (error) => {

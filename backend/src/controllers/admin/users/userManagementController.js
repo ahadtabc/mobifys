@@ -1,3 +1,5 @@
+// Admin User Controller: view and moderate customer accounts
+
 import asyncHandler from '../../../utils/asyncHandler.js';
 import { validateObjectId } from '../../../validators/authValidator.js';
 import {
@@ -6,6 +8,7 @@ import {
   toggleUserBlockStatus,
 } from '../../../services/account/userManagementService.js';
 
+// --- Get Users ---
 export const getAllUsers = asyncHandler(async (req, res) => {
   const { users, pagination, stats } = await listUsers({
     page: req.query.page,
@@ -34,6 +37,7 @@ export const getUserById = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Moderation ---
 export const toggleBlockUser = asyncHandler(async (req, res) => {
   validateObjectId(req.params.id, 'User');
   const user = await toggleUserBlockStatus(req.params.id);

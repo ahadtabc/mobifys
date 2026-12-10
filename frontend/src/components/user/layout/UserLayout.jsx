@@ -1,3 +1,4 @@
+// User Layout: storefront shell with header, subnav, modal, and footer
 
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Suspense, useEffect, useRef, useState } from 'react';
@@ -18,6 +19,9 @@ import {
   Headset,
   LogOut,
   Copy,
+  Menu,
+  ChevronRight,
+  ShieldCheck,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -27,9 +31,11 @@ import { logoutUserState } from '@/redux/slices/authSlice';
 import { setCartData } from '@/redux/slices/cartSlice';
 
 import mobifysLogo from '@/assets/mobifys-logo.png';
+import GoogleBadge from '@/components/common/GoogleBadge';
 import OrbitLoader from '@/components/common/OrbitLoader';
 import './UserLayout.css';
 
+// --- Constants ---
 const AUTH_SUBNAV_HIDDEN_PATHS = new Set([
   '/login',
   '/signup',
@@ -49,6 +55,7 @@ const FALLBACK_SEARCH_PRODUCTS = [
 ];
 
 export default function UserLayout() {
+  // --- State ---
   const { user } = useSelector((state) => state.auth);
   const { totalItems = 0 } = useSelector((state) => state.cart);
   const wishlistCount = user?.wishlist?.length || 0;
@@ -70,6 +77,7 @@ export default function UserLayout() {
     location.pathname === '/products' && activeCategorySlugs.length === 0;
 
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [searchQuery, setSearchQuery] = useState(urlSearchQuery);
@@ -87,6 +95,7 @@ export default function UserLayout() {
 
   const accountMenuRef = useRef(null);
   const accountMenuTriggerRef = useRef(null);
+  const mobileMenuTriggerRef = useRef(null);
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -100,7 +109,7 @@ export default function UserLayout() {
         .slice(0, 2)
     : '';
 
-  // Search products.
+  // --- Search Handlers ---
   const handleSearch = (event) => {
     event.preventDefault();
 
@@ -121,7 +130,6 @@ export default function UserLayout() {
     navigate(qs ? `/products?${qs}` : '/products');
   };
 
-  // Clear search.
   const handleClearSearch = () => {
     setSearchQuery('');
 
@@ -134,7 +142,7 @@ export default function UserLayout() {
     }
   };
 
-  // Hydrate cart whenever an authenticated user is available.
+  // --- Effects ---
   useEffect(() => {
     if (!user?._id) {
       dispatch(setCartData({ items: [] }));
@@ -164,7 +172,6 @@ export default function UserLayout() {
     };
   }, [user?._id, dispatch]);
 
-  // Fetch default delivery address.
   useEffect(() => {
     if (!user?._id) {
       return undefined;
@@ -202,7 +209,6 @@ export default function UserLayout() {
     };
   }, [user?._id]);
 
-  // Fetch storefront categories.
   useEffect(() => {
     let active = true;
 
@@ -231,7 +237,6 @@ export default function UserLayout() {
     };
   }, []);
 
-  // Fetch live storefront product names for animated search placeholder.
   useEffect(() => {
     let active = true;
     axiosInstance
@@ -252,7 +257,6 @@ export default function UserLayout() {
     };
   }, []);
 
-  // Typing animation loop for navbar search placeholder.
   useEffect(() => {
     if (searchQuery || isSearchFocused || searchProductNames.length === 0) {
       return undefined;
@@ -302,7 +306,6 @@ export default function UserLayout() {
     return () => clearTimeout(timer);
   }, [searchQuery, isSearchFocused, searchProductNames, typedState]);
 
-  // Close account menu and logout modal.
   useEffect(() => {
     if (!isAccountMenuOpen && !isLogoutModalOpen) {
       return undefined;
@@ -338,10 +341,33 @@ export default function UserLayout() {
     };
   }, [isAccountMenuOpen, isLogoutModalOpen]);
 
-  // Listen for logout confirmation requests.
+  useEffect(() => {
+    if (!isMobileMenuOpen) {
+      return undefined;
+    }
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setIsMobileMenuOpen(false);
+        mobileMenuTriggerRef.current?.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isMobileMenuOpen]);
+
   useEffect(() => {
     const openLogoutConfirmation = () => {
       setIsAccountMenuOpen(false);
+      setIsMobileMenuOpen(false);
       setIsLogoutModalOpen(true);
     };
 
@@ -358,7 +384,7 @@ export default function UserLayout() {
     };
   }, []);
 
-  // Logout handler.
+  // --- Account Handlers ---
   const handleLogout = async () => {
     try {
       setIsLoggingOut(true);
@@ -369,6 +395,7 @@ export default function UserLayout() {
       dispatch(setCartData({ items: [] }));
 
       setIsAccountMenuOpen(false);
+      setIsMobileMenuOpen(false);
       setIsLogoutModalOpen(false);
       setDefaultAddress(null);
 
@@ -385,7 +412,10 @@ export default function UserLayout() {
     setIsAccountMenuOpen(false);
   };
 
-  // Copy referral code.
+  const closeMobileMenu = () => {
+    setIsMobileMenuOpen(false);
+  };
+
   const handleCopyReferralCode = async () => {
     if (!user?.referralCode) return;
 
@@ -397,23 +427,37 @@ export default function UserLayout() {
     }
   };
 
+  // --- Render ---
   return (
     <div className="store-shell">
-      {/* HEADER */}
+      {/* Header */}
       <header className="store-header">
         <div className="store-topbar">
-          {/* BRAND */}
-          <Link to="/" className="store-brand">
-            <div className="store-brand-badge">
-              <img src={mobifysLogo} alt="Mobifys logo" />
-            </div>
+          {/* Brand & Mobile Hamburger */}
+          <div className="store-brand-group">
+            <button
+              ref={mobileMenuTriggerRef}
+              type="button"
+              className="store-mobile-menu-btn"
+              onClick={() => setIsMobileMenuOpen(true)}
+              aria-label="Open navigation menu"
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="store-mobile-drawer"
+            >
+              <Menu size={20} />
+            </button>
 
-            <span className="store-brand-name">
-              mobifys<span className="store-brand-dot">.</span>
-            </span>
-          </Link>
+            <Link to="/" className="store-brand">
+              <div className="store-brand-badge">
+                <img src={mobifysLogo} alt="Mobifys logo" />
+              </div>
 
-          {/* SEARCH BAR */}
+              <span className="store-brand-name">
+                mobifys<span className="store-brand-dot">.</span>
+              </span>
+            </Link>
+          </div>
+
           <form className="store-search-bar" onSubmit={handleSearch}>
             <input
               type="text"
@@ -467,7 +511,6 @@ export default function UserLayout() {
             </button>
           </form>
 
-          {/* DELIVERY AND HEADER ACTIONS */}
           <div className="store-delivery-actions">
             <Link
               to={user ? '/profile/addresses' : '/login'}
@@ -506,10 +549,9 @@ export default function UserLayout() {
             />
 
             <div className="store-header-actions">
-              {/* WISHLIST */}
               <Link
                 to="/profile/wishlist"
-                className="header-icon-btn"
+                className="header-icon-btn header-wishlist-btn"
                 title="Wishlist"
                 aria-label={
                   wishlistCount > 0
@@ -524,7 +566,6 @@ export default function UserLayout() {
                 )}
               </Link>
 
-              {/* ACCOUNT MENU */}
               {user ? (
                 <div className="account-menu-wrap" ref={accountMenuRef}>
                   <button
@@ -598,7 +639,10 @@ export default function UserLayout() {
                         )}
 
                         <div className="account-menu-identity-copy">
-                          <strong>{user.name}</strong>
+                          <div className="account-menu-name-row">
+                            <strong>{user.name}</strong>
+                            {user.isGoogleUser && <GoogleBadge />}
+                          </div>
                           <span>{user.email}</span>
                         </div>
                       </div>
@@ -693,7 +737,6 @@ export default function UserLayout() {
                 </Link>
               )}
 
-              {/* CART */}
               <Link
                 to="/cart"
                 className="header-icon-btn header-cart-btn"
@@ -718,7 +761,7 @@ export default function UserLayout() {
           </div>
         </div>
 
-        {/* CATEGORY NAVIGATION */}
+        {/* Subnav */}
         {showSubnav && (
           <nav className="store-subnav" aria-label="Store categories">
             <div className="store-subnav-inner">
@@ -759,7 +802,8 @@ export default function UserLayout() {
                     `subnav-link${isActive ? ' active' : ''}`
                   }
                 >
-                  Contact
+                  <Headset size={14} />
+                  <span>Contact</span>
                 </NavLink>
 
                 <NavLink
@@ -776,7 +820,265 @@ export default function UserLayout() {
         )}
       </header>
 
-      {/* LOGOUT CONFIRMATION MODAL */}
+      {/* Mobile Navigation Drawer */}
+      {isMobileMenuOpen && (
+        <div
+          className="store-mobile-backdrop"
+          onClick={closeMobileMenu}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        id="store-mobile-drawer"
+        className={`store-mobile-drawer${isMobileMenuOpen ? ' is-open' : ''}`}
+        aria-label="Mobile navigation menu"
+        aria-hidden={!isMobileMenuOpen}
+      >
+        <div className="store-mobile-drawer-header">
+          <Link to="/" className="store-brand" onClick={closeMobileMenu}>
+            <div className="store-brand-badge">
+              <img src={mobifysLogo} alt="Mobifys logo" />
+            </div>
+
+            <span className="store-brand-name">
+              mobifys<span className="store-brand-dot">.</span>
+            </span>
+          </Link>
+
+          <button
+            type="button"
+            className="store-mobile-drawer-close"
+            onClick={closeMobileMenu}
+            aria-label="Close navigation menu"
+          >
+            <X size={19} />
+          </button>
+        </div>
+
+        <div className="store-mobile-drawer-body">
+          {/* User / Delivery Section */}
+          {user ? (
+            <Link
+              to="/profile"
+              className="store-mobile-user-card"
+              onClick={closeMobileMenu}
+            >
+              {user.profileImage ? (
+                <img
+                  src={user.profileImage}
+                  alt=""
+                  className="store-mobile-user-avatar"
+                />
+              ) : (
+                <span className="store-mobile-user-avatar">{initials}</span>
+              )}
+              <div className="store-mobile-user-copy">
+                <strong>{user.name}</strong>
+                <span>{user.email}</span>
+              </div>
+              <ChevronRight size={16} className="store-mobile-chevron" />
+            </Link>
+          ) : (
+            <div className="store-mobile-auth-actions">
+              <Link
+                to="/login"
+                className="store-mobile-auth-btn is-primary"
+                onClick={closeMobileMenu}
+              >
+                Login
+              </Link>
+              <Link
+                to="/signup"
+                className="store-mobile-auth-btn"
+                onClick={closeMobileMenu}
+              >
+                Sign Up
+              </Link>
+            </div>
+          )}
+
+          <Link
+            to={user ? '/profile/addresses' : '/login'}
+            className="store-mobile-deliver-link"
+            onClick={closeMobileMenu}
+          >
+            <MapPin size={16} color="#ff5722" />
+            <div>
+              <div className="store-mobile-deliver-label">DELIVER TO</div>
+              <div className="store-mobile-deliver-city">
+                {displayedAddress
+                  ? `${displayedAddress.city} · ${displayedAddress.pin}`
+                  : user
+                    ? 'Add delivery address'
+                    : 'Set delivery location'}
+              </div>
+            </div>
+            <ChevronRight size={15} className="store-mobile-chevron" />
+          </Link>
+
+          {/* Shop Categories */}
+          <div className="store-mobile-section">
+            <div className="store-mobile-section-title">Shop Robotics</div>
+            <nav className="store-mobile-nav-list" aria-label="Mobile categories">
+              <Link
+                to="/products"
+                className={`store-mobile-nav-link${isAllHardwareActive ? ' active' : ''}`}
+                onClick={closeMobileMenu}
+              >
+                <LayoutGrid size={17} />
+                <span>All Hardware</span>
+              </Link>
+
+              {subnavCategories.map((category) => {
+                const isCategoryActive = activeCategorySlugs.includes(category.slug);
+                return (
+                  <Link
+                    key={category._id}
+                    to={`/products?category=${encodeURIComponent(category.slug)}`}
+                    className={`store-mobile-nav-link${isCategoryActive ? ' active' : ''}`}
+                    onClick={closeMobileMenu}
+                  >
+                    <span>{category.name}</span>
+                    <ChevronRight size={15} className="store-mobile-chevron" />
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Account & Shopping Links */}
+          <div className="store-mobile-section">
+            <div className="store-mobile-section-title">
+              {user ? 'My Account' : 'Shopping'}
+            </div>
+            <nav className="store-mobile-nav-list" aria-label="Mobile account links">
+              <Link
+                to="/cart"
+                className="store-mobile-nav-link"
+                onClick={closeMobileMenu}
+              >
+                <ShoppingCart size={17} />
+                <span>Cart</span>
+                {totalItems > 0 && (
+                  <span className="store-mobile-badge">{totalItems}</span>
+                )}
+              </Link>
+
+              <Link
+                to="/profile/wishlist"
+                className="store-mobile-nav-link"
+                onClick={closeMobileMenu}
+              >
+                <Heart size={17} />
+                <span>Wishlist</span>
+                {wishlistCount > 0 && (
+                  <span className="store-mobile-badge">{wishlistCount}</span>
+                )}
+              </Link>
+
+              {user && (
+                <>
+                  <Link
+                    to="/profile"
+                    className="store-mobile-nav-link"
+                    onClick={closeMobileMenu}
+                  >
+                    <User size={17} />
+                    <span>My Profile</span>
+                  </Link>
+                  <Link
+                    to="/profile/orders"
+                    className="store-mobile-nav-link"
+                    onClick={closeMobileMenu}
+                  >
+                    <Package size={17} />
+                    <span>My Orders</span>
+                  </Link>
+                  <Link
+                    to="/profile/wallet"
+                    className="store-mobile-nav-link"
+                    onClick={closeMobileMenu}
+                  >
+                    <Wallet size={17} />
+                    <span>My Wallet</span>
+                  </Link>
+                  <Link
+                    to="/profile/addresses"
+                    className="store-mobile-nav-link"
+                    onClick={closeMobileMenu}
+                  >
+                    <MapPin size={17} />
+                    <span>Addresses</span>
+                  </Link>
+                  {!user?.isGoogleUser && (
+                    <Link
+                      to="/profile/security"
+                      className="store-mobile-nav-link"
+                      onClick={closeMobileMenu}
+                    >
+                      <ShieldCheck size={17} />
+                      <span>Account Security</span>
+                    </Link>
+                  )}
+                  <Link
+                    to="/profile/referral"
+                    className="store-mobile-nav-link"
+                    onClick={closeMobileMenu}
+                  >
+                    <Gift size={17} />
+                    <span>Refer &amp; Earn</span>
+                  </Link>
+                </>
+              )}
+            </nav>
+          </div>
+
+          {/* Support & Info */}
+          <div className="store-mobile-section">
+            <div className="store-mobile-section-title">More</div>
+            <nav className="store-mobile-nav-list" aria-label="Mobile info links">
+              <NavLink
+                to="/contact"
+                className={({ isActive }) =>
+                  `store-mobile-nav-link${isActive ? ' active' : ''}`
+                }
+                onClick={closeMobileMenu}
+              >
+                <Headset size={17} />
+                <span>Contact</span>
+              </NavLink>
+              <NavLink
+                to="/about"
+                className={({ isActive }) =>
+                  `store-mobile-nav-link${isActive ? ' active' : ''}`
+                }
+                onClick={closeMobileMenu}
+              >
+                <span>About Us</span>
+              </NavLink>
+            </nav>
+          </div>
+        </div>
+
+        {user && (
+          <div className="store-mobile-drawer-footer">
+            <button
+              type="button"
+              className="store-mobile-signout-btn"
+              onClick={() => {
+                setIsMobileMenuOpen(false);
+                setIsLogoutModalOpen(true);
+              }}
+            >
+              <LogOut size={17} />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        )}
+      </aside>
+
+      {/* Logout Modal */}
       {isLogoutModalOpen && (
         <div
           className="account-logout-backdrop"
@@ -829,14 +1131,14 @@ export default function UserLayout() {
         </div>
       )}
 
-      {/* MAIN PAGE CONTENT */}
+      {/* Main Content */}
       <main className="store-main">
         <Suspense fallback={<OrbitLoader fullPage delayMs={200} />}>
           <Outlet />
         </Suspense>
       </main>
 
-      {/* FOOTER */}
+      {/* Footer */}
       <footer className="store-footer">
         <div className="store-footer-grid">
           <div>

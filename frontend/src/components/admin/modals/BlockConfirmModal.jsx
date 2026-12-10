@@ -1,8 +1,11 @@
+// BlockConfirmModal: confirmation dialog to block or unblock users
+
 import { useEffect } from 'react';
 import { Ban, ShieldCheck } from 'lucide-react';
 import '@/styles/adminConfirmModal.css';
 
 export default function BlockConfirmModal({ user, loading, onClose, onConfirm }) {
+  // --- Effects ---
   useEffect(() => {
     if (!user) return undefined;
 
@@ -20,6 +23,7 @@ export default function BlockConfirmModal({ user, loading, onClose, onConfirm })
 
   const isBlocking = !user.isBlocked;
 
+  // --- Render ---
   return (
     <div
       className="block-modal-backdrop"
@@ -29,6 +33,7 @@ export default function BlockConfirmModal({ user, loading, onClose, onConfirm })
         }
       }}
     >
+      {/* Modal */}
       <div
         className="block-modal-card"
         role="dialog"

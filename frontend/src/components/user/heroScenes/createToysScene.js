@@ -1,3 +1,5 @@
+// Three.js 3D Scene Module — AI Toys & Pets Hero Showcase
+
 import * as THREE from 'three';
 import {
   bindCarouselInteractions,
@@ -6,6 +8,7 @@ import {
   wrapOffset,
 } from './sceneUtils';
 
+// --- GLSL Shaders (Toy Cards & Sparkles) ---
 const TOY_VERTEX_SHADER = `
   varying vec2 vUv;
   void main() {
@@ -72,6 +75,7 @@ const SPARKLE_FRAGMENT_SHADER = `
   }
 `;
 
+// --- Config & Floating Charm Helpers ---
 const CHARM_SPECS = [
   { kind: 'sphere', pos: [-2.4, 1.25, -1.4], scale: 0.22, color: 0x2dd4bf, speed: 0.9 },
   { kind: 'torus', pos: [2.5, 1.15, -1.7], scale: 0.26, color: 0xfb7185, speed: 1.1 },
@@ -125,6 +129,7 @@ function createPlayfulCharms(stageGroup) {
   };
 }
 
+// --- Main Scene Factory ---
 /**
  * Mounts the sunlit pastel 3D showcase for AI Toys & Pets.
  */
@@ -136,6 +141,7 @@ export function createToysScene({
   switchPulseRef,
   onActiveChange,
 }) {
+  // --- Scene, Camera, Renderer & Lighting Setup ---
   const count = units.length;
   const scene = new THREE.Scene();
 
@@ -159,6 +165,7 @@ export function createToysScene({
   stageGroup.position.set(isNarrow ? 0 : 1.02, isNarrow ? -0.28 : -0.02, 0);
   scene.add(stageGroup);
 
+  // --- Floating Charms & Confetti Sparkle Particles ---
   const { charms, dispose: disposeCharms } = createPlayfulCharms(stageGroup);
 
   const sparkleCount = 52;
@@ -202,6 +209,7 @@ export function createToysScene({
   const sparkles = new THREE.Points(sparkleGeo, sparkleMat);
   stageGroup.add(sparkles);
 
+  // --- Toy Product Card Meshes & Textures ---
   const loader = new THREE.TextureLoader();
   const cardGeometry = new THREE.PlaneGeometry(2.1, 2.1);
   const textures = [];
@@ -238,6 +246,7 @@ export function createToysScene({
     toyMeshes.push(mesh);
   });
 
+  // --- Pointer Interactions & Responsive Resize ---
   const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
   let springPos = targetStepRef.current;
   let springVel = 0;
@@ -282,6 +291,7 @@ export function createToysScene({
   });
   resizeObserver.observe(host);
 
+  // --- Animation Loop (Spring Carousel, Floating & Render) ---
   const clock = new THREE.Clock();
   let frameId = 0;
 
@@ -353,6 +363,7 @@ export function createToysScene({
 
   animate();
 
+  // --- Cleanup / Resource Disposal ---
   return () => {
     cancelAnimationFrame(frameId);
     resizeObserver.disconnect();

@@ -1,3 +1,5 @@
+// User Profile: manage profile, password, and email changes
+
 import asyncHandler from '../../../utils/asyncHandler.js';
 import { sanitizeUser } from '../../../utils/serializers.js';
 import { requireFields, validatePasswordPair } from '../../../validators/authValidator.js';
@@ -12,6 +14,7 @@ import {
   updateProfileDetails,
 } from '../../../services/account/profileService.js';
 
+// --- Profile Read & Update ---
 export const getUserProfile = asyncHandler(async (req, res) => {
   const { user, addresses } = await fetchUserProfile(req.user._id);
   res.status(200).json({ success: true, user, addresses });
@@ -34,6 +37,7 @@ export const updateUserProfile = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Change Password ---
 export const changeUserPassword = asyncHandler(async (req, res) => {
   const { currentPassword, newPassword, confirmPassword } = req.body;
   requireFields([newPassword, confirmPassword], 'New password fields are required');
@@ -52,6 +56,7 @@ export const changeUserPassword = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Email Change ---
 export const requestCurrentEmailOtp = asyncHandler(async (req, res) => {
   const { currentEmail } = req.body;
   requireFields([currentEmail], 'Current registered email address is required');

@@ -1,3 +1,5 @@
+// generateToken: re-export auth token and env helpers
+
 export {
   default,
   clearAuthCookies,

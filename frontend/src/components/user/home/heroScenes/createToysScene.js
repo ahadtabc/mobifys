@@ -1,3 +1,5 @@
+// Toys Hero Scene: build and animate 3D AI toys carousel
+
 import * as THREE from 'three';
 import {
   applyResponsiveStagePlacement,
@@ -7,6 +9,7 @@ import {
   wrapOffset,
 } from './sceneUtils';
 
+// --- Shaders ---
 const TOY_VERTEX_SHADER = `
   varying vec2 vUv;
   void main() {
@@ -73,6 +76,7 @@ const SPARKLE_FRAGMENT_SHADER = `
   }
 `;
 
+// --- Floating Charms ---
 const CHARM_SPECS = [
   { kind: 'sphere', pos: [-2.4, 1.25, -1.4], scale: 0.22, color: 0x2dd4bf, speed: 0.9 },
   { kind: 'torus', pos: [2.5, 1.15, -1.7], scale: 0.26, color: 0xfb7185, speed: 1.1 },
@@ -126,9 +130,6 @@ function createPlayfulCharms(stageGroup) {
   };
 }
 
-/**
- * Mounts the sunlit pastel 3D showcase for AI Toys & Pets.
- */
 export function createToysScene({
   host,
   containerEl,
@@ -140,6 +141,7 @@ export function createToysScene({
   const count = units.length;
   const scene = new THREE.Scene();
 
+  // --- Scene & Lights ---
   const width = host.clientWidth || 760;
   const height = host.clientHeight || 500;
 
@@ -168,6 +170,7 @@ export function createToysScene({
 
   const { charms, dispose: disposeCharms } = createPlayfulCharms(stageGroup);
 
+  // --- Sparkle Particles ---
   const sparkleCount = 52;
   const sparklePos = new Float32Array(sparkleCount * 3);
   const sparkleScales = new Float32Array(sparkleCount);
@@ -209,6 +212,7 @@ export function createToysScene({
   const sparkles = new THREE.Points(sparkleGeo, sparkleMat);
   stageGroup.add(sparkles);
 
+  // --- Toy Cards ---
   const loader = new THREE.TextureLoader();
   const cardGeometry = new THREE.PlaneGeometry(2.1, 2.1);
   const textures = [];
@@ -245,6 +249,7 @@ export function createToysScene({
     toyMeshes.push(mesh);
   });
 
+  // --- Interactions & Resize ---
   const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
   let springPos = targetStepRef.current;
   let springVel = 0;
@@ -293,6 +298,7 @@ export function createToysScene({
   });
   resizeObserver.observe(host);
 
+  // --- Animation Loop ---
   const clock = new THREE.Clock();
   let frameId = 0;
 
@@ -341,7 +347,6 @@ export function createToysScene({
 
       mesh.renderOrder = Math.round((z + 5) * 100);
 
-      // Hide rear companions cleanly so no semi-transparent overlaps appear behind the front toy
       const opacity = absOffset > 1.95 ? 0 : Math.pow(Math.max(0, 1 - absOffset / 1.95), 1.35);
       mesh.material.uniforms.uOpacity.value = opacity;
     }
@@ -364,6 +369,7 @@ export function createToysScene({
 
   animate();
 
+  // --- Cleanup ---
   return () => {
     cancelAnimationFrame(frameId);
     resizeObserver.disconnect();

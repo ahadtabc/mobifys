@@ -1,9 +1,12 @@
+// User Wishlist: fetch and toggle saved wishlist items
+
 import asyncHandler from '../../utils/asyncHandler.js';
 import {
   getUserWishlist,
   toggleWishlistItem,
 } from '../../services/wishlistService.js';
 
+// --- Get Wishlist ---
 export const getWishlist = asyncHandler(async (req, res) => {
   const wishlist = await getUserWishlist(req.user._id);
   res.status(200).json({
@@ -12,6 +15,7 @@ export const getWishlist = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Toggle Wishlist ---
 export const toggleWishlist = asyncHandler(async (req, res) => {
   const { productId } = req.body;
   const { added, wishlist } = await toggleWishlistItem({

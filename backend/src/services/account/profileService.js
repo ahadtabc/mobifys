@@ -1,19 +1,33 @@
+// Account Profile Service: manage profile, email change, and password
+
 import bcrypt from 'bcryptjs';
 import User from '../../models/User.js';
 import Address from '../../models/Address.js';
 import Otp from '../../models/Otp.js';
 import ApiError from '../../utils/ApiError.js';
+import { isGoogleOnlyUser, stripSensitiveUserFields } from '../../utils/serializers.js';
 import { syncProfileImage } from '../common/r2Service.js';
 import { createAndSendOtp, verifyOtpCode } from '../common/otpService.js';
 import { getScopeForRole, revokeAllUserTokens } from '../auth/tokenService.js';
 import { normalizeEmail, validateEmailAddress } from '../../validators/authValidator.js';
 
 const CURRENT_EMAIL_WINDOW_MS = 15 * 60 * 1000;
+const GOOGLE_MANAGED_MSG = 'Email and password are managed by Google for Google Sign-In accounts';
 
-// Profile read & update
+const assertNonGoogleAccount = async (userId) => {
+  const user = await User.findById(userId).select('googleId passwordHash').lean();
+  if (!user) {
+    throw new ApiError(404, 'User not found');
+  }
+  if (isGoogleOnlyUser(user)) {
+    throw new ApiError(403, GOOGLE_MANAGED_MSG);
+  }
+};
+
+// --- Profile ---
 export const fetchUserProfile = async (userId) => {
   const [user, addresses] = await Promise.all([
-    User.findById(userId).select('-passwordHash').lean(),
+    User.findById(userId).lean(),
     Address.find({ userId, status: 'active' })
       .sort({ isDefault: -1, createdAt: -1 })
       .lean(),
@@ -23,7 +37,7 @@ export const fetchUserProfile = async (userId) => {
     throw new ApiError(404, 'User not found');
   }
 
-  return { user, addresses };
+  return { user: stripSensitiveUserFields(user), addresses };
 };
 
 export const updateProfileDetails = async ({ userId, name, phone, file, removeProfileImage }) => {
@@ -35,7 +49,7 @@ export const updateProfileDetails = async ({ userId, name, phone, file, removePr
   if (name && name.trim()) {
     user.name = name.trim();
   }
-  if (phone !== undefined) {
+  if (phone !== undefined && !isGoogleOnlyUser(user)) {
     user.phone = phone.trim();
   }
 
@@ -50,7 +64,7 @@ export const updateProfileDetails = async ({ userId, name, phone, file, removePr
   return user;
 };
 
-// Two-step email change (current email OTP -> new email OTP)
+// --- Email Change ---
 const assertCurrentEmailVerified = async (userId, currentEmail) => {
   const verifiedRecord = await Otp.findOne({
     userId,
@@ -68,6 +82,7 @@ const assertCurrentEmailVerified = async (userId, currentEmail) => {
 };
 
 export const requestCurrentEmailVerification = async ({ userId, currentEmail, enteredEmail }) => {
+  await assertNonGoogleAccount(userId);
   const cleanEnteredEmail = normalizeEmail(enteredEmail);
   if (cleanEnteredEmail !== currentEmail) {
     throw new ApiError(400, 'Entered email does not match your current registered email');
@@ -85,6 +100,7 @@ export const requestCurrentEmailVerification = async ({ userId, currentEmail, en
 };
 
 export const confirmCurrentEmailVerification = async ({ userId, currentEmail, enteredEmail, otp }) => {
+  await assertNonGoogleAccount(userId);
   const cleanEnteredEmail = normalizeEmail(enteredEmail);
   if (cleanEnteredEmail !== currentEmail) {
     throw new ApiError(400, 'Entered email does not match your current registered email');
@@ -96,7 +112,6 @@ export const confirmCurrentEmailVerification = async ({ userId, currentEmail, en
     purpose: 'current_email_verify',
   });
 
-  // Keep this verified authorization alive long enough to complete Step 2
   record.expiresAt = new Date(Date.now() + CURRENT_EMAIL_WINDOW_MS);
   await record.save();
 
@@ -104,6 +119,7 @@ export const confirmCurrentEmailVerification = async ({ userId, currentEmail, en
 };
 
 export const requestUserEmailChange = async ({ userId, currentEmail, newEmail }) => {
+  await assertNonGoogleAccount(userId);
   await assertCurrentEmailVerified(userId, currentEmail);
 
   const cleanNewEmail = validateEmailAddress(newEmail);
@@ -126,6 +142,7 @@ export const requestUserEmailChange = async ({ userId, currentEmail, newEmail })
 };
 
 export const confirmUserEmailChange = async ({ userId, currentEmail, newEmail, otp }) => {
+  await assertNonGoogleAccount(userId);
   await assertCurrentEmailVerified(userId, currentEmail);
 
   const cleanNewEmail = normalizeEmail(newEmail);
@@ -135,18 +152,21 @@ export const confirmUserEmailChange = async ({ userId, currentEmail, newEmail, o
     userId,
     { $set: { email: cleanNewEmail } },
     { new: true }
-  ).select('-passwordHash');
+  );
 
   await Otp.deleteMany({ userId, purpose: 'current_email_verify' });
 
-  return user;
+  return stripSensitiveUserFields(user);
 };
 
-// Password change
+// --- Password Change ---
 export const changeAccountPassword = async ({ userId, currentPassword, newPassword }) => {
   const user = await User.findById(userId);
   if (!user) {
     throw new ApiError(404, 'User not found');
+  }
+  if (isGoogleOnlyUser(user)) {
+    throw new ApiError(403, GOOGLE_MANAGED_MSG);
   }
 
   if (user.passwordHash) {

@@ -1,3 +1,5 @@
+// React Page: Contact & Support Desk — Renders Mobifys customer support channels (email,...
+
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useSelector } from 'react-redux';
@@ -16,6 +18,7 @@ import MobifysSelect from '@/components/common/MobifysSelect';
 import { emailRules, nameRules, toastFirstFormError } from '@/utils/formValidation';
 import '@/styles/infoPages.css';
 
+// --- Config / Constants ---
 const TOPIC_OPTIONS = [
   { value: 'Product & Order Support', label: 'Product & Order Support' },
   { value: 'Hardware Warranty & Repairs', label: 'Hardware Warranty & Repairs' },
@@ -24,6 +27,7 @@ const TOPIC_OPTIONS = [
 ];
 
 export default function ContactPage() {
+  // --- Component State & Hooks ---
   const { user } = useSelector((state) => state.auth);
   const [submittedTicket, setSubmittedTicket] = useState(null);
   const [ticketCount, setTicketCount] = useState(1000);
@@ -45,6 +49,7 @@ export default function ContactPage() {
     reValidateMode: 'onChange',
   });
 
+  // --- Event Handlers (Clicks / Submits) ---
   const onSubmit = (values) => {
     const nextCount = ticketCount + 1;
     const referenceId = `MOB-${nextCount}`;
@@ -63,6 +68,7 @@ export default function ContactPage() {
     });
   };
 
+  // --- UI Render (JSX) ---
   return (
     <div className="store-info-page">
       <section className="info-hero-card">
@@ -162,7 +168,7 @@ export default function ContactPage() {
             noValidate
           >
             <div className="contact-form-row">
-              <div className="info-field">
+            <div className="info-field">
                 <label htmlFor="contact-name">Full Name *</label>
                 <input
                   id="contact-name"
@@ -174,7 +180,7 @@ export default function ContactPage() {
                 {errors.name && <span className="info-field-error">{errors.name.message}</span>}
               </div>
 
-              <div className="info-field">
+            <div className="info-field">
                 <label htmlFor="contact-email">Email Address *</label>
                 <input
                   id="contact-email"

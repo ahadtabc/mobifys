@@ -1,3 +1,5 @@
+// Cart Service: manage user cart items and checkout validation
+
 import Cart from '../../models/Cart.js';
 import Product from '../../models/Product.js';
 import User from '../../models/User.js';
@@ -9,6 +11,7 @@ import {
   attachVariantsToProducts,
 } from '../catalog/variantService.js';
 
+// --- Helpers ---
 const findMatchingVariant = (product, selectedColor = '', selectedTier = '') => {
   const variants = Array.isArray(product?.variants) ? product.variants : [];
   if (variants.length === 0) return null;
@@ -167,8 +170,10 @@ const buildCartPayload = async (userId) => {
   };
 };
 
+// --- Get Cart ---
 export const getUserCart = async (userId) => buildCartPayload(userId);
 
+// --- Add Item ---
 export const addItemToCart = async ({
   userId,
   productId,
@@ -255,7 +260,6 @@ export const addItemToCart = async ({
 
   await cart.save();
 
-  // Automatically remove product from user's wishlist when added to cart
   const updatedUser = await User.findByIdAndUpdate(
     userId,
     { $pull: { wishlist: product._id } },
@@ -271,6 +275,7 @@ export const addItemToCart = async ({
   };
 };
 
+// --- Update Item ---
 export const updateCartItemQuantity = async ({ userId, productId, action, quantity }) => {
   validateObjectId(productId, 'Product');
 
@@ -344,6 +349,7 @@ export const updateCartItemQuantity = async ({ userId, productId, action, quanti
   return buildCartPayload(userId);
 };
 
+// --- Delete Item ---
 export const removeCartItem = async ({ userId, productId }) => {
   validateObjectId(productId, 'Product');
 
@@ -355,6 +361,7 @@ export const removeCartItem = async ({ userId, productId }) => {
   return buildCartPayload(userId);
 };
 
+// --- Checkout Validation ---
 export const validateCartForCheckout = async ({ userId, couponCode = '' }) => {
   const cart = await buildCartPayload(userId);
 

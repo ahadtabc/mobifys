@@ -1,3 +1,5 @@
+// DealOfTheDayModal: manage and preview Deal of the Day banners
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Check,
@@ -21,6 +23,7 @@ import OrbitLoader from '@/components/common/OrbitLoader';
 import { resolveColorHex } from '@/utils/colorSwatches';
 import './DealOfTheDayModal.css';
 
+// --- Helpers ---
 const getColorGroupImage = (product, color) => {
   if (!product || !color) return '';
   const match = (product.colorImages || []).find(
@@ -42,7 +45,6 @@ const getDefaultVariantForProduct = (product) => {
 const buildVariantFieldsForProduct = (product, variant = null) => {
   const targetVariant = variant === undefined ? getDefaultVariantForProduct(product) : variant;
 
-  // Base product (no variant): treat as normal single product with no variant/color metadata
   if (!targetVariant) {
     const regular = Number(product?.regularPrice || 0);
     const sale = Number(product?.salePrice || regular || 0);
@@ -177,6 +179,7 @@ const computeEndsAtFromPreset = (startsAt, hours) => {
 };
 
 export default function DealOfTheDayModal({ isOpen, onClose }) {
+  // --- State ---
   const [deals, setDeals] = useState([]);
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -211,6 +214,7 @@ export default function DealOfTheDayModal({ isOpen, onClose }) {
     setForm((prev) => (prev.product ? prev : createDefaultForm(loadedProducts)));
   }, []);
 
+  // --- Effects ---
   useEffect(() => {
     if (!isOpen) return undefined;
     let active = true;
@@ -242,6 +246,7 @@ export default function DealOfTheDayModal({ isOpen, onClose }) {
     };
   }, [isOpen, fetchModalData, applyModalData, onClose]);
 
+  // --- Derived State ---
   const selectedProduct = useMemo(
     () => products.find((p) => p._id === form.product) || null,
     [products, form.product]
@@ -281,6 +286,8 @@ export default function DealOfTheDayModal({ isOpen, onClose }) {
     () => getAvailableImages(selectedProduct, form.variantColor, Boolean(form.variantId)),
     [selectedProduct, form.variantColor, form.variantId]
   );
+
+  // --- Handlers ---
 
   const handleProductChange = (nextProductId) => {
     const product = products.find((p) => p._id === nextProductId);
@@ -517,6 +524,8 @@ export default function DealOfTheDayModal({ isOpen, onClose }) {
     }
   };
 
+  // --- Preview ---
+
   const draftPreviewDeal = useMemo(() => {
     if (!selectedProduct) return null;
     return {
@@ -569,6 +578,7 @@ export default function DealOfTheDayModal({ isOpen, onClose }) {
 
   if (!isOpen) return null;
 
+  // --- Render ---
   return (
     <div
       className="deal-modal-backdrop"
@@ -584,7 +594,7 @@ export default function DealOfTheDayModal({ isOpen, onClose }) {
         aria-modal="true"
         aria-labelledby="deal-modal-title"
       >
-        {/* Top Modal Header */}
+        {/* Header */}
         <div className="deal-modal-header">
           <div className="deal-modal-title-group">
             <div className="deal-modal-icon">
@@ -640,7 +650,7 @@ export default function DealOfTheDayModal({ isOpen, onClose }) {
         ) : (
           <>
             <div className="deal-bento-scroll">
-              {/* Row 1: Full-Width Top Spotlight Preview Stage */}
+              {/* Preview */}
               <section className="deal-spotlight-stage" aria-label="Live Banner Spotlight Preview">
                 <div className="deal-spotlight-topbar">
                   <div className="deal-spotlight-title">
@@ -684,9 +694,9 @@ export default function DealOfTheDayModal({ isOpen, onClose }) {
                 )}
               </section>
 
-              {/* Row 2: 3-Column Bento Workspace */}
+              {/* Form */}
               <form id="deal-manager-form" onSubmit={handleSubmit} className="deal-bento-grid">
-                {/* Bento Module 1: Target Product, Edition, Color & Spotlight Image */}
+                {/* Target & Media */}
                 <section className="deal-bento-card">
                   <div className="deal-bento-card-head">
                     <div className="deal-bento-step">
@@ -897,7 +907,7 @@ export default function DealOfTheDayModal({ isOpen, onClose }) {
                   </div>
                 </section>
 
-                {/* Bento Module 2: Pricing, Slider & Countdown */}
+                {/* Pricing & Countdown */}
                 <section className="deal-bento-card">
                   <div className="deal-bento-card-head">
                     <div className="deal-bento-step">
@@ -1043,7 +1053,7 @@ export default function DealOfTheDayModal({ isOpen, onClose }) {
                   </div>
                 </section>
 
-                {/* Bento Module 3: Storefront Copy & Configured Deals Queue */}
+                {/* Copy & Deals Queue */}
                 <section className="deal-bento-card">
                   <div className="deal-bento-card-head">
                     <div className="deal-bento-step">
@@ -1189,7 +1199,7 @@ export default function DealOfTheDayModal({ isOpen, onClose }) {
               </form>
             </div>
 
-            {/* Bottom Sticky Footer Bar */}
+            {/* Footer */}
             <div className="deal-bento-footer">
               <div className="deal-footer-summary">
                 {selectedProduct ? (

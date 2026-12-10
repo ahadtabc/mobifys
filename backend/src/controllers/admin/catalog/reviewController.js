@@ -1,3 +1,5 @@
+// Admin Review Controller: list and moderate product reviews
+
 import asyncHandler from '../../../utils/asyncHandler.js';
 import { validateObjectId } from '../../../validators/authValidator.js';
 import {
@@ -5,6 +7,7 @@ import {
   listAdminReviews,
 } from '../../../services/catalog/reviewService.js';
 
+// --- Get Reviews ---
 export const getReviews = asyncHandler(async (req, res) => {
   const result = await listAdminReviews({
     page: req.query.page,
@@ -22,6 +25,7 @@ export const getReviews = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Delete Review ---
 export const deleteReview = asyncHandler(async (req, res) => {
   validateObjectId(req.params.productId, 'Product');
   validateObjectId(req.params.reviewId, 'Review');

@@ -1,3 +1,5 @@
+// User Account Layout: shared sidebar, breadcrumbs, and page outlet
+
 import { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -17,6 +19,7 @@ import {
 import OrbitLoader from '@/components/common/OrbitLoader';
 import './UserAccountLayout.css';
 
+// --- Config & Helpers ---
 const accountNavItems = [
   { name: 'My Profile', path: '/profile', icon: User, end: true },
   { name: 'Addresses', path: '/profile/addresses', icon: MapPin },
@@ -54,6 +57,7 @@ function getInitials(name = '') {
 }
 
 export default function UserAccountLayout() {
+  // --- State ---
   const { user } = useSelector((state) => state.auth);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const { pathname } = useLocation();
@@ -62,7 +66,12 @@ export default function UserAccountLayout() {
   const userName = user?.name || 'Mobifys Member';
   const userInitials = getInitials(userName);
   const wishlistCount = user?.wishlist?.length || 0;
+  const isGoogleUser = Boolean(user?.isGoogleUser);
+  const visibleNavItems = isGoogleUser
+    ? accountNavItems.filter((item) => item.path !== '/profile/security')
+    : accountNavItems;
 
+  // --- Effects ---
   useEffect(() => {
     if (!isMobileNavOpen) return undefined;
 
@@ -76,6 +85,7 @@ export default function UserAccountLayout() {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isMobileNavOpen]);
 
+  // --- Render ---
   return (
     <div className="user-account-shell">
       {isMobileNavOpen && (
@@ -86,6 +96,7 @@ export default function UserAccountLayout() {
         />
       )}
 
+      {/* Sidebar */}
       <aside className={`account-sidebar ${isMobileNavOpen ? 'is-open' : ''}`}>
         <div className="account-sidebar-header">
           <div className="account-sidebar-identity">
@@ -116,8 +127,9 @@ export default function UserAccountLayout() {
           </button>
         </div>
 
+        {/* Navigation */}
         <nav className="account-sidebar-nav" aria-label="Account navigation">
-          {accountNavItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink
@@ -139,6 +151,7 @@ export default function UserAccountLayout() {
           })}
         </nav>
 
+        {/* Sign Out */}
         <div className="account-sidebar-footer">
           <button
             type="button"
@@ -155,6 +168,7 @@ export default function UserAccountLayout() {
       </aside>
 
       <div className="account-main-wrapper">
+        {/* Breadcrumb Bar */}
         <div className="account-breadcrumb-bar">
           <button
             type="button"
@@ -179,6 +193,7 @@ export default function UserAccountLayout() {
           </nav>
         </div>
 
+        {/* Content */}
         <div className="account-content-area">
           <Suspense fallback={<OrbitLoader section delayMs={150} />}>
             <Outlet />

@@ -1,5 +1,8 @@
+// Cart Model: user shopping cart and item sub-schema
+
 import mongoose from 'mongoose';
 
+// --- Cart Item Schema ---
 const cartItemSchema = new mongoose.Schema(
   {
     product: {
@@ -32,6 +35,7 @@ const cartItemSchema = new mongoose.Schema(
   { _id: true }
 );
 
+// --- Cart Schema ---
 const cartSchema = new mongoose.Schema(
   {
     userId: {

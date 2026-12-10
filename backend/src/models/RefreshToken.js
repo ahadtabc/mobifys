@@ -1,5 +1,8 @@
+// RefreshToken Model: rotating session tokens with reuse detection
+
 import mongoose from 'mongoose';
 
+// --- Schema ---
 const refreshTokenSchema = new mongoose.Schema(
   {
     userId: {
@@ -51,6 +54,7 @@ const refreshTokenSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// --- Indexes ---
 refreshTokenSchema.index({ userId: 1, scope: 1, revokedAt: 1 });
 refreshTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 

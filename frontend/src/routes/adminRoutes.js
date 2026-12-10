@@ -1,12 +1,16 @@
+// Route Configuration — Admin Routes — Defines all URL paths for the admin panel, including...
+
 import { createElement, lazy } from 'react';
 import { Navigate } from 'react-router-dom';
 import { AdminLegalShell, ProtectedAdminRoute } from './RouteGuards';
 
+// --- Lazy-Loaded Shared Pages ---
 const PrivacyPolicyPage = lazy(
   () => import('@/pages/shared/PrivacyPolicyPage')
 );
 const TermsPage = lazy(() => import('@/pages/shared/TermsPage'));
 
+// --- Admin Route Configuration ---
 export const adminRouteConfig = [
   // Admin Authentication
   {

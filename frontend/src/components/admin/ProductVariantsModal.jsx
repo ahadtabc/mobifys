@@ -1,3 +1,5 @@
+// ProductVariantsModal: manage tiered product variants and finish pricing
+
 import { useMemo, useRef, useState } from 'react';
 import {
   Check,
@@ -12,6 +14,7 @@ import {
 import toast from 'react-hot-toast';
 import './ProductVariantsModal.css';
 
+// --- Constants & Helpers ---
 const TIER_PRESETS = ['Standard', 'Pro', 'Developer', 'Enterprise'];
 
 const COLOR_HEX_MAP = {
@@ -92,6 +95,7 @@ function groupVariantsIntoTiers(variants = [], baseRegularPrice = 0, baseSalePri
   return Array.from(tierMap.values());
 }
 
+// --- Modal ---
 export default function ProductVariantsModal({
   isOpen,
   variants,
@@ -129,6 +133,7 @@ function ProductVariantsDialog({
   onClose,
   onSave,
 }) {
+  // --- State ---
   const seqRef = useRef(variants.length + 10);
   const backdropPointerDownRef = useRef(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -150,6 +155,7 @@ function ProductVariantsDialog({
     return seqRef.current;
   };
 
+  // --- Handlers ---
   const handleQuickDualSetup = () => {
     setHasUnsavedChanges(true);
     const defaultColors = colorSuggestions.slice(0, 2);
@@ -418,6 +424,7 @@ function ProductVariantsDialog({
     onSave(flattened);
   };
 
+  // --- Derived State ---
   const totalVariants = tierGroups.reduce((sum, g) => sum + g.items.length, 0);
   const totalUnits = tierGroups.reduce(
     (sum, g) =>
@@ -437,6 +444,7 @@ function ProductVariantsDialog({
       !tierGroups.some((g) => g.tierName.trim().toLowerCase() === preset.toLowerCase())
   );
 
+  // --- Render ---
   return (
     <div
       className="crop-modal-backdrop"
@@ -477,7 +485,7 @@ function ProductVariantsDialog({
           </button>
         </div>
 
-        {/* Base Product Defaults Reference */}
+        {/* Base Defaults */}
         <div className="pvm-base-bar">
           <span className="pvm-base-label">Base Defaults</span>
           <div className="pvm-base-metrics">
@@ -504,7 +512,7 @@ function ProductVariantsDialog({
           </div>
         </div>
 
-        {/* Category Filter Tabs & Tier Quick-Add */}
+        {/* Tier Tabs */}
         {tierGroups.length > 0 && (
           <div className="pvm-toolbar">
             <div className="pvm-tier-tabs" role="tablist" aria-label="Filter variants by tier">
@@ -545,6 +553,7 @@ function ProductVariantsDialog({
           </div>
         )}
 
+        {/* Add Tier Drawer */}
         {showAddTierBar && (
           <div className="pvm-add-tier-drawer">
             <div className="pvm-preset-chips">
@@ -655,7 +664,7 @@ function ProductVariantsDialog({
 
                 return (
                   <section key={group._groupId} className="pvm-tier-card">
-                    {/* Tier Header + Shared Pricing */}
+                    {/* Tier Header */}
                     <div className="pvm-tier-head">
                       <div className="pvm-tier-title-wrap">
                         <span className="pvm-tier-icon">
@@ -877,7 +886,7 @@ function ProductVariantsDialog({
                       })}
                     </div>
 
-                    {/* Tier Footer: Add finish + unused color chips */}
+                    {/* Tier Footer */}
                     <div className="pvm-tier-foot">
                       <button
                         type="button"

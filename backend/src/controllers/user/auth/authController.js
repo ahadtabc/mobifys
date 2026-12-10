@@ -1,3 +1,5 @@
+// User Auth: signup, login, password reset, and sessions
+
 import asyncHandler from '../../../utils/asyncHandler.js';
 import { resolveClientBaseUrl } from '../../../config/env.js';
 import { sanitizeUser } from '../../../utils/serializers.js';
@@ -23,6 +25,7 @@ import {
   verifyUserSignupOtp,
 } from '../../../services/auth/userAuthService.js';
 
+// --- Signup & Verification ---
 export const signupUser = asyncHandler(async (req, res) => {
   const { name, email, phone, password, confirmPassword } = req.body;
   requireFields([name, email, phone, password, confirmPassword]);
@@ -74,6 +77,7 @@ export const resendUserOtp = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Login ---
 export const loginUser = asyncHandler(async (req, res) => {
   const { email, password, rememberMe } = req.body;
   requireFields([email, password], 'Email and password are required');
@@ -88,6 +92,7 @@ export const loginUser = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Forgot & Reset Password ---
 export const forgotUserPassword = asyncHandler(async (req, res) => {
   const { email } = req.body;
   requireFields([email], 'Email address is required');
@@ -129,6 +134,7 @@ export const resetUserPassword = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Session, Refresh & OAuth ---
 export const getUserMe = asyncHandler(async (req, res) => {
   res.status(200).json({
     success: true,

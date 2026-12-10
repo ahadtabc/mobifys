@@ -1,6 +1,9 @@
+// Cloudflare R2 Client: sign and send S3-compatible upload/delete requests
+
 import crypto from 'crypto';
 import { env } from './env.js';
 
+// --- Helpers ---
 const sha256Hex = (data) =>
   crypto.createHash('sha256').update(data).digest('hex');
 
@@ -16,6 +19,7 @@ const encodeObjectKey = (key = '') =>
     .map((segment) => encodeURIComponent(segment))
     .join('/');
 
+// --- Configuration Check ---
 export const hasValidR2Config = () =>
   Boolean(
     env.r2.endpoint &&
@@ -25,6 +29,7 @@ export const hasValidR2Config = () =>
       env.r2.publicUrl
   );
 
+// --- Signed Request ---
 export const sendR2Request = async ({
   method,
   key,
@@ -113,6 +118,7 @@ export const sendR2Request = async ({
   return response;
 };
 
+// --- Public API ---
 export const putR2Object = ({ key, body, contentType }) =>
   sendR2Request({ method: 'PUT', key, body, contentType });
 

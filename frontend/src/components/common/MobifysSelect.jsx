@@ -1,7 +1,10 @@
+// React Component: MobifysSelect — A custom, accessible dropdown select component that...
+
 import { useEffect, useId, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import './MobifysSelect.css';
 
+// --- Component State & Hooks ---
 export default function MobifysSelect({
   id,
   value,
@@ -26,6 +29,7 @@ export default function MobifysSelect({
 
   const selectedOption = options.find((option) => option.value === value);
 
+  // --- Load Data / Side Effects (useEffect) ---
   useEffect(() => {
     if (!isOpen) return undefined;
 
@@ -52,6 +56,7 @@ export default function MobifysSelect({
     };
   }, [isOpen, onBlur]);
 
+  // --- Event Handlers (Clicks / Submits) ---
   const handleToggle = () => {
     if (disabled) return;
     setIsOpen((prev) => {
@@ -68,6 +73,7 @@ export default function MobifysSelect({
     onBlur?.();
   };
 
+  // --- UI Render (JSX) ---
   return (
     <div
       ref={containerRef}

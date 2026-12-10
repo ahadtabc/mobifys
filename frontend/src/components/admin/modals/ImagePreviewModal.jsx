@@ -1,11 +1,12 @@
+// React Component: Image Preview Modal
+
 import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import './ImagePreviewModal.css';
 
-/**
- * Lightbox modal for previewing a user's profile image in full size.
- */
+// --- Component Definition ---
 export default function ImagePreviewModal({ imageUrl, title, subtitle, onClose }) {
+  // --- Load Data / Side Effects (useEffect) ---
   useEffect(() => {
     if (!imageUrl) return undefined;
 
@@ -21,6 +22,7 @@ export default function ImagePreviewModal({ imageUrl, title, subtitle, onClose }
 
   if (!imageUrl) return null;
 
+  // --- UI Render (JSX) ---
   return (
     <div
       className="image-preview-backdrop"

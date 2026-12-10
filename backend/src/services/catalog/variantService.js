@@ -1,6 +1,9 @@
+// Variant Service: prepare, sync, attach and soft-delete product variants
+
 import mongoose from 'mongoose';
 import Variant, { computeDiscountPercentage, toSkuToken } from '../../models/Variant.js';
 
+// --- Helpers ---
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const buildColorHexMap = (colorImages = []) => {
@@ -16,6 +19,7 @@ const buildColorHexMap = (colorImages = []) => {
   return map;
 };
 
+// --- Prepare & Sync Variants ---
 export const prepareVariantDocs = ({
   productId,
   baseSku = '',
@@ -107,6 +111,7 @@ export const syncProductVariants = async ({
   return inserted.map((doc) => doc.toObject());
 };
 
+// --- Attach Variants ---
 export const attachVariantsToProducts = async (products = []) => {
   if (!Array.isArray(products) || products.length === 0) {
     return [];
@@ -142,7 +147,6 @@ export const attachVariantsToProducts = async (products = []) => {
       return { ...product, variants: collectionVariants };
     }
 
-    // Preserve legacy embedded variants if the product has not been migrated yet
     if (Array.isArray(product.variants) && product.variants.length > 0) {
       return product;
     }
@@ -157,6 +161,7 @@ export const attachVariantsToProduct = async (product) => {
   return withVariants;
 };
 
+// --- Delete & Query ---
 export const softDeleteVariantsForProduct = async (productId) => {
   await Variant.updateMany(
     { product: productId },

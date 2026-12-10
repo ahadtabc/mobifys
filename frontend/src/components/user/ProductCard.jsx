@@ -1,3 +1,5 @@
+// ProductCard: storefront product card with cart and wishlist actions
+
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -16,6 +18,7 @@ const ProductCard = ({
   onAddToCart,
   addingId,
 }) => {
+  // --- State ---
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
@@ -26,6 +29,7 @@ const ProductCard = ({
 
   if (!product) return null;
 
+  // --- Derived Data ---
   const {
     _id,
     name,
@@ -69,6 +73,7 @@ const ProductCard = ({
   const avgRating = reviewCount > 0 ? Number(ratingsAverage || 0) : 0;
   const filledStars = Math.round(avgRating);
 
+  // --- Handlers ---
   const handleCardAdd = async () => {
     if (onAddToCart) {
       return onAddToCart(product);
@@ -154,9 +159,10 @@ const ProductCard = ({
     }
   };
 
+  // --- Render ---
   return (
     <article className={`product-card ${viewMode === 'list' ? 'is-list-view' : ''}`}>
-      {/* Studio Image Stage */}
+      {/* Image */}
       <div className="product-card-image-wrapper">
         {(isFeatured || outOfStock || discountPct > 0) && (
           <div className="product-card-corner-badges">
@@ -207,7 +213,7 @@ const ProductCard = ({
         </Link>
       </div>
 
-      {/* Product Information */}
+      {/* Product Info */}
       <div className="product-card-content">
         {(category?.name || brandLabel) && (
           <div className="product-card-eyebrow">
@@ -231,7 +237,7 @@ const ProductCard = ({
           </h3>
         </Link>
 
-        {/* Review Stars */}
+        {/* Rating */}
         <div
           className="product-card-rating"
           aria-label={`Rated ${avgRating.toFixed(1)} out of 5 based on ${reviewCount} reviews`}
@@ -250,7 +256,7 @@ const ProductCard = ({
           <span className="product-card-rating-count">({reviewCount})</span>
         </div>
 
-        {/* Price + Action */}
+        {/* Footer */}
         <div className="product-card-footer">
           <div className="product-card-price-wrapper">
             <span className="product-card-price">

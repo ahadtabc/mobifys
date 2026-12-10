@@ -1,3 +1,5 @@
+// AddressFormPage: create and edit user delivery addresses
+
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -26,6 +28,7 @@ import {
 import '../accountShared.css';
 import './AddressFormPage.css';
 
+// --- State ---
 export default function AddressFormPage() {
   const { id } = useParams();
   const isEdit = Boolean(id);
@@ -67,6 +70,7 @@ export default function AddressFormPage() {
   const watchedLabel = useWatch({ control, name: 'label', defaultValue: 'Home' });
   const watchedPin = useWatch({ control, name: 'pin', defaultValue: '' });
 
+  // --- Effects ---
   useEffect(() => {
     return () => {
       lookupAbortRef.current?.abort();
@@ -99,6 +103,7 @@ export default function AddressFormPage() {
       });
   }, [id, isEdit, reset]);
 
+  // --- Handlers ---
   const lookupPinDetails = async (pinValue) => {
     const cleanPin = extractPinDigits(pinValue);
     if (!/^[1-9]\d{5}$/.test(cleanPin)) {
@@ -206,8 +211,10 @@ export default function AddressFormPage() {
     await saveAddress(values);
   };
 
+  // --- Render ---
   return (
     <div className="account-page">
+      {/* Header */}
       <div className="account-page-header">
         <div>
           <h1>{isEdit ? 'Edit Delivery Address' : 'Add New Address'}</h1>
@@ -221,6 +228,7 @@ export default function AddressFormPage() {
         </Link>
       </div>
 
+      {/* Form */}
       <form
         onSubmit={handleSubmit(onValidSubmit, toastFirstFormError)}
         className="account-card"
@@ -437,6 +445,7 @@ export default function AddressFormPage() {
         </div>
       </form>
 
+      {/* Modal */}
       {showUpdateModal && (
         <div
           className="account-confirm-backdrop"

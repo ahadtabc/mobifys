@@ -1,12 +1,16 @@
+// User Model: customer and admin accounts, wallets, and wishlists
+
 import mongoose from 'mongoose';
 import crypto from 'crypto';
 
+// --- Helpers ---
 const userOnlyDefault = (factory) =>
   function () {
     if (this.role !== 'user') return undefined;
     return typeof factory === 'function' ? factory() : factory;
   };
 
+// --- Schema ---
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -85,9 +89,11 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// --- Indexes ---
 userSchema.index({ role: 1, isBlocked: 1, createdAt: -1 });
 userSchema.index({ googleId: 1 }, { sparse: true });
 
+// --- Middleware ---
 userSchema.pre('save', async function () {
   if (this.role === 'user') {
     if (!this.referralCode) {
@@ -96,7 +102,6 @@ userSchema.pre('save', async function () {
     return;
   }
 
-  // Admins do not store user-only referral, wallet, wishlist, block, or SSO fields
   this.referralCode = undefined;
   this.referredBy = undefined;
   this.isBlocked = undefined;

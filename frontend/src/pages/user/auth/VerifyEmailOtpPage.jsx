@@ -1,3 +1,5 @@
+// VerifyEmailOtpPage: 6-digit email OTP verification and resend
+
 import { useState, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
@@ -13,6 +15,7 @@ import OtpVerifiedPanel from './OtpVerifiedPanel';
 import './userAuth.css';
 
 export default function VerifyEmailOtp() {
+  // --- State ---
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -32,6 +35,7 @@ export default function VerifyEmailOtp() {
 
   const watchedOtp = useWatch({ control, name: 'otp', defaultValue: '' });
 
+  // --- Effects ---
   useEffect(() => {
     if (!email) {
       navigate('/signup');
@@ -43,6 +47,7 @@ export default function VerifyEmailOtp() {
     return () => clearInterval(interval);
   }, [email, timer, verifiedMessage, navigate]);
 
+  // --- Handlers ---
   const handleContinueHome = useCallback(() => {
     navigate('/', { replace: true });
   }, [navigate]);
@@ -75,6 +80,7 @@ export default function VerifyEmailOtp() {
     }
   };
 
+  // --- Render ---
   return (
     <div className="user-auth-wrapper">
       <div className="user-auth-card">
@@ -92,6 +98,7 @@ export default function VerifyEmailOtp() {
             className="user-auth-form"
             noValidate
           >
+            {/* Header */}
             <div className="user-auth-header">
               <div className="auth-badge-square">
                 <MailCheck size={24} />
@@ -103,6 +110,7 @@ export default function VerifyEmailOtp() {
               </p>
             </div>
 
+            {/* OTP Input */}
             <div>
               <Controller
                 name="otp"
@@ -123,6 +131,7 @@ export default function VerifyEmailOtp() {
               )}
             </div>
 
+            {/* Resend Timer */}
             <div className="otp-resend-line">
               Didn&apos;t receive the code?{' '}
               {timer > 0 ? (
@@ -152,6 +161,7 @@ export default function VerifyEmailOtp() {
               )}
             </button>
 
+            {/* Footer */}
             <div className="auth-switch-footer">
               <Link to="/signup" className="orange-link" style={{ color: '#6b7280' }}>
                 <ArrowLeft size={13} style={{ verticalAlign: 'middle' }} /> Back to registration

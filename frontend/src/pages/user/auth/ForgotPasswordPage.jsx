@@ -1,3 +1,5 @@
+// Lets a user enter their registered email address to request a 6-digit password
+
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { Mail, KeyRound, ArrowRight, ArrowLeft } from 'lucide-react';
@@ -13,6 +15,7 @@ import {
 import './userAuth.css';
 
 export default function UserForgotPassword() {
+  // --- Component Hooks & Form Setup ---
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -26,6 +29,7 @@ export default function UserForgotPassword() {
     reValidateMode: 'onChange',
   });
 
+  // --- Event Handlers (Form Submit) ---
   const onSendCode = async ({ email }) => {
     try {
       const cleanEmail = email.trim();
@@ -41,6 +45,7 @@ export default function UserForgotPassword() {
     }
   };
 
+  // --- UI Render (JSX) ---
   return (
     <div className="user-auth-wrapper">
       <div className="user-auth-card">
@@ -60,6 +65,7 @@ export default function UserForgotPassword() {
             </p>
           </div>
 
+          {/* Registered email input field */}
           <div className="field-block">
             <label htmlFor="user-forgot-email">REGISTERED EMAIL ADDRESS</label>
             <div className={`field-input-box ${errors.email ? 'has-error' : ''}`}>

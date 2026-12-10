@@ -1,6 +1,9 @@
+// React Component: OrbitLoader — Reusable animated loading spinner with layout presets...
+
 import { useEffect, useState } from 'react';
 import './OrbitLoader.css';
 
+// --- Component State & Hooks ---
 export default function OrbitLoader({
   size = 'md',
   label = '',
@@ -13,6 +16,7 @@ export default function OrbitLoader({
 }) {
   const [visible, setVisible] = useState(delayMs <= 0);
 
+  // --- Load Data / Side Effects (useEffect) ---
   useEffect(() => {
     if (delayMs <= 0) {
       return undefined;
@@ -22,6 +26,7 @@ export default function OrbitLoader({
     return () => clearTimeout(timer);
   }, [delayMs]);
 
+  // --- Derived Styles & Early Return ---
   const rootClass = [
     'orbit-loader-wrap',
     fullPage ? 'is-full-page' : '',
@@ -39,8 +44,10 @@ export default function OrbitLoader({
     ) : null;
   }
 
+  // --- UI Render (JSX) ---
   return (
     <span className={rootClass} role="status" aria-live="polite">
+      {/* Animated circular ring */}
       <span className={`orbit-loader-ring size-${size}`} aria-hidden="true">
         <span className="orbit-loader-track" />
         <span className="orbit-loader-arc" />

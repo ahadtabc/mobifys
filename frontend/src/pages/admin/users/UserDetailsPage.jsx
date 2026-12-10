@@ -1,3 +1,5 @@
+// their avatar, account status, contact details, wallet balance, and saved
+
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Ban, CheckCircle, MapPin, Mail, Phone } from 'lucide-react';
@@ -9,6 +11,7 @@ import UserAvatar from './UserAvatar';
 import './UserDetailsPage.css';
 
 export default function UserDetails() {
+  // --- Component State & Hooks ---
   const { id } = useParams();
   const [user, setUser] = useState(null);
   const [addresses, setAddresses] = useState([]);
@@ -17,6 +20,7 @@ export default function UserDetails() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
+  // --- Load Data on Mount (useEffect) ---
   const loadDetails = useCallback(async () => {
     const { data } = await axiosInstance.get(`/admin/users/${id}`);
     return data;
@@ -44,6 +48,7 @@ export default function UserDetails() {
     };
   }, [loadDetails]);
 
+  // --- Event Handlers (Clicks / Submits) ---
   const handleToggleBlock = async () => {
     try {
       setActionLoading(true);
@@ -60,6 +65,7 @@ export default function UserDetails() {
     }
   };
 
+  // --- UI Render (JSX) ---
   if (loading) return <div style={{ fontSize: '12px', color: '#6b7280' }}>Loading profile...</div>;
   if (!user) return <div style={{ fontSize: '12px', color: '#dc2626' }}>User not found.</div>;
 

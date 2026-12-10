@@ -1,3 +1,5 @@
+// Main API Router: mount health, admin, user, and product routes
+
 import express from 'express';
 import adminRoutes from './admin/index.js';
 import userRoutes from './user/index.js';
@@ -5,7 +7,7 @@ import userProductRoutes from './user/catalog/productRoutes.js';
 
 const router = express.Router();
 
-// Health Check
+// --- Routes ---
 router.get('/health', (req, res) => {
   res.json({
     success: true,
@@ -13,11 +15,8 @@ router.get('/health', (req, res) => {
   });
 });
 
-// Admin & User APIs
 router.use('/admin', adminRoutes);
 router.use('/user', userRoutes);
-
-// Public Storefront Product Alias
 router.use('/products', userProductRoutes);
 
 export default router;

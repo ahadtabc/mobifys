@@ -1,3 +1,5 @@
+// Product Listing Page: display filterable robotics catalog with URL-synced pagination
+
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -15,6 +17,7 @@ import MobifysSelect from '@/components/common/MobifysSelect';
 import ProductCard from '@/components/user/catalog/ProductCard';
 import './ProductListingPage.css';
 
+// --- Constants & Helpers ---
 const SORT_OPTIONS = [
   { value: 'featured', label: 'Featured Allocations' },
   { value: 'price_asc', label: 'Price: Low to High' },
@@ -52,6 +55,7 @@ const buildPaginationItems = (currentPage, totalPages) => {
 };
 
 export default function ProductListingPage() {
+  // --- State ---
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [products, setProducts] = useState([]);
@@ -76,7 +80,6 @@ export default function ProductListingPage() {
     tier: true,
   });
 
-  // URL-synced query parameters
   const searchQuery = searchParams.get('search') || '';
   const selectedCategoryParam = searchParams.get('category') || '';
   const selectedBrandParam = searchParams.get('brand') || '';
@@ -107,6 +110,7 @@ export default function ProductListingPage() {
     setMaxPriceInput(maxPriceParam);
   }
 
+  // --- Effects ---
   useEffect(() => {
     let active = true;
     axiosInstance
@@ -175,6 +179,7 @@ export default function ProductListingPage() {
     currentQueryKey,
   ]);
 
+  // --- Handlers ---
   const updateParams = (updates, resetPage = true) => {
     const next = new URLSearchParams(searchParams);
     Object.entries(updates).forEach(([key, val]) => {
@@ -246,6 +251,7 @@ export default function ProductListingPage() {
     setSearchParams(searchQuery ? { search: searchQuery } : {});
   };
 
+  // --- Derived Data ---
   const matchedSingleCategory =
     selectedCategories.length === 1
       ? filterMeta.categories.find((c) => c.slug === selectedCategories[0]) || null
@@ -365,8 +371,10 @@ export default function ProductListingPage() {
   const showingFrom = pagination.showingFrom ?? (products.length ? (page - 1) * CATALOG_PAGE_LIMIT + 1 : 0);
   const showingTo = pagination.showingTo ?? (products.length ? (page - 1) * CATALOG_PAGE_LIMIT + products.length : 0);
 
+  // --- Render ---
   return (
     <div className="catalog-page">
+      {/* Breadcrumb */}
       <nav className="catalog-breadcrumb" aria-label="Breadcrumb">
         <Link to="/">Home</Link>
         <ChevronRight size={13} />
@@ -381,6 +389,7 @@ export default function ProductListingPage() {
         )}
       </nav>
 
+      {/* Header */}
       <div className="catalog-header-bar">
         <div className="catalog-title-group">
           <h1>{activeCategoryHeading}</h1>
@@ -417,7 +426,7 @@ export default function ProductListingPage() {
       </div>
 
       <div className="catalog-layout-grid">
-        {/* Left Filters Sidebar (Concept 1: Collapsible Accordion) */}
+        {/* Filters Sidebar */}
         <aside className="catalog-sidebar">
           <div className="filter-sidebar-header">
             <span className="filter-sidebar-title">
@@ -438,7 +447,6 @@ export default function ProductListingPage() {
             )}
           </div>
 
-          {/* Category Accordion */}
           <div className="filter-accordion-section">
             <button
               type="button"
@@ -482,7 +490,6 @@ export default function ProductListingPage() {
             )}
           </div>
 
-          {/* Price Bracket Accordion */}
           <div className="filter-accordion-section">
             <button
               type="button"
@@ -560,7 +567,6 @@ export default function ProductListingPage() {
             )}
           </div>
 
-          {/* Brand Accordion */}
           {filterMeta.brands.length > 0 && (
             <div className="filter-accordion-section">
               <button
@@ -606,7 +612,6 @@ export default function ProductListingPage() {
             </div>
           )}
 
-          {/* Hardware Tier Accordion */}
           <div className="filter-accordion-section is-last">
             <button
               type="button"
@@ -642,7 +647,7 @@ export default function ProductListingPage() {
           </div>
         </aside>
 
-        {/* Main Products Grid */}
+        {/* Product Grid */}
         <div className="catalog-results-column">
           {activeFilterChips.length > 0 && (
             <div className="catalog-active-chips-bar" aria-label="Active filters">
@@ -786,7 +791,7 @@ export default function ProductListingPage() {
             </div>
           )}
 
-          {/* Backend Pagination */}
+          {/* Pagination */}
           {!loading && !hasUnknownCategory && pagination.totalPages > 1 && products.length > 0 && (
             <nav className="catalog-pagination-bar" aria-label="Catalog pagination">
               <div className="catalog-pagination-info">

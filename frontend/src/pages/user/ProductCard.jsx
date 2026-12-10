@@ -1,4 +1,6 @@
 
+// React Component: Product Card (ProductCard)
+
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -17,6 +19,7 @@ export default function ProductCard({
   onAddToCart,
   addingId = null,
 }) {
+  // --- Component State & Hooks ---
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
@@ -25,6 +28,7 @@ export default function ProductCard({
   const user = useSelector((state) => state.auth.user);
   const isAuthenticated = Boolean(user);
 
+  // --- Derived Display Values ---
   const isOutOfStock = (product.stock ?? 0) <= 0;
 
   const isCurrentlyAdding = addingId === product._id || isAdding;
@@ -52,6 +56,7 @@ export default function ProductCard({
       ? product.highlights.slice(0, 3).join(' • ')
       : product.description || 'Autonomous hardware system';
 
+  // --- Event Handlers (Clicks / Submits) ---
   // Default Add to Cart handler
   const handleAddToCart = async () => {
     // If a custom handler is provided, use it.
@@ -111,6 +116,7 @@ export default function ProductCard({
     }
   };
 
+  // --- UI Render (JSX) ---
   return (
     <article
       className={`store-product-card ${
@@ -128,6 +134,7 @@ export default function ProductCard({
           </span>
         )}
 
+        {/* Wishlist Heart Button */}
         <button
           type="button"
           className="product-card-wish-btn"
@@ -189,6 +196,7 @@ export default function ProductCard({
           )}
         </div>
 
+        {/* Add to Cart CTA */}
         <button
           type="button"
           className="btn-card-add-cart"

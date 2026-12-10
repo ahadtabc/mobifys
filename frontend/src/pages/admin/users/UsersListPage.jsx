@@ -1,3 +1,5 @@
+// active, and blocked user counts alongside search, status filtering, sorting,
+
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useForm, useWatch } from 'react-hook-form';
@@ -21,6 +23,7 @@ import PageLimitInput from '@/components/common/PageLimitInput';
 import UserAvatar from './UserAvatar';
 import './UsersListPage.css';
 
+// --- Config / Constants ---
 const SORT_OPTIONS = [
   { value: 'latest', label: 'Latest Registered' },
   { value: 'oldest', label: 'Oldest Registered' },
@@ -31,6 +34,7 @@ const SORT_OPTIONS = [
 ];
 
 export default function UsersList() {
+  // --- Component State & Hooks ---
   const [users, setUsers] = useState([]);
   const [appliedSearch, setAppliedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -65,6 +69,7 @@ export default function UsersList() {
   const [previewUser, setPreviewUser] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
 
+  // --- Load Data on Mount & Filter Changes (useEffect) ---
   const fetchUsers = useCallback(async () => {
     const { data } = await axiosInstance.get('/admin/users', {
       params: {
@@ -104,6 +109,7 @@ export default function UsersList() {
     };
   }, [fetchUsers, applyUsersResponse]);
 
+  // --- Event Handlers (Clicks / Submits) ---
   const handleRefresh = async () => {
     try {
       setLoading(true);
@@ -147,8 +153,10 @@ export default function UsersList() {
     }
   };
 
+  // --- UI Render (JSX) ---
   return (
     <div className="users-page">
+      {/* Page title and subtitle */}
       <div className="page-header">
         <h1>Users</h1>
         <p>
@@ -235,7 +243,6 @@ export default function UsersList() {
             Search
           </button>
 
-
           <button type="button" onClick={handleRefresh} title="Refresh" className="btn-refresh">
             <RotateCw size={15} />
           </button>
@@ -257,6 +264,7 @@ export default function UsersList() {
         />
       </div>
 
+      {/* Users table and pagination footer */}
       <div className="table-card">
         <div className="table-scroll">
           <table className="users-table">

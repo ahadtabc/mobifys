@@ -1,5 +1,8 @@
+// Variant Model: product color/tier variations and SKU helpers
+
 import mongoose from 'mongoose';
 
+// --- Helpers ---
 export const toSkuToken = (value = '') => {
   const words = String(value)
     .toUpperCase()
@@ -21,6 +24,7 @@ export const computeDiscountPercentage = (regularPrice = 0, salePrice = 0) => {
   return 0;
 };
 
+// --- Schema ---
 const variantSchema = new mongoose.Schema(
   {
     product: {
@@ -91,11 +95,13 @@ const variantSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// --- Indexes ---
 variantSchema.index({ product: 1, isDeleted: 1 });
 variantSchema.index({ product: 1, color: 1, tier: 1 });
 variantSchema.index({ tier: 1, isDeleted: 1, isActive: 1 });
 variantSchema.index({ sku: 1 });
 
+// --- Middleware ---
 variantSchema.pre('validate', function () {
   this.discountPercentage = computeDiscountPercentage(this.regularPrice, this.salePrice);
 });

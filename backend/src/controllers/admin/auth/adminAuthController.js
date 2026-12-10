@@ -1,3 +1,5 @@
+// Admin Auth Controller: handle admin sign-in, OTP reset, and sessions
+
 import asyncHandler from '../../../utils/asyncHandler.js';
 import { sanitizeAdmin } from '../../../utils/serializers.js';
 import { requireFields, validatePasswordPair } from '../../../validators/authValidator.js';
@@ -12,6 +14,7 @@ import {
   verifyAdminResetOtp,
 } from '../../../services/auth/adminAuthService.js';
 
+// --- Sign-In ---
 export const adminLogin = asyncHandler(async (req, res) => {
   const { email, password, keepSignedIn } = req.body;
   requireFields([email, password], 'Email and password are required');
@@ -26,6 +29,7 @@ export const adminLogin = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Forgot Password & OTP Reset ---
 export const adminForgotPassword = asyncHandler(async (req, res) => {
   const { email } = req.body;
   requireFields([email], 'Work email address is required');
@@ -65,6 +69,7 @@ export const resetAdminPassword = asyncHandler(async (req, res) => {
   });
 });
 
+// --- Profile & Session Lifecycle ---
 export const getAdminMe = asyncHandler(async (req, res) => {
   res.status(200).json({
     success: true,

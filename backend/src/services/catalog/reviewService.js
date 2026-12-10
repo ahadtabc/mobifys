@@ -1,7 +1,10 @@
+// Review Service: recalculate ratings, list and delete admin reviews
+
 import mongoose from 'mongoose';
 import Product from '../../models/Product.js';
 import ApiError from '../../utils/ApiError.js';
 
+// --- Helpers ---
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const SORT_STAGE_MAP = {
@@ -21,6 +24,7 @@ export const recalculateProductRatingStats = (product) => {
       : 0;
 };
 
+// --- List Reviews ---
 export const listAdminReviews = async ({
   page = 1,
   limit = 10,
@@ -195,6 +199,7 @@ export const listAdminReviews = async ({
   };
 };
 
+// --- Delete Review ---
 export const deleteAdminProductReview = async ({ productId, reviewId }) => {
   const product = await Product.findOne({ _id: productId, isDeleted: false });
   if (!product) {

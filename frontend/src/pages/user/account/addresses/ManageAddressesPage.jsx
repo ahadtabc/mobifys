@@ -1,3 +1,5 @@
+// Displays all of the logged-in user's saved delivery addresses and lets them
+
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, Edit3, Trash2, CheckCircle2, MapPin } from 'lucide-react';
@@ -7,6 +9,7 @@ import '../accountShared.css';
 import './ManageAddressesPage.css';
 
 export default function ManageAddresses() {
+  // --- Component State & Helpers ---
   const [addresses, setAddresses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -17,6 +20,7 @@ export default function ManageAddresses() {
     setAddresses(data.addresses);
   };
 
+  // --- Load Data on Mount & Keyboard Listeners (useEffect) ---
   useEffect(() => {
     let active = true;
     axiosInstance
@@ -49,6 +53,7 @@ export default function ManageAddresses() {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [deleteTarget, deleting]);
 
+  // --- Event Handlers (Clicks / Actions) ---
   const confirmDelete = async () => {
     if (!deleteTarget) return;
     try {
@@ -78,6 +83,7 @@ export default function ManageAddresses() {
     }
   };
 
+  // --- UI Render (JSX) ---
   return (
     <div className="account-page">
       <div className="account-page-header">

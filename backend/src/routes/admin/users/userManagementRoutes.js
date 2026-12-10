@@ -1,3 +1,5 @@
+// Admin User Routes: list, inspect, and block/unblock customers
+
 import express from 'express';
 import {
   getAllUsers,
@@ -10,8 +12,11 @@ const router = express.Router();
 
 router.use(protectAdmin, adminOnly);
 
+// --- Get Users ---
 router.get('/', getAllUsers);
 router.get('/:id', getUserById);
+
+// --- Update ---
 router.patch('/:id/toggle-block', toggleBlockUser);
 
 export default router;

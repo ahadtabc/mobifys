@@ -1,5 +1,8 @@
+// Otp Model: temporary hashed verification codes with auto-expiry
+
 import mongoose from 'mongoose';
 
+// --- Schema ---
 const otpSchema = new mongoose.Schema(
   {
     userId: {
@@ -38,6 +41,7 @@ const otpSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// --- Indexes ---
 otpSchema.index({ email: 1, purpose: 1, verifiedAt: 1, createdAt: -1 });
 otpSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 

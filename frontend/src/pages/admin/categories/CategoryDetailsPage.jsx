@@ -1,3 +1,4 @@
+// Category Details Page: displays category metadata and linked products
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Pencil, Trash2, ArrowLeft, Search, X } from 'lucide-react';
@@ -6,6 +7,7 @@ import axiosInstance from '@/api/axiosInstance';
 import './CategoryDetailsPage.css';
 
 export default function CategoryDetails() {
+  // --- State ---
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -17,6 +19,7 @@ export default function CategoryDetails() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
+  // --- Effects ---
   useEffect(() => {
     let active = true;
     axiosInstance
@@ -40,6 +43,7 @@ export default function CategoryDetails() {
     };
   }, [id, appliedSearch]);
 
+  // --- Handlers ---
   const handleDelete = async () => {
     try {
       setDeleting(true);
@@ -53,11 +57,13 @@ export default function CategoryDetails() {
     }
   };
 
+  // --- Render ---
   if (loading) return <div style={{ fontSize: '12px', color: '#6b7280' }}>Loading category...</div>;
   if (!category) return <div style={{ fontSize: '12px', color: '#dc2626' }}>Category not found.</div>;
 
   return (
     <div className="cat-details-page">
+      {/* Header */}
       <div className="cat-details-top">
         <div>
           <div className="cat-details-title-group">
@@ -89,6 +95,7 @@ export default function CategoryDetails() {
         </div>
       </div>
 
+      {/* Metadata */}
       <div className="cat-meta-card">
         <div className="cat-meta-grid">
           <div className="cat-meta-box">
@@ -111,6 +118,7 @@ export default function CategoryDetails() {
         </div>
       </div>
 
+      {/* Linked Products */}
       <div className="categories-table-card">
         <div
           style={{
@@ -207,6 +215,7 @@ export default function CategoryDetails() {
         </div>
       </div>
 
+      {/* Modal */}
       {showDeleteModal && (
         <div
           className="block-modal-backdrop"

@@ -1,3 +1,5 @@
+// React Page: My Wallet (`WalletPage.jsx`)
+
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -8,11 +10,13 @@ import { setUser } from '@/redux/slices/authSlice';
 import './accountShared.css';
 
 export default function MyWallet() {
+  // --- Component State & Hooks ---
   const authUser = useSelector((state) => state.auth.user);
   const [profile, setProfile] = useState(authUser || null);
   const [loading, setLoading] = useState(!authUser);
   const dispatch = useDispatch();
 
+  // --- Load Data on Mount (useEffect) ---
   useEffect(() => {
     let active = true;
 
@@ -37,6 +41,7 @@ export default function MyWallet() {
     };
   }, [dispatch]);
 
+  // --- UI Render (JSX) ---
   if (loading) {
     return (
       <div className="account-page">
@@ -51,6 +56,7 @@ export default function MyWallet() {
 
   return (
     <div className="account-page">
+      {/* Page Header & Shop Link */}
       <div className="account-page-header">
         <div>
           <h1>My Wallet</h1>
@@ -62,6 +68,7 @@ export default function MyWallet() {
         </Link>
       </div>
 
+      {/* Wallet Balance & Benefits Card */}
       <div className="account-card">
         <div>
           <h2>Wallet Balance</h2>
@@ -90,6 +97,7 @@ export default function MyWallet() {
           </p>
         </div>
 
+        {/* Wallet Benefits Breakdown */}
         <div className="account-summary-grid">
           <div className="account-summary-box">
             <div className="account-summary-label">

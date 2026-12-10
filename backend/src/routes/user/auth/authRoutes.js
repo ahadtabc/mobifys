@@ -1,3 +1,5 @@
+// Auth Routes: customer authentication, token refresh, and Google SSO
+
 import express from 'express';
 import passport from 'passport';
 import {
@@ -18,6 +20,7 @@ import { resolveClientBaseUrl, resolveGoogleCallbackUrl } from '../../../config/
 
 const router = express.Router();
 
+// --- Email & Password Auth ---
 router.post('/signup', signupUser);
 router.post('/verify-signup-otp', verifySignupOtp);
 router.post('/resend-otp', resendUserOtp);
@@ -29,6 +32,7 @@ router.post('/reset-password', resetUserPassword);
 router.get('/me', protectUser, getUserMe);
 router.post('/logout', logoutUser);
 
+// --- Google OAuth ---
 router.get('/google', (req, res, next) => {
   const callbackURL = resolveGoogleCallbackUrl(req);
   return passport.authenticate('google', {

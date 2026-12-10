@@ -1,3 +1,5 @@
+// Deal Service: manage admin and storefront daily deals
+
 import mongoose from 'mongoose';
 import DealOfTheDay from '../../models/DealOfTheDay.js';
 import Product from '../../models/Product.js';
@@ -7,6 +9,8 @@ import ApiError from '../../utils/ApiError.js';
 const POPULATE_PRODUCT_SELECT =
   'name slug description highlights regularPrice salePrice discountPercentage images colorImages stock isListed isDeleted';
 const POPULATE_VARIANT_SELECT = 'color hex tier sku regularPrice salePrice discountPercentage stock';
+
+// --- Validation & Helpers ---
 
 const computeDiscountPercentage = (regularPrice, dealPrice) => {
   if (!regularPrice || regularPrice <= 0 || dealPrice >= regularPrice) {
@@ -117,6 +121,7 @@ const findPopulatedDealById = (id) =>
     .populate({ path: 'variantId', select: POPULATE_VARIANT_SELECT })
     .lean();
 
+// --- Admin Read ---
 export const listAdminDeals = async () => {
   const deals = await DealOfTheDay.find()
     .populate({ path: 'product', select: POPULATE_PRODUCT_SELECT })
@@ -127,12 +132,14 @@ export const listAdminDeals = async () => {
   return deals;
 };
 
+// --- Create Deal ---
 export const createAdminDeal = async (payload) => {
   const validated = await validateDealPayload(payload);
   const created = await DealOfTheDay.create(validated);
   return findPopulatedDealById(created._id);
 };
 
+// --- Update Deal ---
 export const updateAdminDeal = async (dealId, payload) => {
   const existing = await DealOfTheDay.findById(dealId);
   if (!existing) {
@@ -156,6 +163,7 @@ export const toggleAdminDealStatus = async (dealId) => {
   return findPopulatedDealById(deal._id);
 };
 
+// --- Delete Deal ---
 export const deleteAdminDeal = async (dealId) => {
   const deleted = await DealOfTheDay.findByIdAndDelete(dealId);
   if (!deleted) {
@@ -164,6 +172,7 @@ export const deleteAdminDeal = async (dealId) => {
   return deleted;
 };
 
+// --- Public Storefront ---
 export const listPublicDeals = async () => {
   const now = new Date();
   const deals = await DealOfTheDay.find({

@@ -1,3 +1,5 @@
+// Admin Forgot Password: four-step admin password recovery flow
+
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -20,6 +22,7 @@ import './adminAuth.css';
 import './AdminForgotPasswordPage.css';
 
 export default function AdminForgotPassword() {
+  // --- State ---
   const [step, setStep] = useState(1);
   const [verifiedEmail, setVerifiedEmail] = useState('');
   const [timer, setTimer] = useState(120);
@@ -49,12 +52,14 @@ export default function AdminForgotPassword() {
 
   const watchedOtp = useWatch({ control: otpForm.control, name: 'otp', defaultValue: '' });
 
+  // --- Effects ---
   useEffect(() => {
     if (step !== 2 || timer <= 0) return;
     const interval = setInterval(() => setTimer((prev) => prev - 1), 1000);
     return () => clearInterval(interval);
   }, [step, timer]);
 
+  // --- Handlers ---
   const sendOtpRequest = async (targetEmail) => {
     const cleanEmail = targetEmail.trim();
     const { data } = await axiosInstance.post('/admin/auth/forgot-password', {
@@ -112,8 +117,10 @@ export default function AdminForgotPassword() {
     }
   };
 
+  // --- Render ---
   return (
     <div className="admin-auth-page">
+      {/* Header */}
       <header className="admin-auth-header">
         <div className="admin-brand-icon">
           <img src={mobifysLogo} alt="Mobifys" />
@@ -126,6 +133,7 @@ export default function AdminForgotPassword() {
 
       <main className="admin-auth-main">
         <div className="admin-auth-card">
+          {/* Step 1: Request OTP */}
           {step === 1 && (
             <form
               onSubmit={emailForm.handleSubmit(onSendOtp, toastFirstFormError)}
@@ -178,6 +186,7 @@ export default function AdminForgotPassword() {
             </form>
           )}
 
+          {/* Step 2: Verify OTP */}
           {step === 2 && (
             <form
               onSubmit={otpForm.handleSubmit(onVerifyOtp, toastFirstFormError)}
@@ -242,6 +251,7 @@ export default function AdminForgotPassword() {
             </form>
           )}
 
+          {/* Step 3: Reset Password */}
           {step === 3 && (
             <form
               onSubmit={passwordForm.handleSubmit(onResetPassword, toastFirstFormError)}
@@ -346,6 +356,7 @@ export default function AdminForgotPassword() {
             </form>
           )}
 
+          {/* Step 4: Success */}
           {step === 4 && (
             <div className="success-step-box">
               <div className="success-badge-icon">

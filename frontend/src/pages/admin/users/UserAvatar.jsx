@@ -1,5 +1,8 @@
+// UserAvatar: render user profile photo or initials fallback
+
 import { useState } from 'react';
 
+// --- Helpers ---
 const getInitials = (name = '') =>
   name
     .trim()
@@ -10,11 +13,8 @@ const getInitials = (name = '') =>
     .toUpperCase()
     .slice(0, 2) || '?';
 
-/**
- * Renders a user's profile avatar with graceful initials fallback and
- * optional click-to-preview trigger when an image is available.
- */
 export default function UserAvatar({ user, size = 'sm', onPreview }) {
+  // --- State ---
   const [failedSrc, setFailedSrc] = useState('');
 
   const profileImage = user?.profileImage || '';
@@ -22,6 +22,7 @@ export default function UserAvatar({ user, size = 'sm', onPreview }) {
   const initials = getInitials(user?.name);
   const isLarge = size === 'lg';
 
+  // --- Render ---
   if (hasImage) {
     return (
       <button

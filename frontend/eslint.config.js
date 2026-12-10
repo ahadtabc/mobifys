@@ -1,9 +1,12 @@
+// Linter Configuration File (ESLint v9 Flat Config)
+
 import js from '@eslint/js'
 import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
+// --- ESLint Rules & Ignored Folders ---
 export default defineConfig([
   globalIgnores(['dist']),
   {

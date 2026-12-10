@@ -1,3 +1,5 @@
+// Beginner-friendly summary: — This page provides the 5-step Admin form to create a new...
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -24,6 +26,7 @@ import { getSwatchColor } from '@/utils/colorSwatches';
 import '@/styles/adminForm.css';
 import './ProductFormPage.css';
 
+// --- Helper Functions (Variant Keys, Tier Weight & Auto-SKU) ---
 const makeComboKey = (color = '', tier = '') =>
   `${String(color).trim().toLowerCase()}::${String(tier).trim().toLowerCase()}`;
 
@@ -64,6 +67,7 @@ const buildAutoVariantSku = (baseSku = '', color = '', tier = '', usedSet = new 
 };
 
 export default function ProductFormPage() {
+  // --- Component State, Refs & Route Params ---
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
@@ -111,6 +115,7 @@ export default function ProductFormPage() {
   const draggedSlotIdRef = useRef(null);
   const galleryRef = useRef([]);
 
+  // --- Blob URL Cleanup & React Hook Form Setup ---
   useEffect(() => {
     galleryRef.current = gallery;
   }, [gallery]);
@@ -157,6 +162,7 @@ export default function ProductFormPage() {
   const watchedIsListed = useWatch({ control, name: 'isListed', defaultValue: true });
   const watchedIsFeatured = useWatch({ control, name: 'isFeatured', defaultValue: false });
 
+  // --- Load Data on Mount (useEffect) ---
   useEffect(() => {
     axiosInstance
       .get('/admin/categories', { params: { limit: 100 } })
@@ -312,6 +318,7 @@ export default function ProductFormPage() {
       .finally(() => setLoadingData(false));
   }, [id, isEdit, reset, navigate]);
 
+  // --- Derived State & Variant Matrix Calculations (useMemo) ---
   const sortedTierOptions = useMemo(() => {
     const activeDefault =
       tierOptions.find((t) => t.name.toLowerCase() === defaultTierName.toLowerCase())?.name ||
@@ -460,6 +467,7 @@ export default function ProductFormPage() {
     return summary;
   }, [sortedTierOptions, variantCombinations]);
 
+  // --- Event Handlers (Colors, Tiers, Images, Matrix & Form Submit) ---
   const nextSeq = () => {
     seqRef.current += 1;
     return seqRef.current;
@@ -1207,6 +1215,7 @@ export default function ProductFormPage() {
     }
   };
 
+  // --- UI Render (JSX) ---
   if (loadingData) {
     return <div style={{ fontSize: '12px', color: '#6b7280' }}>Loading product...</div>;
   }

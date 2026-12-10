@@ -1,3 +1,5 @@
+// Vacuums Scene: 3D clean-air studio carousel for vacuum products
+
 import * as THREE from 'three';
 import {
   bindCarouselInteractions,
@@ -6,6 +8,7 @@ import {
   wrapOffset,
 } from './sceneUtils';
 
+// --- Shaders ---
 const VACUUM_VERTEX_SHADER = `
   varying vec2 vUv;
   void main() {
@@ -41,7 +44,6 @@ const VACUUM_FRAGMENT_SHADER = `
   }
 `;
 
-// Architectural clean-air studio aura with soft concentric sonic/breeze light ripples
 const AURA_FRAGMENT_SHADER = `
   uniform float uTime;
   uniform float uPulse;
@@ -73,7 +75,6 @@ const AURA_FRAGMENT_SHADER = `
   }
 `;
 
-// Subtle swirling clean-air micro-motes unique to Vacuums
 const BREEZE_MOTE_VERTEX_SHADER = `
   attribute float aScale;
   attribute float aPhase;
@@ -105,11 +106,7 @@ const BREEZE_MOTE_FRAGMENT_SHADER = `
   }
 `;
 
-/**
- * Flood-fills exterior near-white background when needed, trims empty margin
- * tightly around the product, and normalizes all vacuums onto a bottom-grounded
- * 900x900 canvas so tall omni stations and compact docks align seamlessly.
- */
+// --- Cutout Helper ---
 function buildExteriorCutoutTexture(sourceImage) {
   const srcW = sourceImage.naturalWidth || sourceImage.width;
   const srcH = sourceImage.naturalHeight || sourceImage.height;
@@ -130,7 +127,6 @@ function buildExteriorCutoutTexture(sourceImage) {
   const imgData = workCtx.getImageData(0, 0, w, h);
   const data = imgData.data;
 
-  // Skip white flood-fill for already-transparent studio PNG cutouts
   const cornerIdx = [0, w - 1, (h - 1) * w, h * w - 1];
   const hasTransparentCorners = cornerIdx.every((idx) => data[idx * 4 + 3] < 24);
 
@@ -207,7 +203,6 @@ function buildExteriorCutoutTexture(sourceImage) {
     workCtx.putImageData(imgData, 0, 0);
   }
 
-  // Locate tight non-transparent bounding box for consistent size and grounding
   let minX = w;
   let minY = h;
   let maxX = -1;
@@ -262,10 +257,7 @@ function buildExteriorCutoutTexture(sourceImage) {
   return cutoutTexture;
 }
 
-/**
- * Mounts the architectural clean-air studio 3D Vacuums gallery scene
- * (matching Humanoids' clean studio aesthetic without floating 3D geometric props).
- */
+// --- Scene Setup ---
 export function createVacuumsScene({
   host,
   containerEl,
@@ -290,6 +282,7 @@ export function createVacuumsScene({
   stageGroup.position.set(isNarrow ? 0 : 1.02, isNarrow ? -0.14 : 0.04, 0);
   scene.add(stageGroup);
 
+  // --- Aura & Particles ---
   const auraGeo = new THREE.PlaneGeometry(7.6, 5.4);
   const auraMat = new THREE.ShaderMaterial({
     vertexShader: VACUUM_VERTEX_SHADER,
@@ -331,6 +324,7 @@ export function createVacuumsScene({
   const motes = new THREE.Points(moteGeo, moteMat);
   stageGroup.add(motes);
 
+  // --- Product Cards ---
   const loader = new THREE.TextureLoader();
   const cardGeometry = new THREE.PlaneGeometry(2.55, 2.55);
   const texturesToDispose = new Set();
@@ -378,6 +372,7 @@ export function createVacuumsScene({
     vacuumMeshes.push(mesh);
   });
 
+  // --- Controls & Resize ---
   const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
   let continuousPos = targetStepRef.current;
 
@@ -421,6 +416,7 @@ export function createVacuumsScene({
   });
   resizeObserver.observe(host);
 
+  // --- Animation Loop ---
   const clock = new THREE.Clock();
   let frameId = 0;
 
@@ -479,6 +475,7 @@ export function createVacuumsScene({
 
   animate();
 
+  // --- Cleanup ---
   return () => {
     isDisposed = true;
     cancelAnimationFrame(frameId);
