@@ -7,7 +7,7 @@ import Variant from '../../models/Variant.js';
 import ApiError from '../../utils/ApiError.js';
 
 const POPULATE_PRODUCT_SELECT =
-  'name slug description highlights regularPrice salePrice discountPercentage images colorImages stock isListed isDeleted';
+  'name slug description highlights category regularPrice salePrice discountPercentage images colorImages stock isListed isDeleted';
 const POPULATE_VARIANT_SELECT = 'color hex tier sku regularPrice salePrice discountPercentage stock';
 
 // --- Validation & Helpers ---
@@ -180,12 +180,23 @@ export const listPublicDeals = async () => {
     endsAt: { $gt: now },
     $or: [{ startsAt: null }, { startsAt: { $lte: now } }],
   })
-    .populate({ path: 'product', select: POPULATE_PRODUCT_SELECT })
+    .populate({
+      path: 'product',
+      select: POPULATE_PRODUCT_SELECT,
+      populate: { path: 'category', select: 'isListed isBlocked isDeleted' },
+    })
     .populate({ path: 'variantId', select: POPULATE_VARIANT_SELECT })
     .sort({ sortOrder: 1, createdAt: -1 })
     .lean();
 
   return deals.filter(
-    (deal) => deal.product && !deal.product.isDeleted && deal.product.isListed
+    (deal) =>
+      deal.product &&
+      !deal.product.isDeleted &&
+      deal.product.isListed &&
+      deal.product.category &&
+      !deal.product.category.isDeleted &&
+      deal.product.category.isListed &&
+      !deal.product.category.isBlocked
   );
 };

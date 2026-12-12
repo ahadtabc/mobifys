@@ -53,6 +53,48 @@
   background-color: var(--danger-bg);
 }
 
+.btn-cat-unblock-outline {
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid #bbf7d0;
+  background-color: #ffffff;
+  color: var(--success-text);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-cat-unblock-outline:hover:not(:disabled) {
+  background-color: var(--success-bg);
+}
+
+.cat-details-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cat-details-status-pill.active {
+  background-color: var(--success-bg);
+  color: var(--success-text);
+}
+
+.cat-details-status-pill.inactive {
+  background-color: #f3f4f6;
+  color: var(--text-muted);
+}
+
+.cat-details-status-pill.blocked {
+  background-color: var(--danger-bg);
+  color: var(--danger-text);
+}
+
 .cat-meta-card {
   background-color: #ffffff;
   border: 1px solid var(--border-color);

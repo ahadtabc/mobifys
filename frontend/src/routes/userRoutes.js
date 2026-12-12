@@ -14,6 +14,7 @@ const PrivacyPolicyPage = lazy(
   () => import('@/pages/shared/PrivacyPolicyPage')
 );
 const TermsPage = lazy(() => import('@/pages/shared/TermsPage'));
+const NotFoundPage = lazy(() => import('@/pages/shared/NotFoundPage'));
 
 // --- Storefront & Account Route Configuration ---
 export const userRouteConfig = {
@@ -136,7 +137,8 @@ export const userRouteConfig = {
       ],
     },
 
-    // User Fallback
-    { path: '*', element: createElement(Navigate, { to: '/', replace: true }) },
+    // 404 Page & Invalid URL Redirect
+    { path: '404', Component: NotFoundPage },
+    { path: '*', element: createElement(Navigate, { to: '/404', replace: true }) },
   ],
 };

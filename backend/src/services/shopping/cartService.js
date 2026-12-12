@@ -76,7 +76,7 @@ const buildCartPayload = async (userId) => {
         'name slug sku brand category regularPrice salePrice discountPercentage stock maxOrderQuantity images variants isListed isDeleted',
       populate: {
         path: 'category',
-        select: 'name slug isListed isDeleted',
+        select: 'name slug isListed isBlocked isDeleted',
       },
     })
     .lean();
@@ -110,7 +110,7 @@ const buildCartPayload = async (userId) => {
     const p = productMap.get(String(item.product._id)) || item.product;
       const metrics = resolveItemMetrics(p, item.selectedColor, item.selectedTier);
       const isCategoryActive = Boolean(
-        p.category && !p.category.isDeleted && p.category.isListed
+        p.category && !p.category.isDeleted && p.category.isListed && !p.category.isBlocked
       );
       const isAvailable = Boolean(!p.isDeleted && p.isListed && isCategoryActive);
       const isOutOfStock = !isAvailable || metrics.stock <= 0;
@@ -185,7 +185,7 @@ export const addItemToCart = async ({
   const addQty = Math.max(1, parseInt(quantity, 10) || 1);
 
   const rawProduct = await Product.findById(productId)
-    .populate('category', 'isListed isDeleted')
+    .populate('category', 'isListed isBlocked isDeleted')
     .lean();
   const product = await attachVariantsToProduct(rawProduct);
 
@@ -195,7 +195,8 @@ export const addItemToCart = async ({
     !product.isListed ||
     !product.category ||
     product.category.isDeleted ||
-    !product.category.isListed
+    !product.category.isListed ||
+    product.category.isBlocked
   ) {
     throw new ApiError(410, 'This product is currently unavailable or unlisted', {
       code: 'PRODUCT_UNAVAILABLE',
@@ -292,7 +293,7 @@ export const updateCartItemQuantity = async ({ userId, productId, action, quanti
   }
 
   const rawProduct = await Product.findById(productId)
-    .populate('category', 'isListed isDeleted')
+    .populate('category', 'isListed isBlocked isDeleted')
     .lean();
   const product = await attachVariantsToProduct(rawProduct);
 
@@ -302,7 +303,8 @@ export const updateCartItemQuantity = async ({ userId, productId, action, quanti
     !product.isListed ||
     !product.category ||
     product.category.isDeleted ||
-    !product.category.isListed
+    !product.category.isListed ||
+    product.category.isBlocked
   ) {
     throw new ApiError(410, 'This product is no longer available. Please remove it from your cart.', {
       code: 'PRODUCT_UNAVAILABLE',

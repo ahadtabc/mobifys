@@ -26,6 +26,17 @@ import { getSwatchColor } from '@/utils/colorSwatches';
 import '@/styles/adminForm.css';
 import './ProductFormPage.css';
 
+// --- Validation Constants & Helpers ---
+const NO_SPECIAL_CHARS_REGEX = /^[A-Za-z0-9\s]+$/;
+const SKU_REGEX = /^[A-Za-z0-9-]+$/;
+const WHOLE_NUMBER_REGEX = /^\d+$/;
+const POSITIVE_PRICE_REGEX = /^\d+(?:\.\d{1,2})?$/;
+
+const hasNoSpecialChars = (value = '') => {
+  const trimmed = String(value).trim();
+  return /[A-Za-z0-9]/.test(trimmed) && NO_SPECIAL_CHARS_REGEX.test(trimmed);
+};
+
 // --- Helper Functions (Variant Keys, Tier Weight & Auto-SKU) ---
 const makeComboKey = (color = '', tier = '') =>
   `${String(color).trim().toLowerCase()}::${String(tier).trim().toLowerCase()}`;
@@ -105,6 +116,7 @@ export default function ProductFormPage() {
 
   // Step 04: Variant Matrix keyed by `${color}::${tier}`
   const [variantMatrix, setVariantMatrix] = useState({});
+  const [variantCellErrors, setVariantCellErrors] = useState({});
   const [tierQuickPricing, setTierQuickPricing] = useState({});
   // Step 05: Per-tier descriptions keyed by tier.toLowerCase()
   const [tierDescriptions, setTierDescriptions] = useState({});
@@ -136,6 +148,8 @@ export default function ProductFormPage() {
     handleSubmit,
     reset,
     setValue,
+    getValues,
+    trigger,
     formState: { errors, isSubmitting },
   } = useForm({
     defaultValues: {
@@ -475,9 +489,13 @@ export default function ProductFormPage() {
 
   // --- Color Option handlers (Add / Edit / Drag & Drop Reorder / Remove) ---
   const addColorOption = (nameInput, hexInput = '') => {
-    const cleanName = String(nameInput || '').trim();
+    const cleanName = String(nameInput || '').trim().replace(/\s+/g, ' ');
     if (!cleanName) {
       toast.error('Please enter a color name');
+      return;
+    }
+    if (!hasNoSpecialChars(cleanName)) {
+      toast.error('Color name cannot contain special characters');
       return;
     }
     const alreadyExists = colorOptions.some(
@@ -512,9 +530,13 @@ export default function ProductFormPage() {
   };
 
   const saveEditColor = (targetCol) => {
-    const cleanName = editingColorName.trim();
+    const cleanName = editingColorName.trim().replace(/\s+/g, ' ');
     if (!cleanName) {
       toast.error('Color name cannot be empty');
+      return;
+    }
+    if (!hasNoSpecialChars(cleanName)) {
+      toast.error('Color name cannot contain special characters');
       return;
     }
     const duplicate = colorOptions.some(
@@ -661,9 +683,13 @@ export default function ProductFormPage() {
 
   // --- Configuration Tier handlers (Add / Edit / Auto-Default) ---
   const addTierOption = (tierInput) => {
-    const cleanName = String(tierInput || '').trim();
+    const cleanName = String(tierInput || '').trim().replace(/\s+/g, ' ');
     if (!cleanName) {
       toast.error('Please enter a configuration tier name');
+      return;
+    }
+    if (!hasNoSpecialChars(cleanName)) {
+      toast.error('Configuration tier name cannot contain special characters');
       return;
     }
     if (tierOptions.some((t) => t.name.toLowerCase() === cleanName.toLowerCase())) {
@@ -690,9 +716,13 @@ export default function ProductFormPage() {
   };
 
   const saveEditTier = (targetTier) => {
-    const cleanName = editingTierName.trim();
+    const cleanName = editingTierName.trim().replace(/\s+/g, ' ');
     if (!cleanName) {
       toast.error('Tier name cannot be empty');
+      return;
+    }
+    if (!hasNoSpecialChars(cleanName)) {
+      toast.error('Configuration tier name cannot contain special characters');
       return;
     }
     const duplicate = tierOptions.some(
@@ -954,7 +984,26 @@ export default function ProductFormPage() {
   };
 
   // --- Variant Matrix pricing & SKU handlers ---
+  const clearVariantCellError = (key, field) => {
+    setVariantCellErrors((prev) => {
+      if (!prev[key]?.[field]) return prev;
+      const nextRow = { ...prev[key] };
+      delete nextRow[field];
+      const next = { ...prev };
+      if (Object.keys(nextRow).length === 0) {
+        delete next[key];
+      } else {
+        next[key] = nextRow;
+      }
+      return next;
+    });
+  };
+
   const handleUpdateVariantCell = (key, field, value) => {
+    clearVariantCellError(key, field);
+    if (field === 'regularPrice') {
+      clearVariantCellError(key, 'salePrice');
+    }
     setVariantMatrix((prev) => {
       const current = prev[key] || {
         regularPrice: '',
@@ -993,6 +1042,10 @@ export default function ProductFormPage() {
       const next = { ...prev };
       variantCombinations.forEach((row) => {
         if (row.tier.toLowerCase() !== tierKey) return;
+        clearVariantCellError(row.key, field);
+        if (field === 'regularPrice') {
+          clearVariantCellError(row.key, 'salePrice');
+        }
         const current = next[row.key] || {
           regularPrice: row.regularPrice ?? '',
           salePrice: row.salePrice ?? '',
@@ -1030,18 +1083,29 @@ export default function ProductFormPage() {
       return;
     }
 
+    for (const col of colorOptions) {
+      if (!hasNoSpecialChars(col.name)) {
+        toast.error(`Color "${col.name}" cannot contain special characters`);
+        return;
+      }
+    }
+
+    for (const tier of sortedTierOptions) {
+      if (!hasNoSpecialChars(tier.name)) {
+        toast.error(`Tier "${tier.name}" cannot contain special characters`);
+        return;
+      }
+    }
+
     if (gallery.length < 3) {
       toast.error('Please upload and crop at least 3 total product images');
       return;
     }
 
-    let baseRegularPrice = Number(values.regularPrice);
-    let baseSalePrice = Number(values.salePrice);
-    let baseStockNum = Number(values.stock);
-    let baseMaxQtyNum =
-      values.maxOrderQuantity !== undefined && values.maxOrderQuantity !== ''
-        ? Number(values.maxOrderQuantity)
-        : 5;
+    let baseRegularPrice;
+    let baseSalePrice;
+    let baseStockNum;
+    let baseMaxQtyNum;
     const variantsPayload = [];
 
     if (hasVariantOptions) {
@@ -1052,44 +1116,89 @@ export default function ProductFormPage() {
           )?.key) ||
         variantCombinations[0]?.key;
 
+      const nextVariantErrors = {};
+      let firstVariantErrorMsg = '';
+
+      const recordVariantError = (key, field, msg) => {
+        if (!nextVariantErrors[key]) nextVariantErrors[key] = {};
+        if (!nextVariantErrors[key][field]) nextVariantErrors[key][field] = msg;
+        if (!firstVariantErrorMsg) firstVariantErrorMsg = msg;
+      };
+
       for (const row of variantCombinations) {
-        const regPrice = Number(row.regularPrice);
-        const sPrice = Number(row.salePrice);
-        const rowStock = row.stock === '' ? NaN : Number(row.stock);
-        const rowMaxQty = row.maxOrderQuantity === '' ? NaN : Number(row.maxOrderQuantity);
+        const regStr = String(row.regularPrice ?? '').trim();
+        const saleStr = String(row.salePrice ?? '').trim();
+        const stockStr = String(row.stock ?? '').trim();
+        const maxQtyStr = String(row.maxOrderQuantity ?? '').trim();
+        const skuStr = String(row.sku ?? '').trim().toUpperCase();
         const label = [row.color, row.tier].filter(Boolean).join(' · ');
 
+        const regPrice = POSITIVE_PRICE_REGEX.test(regStr) ? Number(regStr) : NaN;
+        const sPrice = POSITIVE_PRICE_REGEX.test(saleStr) ? Number(saleStr) : NaN;
+        const rowStock = WHOLE_NUMBER_REGEX.test(stockStr) ? Number(stockStr) : NaN;
+        const rowMaxQty =
+          maxQtyStr === '' ? 5 : WHOLE_NUMBER_REGEX.test(maxQtyStr) ? Number(maxQtyStr) : NaN;
+
         if (!Number.isFinite(regPrice) || regPrice <= 0) {
-          toast.error(`${label}: Base MRP / Original Price must be greater than ₹0`);
-          return;
+          recordVariantError(
+            row.key,
+            'regularPrice',
+            `${label}: MRP must be a valid number greater than ₹0`
+          );
         }
         if (!Number.isFinite(sPrice) || sPrice <= 0) {
-          toast.error(`${label}: Base Sale / Offer Price must be greater than ₹0`);
-          return;
-        }
-        if (sPrice > regPrice) {
-          toast.error(`${label}: Base Sale Price cannot exceed Base MRP`);
-          return;
+          recordVariantError(
+            row.key,
+            'salePrice',
+            `${label}: Selling price must be a valid number greater than ₹0`
+          );
+        } else if (Number.isFinite(regPrice) && regPrice > 0 && sPrice > regPrice) {
+          recordVariantError(
+            row.key,
+            'salePrice',
+            `${label}: Selling price cannot be greater than MRP`
+          );
         }
         if (!Number.isInteger(rowStock) || rowStock < 0) {
-          toast.error(`${label}: Default Stock Quantity must be 0 or a positive whole number`);
-          return;
+          recordVariantError(
+            row.key,
+            'stock',
+            `${label}: Stock quantity must be 0 or a positive whole number`
+          );
         }
         if (!Number.isInteger(rowMaxQty) || rowMaxQty < 1 || rowMaxQty > 20) {
-          toast.error(`${label}: Max Qty Per Order must be a whole number between 1 and 20`);
-          return;
+          recordVariantError(
+            row.key,
+            'maxOrderQuantity',
+            `${label}: Max Qty Per Order must be a whole number between 1 and 20`
+          );
+        }
+        if (skuStr && !SKU_REGEX.test(skuStr)) {
+          recordVariantError(
+            row.key,
+            'sku',
+            `${label}: Variant SKU cannot contain special characters`
+          );
         }
 
-        variantsPayload.push({
-          color: row.color,
-          tier: row.tier,
-          sku: row.sku.trim().toUpperCase(),
-          regularPrice: regPrice,
-          salePrice: sPrice,
-          stock: rowStock,
-          maxOrderQuantity: rowMaxQty,
-          isFeatured: row.key === primaryKey,
-        });
+        if (!nextVariantErrors[row.key]) {
+          variantsPayload.push({
+            color: row.color,
+            tier: row.tier,
+            sku: skuStr,
+            regularPrice: regPrice,
+            salePrice: sPrice,
+            stock: rowStock,
+            maxOrderQuantity: rowMaxQty,
+            isFeatured: row.key === primaryKey,
+          });
+        }
+      }
+
+      setVariantCellErrors(nextVariantErrors);
+      if (firstVariantErrorMsg) {
+        toast.error(firstVariantErrorMsg);
+        return;
       }
 
       const defaultVariant =
@@ -1099,7 +1208,18 @@ export default function ProductFormPage() {
       baseStockNum = defaultVariant.stock;
       baseMaxQtyNum = defaultVariant.maxOrderQuantity;
     } else {
-      if (values.stock === '' || !Number.isInteger(baseStockNum) || baseStockNum < 0) {
+      const regStr = String(values.regularPrice ?? '').trim();
+      const saleStr = String(values.salePrice ?? '').trim();
+      const stockStr = String(values.stock ?? '').trim();
+      const maxQtyStr = String(values.maxOrderQuantity ?? '').trim();
+
+      baseRegularPrice = POSITIVE_PRICE_REGEX.test(regStr) ? Number(regStr) : NaN;
+      baseSalePrice = POSITIVE_PRICE_REGEX.test(saleStr) ? Number(saleStr) : NaN;
+      baseStockNum = WHOLE_NUMBER_REGEX.test(stockStr) ? Number(stockStr) : NaN;
+      baseMaxQtyNum =
+        maxQtyStr === '' ? 5 : WHOLE_NUMBER_REGEX.test(maxQtyStr) ? Number(maxQtyStr) : NaN;
+
+      if (!Number.isInteger(baseStockNum) || baseStockNum < 0) {
         toast.error('Default stock quantity must be 0 or a positive whole number');
         return;
       }
@@ -1116,7 +1236,7 @@ export default function ProductFormPage() {
         return;
       }
       if (baseSalePrice > baseRegularPrice) {
-        toast.error('Sale price cannot exceed Regular price (MRP)');
+        toast.error('Selling price cannot be greater than MRP');
         return;
       }
     }
@@ -1258,12 +1378,19 @@ export default function ProductFormPage() {
               <input
                 id="prod-name"
                 type="text"
-                maxLength={120}
                 placeholder="e.g. Tesla Optimus Gen 2"
                 className={`cat-input ${errors.name ? 'has-error' : ''}`}
                 {...register('name', {
-                  required: 'Product name is required',
-                  minLength: { value: 2, message: 'Minimum 2 characters required' },
+                  validate: (value) => {
+                    const clean = String(value || '').trim().replace(/\s+/g, ' ');
+                    if (!clean) return 'Product name is required';
+                    if (clean.length < 2) return 'Product name must be at least 2 characters';
+                    if (clean.length > 120) return 'Product name must not exceed 120 characters';
+                    if (!hasNoSpecialChars(clean)) {
+                      return 'Product name cannot contain special characters';
+                    }
+                    return true;
+                  },
                 })}
               />
               {errors.name && <p className="field-error-text">{errors.name.message}</p>}
@@ -1276,9 +1403,20 @@ export default function ProductFormPage() {
                   id="prod-sku"
                   type="text"
                   placeholder="Optional SKU / Model Code"
-                  className="cat-input"
-                  {...register('sku')}
+                  className={`cat-input ${errors.sku ? 'has-error' : ''}`}
+                  {...register('sku', {
+                    validate: (value) => {
+                      const clean = String(value || '').trim();
+                      if (!clean) return true;
+                      if (clean.length > 40) return 'SKU must not exceed 40 characters';
+                      if (!SKU_REGEX.test(clean)) {
+                        return 'SKU can only contain letters, numbers, and hyphens';
+                      }
+                      return true;
+                    },
+                  })}
                 />
+                {errors.sku && <p className="field-error-text">{errors.sku.message}</p>}
               </div>
 
               <div className="cat-field">
@@ -1287,9 +1425,21 @@ export default function ProductFormPage() {
                   id="prod-brand"
                   type="text"
                   placeholder="e.g. Tesla, Robolta"
-                  className="cat-input"
-                  {...register('brand')}
+                  className={`cat-input ${errors.brand ? 'has-error' : ''}`}
+                  {...register('brand', {
+                    validate: (value) => {
+                      const clean = String(value || '').trim().replace(/\s+/g, ' ');
+                      if (!clean) return true;
+                      if (clean.length < 2) return 'Brand must be at least 2 characters';
+                      if (clean.length > 60) return 'Brand must not exceed 60 characters';
+                      if (!hasNoSpecialChars(clean)) {
+                        return 'Brand cannot contain special characters';
+                      }
+                      return true;
+                    },
+                  })}
                 />
+                {errors.brand && <p className="field-error-text">{errors.brand.message}</p>}
               </div>
             </div>
           </div>
@@ -1882,13 +2032,19 @@ export default function ProductFormPage() {
                   <label htmlFor="prod-stock">Default Stock Quantity *</label>
                   <input
                     id="prod-stock"
-                    type="number"
-                    min="0"
-                    step="1"
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="e.g. 10"
                     className={`cat-input ${errors.stock ? 'has-error' : ''}`}
                     {...register('stock', {
-                      required: 'Stock quantity is required',
-                      min: { value: 0, message: 'Stock cannot be negative' },
+                      validate: (value) => {
+                        const clean = String(value ?? '').trim();
+                        if (!clean) return 'Stock quantity is required';
+                        if (!WHOLE_NUMBER_REGEX.test(clean)) {
+                          return 'Stock must be a non-negative whole number (no special characters)';
+                        }
+                        return true;
+                      },
                     })}
                   />
                   {errors.stock && <p className="field-error-text">{errors.stock.message}</p>}
@@ -1898,12 +2054,28 @@ export default function ProductFormPage() {
                   <label htmlFor="prod-max-qty">Max Qty Per Order</label>
                   <input
                     id="prod-max-qty"
-                    type="number"
-                    min="1"
-                    max="20"
-                    className="cat-input"
-                    {...register('maxOrderQuantity')}
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="1 to 20"
+                    className={`cat-input ${errors.maxOrderQuantity ? 'has-error' : ''}`}
+                    {...register('maxOrderQuantity', {
+                      validate: (value) => {
+                        const clean = String(value ?? '').trim();
+                        if (!clean) return true;
+                        if (!WHOLE_NUMBER_REGEX.test(clean)) {
+                          return 'Max qty must be a whole number between 1 and 20';
+                        }
+                        const num = Number(clean);
+                        if (num < 1 || num > 20) {
+                          return 'Max qty per order must be between 1 and 20';
+                        }
+                        return true;
+                      },
+                    })}
                   />
+                  {errors.maxOrderQuantity && (
+                    <p className="field-error-text">{errors.maxOrderQuantity.message}</p>
+                  )}
                 </div>
               </div>
 
@@ -1912,14 +2084,24 @@ export default function ProductFormPage() {
                   <label htmlFor="prod-mrp">Base MRP / Original Price (₹) *</label>
                   <input
                     id="prod-mrp"
-                    type="number"
-                    min="1"
-                    step="1"
+                    type="text"
+                    inputMode="decimal"
                     placeholder="Enter MRP"
                     className={`cat-input ${errors.regularPrice ? 'has-error' : ''}`}
                     {...register('regularPrice', {
-                      required: 'Regular price (MRP) is required',
-                      min: { value: 1, message: 'Price must be greater than 0' },
+                      validate: (value) => {
+                        const clean = String(value ?? '').trim();
+                        if (!clean) return 'Regular price (MRP) is required';
+                        if (!POSITIVE_PRICE_REGEX.test(clean) || Number(clean) <= 0) {
+                          return 'MRP must be a valid number greater than 0';
+                        }
+                        return true;
+                      },
+                      onChange: () => {
+                        if (String(getValues('salePrice') ?? '').trim()) {
+                          trigger('salePrice');
+                        }
+                      },
                     })}
                   />
                   {errors.regularPrice && (
@@ -1931,14 +2113,25 @@ export default function ProductFormPage() {
                   <label htmlFor="prod-sale">Base Sale / Offer Price (₹) *</label>
                   <input
                     id="prod-sale"
-                    type="number"
-                    min="1"
-                    step="1"
+                    type="text"
+                    inputMode="decimal"
                     placeholder="Enter sale price"
                     className={`cat-input ${errors.salePrice ? 'has-error' : ''}`}
                     {...register('salePrice', {
-                      required: 'Sale price is required',
-                      min: { value: 1, message: 'Sale price must be greater than 0' },
+                      validate: (value) => {
+                        const clean = String(value ?? '').trim();
+                        if (!clean) return 'Selling price is required';
+                        if (!POSITIVE_PRICE_REGEX.test(clean) || Number(clean) <= 0) {
+                          return 'Selling price must be greater than 0';
+                        }
+                        const mrpClean = String(getValues('regularPrice') ?? '').trim();
+                        if (POSITIVE_PRICE_REGEX.test(mrpClean) && Number(mrpClean) > 0) {
+                          if (Number(clean) > Number(mrpClean)) {
+                            return 'Selling price cannot be greater than MRP';
+                          }
+                        }
+                        return true;
+                      },
                     })}
                   />
                   {errors.salePrice && (
@@ -1983,8 +2176,8 @@ export default function ProductFormPage() {
                           <label className="prod-mini-field">
                             <span>MRP (₹)</span>
                             <input
-                              type="number"
-                              min="1"
+                              type="text"
+                              inputMode="decimal"
                               {...getQuickFieldProps('regularPrice', 'Set MRP for all')}
                               onChange={(e) =>
                                 handleTierQuickPriceChange(
@@ -1998,8 +2191,8 @@ export default function ProductFormPage() {
                           <label className="prod-mini-field">
                             <span>Offer Price (₹)</span>
                             <input
-                              type="number"
-                              min="1"
+                              type="text"
+                              inputMode="decimal"
                               {...getQuickFieldProps('salePrice', 'Set offer price')}
                               onChange={(e) =>
                                 handleTierQuickPriceChange(
@@ -2013,9 +2206,8 @@ export default function ProductFormPage() {
                           <label className="prod-mini-field">
                             <span>Stock Qty</span>
                             <input
-                              type="number"
-                              min="0"
-                              step="1"
+                              type="text"
+                              inputMode="numeric"
                               {...getQuickFieldProps('stock', 'Set stock qty')}
                               onChange={(e) =>
                                 handleTierQuickPriceChange(
@@ -2029,10 +2221,8 @@ export default function ProductFormPage() {
                           <label className="prod-mini-field">
                             <span>Max Qty Per Order</span>
                             <input
-                              type="number"
-                              min="1"
-                              max="20"
-                              step="1"
+                              type="text"
+                              inputMode="numeric"
                               {...getQuickFieldProps('maxOrderQuantity', 'Set max qty')}
                               onChange={(e) =>
                                 handleTierQuickPriceChange(
@@ -2064,110 +2254,113 @@ export default function ProductFormPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {variantCombinations.map((row) => (
-                      <tr key={row.key}>
-                        {colorOptions.length > 0 && (
-                          <td>
-                            <div className="prod-variant-label-cell">
-                              {row.color ? (
-                                <>
-                                  <span
-                                    className="prod-swatch-dot"
-                                    style={{ backgroundColor: row.hex }}
-                                  />
-                                  <strong>{row.color}</strong>
-                                </>
+                    {variantCombinations.map((row) => {
+                      const rowErrors = variantCellErrors[row.key] || {};
+                      return (
+                        <tr key={row.key}>
+                          {colorOptions.length > 0 && (
+                            <td>
+                              <div className="prod-variant-label-cell">
+                                {row.color ? (
+                                  <>
+                                    <span
+                                      className="prod-swatch-dot"
+                                      style={{ backgroundColor: row.hex }}
+                                    />
+                                    <strong>{row.color}</strong>
+                                  </>
+                                ) : (
+                                  <span className="prod-variant-empty">—</span>
+                                )}
+                              </div>
+                            </td>
+                          )}
+                          {sortedTierOptions.length > 0 && (
+                            <td>
+                              {row.tier ? (
+                                <span className="prod-tier-pill">{row.tier}</span>
                               ) : (
                                 <span className="prod-variant-empty">—</span>
                               )}
-                            </div>
-                          </td>
-                        )}
-                        {sortedTierOptions.length > 0 && (
+                            </td>
+                          )}
                           <td>
-                            {row.tier ? (
-                              <span className="prod-tier-pill">{row.tier}</span>
-                            ) : (
-                              <span className="prod-variant-empty">—</span>
-                            )}
-                          </td>
-                        )}
-                        <td>
-                          <input
-                            type="number"
-                            min="1"
-                            step="1"
-                            placeholder="Enter MRP"
-                            value={row.regularPrice}
-                            onChange={(e) =>
-                              handleUpdateVariantCell(row.key, 'regularPrice', e.target.value)
-                            }
-                            className="prod-table-input"
-                          />
-                        </td>
-                        <td>
-                          <input
-                            type="number"
-                            min="1"
-                            step="1"
-                            placeholder="Enter price"
-                            value={row.salePrice}
-                            onChange={(e) =>
-                              handleUpdateVariantCell(row.key, 'salePrice', e.target.value)
-                            }
-                            className="prod-table-input"
-                          />
-                        </td>
-                        <td>
-                          <input
-                            type="number"
-                            min="0"
-                            step="1"
-                            placeholder="10"
-                            value={row.stock}
-                            onChange={(e) =>
-                              handleUpdateVariantCell(row.key, 'stock', e.target.value)
-                            }
-                            className="prod-table-input prod-table-input--compact"
-                          />
-                        </td>
-                        <td>
-                          <input
-                            type="number"
-                            min="1"
-                            max="20"
-                            step="1"
-                            placeholder="5"
-                            value={row.maxOrderQuantity}
-                            onChange={(e) =>
-                              handleUpdateVariantCell(
-                                row.key,
-                                'maxOrderQuantity',
-                                e.target.value
-                              )
-                            }
-                            className="prod-table-input prod-table-input--compact"
-                          />
-                        </td>
-                        <td>
-                          <div className="prod-sku-cell-wrap">
                             <input
                               type="text"
-                              placeholder="Variant SKU"
-                              value={row.sku}
+                              inputMode="decimal"
+                              placeholder="Enter MRP"
+                              value={row.regularPrice}
+                              title={rowErrors.regularPrice || ''}
+                              onChange={(e) =>
+                                handleUpdateVariantCell(row.key, 'regularPrice', e.target.value)
+                              }
+                              className={`prod-table-input${rowErrors.regularPrice ? ' has-error' : ''}`}
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              placeholder="Enter price"
+                              value={row.salePrice}
+                              title={rowErrors.salePrice || ''}
+                              onChange={(e) =>
+                                handleUpdateVariantCell(row.key, 'salePrice', e.target.value)
+                              }
+                              className={`prod-table-input${rowErrors.salePrice ? ' has-error' : ''}`}
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              placeholder="10"
+                              value={row.stock}
+                              title={rowErrors.stock || ''}
+                              onChange={(e) =>
+                                handleUpdateVariantCell(row.key, 'stock', e.target.value)
+                              }
+                              className={`prod-table-input prod-table-input--compact${rowErrors.stock ? ' has-error' : ''}`}
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              placeholder="5"
+                              value={row.maxOrderQuantity}
+                              title={rowErrors.maxOrderQuantity || ''}
                               onChange={(e) =>
                                 handleUpdateVariantCell(
                                   row.key,
-                                  'sku',
-                                  e.target.value.toUpperCase()
+                                  'maxOrderQuantity',
+                                  e.target.value
                                 )
                               }
-                              className="prod-table-input"
+                              className={`prod-table-input prod-table-input--compact${rowErrors.maxOrderQuantity ? ' has-error' : ''}`}
                             />
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
+                          </td>
+                          <td>
+                            <div className="prod-sku-cell-wrap">
+                              <input
+                                type="text"
+                                placeholder="Variant SKU"
+                                value={row.sku}
+                                title={rowErrors.sku || ''}
+                                onChange={(e) =>
+                                  handleUpdateVariantCell(
+                                    row.key,
+                                    'sku',
+                                    e.target.value.toUpperCase()
+                                  )
+                                }
+                                className={`prod-table-input${rowErrors.sku ? ' has-error' : ''}`}
+                              />
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

@@ -1,7 +1,7 @@
 // Category Details Page: displays category metadata and linked products
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Pencil, Trash2, ArrowLeft, Search, X } from 'lucide-react';
+import { Pencil, Trash2, ArrowLeft, Search, X, Ban, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import './CategoryDetailsPage.css';
@@ -18,6 +18,7 @@ export default function CategoryDetails() {
   const [loading, setLoading] = useState(true);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [togglingBlock, setTogglingBlock] = useState(false);
 
   // --- Effects ---
   useEffect(() => {
@@ -44,6 +45,21 @@ export default function CategoryDetails() {
   }, [id, appliedSearch]);
 
   // --- Handlers ---
+  const handleToggleBlock = async () => {
+    if (!category || togglingBlock) return;
+    try {
+      setTogglingBlock(true);
+      const { data } = await axiosInstance.patch(`/admin/categories/${id}/toggle-block`);
+      setCategory((prev) => (prev ? { ...prev, isBlocked: data.category.isBlocked } : prev));
+      toast.success(data.message);
+      window.dispatchEvent(new Event('categories-updated'));
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update block status');
+    } finally {
+      setTogglingBlock(false);
+    }
+  };
+
   const handleDelete = async () => {
     try {
       setDeleting(true);
@@ -68,8 +84,12 @@ export default function CategoryDetails() {
         <div>
           <div className="cat-details-title-group">
             <h1>{category.name}</h1>
-            <span className={`status-pill ${category.isListed ? 'active' : 'blocked'}`}>
-              • {category.isListed ? 'ACTIVE' : 'INACTIVE'}
+            <span
+              className={`cat-details-status-pill ${
+                category.isBlocked ? 'blocked' : category.isListed ? 'active' : 'inactive'
+              }`}
+            >
+              • {category.isBlocked ? 'BLOCKED' : category.isListed ? 'ACTIVE' : 'INACTIVE'}
             </span>
           </div>
           <p className="cat-details-meta">
@@ -82,6 +102,19 @@ export default function CategoryDetails() {
           <Link to="/admin/categories" className="btn-back-users">
             <ArrowLeft size={14} /> Back
           </Link>
+          <button
+            type="button"
+            disabled={togglingBlock}
+            onClick={handleToggleBlock}
+            className={category.isBlocked ? 'btn-cat-unblock-outline' : 'btn-cat-delete-outline'}
+          >
+            {category.isBlocked ? <ShieldCheck size={14} /> : <Ban size={14} />}
+            {togglingBlock
+              ? 'Updating...'
+              : category.isBlocked
+                ? 'Unblock Category'
+                : 'Block Category'}
+          </button>
           <button
             type="button"
             onClick={() => setShowDeleteModal(true)}

@@ -372,6 +372,48 @@
   color: var(--danger-text);
 }
 
+.cat-action-btn.block:hover {
+  background-color: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.cat-action-btn.unblock:hover {
+  background-color: var(--success-bg);
+  color: var(--success-text);
+}
+
+.cat-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cat-status-pill.active {
+  background-color: var(--success-bg);
+  color: var(--success-text);
+}
+
+.cat-status-pill.inactive {
+  background-color: #f3f4f6;
+  color: var(--text-muted);
+}
+
+.cat-status-pill.blocked {
+  background-color: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.cat-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
 .categories-table .table-empty-cell {
   padding: 48px 20px;
   text-align: center;

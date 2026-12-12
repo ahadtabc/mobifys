@@ -4,6 +4,9 @@ import ApiError from '../utils/ApiError.js';
 import { normalizeName, validateObjectId } from './authValidator.js';
 import { toSlug } from './categoryValidator.js';
 
+const NO_SPECIAL_CHARS_REGEX = /^[A-Za-z0-9\s]+$/;
+const SKU_REGEX = /^[A-Za-z0-9-]+$/;
+
 // --- Parsing Helpers ---
 const parseJsonArray = (value, fallback = []) => {
   if (Array.isArray(value)) return value;
@@ -31,16 +34,27 @@ export const validateProductPayload = (body = {}, { partial = false } = {}) => {
     if (!cleanName || cleanName.length < 2 || cleanName.length > 120) {
       throw new ApiError(400, 'Product name must be between 2 and 120 characters');
     }
+    if (!NO_SPECIAL_CHARS_REGEX.test(cleanName)) {
+      throw new ApiError(400, 'Product name cannot contain special characters');
+    }
     cleaned.name = cleanName;
     cleaned.slug = `${toSlug(cleanName)}-${Date.now().toString(36).slice(-4)}`;
   }
 
   if (body.sku !== undefined) {
-    cleaned.sku = String(body.sku).trim().toUpperCase();
+    const cleanSku = String(body.sku).trim().toUpperCase();
+    if (cleanSku && !SKU_REGEX.test(cleanSku)) {
+      throw new ApiError(400, 'SKU can only contain letters, numbers, and hyphens');
+    }
+    cleaned.sku = cleanSku;
   }
 
   if (body.brand !== undefined) {
-    cleaned.brand = normalizeName(body.brand);
+    const cleanBrand = normalizeName(body.brand);
+    if (cleanBrand && !NO_SPECIAL_CHARS_REGEX.test(cleanBrand)) {
+      throw new ApiError(400, 'Brand cannot contain special characters');
+    }
+    cleaned.brand = cleanBrand;
   }
 
   if (!partial || body.category !== undefined) {
@@ -133,11 +147,41 @@ export const validateProductPayload = (body = {}, { partial = false } = {}) => {
     cleaned.variants = rawVariants
       .filter((v) => v && (v.color || v.tier))
       .map((v) => {
-        const label = [v.color, v.tier].filter(Boolean).join(' · ') || 'Variant';
-        const regPrice = Number(v.regularPrice) || cleaned.regularPrice || 0;
-        const sPrice = Number(v.salePrice) || cleaned.salePrice || 0;
-        if (regPrice > 0 && sPrice > regPrice) {
-          throw new ApiError(400, `Variant "${label}" sale price cannot exceed MRP`);
+        const cleanColor = normalizeName(v.color || '');
+        const cleanTier = normalizeName(v.tier || '');
+        const cleanVariantSku = String(v.sku || '').trim().toUpperCase();
+
+        if (cleanColor && !NO_SPECIAL_CHARS_REGEX.test(cleanColor)) {
+          throw new ApiError(400, `Color "${cleanColor}" cannot contain special characters`);
+        }
+        if (cleanTier && !NO_SPECIAL_CHARS_REGEX.test(cleanTier)) {
+          throw new ApiError(400, `Tier "${cleanTier}" cannot contain special characters`);
+        }
+        if (cleanVariantSku && !SKU_REGEX.test(cleanVariantSku)) {
+          throw new ApiError(
+            400,
+            `Variant SKU "${cleanVariantSku}" can only contain letters, numbers, and hyphens`
+          );
+        }
+
+        const label = [cleanColor, cleanTier].filter(Boolean).join(' · ') || 'Variant';
+        const regPrice =
+          v.regularPrice !== undefined && v.regularPrice !== ''
+            ? Number(v.regularPrice)
+            : (cleaned.regularPrice ?? NaN);
+        const sPrice =
+          v.salePrice !== undefined && v.salePrice !== ''
+            ? Number(v.salePrice)
+            : (cleaned.salePrice ?? NaN);
+
+        if (!Number.isFinite(regPrice) || regPrice <= 0) {
+          throw new ApiError(400, `Variant "${label}" MRP must be greater than 0`);
+        }
+        if (!Number.isFinite(sPrice) || sPrice <= 0) {
+          throw new ApiError(400, `Variant "${label}" selling price must be greater than 0`);
+        }
+        if (sPrice > regPrice) {
+          throw new ApiError(400, `Variant "${label}" selling price cannot exceed MRP`);
         }
 
         const vStock =
@@ -160,9 +204,9 @@ export const validateProductPayload = (body = {}, { partial = false } = {}) => {
         }
 
         return {
-          color: String(v.color || '').trim(),
-          tier: String(v.tier || '').trim(),
-          sku: String(v.sku || '').trim().toUpperCase(),
+          color: cleanColor,
+          tier: cleanTier,
+          sku: cleanVariantSku,
           regularPrice: regPrice,
           salePrice: sPrice,
           stock: vStock,

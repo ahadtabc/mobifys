@@ -41,6 +41,7 @@ export default function ProductDetailsPage() {
   const { user } = useSelector((state) => state.auth);
 
   const [product, setProduct] = useState(null);
+  const [unavailableMessage, setUnavailableMessage] = useState('');
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [coupons, setCoupons] = useState([]);
   const [copiedCouponCode, setCopiedCouponCode] = useState('');
@@ -74,6 +75,7 @@ export default function ProductDetailsPage() {
       .get(`/products/${idOrSlug}`)
       .then(({ data }) => {
         if (!active) return;
+        setUnavailableMessage('');
         const p = data.product;
         setProduct(p);
         recordRecentlyViewedProduct(p);
@@ -111,11 +113,11 @@ export default function ProductDetailsPage() {
       })
       .catch((err) => {
         if (!active) return;
-        toast.error(
+        setProduct(null);
+        setUnavailableMessage(
           err.response?.data?.message ||
-            'This product is unavailable or unlisted. Redirecting to catalog.'
+            'This product is currently not available or has been unlisted from our catalog.'
         );
-        navigate('/products', { replace: true });
       })
       .finally(() => {
         if (active) setLoadedIdOrSlug(idOrSlug);
@@ -177,8 +179,11 @@ export default function ProductDetailsPage() {
       }
     } catch (err) {
       if (err.response?.status === 410 || err.response?.data?.code === 'PRODUCT_UNAVAILABLE') {
-        toast.error('This product is no longer available');
-        navigate('/products', { replace: true });
+        const msg =
+          err.response?.data?.message || 'This product is no longer available';
+        toast.error(msg);
+        setProduct(null);
+        setUnavailableMessage(msg);
         return;
       }
       toast.error(err.response?.data?.message || 'Could not add to cart');
@@ -218,8 +223,11 @@ export default function ProductDetailsPage() {
         err.response?.status === 410 ||
         err.response?.data?.code === 'PRODUCT_UNAVAILABLE'
       ) {
-        toast.error('This product is no longer available');
-        navigate('/products', { replace: true });
+        const msg =
+          err.response?.data?.message || 'This product is no longer available';
+        toast.error(msg);
+        setProduct(null);
+        setUnavailableMessage(msg);
         return;
       }
       toast.error(err.response?.data?.message || 'Could not submit review');
@@ -289,7 +297,39 @@ export default function ProductDetailsPage() {
     );
   }
 
-  if (!product) return null;
+  if (!product) {
+    return (
+      <div className="pdp-page">
+        <nav className="pdp-breadcrumb" aria-label="Breadcrumb">
+          <Link to="/">Home</Link>
+          <ChevronRight size={13} />
+          <Link to="/products">Catalog</Link>
+          <ChevronRight size={13} />
+          <span className="pdp-breadcrumb-current">Not Available</span>
+        </nav>
+
+        <div className="pdp-unavailable-card" role="status">
+          <div className="pdp-unavailable-icon">
+            <AlertTriangle size={28} />
+          </div>
+          <h1>Product Not Available</h1>
+          <p>
+            {unavailableMessage ||
+              'This product is currently unlisted or no longer available in our catalog.'}
+          </p>
+          <div className="pdp-unavailable-actions">
+            <Link to="/products" className="pdp-unavailable-btn-primary">
+              Browse Robotics Catalog
+              <ArrowRight size={15} />
+            </Link>
+            <Link to="/" className="pdp-unavailable-btn-secondary">
+              Back to Home
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // --- Variant Pricing, Stock & Description Calculations ---
   const variants = Array.isArray(product.variants) ? product.variants : [];

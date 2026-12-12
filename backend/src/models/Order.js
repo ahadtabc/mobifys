@@ -1,0 +1,145 @@
+// Order Model: placed orders, line items, shipping snapshot, and payment status
+
+import mongoose from 'mongoose';
+
+const orderItemSchema = new mongoose.Schema(
+  {
+    product: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Product',
+      required: true,
+    },
+    variantId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Variant',
+      default: null,
+    },
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    sku: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    image: {
+      type: String,
+      default: '',
+    },
+    selectedColor: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    selectedTier: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    quantity: {
+      type: Number,
+      required: true,
+      min: 1,
+    },
+    regularPrice: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+    salePrice: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+    lineTotal: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+  },
+  { _id: false }
+);
+
+const orderSchema = new mongoose.Schema(
+  {
+    orderNumber: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+    },
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true,
+    },
+    items: {
+      type: [orderItemSchema],
+      required: true,
+    },
+    shippingAddress: {
+      label: { type: String, default: 'Home' },
+      recipientName: { type: String, default: '' },
+      phone: { type: String, required: true },
+      address: { type: String, required: true },
+      street: { type: String, default: '' },
+      city: { type: String, required: true },
+      state: { type: String, default: '' },
+      pin: { type: String, required: true },
+    },
+    coupon: {
+      code: { type: String, default: '' },
+      title: { type: String, default: '' },
+      discountAmount: { type: Number, default: 0 },
+    },
+    subtotalMrp: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+    subtotalSale: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+    totalDiscount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    couponDiscount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    finalTotal: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+    paymentMethod: {
+      type: String,
+      enum: ['COD'],
+      default: 'COD',
+    },
+    paymentStatus: {
+      type: String,
+      enum: ['Pending', 'Paid'],
+      default: 'Pending',
+    },
+    status: {
+      type: String,
+      enum: ['Placed', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled'],
+      default: 'Placed',
+    },
+  },
+  { timestamps: true }
+);
+
+orderSchema.index({ user: 1, createdAt: -1 });
+
+const Order = mongoose.model('Order', orderSchema);
+export default Order;

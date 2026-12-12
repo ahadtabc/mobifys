@@ -924,6 +924,11 @@
   background-color: #ffffff;
 }
 
+.prod-table-input.has-error {
+  border-color: #dc2626;
+  background-color: #fef2f2;
+}
+
 .prod-table-input:disabled {
   cursor: not-allowed;
 }

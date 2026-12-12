@@ -66,6 +66,7 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
   const lastShowcaseIdRef = useRef(activeShowcaseId);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [webglUnavailable, setWebglUnavailable] = useState(false);
 
   // --- Handlers ---
   const handleSelectShowcase = (nextId) => {
@@ -130,19 +131,27 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
 
   useEffect(() => {
     const host = canvasHostRef.current;
-    if (!host || count === 0) return undefined;
+    if (!host || count === 0 || webglUnavailable) return undefined;
 
     const createScene = SCENE_CREATORS[showcase.id] || createHumanoidScene;
 
-    return createScene({
-      host,
-      containerEl: containerRef.current,
-      units,
-      targetStepRef,
-      switchPulseRef,
-      onActiveChange: setActiveIndex,
-    });
-  }, [showcase.id, units, count]);
+    try {
+      return createScene({
+        host,
+        containerEl: containerRef.current,
+        units,
+        targetStepRef,
+        switchPulseRef,
+        onActiveChange: setActiveIndex,
+      });
+    } catch {
+      host.innerHTML = '';
+      const frameId = requestAnimationFrame(() => {
+        setWebglUnavailable(true);
+      });
+      return () => cancelAnimationFrame(frameId);
+    }
+  }, [showcase.id, units, count, webglUnavailable]);
 
   // --- Handlers & Lookups ---
   const handleSelectUnit = (targetIndex) => {
@@ -173,7 +182,17 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
       {isToysMode && <div className="hero-toys-aurora" aria-hidden="true" />}
       {isQuadrupedsMode && <div className="hero-quad-aurora" aria-hidden="true" />}
       {isVacuumsMode && <div className="hero-vacuums-aurora" aria-hidden="true" />}
-      <div className="hero-showcase-canvas" ref={canvasHostRef} aria-hidden="true" />
+      <div className="hero-showcase-canvas" ref={canvasHostRef} aria-hidden="true">
+        {webglUnavailable && units[activeIndex]?.image && (
+          <div className="hero-fallback-stage">
+            <img
+              src={units[activeIndex].image}
+              alt={units[activeIndex].name || showcase.tabLabel}
+              className="hero-fallback-img"
+            />
+          </div>
+        )}
+      </div>
 
       {/* Overlay & Controls */}
       <div className="hero-showcase-overlay">

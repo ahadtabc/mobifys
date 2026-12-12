@@ -7,6 +7,7 @@ import {
   getAdminCategoryDetails,
   listAdminCategories,
   softDeleteAdminCategory,
+  toggleAdminCategoryBlock,
   toggleAdminCategoryStatus,
   updateAdminCategory,
 } from '../../../services/catalog/categoryService.js';
@@ -81,6 +82,19 @@ export const toggleCategoryStatus = asyncHandler(async (req, res) => {
     message: category.isListed
       ? `${category.name} is now Active`
       : `${category.name} is now Inactive`,
+    category,
+  });
+});
+
+export const toggleCategoryBlock = asyncHandler(async (req, res) => {
+  validateObjectId(req.params.id, 'Category');
+  const category = await toggleAdminCategoryBlock(req.params.id);
+
+  res.status(200).json({
+    success: true,
+    message: category.isBlocked
+      ? `${category.name} has been blocked`
+      : `${category.name} has been unblocked`,
     category,
   });
 });
