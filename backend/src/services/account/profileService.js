@@ -9,7 +9,11 @@ import { isGoogleOnlyUser, stripSensitiveUserFields } from '../../utils/serializ
 import { syncProfileImage } from '../common/r2Service.js';
 import { createAndSendOtp, verifyOtpCode } from '../common/otpService.js';
 import { getScopeForRole, revokeAllUserTokens } from '../auth/tokenService.js';
-import { normalizeEmail, validateEmailAddress } from '../../validators/authValidator.js';
+import {
+  normalizeEmail,
+  validateEmailAddress,
+  validateIndianPhone,
+} from '../../validators/authValidator.js';
 
 const CURRENT_EMAIL_WINDOW_MS = 15 * 60 * 1000;
 const GOOGLE_MANAGED_MSG = 'Email and password are managed by Google for Google Sign-In accounts';
@@ -49,8 +53,9 @@ export const updateProfileDetails = async ({ userId, name, phone, file, removePr
   if (name && name.trim()) {
     user.name = name.trim();
   }
-  if (phone !== undefined && !isGoogleOnlyUser(user)) {
-    user.phone = phone.trim();
+  if (phone !== undefined) {
+    const cleanPhone = typeof phone === 'string' ? phone.trim() : '';
+    user.phone = cleanPhone ? validateIndianPhone(cleanPhone) : '';
   }
 
   user.profileImage = await syncProfileImage({

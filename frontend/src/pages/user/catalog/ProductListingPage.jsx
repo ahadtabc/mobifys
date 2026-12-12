@@ -27,7 +27,7 @@ const SORT_OPTIONS = [
   { value: 'latest', label: 'Newest Arrivals' },
 ];
 
-const CATALOG_PAGE_LIMIT = 8;
+const CATALOG_PAGE_LIMIT = 12;
 
 const PRICE_PRESETS = [
   { label: 'Under ₹50k', min: '', max: '50000' },
@@ -112,6 +112,7 @@ export default function ProductListingPage() {
 
   // --- Effects ---
   useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     let active = true;
     axiosInstance
       .get('/products/filters')

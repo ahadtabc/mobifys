@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   ArrowLeft,
   Lock,
+  PackageCheck,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
@@ -27,9 +28,12 @@ export default function CheckoutPage() {
   const [verifiedData, setVerifiedData] = useState(null);
   const [addresses, setAddresses] = useState([]);
   const [selectedAddressId, setSelectedAddressId] = useState('');
+  const [placingOrder, setPlacingOrder] = useState(false);
+  const [placedOrder, setPlacedOrder] = useState(null);
 
   // --- Load Data on Mount (useEffect) ---
   useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     let active = true;
 
     Promise.all([
@@ -63,8 +67,124 @@ export default function CheckoutPage() {
   }, [dispatch, navigate, initialCouponCode]);
 
   // --- Event Handlers (Clicks / Submits) ---
+  const handlePlaceOrder = async () => {
+    if (!selectedAddressId || placingOrder) return;
+    try {
+      setPlacingOrder(true);
+      const { data } = await axiosInstance.post('/user/orders', {
+        addressId: selectedAddressId,
+        couponCode: verifiedData?.coupon?.code || '',
+        paymentMethod: 'COD',
+      });
+      if (data.cart) {
+        dispatch(setCartData(data.cart));
+      }
+      setPlacedOrder(data.order);
+      toast.success(data.message || 'Order placed successfully');
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    } catch (err) {
+      toast.error(
+        err.response?.data?.message ||
+          'Could not place order. Please review your cart and try again.'
+      );
+      if (err.response?.status === 400 || err.response?.status === 409) {
+        navigate('/cart', { replace: true });
+      }
+    } finally {
+      setPlacingOrder(false);
+    }
+  };
 
   // --- UI Render (JSX) ---
+  if (placedOrder) {
+    return (
+      <div className="cart-page">
+        <nav className="cart-breadcrumb" aria-label="Breadcrumb">
+          <Link to="/">Home</Link>
+          <ChevronRight size={13} />
+          <strong>Order Confirmed</strong>
+        </nav>
+
+        <div className="cart-header-row">
+          <h1>Order Confirmed</h1>
+          <div className="cart-stepper">
+            <span>1 Cart</span>
+            <span>—</span>
+            <span>2 Delivery &amp; Payment</span>
+            <span>—</span>
+            <span className="cart-step-active">
+              <span className="cart-step-num">3</span> Confirmation
+            </span>
+          </div>
+        </div>
+
+        <div className="cart-empty-card" style={{ maxWidth: '640px', margin: '0 auto' }}>
+          <div
+            className="cart-empty-icon"
+            style={{ backgroundColor: '#ecfdf5', color: '#059669' }}
+          >
+            <PackageCheck size={28} />
+          </div>
+          <h2>Thank you! Your order has been placed.</h2>
+          <p>
+            Order Reference: <strong>{placedOrder.orderNumber}</strong> • Total Payable:{' '}
+            <strong>₹{Number(placedOrder.finalTotal).toLocaleString('en-IN')}</strong> (Cash on
+            Delivery)
+          </p>
+          <div
+            style={{
+              width: '100%',
+              textAlign: 'left',
+              padding: '14px 16px',
+              borderRadius: '12px',
+              backgroundColor: '#f9fafb',
+              border: '1px solid #e5e7eb',
+              fontSize: '12px',
+              color: '#374151',
+              display: 'grid',
+              gap: '6px',
+            }}
+          >
+            <div>
+              <strong>Delivering to:</strong>{' '}
+              {[
+                placedOrder.shippingAddress?.address,
+                placedOrder.shippingAddress?.street,
+                placedOrder.shippingAddress?.city,
+                placedOrder.shippingAddress?.state,
+                placedOrder.shippingAddress?.pin,
+              ]
+                .filter(Boolean)
+                .join(', ')}
+            </div>
+            <div>
+              <strong>Items ({placedOrder.items?.length || 0}):</strong>{' '}
+              {(placedOrder.items || [])
+                .map((it) => `${it.name} × ${it.quantity}`)
+                .join(', ')}
+            </div>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center' }}>
+            <Link to="/products" className="btn-cart-browse">
+              Continue Shopping
+            </Link>
+            <Link
+              to="/"
+              className="btn-cart-browse"
+              style={{
+                backgroundColor: '#ffffff',
+                color: '#111827',
+                border: '1px solid #e5e7eb',
+              }}
+            >
+              Back to Home
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (loading || !verifiedData) {
     return (
       <div className="cart-page">
@@ -231,13 +351,12 @@ export default function CheckoutPage() {
 
           <button
             type="button"
-            disabled={!selectedAddressId}
-            onClick={() =>
-              toast.success('Order placement & payment gateway connect in Module 18')
-            }
+            disabled={!selectedAddressId || placingOrder}
+            onClick={handlePlaceOrder}
             className="btn-checkout-primary"
           >
-            <Lock size={14} /> Continue to Payment
+            <Lock size={14} />{' '}
+            {placingOrder ? 'Placing Order...' : 'Place Order (Cash on Delivery)'}
           </button>
 
           <Link

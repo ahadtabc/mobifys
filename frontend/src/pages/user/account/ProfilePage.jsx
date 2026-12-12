@@ -7,6 +7,7 @@ import { User, Phone, Save, Upload, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import GoogleBadge from '@/components/common/GoogleBadge';
+import VerifiedBadge from '@/components/common/VerifiedBadge';
 import ImagePreviewModal from '@/components/admin/modals/ImagePreviewModal';
 import { setUser } from '@/redux/slices/authSlice';
 import {
@@ -173,9 +174,7 @@ export default function UserProfile() {
       setSavingProfile(true);
       const formData = new FormData();
       formData.append('name', normalizeText(values.name));
-      if (!isGoogleUser) {
-        formData.append('phone', values.phone.trim());
-      }
+      formData.append('phone', (values.phone || '').trim());
       if (imageFile) {
         formData.append('profileImage', imageFile);
       }
@@ -228,11 +227,7 @@ export default function UserProfile() {
       <div className="account-page-header">
         <div>
           <h1>My Profile</h1>
-          <p>
-            {isGoogleUser
-              ? 'Manage your profile photo and display name.'
-              : 'Manage your profile photo and personal contact details.'}
-          </p>
+          <p>Manage your profile photo and personal contact details.</p>
         </div>
       </div>
 
@@ -245,9 +240,7 @@ export default function UserProfile() {
         <div>
           <h2>Avatar &amp; Personal Information</h2>
           <p className="account-card-sub">
-            {isGoogleUser
-              ? 'Update your profile image and display name.'
-              : 'Update your profile image and personal contact details.'}
+            Update your profile image and personal contact details.
           </p>
         </div>
 
@@ -292,11 +285,7 @@ export default function UserProfile() {
               <span className="account-identity-name">
                 {watchedName || profile.name || 'Mobifys User'}
               </span>
-              {isGoogleUser ? (
-                <GoogleBadge />
-              ) : (
-                <span className="account-status-pill">Verified</span>
-              )}
+              {isGoogleUser ? <GoogleBadge /> : <VerifiedBadge />}
             </div>
             <div className="account-identity-email">{profile.email}</div>
             <div className="account-avatar-upload-actions">
@@ -316,7 +305,7 @@ export default function UserProfile() {
         </div>
 
         {/* Editable Name & Phone Fields */}
-        <div className={isGoogleUser ? '' : 'account-two-col'}>
+        <div className="account-two-col">
           <div className="account-field">
             <label htmlFor="user-profile-name">Full Name *</label>
             <div
@@ -340,29 +329,27 @@ export default function UserProfile() {
             )}
           </div>
 
-          {!isGoogleUser && (
-            <div className="account-field">
-              <label htmlFor="user-profile-phone">Phone Number</label>
-              <div
-                className={`account-field-input ${
-                  profileForm.formState.errors.phone ? 'has-error' : ''
-                }`}
-              >
-                <Phone className="account-field-icon" size={15} />
-                <input
-                  id="user-profile-phone"
-                  type="tel"
-                  placeholder="+91 98470 12345"
-                  className="no-right-pad"
-                  aria-invalid={Boolean(profileForm.formState.errors.phone)}
-                  {...profileForm.register('phone', optionalProfilePhoneRules())}
-                />
-              </div>
-              {profileForm.formState.errors.phone && (
-                <p className="account-field-error">{profileForm.formState.errors.phone.message}</p>
-              )}
+          <div className="account-field">
+            <label htmlFor="user-profile-phone">Phone Number</label>
+            <div
+              className={`account-field-input ${
+                profileForm.formState.errors.phone ? 'has-error' : ''
+              }`}
+            >
+              <Phone className="account-field-icon" size={15} />
+              <input
+                id="user-profile-phone"
+                type="tel"
+                placeholder="Not Provided"
+                className="no-right-pad"
+                aria-invalid={Boolean(profileForm.formState.errors.phone)}
+                {...profileForm.register('phone', optionalProfilePhoneRules())}
+              />
             </div>
-          )}
+            {profileForm.formState.errors.phone && (
+              <p className="account-field-error">{profileForm.formState.errors.phone.message}</p>
+            )}
+          </div>
         </div>
 
         <div className="account-card-actions">

@@ -28,6 +28,7 @@ const getActiveCategoryIds = async () => {
   const activeCategories = await Category.find({
     isDeleted: false,
     isListed: true,
+    isBlocked: { $ne: true },
   })
     .select('_id name slug image description')
     .sort({ createdAt: 1 })
@@ -295,7 +296,7 @@ export const getStorefrontProductDetails = async (idOrSlug) => {
   }
 
   const product = await Product.findOne(filter)
-    .populate('category', 'name slug isListed isDeleted')
+    .populate('category', 'name slug isListed isBlocked isDeleted')
     .lean();
 
   if (
@@ -303,7 +304,8 @@ export const getStorefrontProductDetails = async (idOrSlug) => {
     !product.isListed ||
     !product.category ||
     product.category.isDeleted ||
-    !product.category.isListed
+    !product.category.isListed ||
+    product.category.isBlocked
   ) {
     throw new ApiError(
       410,
@@ -366,7 +368,7 @@ export const addStorefrontProductReview = async ({
 
   const product = await Product.findOne(filter).populate(
     'category',
-    'isListed isDeleted'
+    'isListed isBlocked isDeleted'
   );
 
   if (
@@ -374,7 +376,8 @@ export const addStorefrontProductReview = async ({
     !product.isListed ||
     !product.category ||
     product.category.isDeleted ||
-    !product.category.isListed
+    !product.category.isListed ||
+    product.category.isBlocked
   ) {
     throw new ApiError(
       410,

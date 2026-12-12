@@ -82,6 +82,7 @@ export default function HomePage() {
 
   // --- Load Data on Mount (useEffect) ---
   useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     let isMounted = true;
 
     const fetchCategories = async () => {
@@ -317,6 +318,9 @@ export default function HomePage() {
         )}
       </section>
 
+      {/* Deal of the Day Banner (Variant 01) */}
+      {deals.length > 0 && <DealOfTheDayBanner deals={deals} />}
+
       {/* Products Section */}
       <section className="home-section">
         <div className="section-header">
@@ -355,9 +359,6 @@ export default function HomePage() {
           </div>
         )}
       </section>
-
-      {/* Deal of the Day Banner (Variant 01) */}
-      {deals.length > 0 && <DealOfTheDayBanner deals={deals} />}
 
       {/* Recently Viewed Products Section */}
       {recentProducts.length > 0 && (

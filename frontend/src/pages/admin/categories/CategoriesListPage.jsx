@@ -10,6 +10,9 @@ import {
   Eye,
   Pencil,
   Trash2,
+  Ban,
+  CheckCircle,
+  ShieldCheck,
   FolderTree,
   ChevronLeft,
   ChevronRight,
@@ -35,9 +38,11 @@ export default function CategoriesList() {
     showingFrom: 0,
     showingTo: 0,
   });
-  const [stats, setStats] = useState({ total: 0, active: 0, inactive: 0 });
+  const [stats, setStats] = useState({ total: 0, active: 0, inactive: 0, blocked: 0 });
   const [loading, setLoading] = useState(true);
   const [togglingId, setTogglingId] = useState(null);
+  const [blockTarget, setBlockTarget] = useState(null);
+  const [blocking, setBlocking] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -112,10 +117,32 @@ export default function CategoriesList() {
       setCategories(refreshed.categories);
       setPagination(refreshed.pagination);
       if (refreshed.stats) setStats(refreshed.stats);
+      window.dispatchEvent(new Event('categories-updated'));
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update status');
     } finally {
       setTogglingId(null);
+    }
+  };
+
+  const handleConfirmToggleBlock = async () => {
+    if (!blockTarget) return;
+    try {
+      setBlocking(true);
+      const { data } = await axiosInstance.patch(
+        `/admin/categories/${blockTarget._id}/toggle-block`
+      );
+      toast.success(data.message);
+      setBlockTarget(null);
+      const refreshed = await fetchCategories();
+      setCategories(refreshed.categories);
+      setPagination(refreshed.pagination);
+      if (refreshed.stats) setStats(refreshed.stats);
+      window.dispatchEvent(new Event('categories-updated'));
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update category block status');
+    } finally {
+      setBlocking(false);
     }
   };
 
@@ -131,6 +158,7 @@ export default function CategoriesList() {
       setCategories(refreshed.categories);
       setPagination(refreshed.pagination);
       if (refreshed.stats) setStats(refreshed.stats);
+      window.dispatchEvent(new Event('categories-updated'));
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to delete category');
     } finally {
@@ -196,6 +224,7 @@ export default function CategoriesList() {
               { value: 'all', label: `All Statuses (${stats.total})` },
               { value: 'active', label: `Active (${stats.active})` },
               { value: 'inactive', label: `Inactive (${stats.inactive})` },
+              { value: 'blocked', label: `Blocked (${stats.blocked || 0})` },
             ]}
           />
 
@@ -263,25 +292,31 @@ export default function CategoriesList() {
                     </td>
 
                     <td>
-                      <div className="status-switch-wrap">
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={cat.isListed}
-                          disabled={togglingId === cat._id}
-                          onClick={() => handleToggleStatus(cat)}
-                          className={`switch-toggle ${cat.isListed ? 'is-on' : ''}`}
-                        >
-                          <span className="switch-knob" />
-                        </button>
-                        <span
-                          className={`status-label-text ${
-                            cat.isListed ? 'active' : 'inactive'
-                          }`}
-                        >
-                          • {cat.isListed ? 'Active' : 'Inactive'}
+                      {cat.isBlocked ? (
+                        <span className="cat-status-pill blocked">
+                          <span className="cat-status-dot" /> Blocked
                         </span>
-                      </div>
+                      ) : (
+                        <div className="status-switch-wrap">
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={cat.isListed}
+                            disabled={togglingId === cat._id}
+                            onClick={() => handleToggleStatus(cat)}
+                            className={`switch-toggle ${cat.isListed ? 'is-on' : ''}`}
+                          >
+                            <span className="switch-knob" />
+                          </button>
+                          <span
+                            className={`status-label-text ${
+                              cat.isListed ? 'active' : 'inactive'
+                            }`}
+                          >
+                            • {cat.isListed ? 'Active' : 'Inactive'}
+                          </span>
+                        </div>
+                      )}
                     </td>
 
                     <td>
@@ -300,6 +335,15 @@ export default function CategoriesList() {
                         >
                           <Pencil size={15} />
                         </Link>
+                        <button
+                          type="button"
+                          onClick={() => setBlockTarget(cat)}
+                          title={cat.isBlocked ? 'Unblock Category' : 'Block Category'}
+                          aria-label={cat.isBlocked ? `Unblock ${cat.name}` : `Block ${cat.name}`}
+                          className={`cat-action-btn ${cat.isBlocked ? 'unblock' : 'block'}`}
+                        >
+                          {cat.isBlocked ? <CheckCircle size={15} /> : <Ban size={15} />}
+                        </button>
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(cat)}
@@ -368,7 +412,51 @@ export default function CategoriesList() {
         </div>
       </div>
 
-      {/* Modal */}
+      {/* Block / Unblock Modal */}
+      {blockTarget && (
+        <div
+          className="block-modal-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !blocking) setBlockTarget(null);
+          }}
+        >
+          <div className="block-modal-card" role="dialog" aria-modal="true">
+            <div className="block-modal-icon">
+              {blockTarget.isBlocked ? <ShieldCheck size={23} /> : <Ban size={23} />}
+            </div>
+            <h2>
+              {blockTarget.isBlocked
+                ? `Unblock ${blockTarget.name}?`
+                : `Block ${blockTarget.name}?`}
+            </h2>
+            <p>
+              {blockTarget.isBlocked
+                ? 'This category and its listed products will become visible on the storefront again.'
+                : 'This category and all products under it will be hidden from the storefront and blocked from purchase.'}
+            </p>
+            <div className="block-modal-actions">
+              <button
+                type="button"
+                className="block-modal-cancel"
+                onClick={() => setBlockTarget(null)}
+                disabled={blocking}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="block-modal-confirm"
+                onClick={handleConfirmToggleBlock}
+                disabled={blocking}
+              >
+                {blocking ? 'Processing...' : blockTarget.isBlocked ? 'Unblock' : 'Block'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Modal */}
       {deleteTarget && (
         <div
           className="block-modal-backdrop"
