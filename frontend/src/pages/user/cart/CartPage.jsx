@@ -39,6 +39,7 @@ export default function CartPage() {
 
   // --- Effects ---
   useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     let active = true;
     Promise.allSettled([
       axiosInstance.get('/user/cart'),
@@ -84,7 +85,31 @@ export default function CartPage() {
     }
   };
 
-  const handleQuantityChange = async (productId, action) => {
+  const handleQuantityChange = async (item, action) => {
+    const productId = item?.product?._id;
+    if (!productId) return;
+
+    if (action === 'increment') {
+      const stock = Number(item.product?.stock ?? 0);
+      const maxOrder = Number(item.product?.maxOrderQuantity || 5);
+      const maxAllowed = Number(item.maxAllowed || Math.max(1, Math.min(stock || 1, maxOrder)));
+
+      if (item.quantity >= maxAllowed) {
+        if (stock <= item.quantity || stock < maxOrder) {
+          toast.error(
+            `Stock limit reached! Only ${stock} unit${stock === 1 ? '' : 's'} available in stock.`,
+            { id: `cart-limit-${productId}` }
+          );
+        } else {
+          toast.error(
+            `Maximum ${maxOrder} unit${maxOrder === 1 ? '' : 's'} allowed per order.`,
+            { id: `cart-limit-${productId}` }
+          );
+        }
+        return;
+      }
+    }
+
     try {
       setUpdatingId(productId);
       const { data } = await axiosInstance.patch('/user/cart/update', {
@@ -93,6 +118,27 @@ export default function CartPage() {
       });
       dispatch(setCartData(data.cart));
       await revalidateAppliedCoupon(appliedCoupon?.code, data.cart);
+
+      if (action === 'increment') {
+        const updatedItem = data.cart?.items?.find(
+          (entry) => String(entry.product?._id) === String(productId)
+        );
+        const updatedStock = Number(updatedItem?.product?.stock ?? 0);
+        const updatedMaxOrder = Number(updatedItem?.product?.maxOrderQuantity || 5);
+        if (updatedItem && updatedItem.quantity >= updatedStock) {
+          toast(
+            `You have reached the available stock limit (${updatedStock} unit${
+              updatedStock === 1 ? '' : 's'
+            }).`,
+            { icon: '⚠️', id: `cart-limit-reached-${productId}` }
+          );
+        } else if (updatedItem && updatedItem.quantity >= updatedMaxOrder) {
+          toast(
+            `You have reached the maximum order limit (${updatedMaxOrder} units).`,
+            { icon: '⚠️', id: `cart-limit-reached-${productId}` }
+          );
+        }
+      }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Could not update quantity');
       const refresh = await axiosInstance.get('/user/cart').catch(() => null);
@@ -399,7 +445,7 @@ export default function CartPage() {
                               updatingId === p._id ||
                               item.quantity <= 1
                             }
-                            onClick={() => handleQuantityChange(p._id, 'decrement')}
+                            onClick={() => handleQuantityChange(item, 'decrement')}
                             aria-label="Decrease quantity"
                           >
                             −
@@ -407,13 +453,14 @@ export default function CartPage() {
                           <span>{item.quantity}</span>
                           <button
                             type="button"
-                            disabled={
-                              disabledItem ||
-                              updatingId === p._id ||
-                              item.quantity >= item.maxAllowed
-                            }
-                            onClick={() => handleQuantityChange(p._id, 'increment')}
+                            disabled={disabledItem || updatingId === p._id}
+                            onClick={() => handleQuantityChange(item, 'increment')}
                             aria-label="Increase quantity"
+                            style={
+                              item.quantity >= item.maxAllowed
+                                ? { opacity: 0.55 }
+                                : undefined
+                            }
                           >
                             +
                           </button>

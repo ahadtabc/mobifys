@@ -32,6 +32,7 @@ import { setCartData } from '@/redux/slices/cartSlice';
 
 import mobifysLogo from '@/assets/mobifys-logo.png';
 import GoogleBadge from '@/components/common/GoogleBadge';
+import VerifiedBadge from '@/components/common/VerifiedBadge';
 import OrbitLoader from '@/components/common/OrbitLoader';
 import './UserLayout.css';
 
@@ -109,6 +110,10 @@ export default function UserLayout() {
         .slice(0, 2)
     : '';
 
+  const scrollViewportToTop = () => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  };
+
   // --- Search Handlers ---
   const handleSearch = (event) => {
     event.preventDefault();
@@ -127,6 +132,7 @@ export default function UserLayout() {
     }
 
     const qs = params.toString();
+    scrollViewportToTop();
     navigate(qs ? `/products?${qs}` : '/products');
   };
 
@@ -416,6 +422,11 @@ export default function UserLayout() {
     setIsMobileMenuOpen(false);
   };
 
+  const handleMobileLinkClick = () => {
+    closeMobileMenu();
+    scrollViewportToTop();
+  };
+
   const handleCopyReferralCode = async () => {
     if (!user?.referralCode) return;
 
@@ -447,7 +458,7 @@ export default function UserLayout() {
               <Menu size={20} />
             </button>
 
-            <Link to="/" className="store-brand">
+            <Link to="/" className="store-brand" onClick={scrollViewportToTop}>
               <div className="store-brand-badge">
                 <img src={mobifysLogo} alt="Mobifys logo" />
               </div>
@@ -641,7 +652,7 @@ export default function UserLayout() {
                         <div className="account-menu-identity-copy">
                           <div className="account-menu-name-row">
                             <strong>{user.name}</strong>
-                            {user.isGoogleUser && <GoogleBadge />}
+                            {user.isGoogleUser ? <GoogleBadge /> : <VerifiedBadge />}
                           </div>
                           <span>{user.email}</span>
                         </div>
@@ -741,6 +752,7 @@ export default function UserLayout() {
                 to="/cart"
                 className="header-icon-btn header-cart-btn"
                 title="Shopping Cart"
+                onClick={scrollViewportToTop}
                 aria-label={
                   totalItems > 0
                     ? `Cart, ${totalItems} items`
@@ -769,6 +781,7 @@ export default function UserLayout() {
                 <Link
                   to="/products"
                   className={`categories-pill${isAllHardwareActive ? ' active' : ''}`}
+                  onClick={scrollViewportToTop}
                 >
                   <LayoutGrid size={14} />
                   <span>All Hardware</span>
@@ -788,6 +801,7 @@ export default function UserLayout() {
                         category.slug
                       )}`}
                       className={`subnav-link${isCategoryActive ? ' active' : ''}`}
+                      onClick={scrollViewportToTop}
                     >
                       {category.name}
                     </Link>
@@ -924,7 +938,7 @@ export default function UserLayout() {
               <Link
                 to="/products"
                 className={`store-mobile-nav-link${isAllHardwareActive ? ' active' : ''}`}
-                onClick={closeMobileMenu}
+                onClick={handleMobileLinkClick}
               >
                 <LayoutGrid size={17} />
                 <span>All Hardware</span>
@@ -937,7 +951,7 @@ export default function UserLayout() {
                     key={category._id}
                     to={`/products?category=${encodeURIComponent(category.slug)}`}
                     className={`store-mobile-nav-link${isCategoryActive ? ' active' : ''}`}
-                    onClick={closeMobileMenu}
+                    onClick={handleMobileLinkClick}
                   >
                     <span>{category.name}</span>
                     <ChevronRight size={15} className="store-mobile-chevron" />
@@ -956,7 +970,7 @@ export default function UserLayout() {
               <Link
                 to="/cart"
                 className="store-mobile-nav-link"
-                onClick={closeMobileMenu}
+                onClick={handleMobileLinkClick}
               >
                 <ShoppingCart size={17} />
                 <span>Cart</span>
@@ -1166,16 +1180,16 @@ export default function UserLayout() {
 
             <ul className="footer-links-list">
               <li>
-                <Link to="/products">All Robotics</Link>
+                <Link to="/products" onClick={scrollViewportToTop}>All Robotics</Link>
               </li>
               <li>
-                <Link to="/products?category=humanoids">Humanoid &amp; Quadruped</Link>
+                <Link to="/products?category=humanoids" onClick={scrollViewportToTop}>Humanoid &amp; Quadruped</Link>
               </li>
               <li>
-                <Link to="/products?category=vacuums">Cleaning Vacuums</Link>
+                <Link to="/products?category=vacuums" onClick={scrollViewportToTop}>Cleaning Vacuums</Link>
               </li>
               <li>
-                <Link to="/products?category=ai-toys">AI Desktop Pets</Link>
+                <Link to="/products?category=ai-toys" onClick={scrollViewportToTop}>AI Desktop Pets</Link>
               </li>
             </ul>
           </div>

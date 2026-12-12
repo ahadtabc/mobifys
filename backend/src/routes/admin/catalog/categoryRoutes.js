@@ -6,6 +6,7 @@ import {
   deleteCategory,
   getCategories,
   getCategoryById,
+  toggleCategoryBlock,
   toggleCategoryStatus,
   updateCategory,
 } from '../../../controllers/admin/catalog/categoryController.js';
@@ -26,6 +27,7 @@ router.post('/', upload.single('image'), createCategory);
 // --- Update ---
 router.put('/:id', upload.single('image'), updateCategory);
 router.patch('/:id/toggle-status', toggleCategoryStatus);
+router.patch('/:id/toggle-block', toggleCategoryBlock);
 
 // --- Delete ---
 router.delete('/:id', deleteCategory);

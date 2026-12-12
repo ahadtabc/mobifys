@@ -7,21 +7,29 @@ import ApiError from '../../utils/ApiError.js';
 import { attachVariantsToProducts } from '../catalog/variantService.js';
 
 // --- Get Wishlist ---
+
 export const getUserWishlist = async (userId) => {
   const user = await User.findById(userId)
-    .populate({
-      path: 'wishlist',
-      match: { isDeleted: false, isListed: true },
-      populate: { path: 'category', select: 'name slug' },
-    })
-    .select('wishlist')
-    .lean();
-
+  .populate({
+    path: 'wishlist',
+    match: { isDeleted: false, isListed: true },
+    populate: { path: 'category', select: 'name slug isListed isBlocked isDeleted' },
+  })
+  .select('wishlist')
+  .lean();
+  
   if (!user) {
     throw new ApiError(404, 'User not found');
   }
-
-  const activeWishlist = (user.wishlist || []).filter(Boolean);
+  
+  const activeWishlist = (user.wishlist || []).filter(
+    (item) =>
+      item &&
+      item.category &&
+      !item.category.isDeleted &&
+      item.category.isListed &&
+      !item.category.isBlocked
+  );
   return attachVariantsToProducts(activeWishlist);
 };
 
@@ -37,10 +45,17 @@ export const toggleWishlistItem = async ({ userId, productId }) => {
     isDeleted: false,
     isListed: true,
   })
-    .select('_id')
+    .populate('category', 'isListed isBlocked isDeleted')
+    .select('_id category')
     .lean();
 
-  if (!product) {
+  if (
+    !product ||
+    !product.category ||
+    product.category.isDeleted ||
+    !product.category.isListed ||
+    product.category.isBlocked
+  ) {
     throw new ApiError(404, 'Product not found');
   }
 

@@ -30,19 +30,25 @@ export const listAdminCategories = async ({
 
   if (cleanStatus === 'active') {
     query.isListed = true;
+    query.isBlocked = { $ne: true };
   } else if (cleanStatus === 'inactive') {
     query.isListed = false;
+    query.isBlocked = { $ne: true };
+  } else if (cleanStatus === 'blocked') {
+    query.isBlocked = true;
   }
 
   const skip = (parsedPage - 1) * parsedLimit;
 
-  const [totalCategories, categories, totalAll, activeCount, inactiveCount] = await Promise.all([
-    Category.countDocuments(query),
-    Category.find(query).sort({ createdAt: -1 }).skip(skip).limit(parsedLimit).lean(),
-    Category.countDocuments({ isDeleted: false }),
-    Category.countDocuments({ isDeleted: false, isListed: true }),
-    Category.countDocuments({ isDeleted: false, isListed: false }),
-  ]);
+  const [totalCategories, categories, totalAll, activeCount, inactiveCount, blockedCount] =
+    await Promise.all([
+      Category.countDocuments(query),
+      Category.find(query).sort({ createdAt: -1 }).skip(skip).limit(parsedLimit).lean(),
+      Category.countDocuments({ isDeleted: false }),
+      Category.countDocuments({ isDeleted: false, isListed: true, isBlocked: { $ne: true } }),
+      Category.countDocuments({ isDeleted: false, isListed: false, isBlocked: { $ne: true } }),
+      Category.countDocuments({ isDeleted: false, isBlocked: true }),
+    ]);
 
   const categoryIds = categories.map((cat) => cat._id);
   const productCounts = categoryIds.length
@@ -74,6 +80,7 @@ export const listAdminCategories = async ({
       total: totalAll,
       active: activeCount,
       inactive: inactiveCount,
+      blocked: blockedCount,
     },
   };
 };
@@ -193,8 +200,22 @@ export const toggleAdminCategoryStatus = async (categoryId) => {
   if (!category) {
     throw new ApiError(404, 'Category not found');
   }
+  if (category.isBlocked) {
+    throw new ApiError(400, 'Unblock this category before changing its active status');
+  }
 
   category.isListed = !category.isListed;
+  await category.save();
+  return category;
+};
+
+export const toggleAdminCategoryBlock = async (categoryId) => {
+  const category = await Category.findOne({ _id: categoryId, isDeleted: false });
+  if (!category) {
+    throw new ApiError(404, 'Category not found');
+  }
+
+  category.isBlocked = !category.isBlocked;
   await category.save();
   return category;
 };
@@ -216,6 +237,7 @@ export const listStorefrontCategories = async () =>
   Category.find({
     isDeleted: false,
     isListed: true,
+    isBlocked: { $ne: true },
     storefrontIndexing: true,
   })
     .select('_id name slug description image')

@@ -10,6 +10,7 @@ import cartRoutes from './shopping/cartRoutes.js';
 import wishlistRoutes from './shopping/wishlistRoutes.js';
 import couponRoutes from './shopping/couponRoutes.js';
 import dealRoutes from './marketing/dealRoutes.js';
+import orderRoutes from './shopping/orderRoutes.js';
 
 const router = express.Router();
 
@@ -26,6 +27,7 @@ router.use('/products', productRoutes);
 router.use('/cart', cartRoutes);
 router.use('/wishlist', wishlistRoutes);
 router.use('/coupons', couponRoutes);
+router.use('/orders', orderRoutes);
 
 // --- Marketing ---
 router.use('/deals', dealRoutes);
