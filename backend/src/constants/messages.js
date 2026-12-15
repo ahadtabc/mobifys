@@ -203,10 +203,30 @@ export const WISHLIST_MESSAGES = Object.freeze({
 
 export const ORDER_MESSAGES = Object.freeze({
   PLACED: 'Order placed successfully',
+  NOT_FOUND: 'Order not found',
+  ITEM_NOT_FOUND: 'Order item not found',
   ADDRESS_NOT_FOUND: 'Selected delivery address was not found',
   UNSUPPORTED_PAYMENT: 'Unsupported payment method',
+  CANNOT_CANCEL: 'This order can no longer be cancelled',
+  ITEM_ALREADY_CANCELLED: 'This item is already cancelled',
+  CANCELLED: 'Order cancelled successfully',
+  ITEM_CANCELLED: 'Item cancelled successfully',
+  RETURN_ONLY_DELIVERED: 'Only delivered orders can be returned',
+  RETURN_REASON_REQUIRED: 'Please provide a reason for returning the order',
+  RETURN_ALREADY_REQUESTED: 'A return has already been submitted for this order',
+  RETURNED: 'Return request submitted successfully',
+  INVALID_STATUS: 'Invalid order status',
+  INVALID_STATUS_TRANSITION: 'This order status cannot be updated further',
+  STATUS_UPDATED: 'Order status updated successfully',
   insufficientStock: (productName) =>
     `Insufficient stock for ${productName}. Please review your cart.`,
+});
+
+export const INVENTORY_MESSAGES = Object.freeze({
+  PRODUCT_NOT_FOUND: 'Product not found',
+  VARIANT_NOT_FOUND: 'Variant not found',
+  INVALID_STOCK: 'Stock must be a non-negative whole number',
+  STOCK_UPDATED: 'Inventory stock updated successfully',
 });
 
 export const VALIDATION_MESSAGES = Object.freeze({

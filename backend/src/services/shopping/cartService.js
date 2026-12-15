@@ -382,7 +382,7 @@ export const validateCartForCheckout = async ({ userId, couponCode = '' }) => {
 
   let appliedCoupon = null;
   let couponDiscount = 0;
-  let finalTotal = cart.subtotalSale;
+  let discountedSubtotal = cart.subtotalSale;
 
   if (couponCode && String(couponCode).trim()) {
     const couponResult = await validateCouponForCartItems({
@@ -392,13 +392,19 @@ export const validateCartForCheckout = async ({ userId, couponCode = '' }) => {
     });
     appliedCoupon = couponResult.coupon;
     couponDiscount = couponResult.discountAmount;
-    finalTotal = couponResult.finalTotal;
+    discountedSubtotal = couponResult.finalTotal;
   }
+
+  const taxAmount = 0;
+  const shippingFee = discountedSubtotal >= 1000 ? 0 : 99;
+  const finalTotal = Math.max(0, discountedSubtotal + taxAmount + shippingFee);
 
   return {
     cart,
     coupon: appliedCoupon,
     couponDiscount,
+    taxAmount,
+    shippingFee,
     finalTotal,
   };
 };

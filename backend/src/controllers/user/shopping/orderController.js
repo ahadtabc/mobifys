@@ -1,12 +1,17 @@
-// Order Controller: place orders and retrieve user order history
+// Order Controller: place orders, manage cancellations/returns, and download invoices
 
 import { ORDER_MESSAGES } from '../../../constants/messages.js';
 import asyncHandler from '../../../utils/asyncHandler.js';
 import HTTP_STATUS from '../../../constants/httpStatus.js';
 import {
+  cancelUserOrder,
+  cancelUserOrderItem,
+  getUserOrderById,
   listUserOrders,
   placeUserOrder,
+  returnUserOrder,
 } from '../../../services/shopping/orderService.js';
+import { generateOrderInvoicePdf } from '../../../services/shopping/invoiceService.js';
 
 // --- Place Order ---
 export const createOrder = asyncHandler(async (req, res) => {
@@ -24,12 +29,94 @@ export const createOrder = asyncHandler(async (req, res) => {
   });
 });
 
-// --- List Orders ---
+// --- List Orders (with search & pagination) ---
 export const getMyOrders = asyncHandler(async (req, res) => {
-  const orders = await listUserOrders(req.user._id);
+  const result = await listUserOrders({
+    userId: req.user._id,
+    search: req.query.search,
+    status: req.query.status,
+    page: req.query.page,
+    limit: req.query.limit,
+  });
 
   res.status(HTTP_STATUS.OK).json({
     success: true,
-    orders,
+    ...result,
   });
+});
+
+// --- Order Detail ---
+export const getOrderDetails = asyncHandler(async (req, res) => {
+  const order = await getUserOrderById({
+    userId: req.user._id,
+    orderId: req.params.id,
+  });
+
+  res.status(HTTP_STATUS.OK).json({
+    success: true,
+    order,
+  });
+});
+
+// --- Cancel Entire Order ---
+export const cancelOrder = asyncHandler(async (req, res) => {
+  const order = await cancelUserOrder({
+    userId: req.user._id,
+    orderId: req.params.id,
+    reason: req.body?.reason,
+  });
+
+  res.status(HTTP_STATUS.OK).json({
+    success: true,
+    message: ORDER_MESSAGES.CANCELLED,
+    order,
+  });
+});
+
+// --- Cancel Specific Order Item ---
+export const cancelOrderItem = asyncHandler(async (req, res) => {
+  const order = await cancelUserOrderItem({
+    userId: req.user._id,
+    orderId: req.params.id,
+    itemId: req.params.itemId,
+    reason: req.body?.reason,
+  });
+
+  res.status(HTTP_STATUS.OK).json({
+    success: true,
+    message: ORDER_MESSAGES.ITEM_CANCELLED,
+    order,
+  });
+});
+
+// --- Return Delivered Order ---
+export const returnOrder = asyncHandler(async (req, res) => {
+  const order = await returnUserOrder({
+    userId: req.user._id,
+    orderId: req.params.id,
+    reason: req.body?.reason,
+  });
+
+  res.status(HTTP_STATUS.OK).json({
+    success: true,
+    message: ORDER_MESSAGES.RETURNED,
+    order,
+  });
+});
+
+// --- Download PDF Invoice ---
+export const downloadInvoice = asyncHandler(async (req, res) => {
+  const order = await getUserOrderById({
+    userId: req.user._id,
+    orderId: req.params.id,
+  });
+
+  const pdfBuffer = await generateOrderInvoicePdf(order);
+
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader(
+    'Content-Disposition',
+    `attachment; filename="Mobifys-Invoice-${order.orderNumber}.pdf"`
+  );
+  res.send(pdfBuffer);
 });

@@ -53,13 +53,26 @@ const orderItemSchema = new mongoose.Schema(
       required: true,
       min: 0,
     },
-    lineTotal: {
+        lineTotal: {
       type: Number,
       required: true,
       min: 0,
     },
-  },
-  { _id: false }
+    status: {
+      type: String,
+      enum: ['Active', 'Cancelled'],
+      default: 'Active',
+    },
+    cancellationReason: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    cancelledAt: {
+      type: Date,
+      default: null,
+    },
+  }
 );
 
 const orderSchema = new mongoose.Schema(
@@ -110,7 +123,17 @@ const orderSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
-    couponDiscount: {
+        couponDiscount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    taxAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    shippingFee: {
       type: Number,
       default: 0,
       min: 0,
@@ -132,14 +155,46 @@ const orderSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['Placed', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled'],
-      default: 'Placed',
+      enum: [
+        'Pending',
+        'Placed',
+        'Confirmed',
+        'Shipped',
+        'Out for Delivery',
+        'Delivered',
+        'Cancelled',
+        'Returned',
+      ],
+      default: 'Pending',
+    },
+    cancellationReason: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    cancelledAt: {
+      type: Date,
+      default: null,
+    },
+    returnReason: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    returnedAt: {
+      type: Date,
+      default: null,
+    },
+    deliveredAt: {
+      type: Date,
+      default: null,
     },
   },
   { timestamps: true }
 );
 
 orderSchema.index({ user: 1, createdAt: -1 });
+orderSchema.index({ createdAt: -1 });
 
 const Order = mongoose.model('Order', orderSchema);
 export default Order;
