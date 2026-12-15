@@ -5,6 +5,8 @@ import DealOfTheDay from '../../models/DealOfTheDay.js';
 import Product from '../../models/Product.js';
 import Variant from '../../models/Variant.js';
 import ApiError from '../../utils/ApiError.js';
+import HTTP_STATUS from '../../constants/httpStatus.js';
+import { DEAL_MESSAGES } from '../../constants/messages.js';
 
 const POPULATE_PRODUCT_SELECT =
   'name slug description highlights category regularPrice salePrice discountPercentage images colorImages stock isListed isDeleted';
@@ -22,12 +24,12 @@ const computeDiscountPercentage = (regularPrice, dealPrice) => {
 const validateDealPayload = async (payload = {}, existingDeal = null) => {
   const productId = payload.product || existingDeal?.product;
   if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
-    throw new ApiError(400, 'Please select a valid product');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, DEAL_MESSAGES.INVALID_PRODUCT);
   }
 
   const product = await Product.findOne({ _id: productId, isDeleted: false }).lean();
   if (!product) {
-    throw new ApiError(404, 'Selected product was not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, DEAL_MESSAGES.PRODUCT_NOT_FOUND);
   }
 
   let selectedVariant = null;
@@ -40,7 +42,7 @@ const validateDealPayload = async (payload = {}, existingDeal = null) => {
       isDeleted: false,
     }).lean();
     if (!selectedVariant) {
-      throw new ApiError(404, 'Selected product variant was not found');
+      throw new ApiError(HTTP_STATUS.NOT_FOUND, DEAL_MESSAGES.VARIANT_NOT_FOUND);
     }
   }
 
@@ -53,10 +55,10 @@ const validateDealPayload = async (payload = {}, existingDeal = null) => {
       : existingDeal?.dealPrice ?? Number(selectedVariant?.salePrice || product.salePrice || regularPrice);
 
   if (!Number.isFinite(rawDealPrice) || rawDealPrice < 1) {
-    throw new ApiError(400, 'Deal price must be a valid positive number');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, DEAL_MESSAGES.PRICE_POSITIVE);
   }
   if (rawDealPrice > regularPrice) {
-    throw new ApiError(400, `Deal price cannot exceed MRP (₹${regularPrice})`);
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, DEAL_MESSAGES.priceExceedsMrp(regularPrice));
   }
 
   const startsAt = payload.startsAt
@@ -65,13 +67,13 @@ const validateDealPayload = async (payload = {}, existingDeal = null) => {
   const endsAt = payload.endsAt ? new Date(payload.endsAt) : existingDeal?.endsAt;
 
   if (!endsAt || Number.isNaN(endsAt.getTime())) {
-    throw new ApiError(400, 'Please provide a valid countdown end date and time');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, DEAL_MESSAGES.END_DATE_REQUIRED);
   }
   if (Number.isNaN(startsAt.getTime())) {
-    throw new ApiError(400, 'Please provide a valid start date and time');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, DEAL_MESSAGES.START_DATE_REQUIRED);
   }
   if (endsAt <= startsAt) {
-    throw new ApiError(400, 'Countdown end time must be after the start time');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, DEAL_MESSAGES.END_AFTER_START);
   }
 
   const discountPercentage =
@@ -143,7 +145,7 @@ export const createAdminDeal = async (payload) => {
 export const updateAdminDeal = async (dealId, payload) => {
   const existing = await DealOfTheDay.findById(dealId);
   if (!existing) {
-    throw new ApiError(404, 'Deal not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, DEAL_MESSAGES.NOT_FOUND);
   }
 
   const validated = await validateDealPayload(payload, existing);
@@ -156,7 +158,7 @@ export const updateAdminDeal = async (dealId, payload) => {
 export const toggleAdminDealStatus = async (dealId) => {
   const deal = await DealOfTheDay.findById(dealId);
   if (!deal) {
-    throw new ApiError(404, 'Deal not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, DEAL_MESSAGES.NOT_FOUND);
   }
   deal.isActive = !deal.isActive;
   await deal.save();
@@ -167,7 +169,7 @@ export const toggleAdminDealStatus = async (dealId) => {
 export const deleteAdminDeal = async (dealId) => {
   const deleted = await DealOfTheDay.findByIdAndDelete(dealId);
   if (!deleted) {
-    throw new ApiError(404, 'Deal not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, DEAL_MESSAGES.NOT_FOUND);
   }
   return deleted;
 };

@@ -6,6 +6,8 @@ import RefreshToken from '../../models/RefreshToken.js';
 import User from '../../models/User.js';
 import { env, isTunnelHostname } from '../../config/env.js';
 import { stripSensitiveUserFields } from '../../utils/serializers.js';
+import HTTP_STATUS from '../../constants/httpStatus.js';
+import { AUTH_MESSAGES } from '../../constants/messages.js';
 
 // --- Config ---
 const TOKEN_ISSUER = 'mobifys';
@@ -251,7 +253,7 @@ export const rotateRefreshToken = async ({ req, res, scope }) => {
 
   if (!rawRefreshToken) {
     clearAuthCookies(res, scope);
-    return { ok: false, status: 401, message: 'Refresh token missing' };
+    return { ok: false, status: HTTP_STATUS.UNAUTHORIZED, message: AUTH_MESSAGES.REFRESH_TOKEN_MISSING };
   }
 
   let decoded;
@@ -259,7 +261,7 @@ export const rotateRefreshToken = async ({ req, res, scope }) => {
     decoded = verifyRefreshToken(rawRefreshToken, scope);
   } catch {
     clearAuthCookies(res, scope);
-    return { ok: false, status: 401, message: 'Invalid or expired refresh token' };
+    return { ok: false, status: HTTP_STATUS.UNAUTHORIZED, message: AUTH_MESSAGES.REFRESH_TOKEN_INVALID };
   }
 
   const tokenHash = hashToken(rawRefreshToken);
@@ -270,7 +272,7 @@ export const rotateRefreshToken = async ({ req, res, scope }) => {
       await revokeFamily(decoded.familyId);
     }
     clearAuthCookies(res, scope);
-    return { ok: false, status: 401, message: 'Session revoked, please log in again' };
+    return { ok: false, status: HTTP_STATUS.UNAUTHORIZED, message: AUTH_MESSAGES.REFRESH_SESSION_REVOKED };
   }
 
   if (existingRecord.revokedAt) {
@@ -282,17 +284,17 @@ export const rotateRefreshToken = async ({ req, res, scope }) => {
     if (blockedUser && (blockedUser.isBlocked || blockedUser.status === 'blocked')) {
       return {
         ok: false,
-        status: 403,
+        status: HTTP_STATUS.FORBIDDEN,
         code: 'ACCOUNT_BLOCKED',
-        message: 'Your account has been blocked. Contact Mobifys support.',
+        message: AUTH_MESSAGES.ACCOUNT_BLOCKED,
       };
     }
-    return { ok: false, status: 401, message: 'Session invalidated for security, please log in again' };
+    return { ok: false, status: HTTP_STATUS.UNAUTHORIZED, message: AUTH_MESSAGES.REFRESH_SESSION_SECURITY };
   }
 
   if (existingRecord.expiresAt <= new Date()) {
     clearAuthCookies(res, scope);
-    return { ok: false, status: 401, message: 'Refresh token expired, please log in again' };
+    return { ok: false, status: HTTP_STATUS.UNAUTHORIZED, message: AUTH_MESSAGES.REFRESH_TOKEN_EXPIRED };
   }
 
   const revokedRecord = await RefreshToken.findOneAndUpdate(
@@ -304,13 +306,13 @@ export const rotateRefreshToken = async ({ req, res, scope }) => {
   if (!revokedRecord) {
     await revokeFamily(existingRecord.familyId);
     clearAuthCookies(res, scope);
-    return { ok: false, status: 401, message: 'Session invalidated, please log in again' };
+    return { ok: false, status: HTTP_STATUS.UNAUTHORIZED, message: AUTH_MESSAGES.REFRESH_SESSION_INVALIDATED };
   }
 
   const rawUser = await User.findById(existingRecord.userId).lean();
   if (!rawUser || !cfg.allowedRoles.includes(rawUser.role)) {
     clearAuthCookies(res, scope);
-    return { ok: false, status: 401, message: 'Account not found' };
+    return { ok: false, status: HTTP_STATUS.UNAUTHORIZED, message: AUTH_MESSAGES.ACCOUNT_NOT_FOUND };
   }
 
   const user = stripSensitiveUserFields(rawUser);
@@ -320,16 +322,16 @@ export const rotateRefreshToken = async ({ req, res, scope }) => {
     clearAuthCookies(res, scope);
     return {
       ok: false,
-      status: 403,
+      status: HTTP_STATUS.FORBIDDEN,
       code: 'ACCOUNT_BLOCKED',
-      message: 'Your account has been blocked. Contact Mobifys support.',
+      message: AUTH_MESSAGES.ACCOUNT_BLOCKED,
     };
   }
 
   if (isTokenIssuedBeforePasswordChange(user, decoded.iat)) {
     await revokeAllUserTokens(user._id, scope);
     clearAuthCookies(res, scope);
-    return { ok: false, status: 401, message: 'Password was changed, please log in again' };
+    return { ok: false, status: HTTP_STATUS.UNAUTHORIZED, message: AUTH_MESSAGES.REFRESH_PASSWORD_CHANGED };
   }
 
   const { refreshTokenHash: newTokenHash } = await issueAuthTokens({

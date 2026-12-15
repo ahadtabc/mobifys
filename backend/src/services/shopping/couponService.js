@@ -5,6 +5,8 @@ import Coupon from '../../models/Coupon.js';
 import Category from '../../models/Category.js';
 import Product from '../../models/Product.js';
 import ApiError from '../../utils/ApiError.js';
+import HTTP_STATUS from '../../constants/httpStatus.js';
+import { COUPON_MESSAGES } from '../../constants/messages.js';
 
 // --- Discount & Filter Helpers ---
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -77,7 +79,7 @@ export const listStorefrontCoupons = async () =>
 export const validateCouponForCartItems = async ({ code, items = [], subtotalSale = 0 }) => {
   const cleanCode = String(code || '').trim().toUpperCase();
   if (!cleanCode) {
-    throw new ApiError(400, 'Please enter a coupon code');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, COUPON_MESSAGES.CODE_REQUIRED);
   }
 
   const coupon = await Coupon.findOne({
@@ -86,16 +88,16 @@ export const validateCouponForCartItems = async ({ code, items = [], subtotalSal
   }).lean();
 
   if (!coupon || !coupon.isActive) {
-    throw new ApiError(404, 'Invalid or inactive coupon code');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, COUPON_MESSAGES.INVALID_OR_INACTIVE);
   }
 
   if (coupon.expiresAt && new Date(coupon.expiresAt) <= new Date()) {
-    throw new ApiError(400, 'This coupon has expired');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, COUPON_MESSAGES.EXPIRED);
   }
 
   const availableItems = items.filter((item) => !item.isOutOfStock && item.isAvailable);
   if (availableItems.length === 0 || subtotalSale <= 0) {
-    throw new ApiError(400, 'Add available items to your cart before applying a coupon');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, COUPON_MESSAGES.ADD_ITEMS_FIRST);
   }
 
   const hasProductScope = Array.isArray(coupon.applicableProducts) && coupon.applicableProducts.length > 0;
@@ -118,14 +120,14 @@ export const validateCouponForCartItems = async ({ code, items = [], subtotalSal
     }, 0);
 
     if (eligibleSubtotal <= 0) {
-      throw new ApiError(400, 'This coupon is not applicable to the items in your cart');
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, COUPON_MESSAGES.NOT_APPLICABLE);
     }
   }
 
   if (subtotalSale < (coupon.minOrderAmount || 0)) {
     throw new ApiError(
-      400,
-      `Minimum order of ₹${Number(coupon.minOrderAmount).toLocaleString('en-IN')} required for ${coupon.code}`
+      HTTP_STATUS.BAD_REQUEST,
+      COUPON_MESSAGES.minOrderRequired(coupon.minOrderAmount, coupon.code)
     );
   }
 
@@ -174,7 +176,7 @@ const ensureValidScopeRefs = async ({
       .select('_id')
       .lean();
     if (validCategories.length !== applicableCategories.length) {
-      throw new ApiError(400, 'One or more selected categories do not exist');
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, COUPON_MESSAGES.CATEGORIES_NOT_FOUND);
     }
   }
 
@@ -186,7 +188,7 @@ const ensureValidScopeRefs = async ({
       .select('_id')
       .lean();
     if (validProducts.length !== applicableProducts.length) {
-      throw new ApiError(400, 'One or more selected products do not exist');
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, COUPON_MESSAGES.PRODUCTS_NOT_FOUND);
     }
   }
 };
@@ -200,7 +202,7 @@ const validateCouponPayload = (body = {}, { partial = false } = {}) => {
       .toUpperCase()
       .replace(/[^A-Z0-9_-]/g, '');
     if (cleanCode.length < 3 || cleanCode.length > 24) {
-      throw new ApiError(400, 'Coupon code must be 3–24 alphanumeric characters');
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, COUPON_MESSAGES.INVALID_CODE_FORMAT);
     }
     cleaned.code = cleanCode;
   }
@@ -208,7 +210,7 @@ const validateCouponPayload = (body = {}, { partial = false } = {}) => {
   if (!partial || body.title !== undefined) {
     const cleanTitle = String(body.title || '').trim();
     if (!cleanTitle || cleanTitle.length < 2 || cleanTitle.length > 80) {
-      throw new ApiError(400, 'Coupon title must be between 2 and 80 characters');
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, COUPON_MESSAGES.INVALID_TITLE_LENGTH);
     }
     cleaned.title = cleanTitle;
   }
@@ -225,11 +227,11 @@ const validateCouponPayload = (body = {}, { partial = false } = {}) => {
   if (!partial || body.discountValue !== undefined) {
     const val = Number(body.discountValue);
     if (!Number.isFinite(val) || val <= 0) {
-      throw new ApiError(400, 'Discount value must be greater than 0');
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, COUPON_MESSAGES.DISCOUNT_POSITIVE);
     }
     const targetType = cleaned.discountType || body.discountType || 'percentage';
     if (targetType === 'percentage' && val > 90) {
-      throw new ApiError(400, 'Percentage discount cannot exceed 90%');
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, COUPON_MESSAGES.PERCENTAGE_MAX);
     }
     cleaned.discountValue = val;
   }
@@ -237,7 +239,7 @@ const validateCouponPayload = (body = {}, { partial = false } = {}) => {
   if (body.minOrderAmount !== undefined) {
     const minAmt = Number(body.minOrderAmount);
     if (!Number.isFinite(minAmt) || minAmt < 0) {
-      throw new ApiError(400, 'Minimum order amount cannot be negative');
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, COUPON_MESSAGES.MIN_ORDER_NEGATIVE);
     }
     cleaned.minOrderAmount = minAmt;
   }
@@ -245,7 +247,7 @@ const validateCouponPayload = (body = {}, { partial = false } = {}) => {
   if (body.maxDiscountAmount !== undefined) {
     const maxAmt = Number(body.maxDiscountAmount);
     if (!Number.isFinite(maxAmt) || maxAmt < 0) {
-      throw new ApiError(400, 'Max discount amount cannot be negative');
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, COUPON_MESSAGES.MAX_DISCOUNT_NEGATIVE);
     }
     cleaned.maxDiscountAmount = maxAmt;
   }
@@ -264,7 +266,7 @@ const validateCouponPayload = (body = {}, { partial = false } = {}) => {
     } else {
       const parsed = new Date(body.expiresAt);
       if (Number.isNaN(parsed.getTime())) {
-        throw new ApiError(400, 'Invalid expiration date');
+        throw new ApiError(HTTP_STATUS.BAD_REQUEST, COUPON_MESSAGES.INVALID_EXPIRATION);
       }
       cleaned.expiresAt = parsed;
     }
@@ -320,7 +322,7 @@ export const createAdminCoupon = async (body) => {
   await ensureValidScopeRefs(validated);
   const exists = await Coupon.findOne({ code: validated.code, isDeleted: false }).lean();
   if (exists) {
-    throw new ApiError(409, `Coupon code ${validated.code} already exists`);
+    throw new ApiError(HTTP_STATUS.CONFLICT, COUPON_MESSAGES.alreadyExists(validated.code));
   }
   const created = await Coupon.create(validated);
   return Coupon.findById(created._id)
@@ -332,7 +334,7 @@ export const createAdminCoupon = async (body) => {
 export const updateAdminCoupon = async (couponId, body) => {
   const coupon = await Coupon.findOne({ _id: couponId, isDeleted: false });
   if (!coupon) {
-    throw new ApiError(404, 'Coupon not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, COUPON_MESSAGES.NOT_FOUND);
   }
   const validated = validateCouponPayload(body, { partial: true });
   await ensureValidScopeRefs(validated);
@@ -343,7 +345,7 @@ export const updateAdminCoupon = async (couponId, body) => {
       isDeleted: false,
     }).lean();
     if (exists) {
-      throw new ApiError(409, `Coupon code ${validated.code} already exists`);
+      throw new ApiError(HTTP_STATUS.CONFLICT, COUPON_MESSAGES.alreadyExists(validated.code));
     }
   }
   Object.assign(coupon, validated);
@@ -357,7 +359,7 @@ export const updateAdminCoupon = async (couponId, body) => {
 export const toggleAdminCouponStatus = async (couponId) => {
   const coupon = await Coupon.findOne({ _id: couponId, isDeleted: false });
   if (!coupon) {
-    throw new ApiError(404, 'Coupon not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, COUPON_MESSAGES.NOT_FOUND);
   }
   coupon.isActive = !coupon.isActive;
   await coupon.save();
@@ -368,7 +370,7 @@ export const toggleAdminCouponStatus = async (couponId) => {
 export const softDeleteAdminCoupon = async (couponId) => {
   const coupon = await Coupon.findOne({ _id: couponId, isDeleted: false });
   if (!coupon) {
-    throw new ApiError(404, 'Coupon not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, COUPON_MESSAGES.NOT_FOUND);
   }
   coupon.isDeleted = true;
   coupon.isActive = false;

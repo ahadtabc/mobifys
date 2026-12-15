@@ -5,6 +5,8 @@ import User from '../../models/User.js';
 import Address from '../../models/Address.js';
 import Otp from '../../models/Otp.js';
 import ApiError from '../../utils/ApiError.js';
+import HTTP_STATUS from '../../constants/httpStatus.js';
+import { USER_MESSAGES } from '../../constants/messages.js';
 import { isGoogleOnlyUser, stripSensitiveUserFields } from '../../utils/serializers.js';
 import { syncProfileImage } from '../common/r2Service.js';
 import { createAndSendOtp, verifyOtpCode } from '../common/otpService.js';
@@ -16,15 +18,14 @@ import {
 } from '../../validators/authValidator.js';
 
 const CURRENT_EMAIL_WINDOW_MS = 15 * 60 * 1000;
-const GOOGLE_MANAGED_MSG = 'Email and password are managed by Google for Google Sign-In accounts';
 
 const assertNonGoogleAccount = async (userId) => {
   const user = await User.findById(userId).select('googleId passwordHash').lean();
   if (!user) {
-    throw new ApiError(404, 'User not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, USER_MESSAGES.NOT_FOUND);
   }
   if (isGoogleOnlyUser(user)) {
-    throw new ApiError(403, GOOGLE_MANAGED_MSG);
+    throw new ApiError(HTTP_STATUS.FORBIDDEN, USER_MESSAGES.GOOGLE_MANAGED);
   }
 };
 
@@ -38,7 +39,7 @@ export const fetchUserProfile = async (userId) => {
   ]);
 
   if (!user) {
-    throw new ApiError(404, 'User not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, USER_MESSAGES.NOT_FOUND);
   }
 
   return { user: stripSensitiveUserFields(user), addresses };
@@ -47,7 +48,7 @@ export const fetchUserProfile = async (userId) => {
 export const updateProfileDetails = async ({ userId, name, phone, file, removeProfileImage }) => {
   const user = await User.findById(userId);
   if (!user) {
-    throw new ApiError(404, 'User not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, USER_MESSAGES.NOT_FOUND);
   }
 
   if (name && name.trim()) {
@@ -82,7 +83,7 @@ const assertCurrentEmailVerified = async (userId, currentEmail) => {
     .lean();
 
   if (!verifiedRecord) {
-    throw new ApiError(403, 'Please verify your current registered email with OTP first');
+    throw new ApiError(HTTP_STATUS.FORBIDDEN, USER_MESSAGES.VERIFY_CURRENT_EMAIL_FIRST);
   }
 };
 
@@ -90,7 +91,7 @@ export const requestCurrentEmailVerification = async ({ userId, currentEmail, en
   await assertNonGoogleAccount(userId);
   const cleanEnteredEmail = normalizeEmail(enteredEmail);
   if (cleanEnteredEmail !== currentEmail) {
-    throw new ApiError(400, 'Entered email does not match your current registered email');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, USER_MESSAGES.CURRENT_EMAIL_MISMATCH);
   }
 
   await Otp.deleteMany({ userId, purpose: 'current_email_verify' });
@@ -108,7 +109,7 @@ export const confirmCurrentEmailVerification = async ({ userId, currentEmail, en
   await assertNonGoogleAccount(userId);
   const cleanEnteredEmail = normalizeEmail(enteredEmail);
   if (cleanEnteredEmail !== currentEmail) {
-    throw new ApiError(400, 'Entered email does not match your current registered email');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, USER_MESSAGES.CURRENT_EMAIL_MISMATCH);
   }
 
   const record = await verifyOtpCode({
@@ -129,12 +130,12 @@ export const requestUserEmailChange = async ({ userId, currentEmail, newEmail })
 
   const cleanNewEmail = validateEmailAddress(newEmail);
   if (cleanNewEmail === currentEmail) {
-    throw new ApiError(400, 'Please enter a different email address');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, USER_MESSAGES.DIFFERENT_EMAIL_REQUIRED);
   }
 
   const emailTaken = await User.findOne({ email: cleanNewEmail }).select('_id').lean();
   if (emailTaken) {
-    throw new ApiError(409, 'This email is already in use');
+    throw new ApiError(HTTP_STATUS.CONFLICT, USER_MESSAGES.EMAIL_IN_USE);
   }
 
   const { expiresAt } = await createAndSendOtp({
@@ -168,19 +169,19 @@ export const confirmUserEmailChange = async ({ userId, currentEmail, newEmail, o
 export const changeAccountPassword = async ({ userId, currentPassword, newPassword }) => {
   const user = await User.findById(userId);
   if (!user) {
-    throw new ApiError(404, 'User not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, USER_MESSAGES.NOT_FOUND);
   }
   if (isGoogleOnlyUser(user)) {
-    throw new ApiError(403, GOOGLE_MANAGED_MSG);
+    throw new ApiError(HTTP_STATUS.FORBIDDEN, USER_MESSAGES.GOOGLE_MANAGED);
   }
 
   if (user.passwordHash) {
     if (!currentPassword) {
-      throw new ApiError(400, 'Current password is required');
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, USER_MESSAGES.CURRENT_PASSWORD_REQUIRED);
     }
     const isMatch = await bcrypt.compare(currentPassword, user.passwordHash);
     if (!isMatch) {
-      throw new ApiError(401, 'Current password is incorrect');
+      throw new ApiError(HTTP_STATUS.UNAUTHORIZED, USER_MESSAGES.CURRENT_PASSWORD_INCORRECT);
     }
   }
 

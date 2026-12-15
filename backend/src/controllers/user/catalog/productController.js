@@ -1,6 +1,8 @@
 // Storefront Catalog: browse products, filters, details, and reviews
 
 import asyncHandler from '../../../utils/asyncHandler.js';
+import HTTP_STATUS from '../../../constants/httpStatus.js';
+import { PRODUCT_MESSAGES } from '../../../constants/messages.js';
 import {
   getStorefrontFilterMetadata,
   getStorefrontProductDetails,
@@ -24,7 +26,7 @@ export const getCatalogProducts = asyncHandler(async (req, res) => {
     ids: req.query.ids,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
     ...result,
   });
@@ -33,7 +35,7 @@ export const getCatalogProducts = asyncHandler(async (req, res) => {
 export const getCatalogFilters = asyncHandler(async (req, res) => {
   const metadata = await getStorefrontFilterMetadata();
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
     ...metadata,
   });
@@ -43,7 +45,7 @@ export const getCatalogProductBySlugOrId = asyncHandler(async (req, res) => {
   const { product, relatedProducts, coupons } =
     await getStorefrontProductDetails(req.params.idOrSlug);
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
     product,
     relatedProducts,
@@ -60,9 +62,9 @@ export const postProductReview = asyncHandler(async (req, res) => {
     comment: req.body.comment,
   });
 
-  res.status(201).json({
+  res.status(HTTP_STATUS.CREATED).json({
     success: true,
-    message: 'Review submitted',
+    message: PRODUCT_MESSAGES.REVIEW_SUBMITTED,
     product,
   });
 });

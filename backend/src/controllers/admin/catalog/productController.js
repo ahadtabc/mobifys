@@ -1,6 +1,8 @@
 // Admin Product Controller: manage catalog products in the admin panel
 
 import asyncHandler from '../../../utils/asyncHandler.js';
+import HTTP_STATUS from '../../../constants/httpStatus.js';
+import { PRODUCT_MESSAGES } from '../../../constants/messages.js';
 import { validateObjectId } from '../../../validators/authValidator.js';
 import {
   createAdminProduct,
@@ -21,7 +23,7 @@ export const getProducts = asyncHandler(async (req, res) => {
     stockStatus: req.query.stockStatus,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
     ...result,
   });
@@ -31,7 +33,7 @@ export const getProductById = asyncHandler(async (req, res) => {
   validateObjectId(req.params.id, 'Product');
   const product = await getAdminProductById(req.params.id);
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
     product,
   });
@@ -44,9 +46,9 @@ export const createProduct = asyncHandler(async (req, res) => {
     files: req.files || [],
   });
 
-  res.status(201).json({
+  res.status(HTTP_STATUS.CREATED).json({
     success: true,
-    message: 'Product added to catalog',
+    message: PRODUCT_MESSAGES.CREATED,
     product,
   });
 });
@@ -60,9 +62,9 @@ export const updateProduct = asyncHandler(async (req, res) => {
     files: req.files || [],
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'Product updated successfully',
+    message: PRODUCT_MESSAGES.UPDATED,
     product,
   });
 });
@@ -71,11 +73,9 @@ export const toggleProductStatus = asyncHandler(async (req, res) => {
   validateObjectId(req.params.id, 'Product');
   const product = await toggleAdminProductStatus(req.params.id);
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: product.isListed
-      ? `${product.name} is now Active`
-      : `${product.name} moved to Draft / Unlisted`,
+    message: PRODUCT_MESSAGES.statusToggled(product.name, product.isListed),
     product,
   });
 });
@@ -85,8 +85,8 @@ export const deleteProduct = asyncHandler(async (req, res) => {
   validateObjectId(req.params.id, 'Product');
   await softDeleteAdminProduct(req.params.id);
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'Product deleted from catalog',
+    message: PRODUCT_MESSAGES.DELETED,
   });
 });

@@ -3,6 +3,8 @@
 import User from '../../models/User.js';
 import Address from '../../models/Address.js';
 import ApiError from '../../utils/ApiError.js';
+import HTTP_STATUS from '../../constants/httpStatus.js';
+import { USER_MESSAGES } from '../../constants/messages.js';
 import { revokeAllUserTokens } from '../auth/tokenService.js';
 
 const USER_SORT_OPTIONS = {
@@ -96,7 +98,7 @@ export const getUserDetails = async (userId) => {
   ]);
 
   if (!user) {
-    throw new ApiError(404, 'User not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, USER_MESSAGES.NOT_FOUND);
   }
 
   return { user, addresses };
@@ -106,7 +108,7 @@ export const getUserDetails = async (userId) => {
 export const toggleUserBlockStatus = async (userId) => {
   const user = await User.findOne({ _id: userId, role: 'user' });
   if (!user) {
-    throw new ApiError(404, 'User not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, USER_MESSAGES.NOT_FOUND);
   }
 
   user.isBlocked = !user.isBlocked;

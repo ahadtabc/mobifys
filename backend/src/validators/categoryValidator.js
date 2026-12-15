@@ -1,6 +1,8 @@
 // Category Validator: sanitize slugs and validate category payloads
 
 import ApiError from '../utils/ApiError.js';
+import HTTP_STATUS from '../constants/httpStatus.js';
+import { VALIDATION_MESSAGES } from '../constants/messages.js';
 import { normalizeName } from './authValidator.js';
 
 // --- Constants ---
@@ -27,12 +29,12 @@ export const validateCategoryPayload = (body = {}, { partial = false } = {}) => 
   if (!partial || body.name !== undefined) {
     const cleanName = normalizeName(body.name);
     if (!cleanName) {
-      throw new ApiError(400, 'Category name is required');
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.CATEGORY_NAME_REQUIRED);
     }
     if (cleanName.length < CATEGORY_NAME_MIN || cleanName.length > CATEGORY_NAME_MAX) {
       throw new ApiError(
-        400,
-        `Category name must be between ${CATEGORY_NAME_MIN} and ${CATEGORY_NAME_MAX} characters`
+        HTTP_STATUS.BAD_REQUEST,
+        VALIDATION_MESSAGES.categoryNameRange(CATEGORY_NAME_MIN, CATEGORY_NAME_MAX)
       );
     }
     cleaned.name = cleanName;
@@ -42,7 +44,7 @@ export const validateCategoryPayload = (body = {}, { partial = false } = {}) => 
     const source = body.slug !== undefined && String(body.slug).trim() ? body.slug : cleaned.name;
     const slug = toSlug(source);
     if (!slug) {
-      throw new ApiError(400, 'Valid category slug is required');
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.CATEGORY_SLUG_REQUIRED);
     }
     cleaned.slug = slug;
   }
@@ -50,7 +52,10 @@ export const validateCategoryPayload = (body = {}, { partial = false } = {}) => 
   if (body.description !== undefined) {
     const cleanDesc = typeof body.description === 'string' ? body.description.trim() : '';
     if (cleanDesc.length > CATEGORY_DESC_MAX) {
-      throw new ApiError(400, `Description must not exceed ${CATEGORY_DESC_MAX} characters`);
+      throw new ApiError(
+        HTTP_STATUS.BAD_REQUEST,
+        VALIDATION_MESSAGES.categoryDescMax(CATEGORY_DESC_MAX)
+      );
     }
     cleaned.description = cleanDesc;
   }

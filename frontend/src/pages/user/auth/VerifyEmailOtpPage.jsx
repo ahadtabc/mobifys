@@ -23,6 +23,7 @@ export default function VerifyEmailOtp() {
   const email = location.state?.email || '';
   const [timer, setTimer] = useState(120);
   const [verifiedMessage, setVerifiedMessage] = useState('');
+  const [verifiedUser, setVerifiedUser] = useState(null);
 
   const {
     control,
@@ -37,8 +38,16 @@ export default function VerifyEmailOtp() {
 
   // --- Effects ---
   useEffect(() => {
+    if (!verifiedUser) return undefined;
+
+    return () => {
+      dispatch(setUser(verifiedUser));
+    };
+  }, [verifiedUser, dispatch]);
+
+  useEffect(() => {
     if (!email) {
-      navigate('/signup');
+      navigate('/signup', { replace: true });
       return;
     }
     if (timer <= 0 || verifiedMessage) return;
@@ -49,8 +58,11 @@ export default function VerifyEmailOtp() {
 
   // --- Handlers ---
   const handleContinueHome = useCallback(() => {
+    if (verifiedUser) {
+      dispatch(setUser(verifiedUser));
+    }
     navigate('/', { replace: true });
-  }, [navigate]);
+  }, [verifiedUser, dispatch, navigate]);
 
   const onVerify = async ({ otp }) => {
     try {
@@ -58,7 +70,7 @@ export default function VerifyEmailOtp() {
         email,
         otp,
       });
-      dispatch(setUser(data.user));
+      setVerifiedUser(data.user);
       const successMessage = data.message || 'Account verified successfully!';
       toast.success(successMessage);
       setVerifiedMessage(successMessage);

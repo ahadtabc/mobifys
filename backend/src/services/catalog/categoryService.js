@@ -3,6 +3,8 @@
 import Category from '../../models/Category.js';
 import Product from '../../models/Product.js';
 import ApiError from '../../utils/ApiError.js';
+import HTTP_STATUS from '../../constants/httpStatus.js';
+import { CATEGORY_MESSAGES } from '../../constants/messages.js';
 import { syncProfileImage } from '../common/r2Service.js';
 import { validateCategoryPayload } from '../../validators/categoryValidator.js';
 
@@ -94,7 +96,7 @@ export const getAdminCategoryDetails = async ({
 }) => {
   const category = await Category.findOne({ _id: categoryId, isDeleted: false }).lean();
   if (!category) {
-    throw new ApiError(404, 'Category not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, CATEGORY_MESSAGES.NOT_FOUND);
   }
 
   const parsedPage = Math.max(1, parseInt(page, 10) || 1);
@@ -146,9 +148,9 @@ const assertUniqueCategory = async ({ name, slug, excludeId = null }) => {
   const existing = await Category.findOne(filter).select('_id name slug').lean();
   if (existing) {
     if (existing.slug === slug) {
-      throw new ApiError(409, 'A category with this URL slug already exists');
+      throw new ApiError(HTTP_STATUS.CONFLICT, CATEGORY_MESSAGES.SLUG_EXISTS);
     }
-    throw new ApiError(409, 'A category with this name already exists');
+    throw new ApiError(HTTP_STATUS.CONFLICT, CATEGORY_MESSAGES.NAME_EXISTS);
   }
 };
 
@@ -174,7 +176,7 @@ export const createAdminCategory = async ({ body, file }) => {
 export const updateAdminCategory = async ({ categoryId, body, file }) => {
   const category = await Category.findOne({ _id: categoryId, isDeleted: false });
   if (!category) {
-    throw new ApiError(404, 'Category not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, CATEGORY_MESSAGES.NOT_FOUND);
   }
 
   const validated = validateCategoryPayload(body, { partial: true });
@@ -198,10 +200,10 @@ export const updateAdminCategory = async ({ categoryId, body, file }) => {
 export const toggleAdminCategoryStatus = async (categoryId) => {
   const category = await Category.findOne({ _id: categoryId, isDeleted: false });
   if (!category) {
-    throw new ApiError(404, 'Category not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, CATEGORY_MESSAGES.NOT_FOUND);
   }
   if (category.isBlocked) {
-    throw new ApiError(400, 'Unblock this category before changing its active status');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, CATEGORY_MESSAGES.UNBLOCK_BEFORE_STATUS);
   }
 
   category.isListed = !category.isListed;
@@ -212,7 +214,7 @@ export const toggleAdminCategoryStatus = async (categoryId) => {
 export const toggleAdminCategoryBlock = async (categoryId) => {
   const category = await Category.findOne({ _id: categoryId, isDeleted: false });
   if (!category) {
-    throw new ApiError(404, 'Category not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, CATEGORY_MESSAGES.NOT_FOUND);
   }
 
   category.isBlocked = !category.isBlocked;
@@ -224,7 +226,7 @@ export const toggleAdminCategoryBlock = async (categoryId) => {
 export const softDeleteAdminCategory = async (categoryId) => {
   const category = await Category.findOne({ _id: categoryId, isDeleted: false });
   if (!category) {
-    throw new ApiError(404, 'Category not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, CATEGORY_MESSAGES.NOT_FOUND);
   }
 
   category.isDeleted = true;

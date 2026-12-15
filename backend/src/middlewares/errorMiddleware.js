@@ -1,37 +1,43 @@
 // Error Middleware: handle 404 routes and global errors
 
+import HTTP_STATUS from '../constants/httpStatus.js';
+import { SYSTEM_MESSAGES } from '../constants/messages.js';
+
 // --- Not Found ---
 export const notFound = (req, res, next) => {
-  const error = new Error(`Route Not Found - ${req.originalUrl}`);
-  res.status(404);
+  const error = new Error(SYSTEM_MESSAGES.routeNotFound(req.originalUrl));
+  res.status(HTTP_STATUS.NOT_FOUND);
   next(error);
 };
 
 // --- Error Handler ---
 export const errorHandler = (err, req, res, next) => {
   let statusCode =
-    err.statusCode || (res.statusCode === 200 ? 500 : res.statusCode);
+    err.statusCode ||
+    (res.statusCode === HTTP_STATUS.OK
+      ? HTTP_STATUS.INTERNAL_SERVER_ERROR
+      : res.statusCode);
 
-  let message = err.message || 'Internal Server Error';
+  let message = err.message || SYSTEM_MESSAGES.INTERNAL_SERVER_ERROR;
 
   // --- Known Error Mapping ---
   if (err.name === 'CastError') {
-    statusCode = 400;
-    message = `Invalid ${err.path}: ${err.value}`;
+    statusCode = HTTP_STATUS.BAD_REQUEST;
+    message = SYSTEM_MESSAGES.invalidCast(err.path, err.value);
   } else if (err.name === 'ValidationError') {
-    statusCode = 400;
+    statusCode = HTTP_STATUS.BAD_REQUEST;
     message = Object.values(err.errors)
       .map((item) => item.message)
       .join(', ');
   } else if (err.code === 11000) {
-    statusCode = 409;
+    statusCode = HTTP_STATUS.CONFLICT;
     const field = Object.keys(err.keyPattern || {})[0] || 'field';
-    message = `${field} already exists`;
+    message = SYSTEM_MESSAGES.duplicateField(field);
   } else if (err.name === 'MulterError') {
-    statusCode = 400;
+    statusCode = HTTP_STATUS.BAD_REQUEST;
     message =
       err.code === 'LIMIT_FILE_SIZE'
-        ? 'Uploaded file must be under 2 MB'
+        ? SYSTEM_MESSAGES.FILE_SIZE_LIMIT
         : err.message;
   }
 

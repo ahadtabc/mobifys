@@ -1,6 +1,8 @@
 // Address Validator: validate and normalize customer shipping address fields
 
 import ApiError from '../utils/ApiError.js';
+import HTTP_STATUS from '../constants/httpStatus.js';
+import { VALIDATION_MESSAGES } from '../constants/messages.js';
 import { normalizeName, validateIndianPhone } from './authValidator.js';
 
 // --- Constants & Patterns ---
@@ -58,16 +60,16 @@ const INDIAN_PIN_REGEX = /^[1-9]\d{5}$/;
 export const validateAddressLine = (value, label = 'Address', min = ADDRESS_MIN_LENGTH, max = ADDRESS_MAX_LENGTH) => {
   const clean = normalizeName(value);
   if (!clean) {
-    throw new ApiError(400, `${label} is required`);
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.fieldRequired(label));
   }
   if (clean.length < min) {
-    throw new ApiError(400, `${label} must be at least ${min} characters`);
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.fieldMin(label, min));
   }
   if (clean.length > max) {
-    throw new ApiError(400, `${label} must not exceed ${max} characters`);
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.fieldMax(label, max));
   }
   if (!/[A-Za-z0-9]/.test(clean) || !ADDRESS_LINE_REGEX.test(clean)) {
-    throw new ApiError(400, `${label} contains invalid characters`);
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.fieldInvalidChars(label));
   }
   return clean;
 };
@@ -75,16 +77,16 @@ export const validateAddressLine = (value, label = 'Address', min = ADDRESS_MIN_
 export const validateCityName = (city) => {
   const clean = normalizeName(city);
   if (!clean) {
-    throw new ApiError(400, 'Town / City is required');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.CITY_REQUIRED);
   }
   if (clean.length < CITY_MIN_LENGTH) {
-    throw new ApiError(400, `Town / City must be at least ${CITY_MIN_LENGTH} characters`);
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.cityMin(CITY_MIN_LENGTH));
   }
   if (clean.length > CITY_MAX_LENGTH) {
-    throw new ApiError(400, `Town / City must not exceed ${CITY_MAX_LENGTH} characters`);
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.cityMax(CITY_MAX_LENGTH));
   }
   if (!CITY_REGEX.test(clean)) {
-    throw new ApiError(400, 'Town / City may only contain letters, spaces, dots, hyphens, or apostrophes');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.CITY_INVALID);
   }
   return clean;
 };
@@ -92,11 +94,11 @@ export const validateCityName = (city) => {
 export const validateStateName = (state) => {
   const clean = normalizeName(state);
   if (!clean) {
-    throw new ApiError(400, 'State is required');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.STATE_REQUIRED);
   }
   const matched = INDIAN_STATES.find((item) => item.toLowerCase() === clean.toLowerCase());
   if (!matched) {
-    throw new ApiError(400, 'Please select a valid Indian state or union territory');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.STATE_INVALID);
   }
   return matched;
 };
@@ -104,10 +106,10 @@ export const validateStateName = (state) => {
 export const validateIndianPin = (pin) => {
   const clean = typeof pin === 'string' ? pin.trim() : '';
   if (!clean) {
-    throw new ApiError(400, 'PIN code is required');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.PIN_REQUIRED);
   }
   if (!INDIAN_PIN_REGEX.test(clean)) {
-    throw new ApiError(400, 'Enter a valid 6-digit Indian PIN code (cannot start with 0)');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.PIN_INVALID);
   }
   return clean;
 };
@@ -115,7 +117,7 @@ export const validateIndianPin = (pin) => {
 export const validateAddressLabel = (label) => {
   if (label === undefined) return 'Home';
   if (!ADDRESS_LABELS.includes(label)) {
-    throw new ApiError(400, 'Address label must be Home, Work, or Other');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.ADDRESS_LABEL_INVALID);
   }
   return label;
 };

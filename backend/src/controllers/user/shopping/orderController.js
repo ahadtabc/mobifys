@@ -1,6 +1,8 @@
 // Order Controller: place orders and retrieve user order history
 
+import { ORDER_MESSAGES } from '../../../constants/messages.js';
 import asyncHandler from '../../../utils/asyncHandler.js';
+import HTTP_STATUS from '../../../constants/httpStatus.js';
 import {
   listUserOrders,
   placeUserOrder,
@@ -15,9 +17,9 @@ export const createOrder = asyncHandler(async (req, res) => {
     paymentMethod: req.body.paymentMethod,
   });
 
-  res.status(201).json({
+  res.status(HTTP_STATUS.CREATED).json({
     success: true,
-    message: 'Order placed successfully',
+    message: ORDER_MESSAGES.PLACED,
     ...result,
   });
 });
@@ -26,7 +28,7 @@ export const createOrder = asyncHandler(async (req, res) => {
 export const getMyOrders = asyncHandler(async (req, res) => {
   const orders = await listUserOrders(req.user._id);
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
     orders,
   });

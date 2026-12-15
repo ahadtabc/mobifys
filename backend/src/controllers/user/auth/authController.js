@@ -1,6 +1,8 @@
 // User Auth: signup, login, password reset, and sessions
 
 import asyncHandler from '../../../utils/asyncHandler.js';
+import HTTP_STATUS from '../../../constants/httpStatus.js';
+import { AUTH_MESSAGES } from '../../../constants/messages.js';
 import { resolveClientBaseUrl } from '../../../config/env.js';
 import { sanitizeUser } from '../../../utils/serializers.js';
 import {
@@ -42,9 +44,9 @@ export const signupUser = asyncHandler(async (req, res) => {
     password,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: `Verification OTP sent to ${registeredEmail}`,
+    message: AUTH_MESSAGES.verificationOtpSent(registeredEmail),
     email: registeredEmail,
     expiresAt,
   });
@@ -52,27 +54,27 @@ export const signupUser = asyncHandler(async (req, res) => {
 
 export const verifySignupOtp = asyncHandler(async (req, res) => {
   const { email, otp } = req.body;
-  requireFields([email, otp], 'Email and OTP are required');
+  requireFields([email, otp], AUTH_MESSAGES.EMAIL_AND_OTP_REQUIRED);
 
   const user = await verifyUserSignupOtp({ email, otp });
   await issueAuthTokens({ req, res, user, keepSignedIn: false });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'Account verified successfully!',
+    message: AUTH_MESSAGES.ACCOUNT_VERIFIED,
     user: sanitizeUser(user),
   });
 });
 
 export const resendUserOtp = asyncHandler(async (req, res) => {
   const { email, purpose } = req.body;
-  requireFields([email, purpose], 'Email and OTP purpose are required');
+  requireFields([email, purpose], AUTH_MESSAGES.EMAIL_AND_OTP_PURPOSE_REQUIRED);
 
   const { expiresAt } = await resendUserOtpCode({ email, purpose });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'A new 6-digit OTP has been sent to your email',
+    message: AUTH_MESSAGES.OTP_RESENT,
     expiresAt,
   });
 });
@@ -80,14 +82,14 @@ export const resendUserOtp = asyncHandler(async (req, res) => {
 // --- Login ---
 export const loginUser = asyncHandler(async (req, res) => {
   const { email, password, rememberMe } = req.body;
-  requireFields([email, password], 'Email and password are required');
+  requireFields([email, password], AUTH_MESSAGES.EMAIL_AND_PASSWORD_REQUIRED);
 
   const user = await authenticateUser({ email, password });
   await issueAuthTokens({ req, res, user, keepSignedIn: Boolean(rememberMe) });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: `Welcome back, ${user.name}!`,
+    message: AUTH_MESSAGES.welcomeBack(user.name),
     user: sanitizeUser(user),
   });
 });
@@ -95,13 +97,13 @@ export const loginUser = asyncHandler(async (req, res) => {
 // --- Forgot & Reset Password ---
 export const forgotUserPassword = asyncHandler(async (req, res) => {
   const { email } = req.body;
-  requireFields([email], 'Email address is required');
+  requireFields([email], AUTH_MESSAGES.EMAIL_ADDRESS_REQUIRED);
 
   const { email: cleanEmail, expiresAt } = await sendUserForgotPasswordOtp({ email });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: `Password reset OTP sent to ${cleanEmail}`,
+    message: AUTH_MESSAGES.passwordResetOtpSent(cleanEmail),
     email: cleanEmail,
     expiresAt,
   });
@@ -109,13 +111,13 @@ export const forgotUserPassword = asyncHandler(async (req, res) => {
 
 export const verifyForgotPasswordOtp = asyncHandler(async (req, res) => {
   const { email, otp } = req.body;
-  requireFields([email, otp], 'Email and 6-digit OTP are required');
+  requireFields([email, otp], AUTH_MESSAGES.EMAIL_AND_6_DIGIT_OTP_REQUIRED);
 
   const { email: cleanEmail, verifiedUntil } = await verifyUserForgotPasswordOtp({ email, otp });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'OTP verified. You can now set a new password.',
+    message: AUTH_MESSAGES.OTP_VERIFIED_RESET,
     email: cleanEmail,
     verifiedUntil,
   });
@@ -123,20 +125,20 @@ export const verifyForgotPasswordOtp = asyncHandler(async (req, res) => {
 
 export const resetUserPassword = asyncHandler(async (req, res) => {
   const { email, newPassword, confirmPassword } = req.body;
-  requireFields([email, newPassword, confirmPassword], 'All fields are required');
+  requireFields([email, newPassword, confirmPassword], AUTH_MESSAGES.ALL_FIELDS_REQUIRED);
   validatePasswordPair(newPassword, confirmPassword);
 
   await resetUserPasswordWithOtp({ email, newPassword });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'Password reset successful! You can now sign in.',
+    message: AUTH_MESSAGES.PASSWORD_RESET_SUCCESS,
   });
 });
 
 // --- Session, Refresh & OAuth ---
 export const getUserMe = asyncHandler(async (req, res) => {
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
     user: req.user,
   });
@@ -152,16 +154,16 @@ export const refreshUserToken = asyncHandler(async (req, res) => {
     });
   }
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'Session refreshed',
+    message: AUTH_MESSAGES.SESSION_REFRESHED,
     user: sanitizeUser(result.user),
   });
 });
 
 export const logoutUser = asyncHandler(async (req, res) => {
   await revokeSessionToken(req, res, 'user');
-  res.status(200).json({ success: true, message: 'Signed out successfully' });
+  res.status(HTTP_STATUS.OK).json({ success: true, message: AUTH_MESSAGES.SIGNED_OUT });
 });
 
 export const googleAuthCallback = asyncHandler(async (req, res) => {

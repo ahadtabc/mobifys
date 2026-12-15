@@ -2,6 +2,8 @@
 
 import Address from '../../models/Address.js';
 import ApiError from '../../utils/ApiError.js';
+import HTTP_STATUS from '../../constants/httpStatus.js';
+import { ADDRESS_MESSAGES } from '../../constants/messages.js';
 import { INDIAN_STATES } from '../../validators/addressValidator.js';
 
 // --- Constants & Helpers ---
@@ -54,15 +56,15 @@ export const lookupIndianPincode = async (pin) => {
     });
   } catch {
     throw new ApiError(
-      502,
-      'PIN code lookup service is unavailable right now. Please enter city and state manually.'
+      HTTP_STATUS.BAD_GATEWAY,
+      ADDRESS_MESSAGES.PIN_SERVICE_UNAVAILABLE
     );
   }
 
   if (!response.ok) {
     throw new ApiError(
-      502,
-      'Unable to reach PIN code lookup service. Please enter city and state manually.'
+      HTTP_STATUS.BAD_GATEWAY,
+      ADDRESS_MESSAGES.PIN_SERVICE_UNREACHABLE
     );
   }
 
@@ -70,7 +72,7 @@ export const lookupIndianPincode = async (pin) => {
   const entry = Array.isArray(payload) ? payload[0] : null;
 
   if (!entry || entry.Status !== 'Success' || !Array.isArray(entry.PostOffice) || !entry.PostOffice.length) {
-    throw new ApiError(404, 'No postal records found for this PIN code');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, ADDRESS_MESSAGES.PIN_RECORDS_NOT_FOUND);
   }
 
   const primary = entry.PostOffice[0];
@@ -138,7 +140,7 @@ export const updateUserAddress = async ({ userId, addressId, payload }) => {
   const addr = await Address.findOne({ _id: addressId, userId, status: 'active' });
 
   if (!addr) {
-    throw new ApiError(404, 'Address not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, ADDRESS_MESSAGES.NOT_FOUND);
   }
 
   if (isDefault) {
@@ -166,7 +168,7 @@ export const softDeleteUserAddress = async ({ userId, addressId }) => {
   const addr = await Address.findOne({ _id: addressId, userId, status: 'active' });
 
   if (!addr) {
-    throw new ApiError(404, 'Address not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, ADDRESS_MESSAGES.NOT_FOUND);
   }
 
   const wasDefault = addr.isDefault;
