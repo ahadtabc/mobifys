@@ -6,6 +6,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import {
   LayoutDashboard,
   Package,
+  Boxes,
   FolderTree,
   Award,
   ShoppingCart,
@@ -32,6 +33,7 @@ import './AdminLayout.css';
 const navItems = [
   { name: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
   { name: 'Products', path: '/admin/products', icon: Package },
+  { name: 'Inventory', path: '/admin/inventory', icon: Boxes },
   { name: 'Categories', path: '/admin/categories', icon: FolderTree },
   { name: 'Reviews', path: '/admin/reviews', icon: Star },
   { name: 'Brands', path: '/admin/brands', icon: Award },
@@ -42,7 +44,6 @@ const navItems = [
   { name: 'Referrals', path: '/admin/referrals', icon: Gift },
   { name: 'Reports', path: '/admin/reports', icon: BarChart3 },
 ];
-
 export default function AdminLayout() {
   // --- State ---
   const { admin } = useSelector((state) => state.auth);

@@ -152,13 +152,34 @@ export const adminRouteConfig = [
             Component: lazy(() => import('@/pages/admin/reviews/ReviewsPage')),
           },
 
+          // Inventory Management
+          {
+            path: 'inventory',
+            Component: lazy(
+              () => import('@/pages/admin/inventory/InventoryPage')
+            ),
+          },
+
+          // Order Management
+          {
+            path: 'orders',
+            Component: lazy(
+              () => import('@/pages/admin/orders/OrdersListPage')
+            ),
+          },
+          {
+            path: 'orders/:id',
+            Component: lazy(
+              () => import('@/pages/admin/orders/OrderDetailsPage')
+            ),
+          },
+
           // Admin Fallback
           {
             path: '*',
             element: createElement('div', null, 'Module coming soon'),
           },
-        ],
-      },
+        }
     ],
   },
 ];
