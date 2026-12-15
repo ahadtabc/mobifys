@@ -1,6 +1,8 @@
 // Admin Profile Controller: get, update profile, and change password
 
 import asyncHandler from '../../../utils/asyncHandler.js';
+import HTTP_STATUS from '../../../constants/httpStatus.js';
+import { AUTH_MESSAGES, USER_MESSAGES } from '../../../constants/messages.js';
 import { sanitizeAdmin } from '../../../utils/serializers.js';
 import { requireFields, validatePasswordPair } from '../../../validators/authValidator.js';
 import issueAuthTokens from '../../../services/auth/tokenService.js';
@@ -12,7 +14,7 @@ import { updateProfileDetails } from '../../../services/account/profileService.j
 
 // --- Get Profile ---
 export const getAdminProfile = asyncHandler(async (req, res) => {
-  res.status(200).json({ success: true, admin: sanitizeAdmin(req.user) });
+  res.status(HTTP_STATUS.OK).json({ success: true, admin: sanitizeAdmin(req.user) });
 });
 
 // --- Update Profile ---
@@ -26,9 +28,9 @@ export const updateAdminProfile = asyncHandler(async (req, res) => {
     removeProfileImage,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'Profile updated successfully',
+    message: USER_MESSAGES.PROFILE_UPDATED,
     admin: sanitizeAdmin(admin),
   });
 });
@@ -43,9 +45,9 @@ export const updateAdminAuthProfile = asyncHandler(async (req, res) => {
     removeProfileImage,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'Admin profile updated successfully',
+    message: USER_MESSAGES.ADMIN_PROFILE_UPDATED,
     admin: sanitizeAdmin(admin),
   });
 });
@@ -53,7 +55,7 @@ export const updateAdminAuthProfile = asyncHandler(async (req, res) => {
 // --- Update Password ---
 export const updateAdminPassword = asyncHandler(async (req, res) => {
   const { currentPassword, newPassword, confirmPassword } = req.body;
-  requireFields([currentPassword, newPassword, confirmPassword], 'All password fields are required');
+  requireFields([currentPassword, newPassword, confirmPassword], USER_MESSAGES.ALL_PASSWORD_FIELDS_REQUIRED);
   validatePasswordPair(newPassword, confirmPassword);
 
   const admin = await updateAdminAccountPassword({
@@ -63,8 +65,8 @@ export const updateAdminPassword = asyncHandler(async (req, res) => {
   });
   await issueAuthTokens({ req, res, user: admin, keepSignedIn: false });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'Admin password updated successfully',
+    message: AUTH_MESSAGES.ADMIN_PASSWORD_UPDATED,
   });
 });

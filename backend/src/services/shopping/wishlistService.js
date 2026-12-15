@@ -4,6 +4,12 @@ import mongoose from 'mongoose';
 import Product from '../../models/Product.js';
 import User from '../../models/User.js';
 import ApiError from '../../utils/ApiError.js';
+import HTTP_STATUS from '../../constants/httpStatus.js';
+import {
+  PRODUCT_MESSAGES,
+  USER_MESSAGES,
+  WISHLIST_MESSAGES,
+} from '../../constants/messages.js';
 import { attachVariantsToProducts } from '../catalog/variantService.js';
 
 // --- Get Wishlist ---
@@ -19,7 +25,7 @@ export const getUserWishlist = async (userId) => {
   .lean();
   
   if (!user) {
-    throw new ApiError(404, 'User not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, USER_MESSAGES.NOT_FOUND);
   }
   
   const activeWishlist = (user.wishlist || []).filter(
@@ -37,7 +43,7 @@ export const getUserWishlist = async (userId) => {
 
 export const toggleWishlistItem = async ({ userId, productId }) => {
   if (!mongoose.Types.ObjectId.isValid(productId)) {
-    throw new ApiError(400, 'Invalid product id');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, WISHLIST_MESSAGES.INVALID_PRODUCT_ID);
   }
 
   const product = await Product.findOne({
@@ -56,12 +62,12 @@ export const toggleWishlistItem = async ({ userId, productId }) => {
     !product.category.isListed ||
     product.category.isBlocked
   ) {
-    throw new ApiError(404, 'Product not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, PRODUCT_MESSAGES.NOT_FOUND);
   }
 
   const existingUser = await User.findById(userId).select('wishlist').lean();
   if (!existingUser) {
-    throw new ApiError(404, 'User not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, USER_MESSAGES.NOT_FOUND);
   }
 
   const alreadySaved = (existingUser.wishlist || []).some(

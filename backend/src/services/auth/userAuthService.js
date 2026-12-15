@@ -4,23 +4,22 @@ import bcrypt from 'bcryptjs';
 import User from '../../models/User.js';
 import Otp from '../../models/Otp.js';
 import ApiError from '../../utils/ApiError.js';
+import HTTP_STATUS from '../../constants/httpStatus.js';
+import { AUTH_MESSAGES, USER_MESSAGES } from '../../constants/messages.js';
 import { createAndSendOtp, verifyOtpCode } from '../common/otpService.js';
 import { revokeAllUserTokens } from '../auth/tokenService.js';
 import { normalizeEmail } from '../../validators/authValidator.js';
 
 // --- Config ---
 const FORGOT_PASSWORD_RESET_WINDOW_MS = 15 * 60 * 1000;
-const GOOGLE_SIGNIN_ACCOUNT_MESSAGE =
-  'This account uses Google Sign-In. Please sign in with Google.';
-const GOOGLE_SIGNUP_BLOCKED_MESSAGE =
-  'This email is already registered with Google.Please sign in with Google instead.';
-const GOOGLE_FORGOT_PASSWORD_MESSAGE =
-  'This account uses Google Sign-In. Password reset is not available';
 
 // --- Validation ---
-const assertPasswordBasedAccount = (user, { statusCode = 400, message } = {}) => {
+const assertPasswordBasedAccount = (
+  user,
+  { statusCode = HTTP_STATUS.BAD_REQUEST, message } = {}
+) => {
   if (user && !user.passwordHash && (user.googleId || user.status === 'active')) {
-    throw new ApiError(statusCode, message || GOOGLE_SIGNIN_ACCOUNT_MESSAGE, {
+    throw new ApiError(statusCode, message || AUTH_MESSAGES.GOOGLE_SIGNIN_ACCOUNT, {
       authProvider: 'google',
     });
   }
@@ -32,16 +31,16 @@ export const signupUserAccount = async ({ name, email, phone, password }) => {
   const existingUser = await User.findOne({ email: cleanEmail });
 
   if (existingUser && (existingUser.isBlocked || existingUser.status === 'blocked')) {
-    throw new ApiError(403, 'Your account has been blocked by Admin. Contact support.');
+    throw new ApiError(HTTP_STATUS.FORBIDDEN, AUTH_MESSAGES.ACCOUNT_BLOCKED_BY_ADMIN);
   }
 
   assertPasswordBasedAccount(existingUser, {
-    statusCode: 409,
-    message: GOOGLE_SIGNUP_BLOCKED_MESSAGE,
+    statusCode: HTTP_STATUS.CONFLICT,
+    message: AUTH_MESSAGES.GOOGLE_SIGNUP_BLOCKED,
   });
 
   if (existingUser && (existingUser.status === 'active' || existingUser.role !== 'user')) {
-    throw new ApiError(409, 'Email is already registered');
+    throw new ApiError(HTTP_STATUS.CONFLICT, AUTH_MESSAGES.EMAIL_ALREADY_REGISTERED);
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
@@ -76,12 +75,12 @@ export const verifyUserSignupOtp = async ({ email, otp }) => {
   const cleanEmail = normalizeEmail(email);
   const existingUser = await User.findOne({ email: cleanEmail });
   if (!existingUser) {
-    throw new ApiError(404, 'User not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, USER_MESSAGES.NOT_FOUND);
   }
 
   assertPasswordBasedAccount(existingUser, {
-    statusCode: 409,
-    message: GOOGLE_SIGNUP_BLOCKED_MESSAGE,
+    statusCode: HTTP_STATUS.CONFLICT,
+    message: AUTH_MESSAGES.GOOGLE_SIGNUP_BLOCKED,
   });
 
   await verifyOtpCode({ email: cleanEmail, otp: otp.trim(), purpose: 'signup' });
@@ -97,16 +96,18 @@ export const resendUserOtpCode = async ({ email, purpose }) => {
     .select('_id isBlocked status googleId passwordHash')
     .lean();
   if (!user) {
-    throw new ApiError(404, 'Account not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, AUTH_MESSAGES.ACCOUNT_NOT_FOUND);
   }
   if (user.isBlocked || user.status === 'blocked') {
-    throw new ApiError(403, 'Your account has been blocked by Admin. Contact support.');
+    throw new ApiError(HTTP_STATUS.FORBIDDEN, AUTH_MESSAGES.ACCOUNT_BLOCKED_BY_ADMIN);
   }
 
   assertPasswordBasedAccount(user, {
-    statusCode: 400,
+    statusCode: HTTP_STATUS.BAD_REQUEST,
     message:
-      purpose === 'signup' ? GOOGLE_SIGNUP_BLOCKED_MESSAGE : GOOGLE_FORGOT_PASSWORD_MESSAGE,
+      purpose === 'signup'
+        ? AUTH_MESSAGES.GOOGLE_SIGNUP_BLOCKED
+        : AUTH_MESSAGES.GOOGLE_FORGOT_PASSWORD,
   });
 
   if (purpose === 'forgot_password') {
@@ -131,27 +132,27 @@ export const authenticateUser = async ({ email, password }) => {
   const cleanEmail = normalizeEmail(email);
   const user = await User.findOne({ email: cleanEmail, role: 'user' });
   if (!user) {
-    throw new ApiError(401, 'Invalid email or password');
+    throw new ApiError(HTTP_STATUS.UNAUTHORIZED, AUTH_MESSAGES.INVALID_CREDENTIALS);
   }
 
   if (user.isBlocked || user.status === 'blocked') {
-    throw new ApiError(403, 'Your account has been blocked by Admin. Contact support.');
+    throw new ApiError(HTTP_STATUS.FORBIDDEN, AUTH_MESSAGES.ACCOUNT_BLOCKED_BY_ADMIN);
   }
 
   if (user.status === 'unverified') {
-    throw new ApiError(403, 'Please verify your email via OTP before signing in.', {
+    throw new ApiError(HTTP_STATUS.FORBIDDEN, AUTH_MESSAGES.VERIFY_EMAIL_BEFORE_LOGIN, {
       needsVerification: true,
     });
   }
 
   assertPasswordBasedAccount(user, {
-    statusCode: 400,
-    message: GOOGLE_SIGNIN_ACCOUNT_MESSAGE,
+    statusCode: HTTP_STATUS.BAD_REQUEST,
+    message: AUTH_MESSAGES.GOOGLE_SIGNIN_ACCOUNT,
   });
 
   const isMatch = await bcrypt.compare(password, user.passwordHash);
   if (!isMatch) {
-    throw new ApiError(401, 'Invalid email or password');
+    throw new ApiError(HTTP_STATUS.UNAUTHORIZED, AUTH_MESSAGES.INVALID_CREDENTIALS);
   }
 
   return user;
@@ -164,15 +165,15 @@ export const sendUserForgotPasswordOtp = async ({ email }) => {
     .select('_id isBlocked status googleId passwordHash')
     .lean();
   if (!user) {
-    throw new ApiError(404, 'No account found with this email');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, AUTH_MESSAGES.ACCOUNT_NOT_FOUND_EMAIL);
   }
   if (user.isBlocked || user.status === 'blocked') {
-    throw new ApiError(403, 'Your account has been blocked by Admin. Contact support.');
+    throw new ApiError(HTTP_STATUS.FORBIDDEN, AUTH_MESSAGES.ACCOUNT_BLOCKED_BY_ADMIN);
   }
 
   assertPasswordBasedAccount(user, {
-    statusCode: 400,
-    message: GOOGLE_FORGOT_PASSWORD_MESSAGE,
+    statusCode: HTTP_STATUS.BAD_REQUEST,
+    message: AUTH_MESSAGES.GOOGLE_FORGOT_PASSWORD,
   });
 
   await Otp.deleteMany({ email: cleanEmail, purpose: 'forgot_password' });
@@ -192,12 +193,12 @@ export const verifyUserForgotPasswordOtp = async ({ email, otp }) => {
     .select('_id status googleId passwordHash')
     .lean();
   if (!user) {
-    throw new ApiError(404, 'No account found with this email');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, AUTH_MESSAGES.ACCOUNT_NOT_FOUND_EMAIL);
   }
 
   assertPasswordBasedAccount(user, {
-    statusCode: 400,
-    message: GOOGLE_FORGOT_PASSWORD_MESSAGE,
+    statusCode: HTTP_STATUS.BAD_REQUEST,
+    message: AUTH_MESSAGES.GOOGLE_FORGOT_PASSWORD,
   });
 
   const record = await verifyOtpCode({
@@ -224,17 +225,17 @@ export const resetUserPasswordWithOtp = async ({ email, newPassword }) => {
     .lean();
 
   if (!verifiedOtp) {
-    throw new ApiError(403, 'Please verify your OTP before resetting your password');
+    throw new ApiError(HTTP_STATUS.FORBIDDEN, AUTH_MESSAGES.VERIFY_OTP_BEFORE_RESET);
   }
 
   const user = await User.findOne({ email: cleanEmail, role: 'user' });
   if (!user) {
-    throw new ApiError(404, 'No account found with this email');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, AUTH_MESSAGES.ACCOUNT_NOT_FOUND_EMAIL);
   }
 
   assertPasswordBasedAccount(user, {
-    statusCode: 400,
-    message: GOOGLE_FORGOT_PASSWORD_MESSAGE,
+    statusCode: HTTP_STATUS.BAD_REQUEST,
+    message: AUTH_MESSAGES.GOOGLE_FORGOT_PASSWORD,
   });
 
   user.passwordHash = await bcrypt.hash(newPassword, 10);

@@ -1,6 +1,8 @@
 // Wishlist Controller: view and toggle user wishlist items
 
 import asyncHandler from '../../../utils/asyncHandler.js';
+import HTTP_STATUS from '../../../constants/httpStatus.js';
+import { WISHLIST_MESSAGES } from '../../../constants/messages.js';
 import {
   getUserWishlist,
   toggleWishlistItem,
@@ -9,7 +11,7 @@ import {
 // --- Get Wishlist ---
 export const getWishlist = asyncHandler(async (req, res) => {
   const wishlist = await getUserWishlist(req.user._id);
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
     wishlist,
   });
@@ -23,10 +25,10 @@ export const toggleWishlist = asyncHandler(async (req, res) => {
     productId,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
     added,
-    message: added ? 'Added to wishlist' : 'Removed from wishlist',
+    message: added ? WISHLIST_MESSAGES.ADDED : WISHLIST_MESSAGES.REMOVED,
     wishlist,
   });
 });

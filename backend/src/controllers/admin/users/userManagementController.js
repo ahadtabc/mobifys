@@ -1,6 +1,8 @@
 // Admin User Controller: view and moderate customer accounts
 
 import asyncHandler from '../../../utils/asyncHandler.js';
+import HTTP_STATUS from '../../../constants/httpStatus.js';
+import { USER_MESSAGES } from '../../../constants/messages.js';
 import { validateObjectId } from '../../../validators/authValidator.js';
 import {
   getUserDetails,
@@ -18,7 +20,7 @@ export const getAllUsers = asyncHandler(async (req, res) => {
     sort: req.query.sort,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
     users,
     pagination,
@@ -30,7 +32,7 @@ export const getUserById = asyncHandler(async (req, res) => {
   validateObjectId(req.params.id, 'User');
   const { user, addresses } = await getUserDetails(req.params.id);
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
     user,
     addresses,
@@ -42,11 +44,9 @@ export const toggleBlockUser = asyncHandler(async (req, res) => {
   validateObjectId(req.params.id, 'User');
   const user = await toggleUserBlockStatus(req.params.id);
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: user.isBlocked
-      ? `${user.name} has been blocked`
-      : `${user.name} has been unblocked`,
+    message: USER_MESSAGES.blockToggled(user.name, user.isBlocked),
     user,
   });
 });

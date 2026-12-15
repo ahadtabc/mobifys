@@ -1,6 +1,8 @@
 // Coupon Controller: list and apply storefront promo coupons
 
 import asyncHandler from '../../../utils/asyncHandler.js';
+import HTTP_STATUS from '../../../constants/httpStatus.js';
+import { COUPON_MESSAGES } from '../../../constants/messages.js';
 import { getUserCart } from '../../../services/shopping/cartService.js';
 import {
   listStorefrontCoupons,
@@ -10,7 +12,7 @@ import {
 // --- Get Available Coupons ---
 export const getAvailableCoupons = asyncHandler(async (req, res) => {
   const coupons = await listStorefrontCoupons();
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
     coupons,
   });
@@ -25,9 +27,9 @@ export const applyCoupon = asyncHandler(async (req, res) => {
     subtotalSale: cart.subtotalSale,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: `Coupon ${result.coupon.code} applied!`,
+    message: COUPON_MESSAGES.applied(result.coupon.code),
     ...result,
   });
 });

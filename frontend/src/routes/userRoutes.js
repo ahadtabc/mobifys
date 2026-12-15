@@ -4,7 +4,7 @@ import { createElement, lazy } from 'react';
 import { Navigate } from 'react-router-dom';
 import UserLayout from '@/components/user/layout/UserLayout';
 import HomePage from '@/pages/user/catalog/HomePage';
-import { ProtectedUserRoute } from './RouteGuards';
+import { GuestUserRoute, ProtectedUserRoute } from './RouteGuards';
 
 // --- Lazy-Loaded Shared Pages ---
 const ComingSoonPage = lazy(
@@ -23,24 +23,29 @@ export const userRouteConfig = {
   children: [
     { index: true, Component: HomePage },
 
-    // User Authentication
-    { path: 'login', Component: lazy(() => import('@/pages/user/auth/LoginPage')) },
-    { path: 'signup', Component: lazy(() => import('@/pages/user/auth/SignupPage')) },
+    // User Authentication (Guest-only)
     {
-      path: 'verify-otp',
-      Component: lazy(() => import('@/pages/user/auth/VerifyEmailOtpPage')),
-    },
-    {
-      path: 'forgot-password',
-      Component: lazy(() => import('@/pages/user/auth/ForgotPasswordPage')),
-    },
-    {
-      path: 'forgot-password/verify-otp',
-      Component: lazy(() => import('@/pages/user/auth/VerifyResetOtpPage')),
-    },
-    {
-      path: 'reset-password',
-      Component: lazy(() => import('@/pages/user/auth/ResetPasswordPage')),
+      Component: GuestUserRoute,
+      children: [
+        { path: 'login', Component: lazy(() => import('@/pages/user/auth/LoginPage')) },
+        { path: 'signup', Component: lazy(() => import('@/pages/user/auth/SignupPage')) },
+        {
+          path: 'verify-otp',
+          Component: lazy(() => import('@/pages/user/auth/VerifyEmailOtpPage')),
+        },
+        {
+          path: 'forgot-password',
+          Component: lazy(() => import('@/pages/user/auth/ForgotPasswordPage')),
+        },
+        {
+          path: 'forgot-password/verify-otp',
+          Component: lazy(() => import('@/pages/user/auth/VerifyResetOtpPage')),
+        },
+        {
+          path: 'reset-password',
+          Component: lazy(() => import('@/pages/user/auth/ResetPasswordPage')),
+        },
+      ],
     },
 
     // Public Pages
@@ -137,8 +142,7 @@ export const userRouteConfig = {
       ],
     },
 
-    // 404 Page & Invalid URL Redirect
-    { path: '404', Component: NotFoundPage },
-    { path: '*', element: createElement(Navigate, { to: '/404', replace: true }) },
+    // 404 Page for Unmatched URLs
+    { path: '*', Component: NotFoundPage },
   ],
 };

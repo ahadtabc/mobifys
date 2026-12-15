@@ -3,6 +3,8 @@
 import Product from '../../models/Product.js';
 import Category from '../../models/Category.js';
 import ApiError from '../../utils/ApiError.js';
+import HTTP_STATUS from '../../constants/httpStatus.js';
+import { PRODUCT_MESSAGES } from '../../constants/messages.js';
 import { uploadToR2, deleteFromR2 } from '../common/r2Service.js';
 import { validateProductPayload } from '../../validators/productValidator.js';
 import {
@@ -80,7 +82,7 @@ export const getAdminProductById = async (productId) => {
     .lean();
 
   if (!product) {
-    throw new ApiError(404, 'Product not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, PRODUCT_MESSAGES.NOT_FOUND);
   }
   return attachVariantsToProduct(product);
 };
@@ -91,7 +93,7 @@ const parseJsonPayload = (value, fieldLabel) => {
   try {
     return typeof value === 'string' ? JSON.parse(value) : value;
   } catch {
-    throw new ApiError(400, `Invalid ${fieldLabel} payload`);
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, PRODUCT_MESSAGES.invalidPayload(fieldLabel));
   }
 };
 
@@ -141,7 +143,7 @@ const resolveProductMedia = async ({ body, files = [], currentImages = [] }) => 
   const finalImages = orderedEntries.map((item) => item.url);
   if (finalImages.length < 3) {
     await Promise.all(newUploadedUrls.map((url) => deleteFromR2(url).catch(() => {})));
-    throw new ApiError(400, 'Please upload at least 3 cropped product images');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, PRODUCT_MESSAGES.MIN_IMAGES_REQUIRED);
   }
 
   const parsedColorMeta = parseJsonPayload(body.colorMeta, 'colorMeta');
@@ -189,7 +191,7 @@ export const createAdminProduct = async ({ body, files = [] }) => {
     .lean();
 
   if (!categoryExists) {
-    throw new ApiError(404, 'Selected category does not exist');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, PRODUCT_MESSAGES.CATEGORY_NOT_FOUND);
   }
 
   const { variants: validatedVariants = [], ...productFields } = validated;
@@ -227,7 +229,7 @@ export const createAdminProduct = async ({ body, files = [] }) => {
 export const updateAdminProduct = async ({ productId, body, files = [] }) => {
   const product = await Product.findOne({ _id: productId, isDeleted: false });
   if (!product) {
-    throw new ApiError(404, 'Product not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, PRODUCT_MESSAGES.NOT_FOUND);
   }
 
   const validated = validateProductPayload(body, { partial: true });
@@ -240,14 +242,14 @@ export const updateAdminProduct = async ({ productId, body, files = [] }) => {
       .select('_id')
       .lean();
     if (!categoryExists) {
-      throw new ApiError(404, 'Selected category does not exist');
+      throw new ApiError(HTTP_STATUS.NOT_FOUND, PRODUCT_MESSAGES.CATEGORY_NOT_FOUND);
     }
   }
 
   const nextRegular = validated.regularPrice ?? product.regularPrice;
   const nextSale = validated.salePrice ?? product.salePrice;
   if (nextSale > nextRegular) {
-    throw new ApiError(400, 'Sale price cannot exceed Regular price (MRP)');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, PRODUCT_MESSAGES.SALE_EXCEEDS_MRP);
   }
 
   const { finalImages, colorImages } = await resolveProductMedia({
@@ -289,7 +291,7 @@ export const updateAdminProduct = async ({ productId, body, files = [] }) => {
 export const toggleAdminProductStatus = async (productId) => {
   const product = await Product.findOne({ _id: productId, isDeleted: false });
   if (!product) {
-    throw new ApiError(404, 'Product not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, PRODUCT_MESSAGES.NOT_FOUND);
   }
 
   product.isListed = !product.isListed;
@@ -301,7 +303,7 @@ export const toggleAdminProductStatus = async (productId) => {
 export const softDeleteAdminProduct = async (productId) => {
   const product = await Product.findOne({ _id: productId, isDeleted: false });
   if (!product) {
-    throw new ApiError(404, 'Product not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, PRODUCT_MESSAGES.NOT_FOUND);
   }
 
   product.isDeleted = true;

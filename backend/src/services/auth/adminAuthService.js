@@ -3,6 +3,8 @@
 import bcrypt from 'bcryptjs';
 import User from '../../models/User.js';
 import ApiError from '../../utils/ApiError.js';
+import HTTP_STATUS from '../../constants/httpStatus.js';
+import { AUTH_MESSAGES } from '../../constants/messages.js';
 import { createAndSendOtp, verifyOtpCode } from '../common/otpService.js';
 import { syncProfileImage } from '../common/r2Service.js';
 import { revokeAllUserTokens } from '../auth/tokenService.js';
@@ -22,16 +24,16 @@ export const authenticateAdmin = async ({ email, password }) => {
   });
 
   if (!admin || !admin.passwordHash) {
-    throw new ApiError(401, 'Invalid admin credentials');
+    throw new ApiError(HTTP_STATUS.UNAUTHORIZED, AUTH_MESSAGES.INVALID_ADMIN_CREDENTIALS);
   }
 
   if (admin.status === 'blocked') {
-    throw new ApiError(403, 'This admin account is disabled');
+    throw new ApiError(HTTP_STATUS.FORBIDDEN, AUTH_MESSAGES.ADMIN_ACCOUNT_DISABLED);
   }
 
   const isMatch = await bcrypt.compare(password, admin.passwordHash);
   if (!isMatch) {
-    throw new ApiError(401, 'Invalid admin credentials');
+    throw new ApiError(HTTP_STATUS.UNAUTHORIZED, AUTH_MESSAGES.INVALID_ADMIN_CREDENTIALS);
   }
 
   return admin;
@@ -47,7 +49,7 @@ export const sendAdminForgotPasswordOtp = async ({ email }) => {
     .lean();
 
   if (!admin) {
-    throw new ApiError(404, 'Administrator account not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, AUTH_MESSAGES.ADMIN_ACCOUNT_NOT_FOUND);
   }
 
   const { expiresAt } = await createAndSendOtp({
@@ -74,7 +76,7 @@ export const resetAdminAccountPassword = async ({ email, newPassword }) => {
   });
 
   if (!admin) {
-    throw new ApiError(404, 'Administrator not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, AUTH_MESSAGES.ADMIN_NOT_FOUND);
   }
 
   admin.passwordHash = await bcrypt.hash(newPassword, 10);
@@ -89,12 +91,12 @@ export const resetAdminAccountPassword = async ({ email, newPassword }) => {
 export const updateAdminAccountPassword = async ({ adminId, currentPassword, newPassword }) => {
   const admin = await User.findById(adminId);
   if (!admin) {
-    throw new ApiError(404, 'Administrator not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, AUTH_MESSAGES.ADMIN_NOT_FOUND);
   }
 
   const isMatch = await bcrypt.compare(currentPassword, admin.passwordHash);
   if (!isMatch) {
-    throw new ApiError(401, 'Current admin password is incorrect');
+    throw new ApiError(HTTP_STATUS.UNAUTHORIZED, AUTH_MESSAGES.ADMIN_CURRENT_PASSWORD_INCORRECT);
   }
 
   admin.passwordHash = await bcrypt.hash(newPassword, 10);
@@ -114,7 +116,7 @@ export const updateAdminAccountProfile = async ({
 }) => {
   const admin = await User.findById(adminId);
   if (!admin || !ADMIN_ROLES.includes(admin.role)) {
-    throw new ApiError(404, 'Administrator not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, AUTH_MESSAGES.ADMIN_NOT_FOUND);
   }
 
   admin.name = validateFullName(name);

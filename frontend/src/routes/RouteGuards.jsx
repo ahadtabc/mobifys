@@ -102,6 +102,39 @@ export function ProtectedAdminRoute() {
   );
 }
 
+// --- Guest-Only User Route Guard ---
+export function GuestUserRoute() {
+  const { user, initialized } = useSelector((state) => state.auth);
+  const isBlockedUser = Boolean(
+    user && (user.isBlocked || user.status === 'blocked')
+  );
+
+  if (!initialized) {
+    return <RouteFallback />;
+  }
+
+  if (user && !isBlockedUser) {
+    return <Navigate to="/" replace />;
+  }
+
+  return <Outlet />;
+}
+
+// --- Guest-Only Admin Route Guard ---
+export function GuestAdminRoute() {
+  const { admin, initialized } = useSelector((state) => state.auth);
+
+  if (!initialized) {
+    return <RouteFallback />;
+  }
+
+  if (admin) {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+
+  return <Outlet />;
+}
+
 // --- Admin Legal Shell ---
 export function AdminLegalShell() {
   const { admin, initialized } = useSelector((state) => state.auth);

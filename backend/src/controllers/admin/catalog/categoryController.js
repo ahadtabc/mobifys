@@ -1,6 +1,8 @@
 // Admin Category Controller: manage product categories in the admin panel
 
 import asyncHandler from '../../../utils/asyncHandler.js';
+import HTTP_STATUS from '../../../constants/httpStatus.js';
+import { CATEGORY_MESSAGES } from '../../../constants/messages.js';
 import { validateObjectId } from '../../../validators/authValidator.js';
 import {
   createAdminCategory,
@@ -21,7 +23,7 @@ export const getCategories = asyncHandler(async (req, res) => {
     status: req.query.status,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
     ...result,
   });
@@ -37,7 +39,7 @@ export const getCategoryById = asyncHandler(async (req, res) => {
     stock: req.query.stock,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
     ...result,
   });
@@ -50,9 +52,9 @@ export const createCategory = asyncHandler(async (req, res) => {
     file: req.file,
   });
 
-  res.status(201).json({
+  res.status(HTTP_STATUS.CREATED).json({
     success: true,
-    message: 'Category created successfully',
+    message: CATEGORY_MESSAGES.CREATED,
     category,
   });
 });
@@ -66,9 +68,9 @@ export const updateCategory = asyncHandler(async (req, res) => {
     file: req.file,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'Category updated successfully',
+    message: CATEGORY_MESSAGES.UPDATED,
     category,
   });
 });
@@ -77,11 +79,9 @@ export const toggleCategoryStatus = asyncHandler(async (req, res) => {
   validateObjectId(req.params.id, 'Category');
   const category = await toggleAdminCategoryStatus(req.params.id);
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: category.isListed
-      ? `${category.name} is now Active`
-      : `${category.name} is now Inactive`,
+    message: CATEGORY_MESSAGES.statusToggled(category.name, category.isListed),
     category,
   });
 });
@@ -90,11 +90,9 @@ export const toggleCategoryBlock = asyncHandler(async (req, res) => {
   validateObjectId(req.params.id, 'Category');
   const category = await toggleAdminCategoryBlock(req.params.id);
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: category.isBlocked
-      ? `${category.name} has been blocked`
-      : `${category.name} has been unblocked`,
+    message: CATEGORY_MESSAGES.blockToggled(category.name, category.isBlocked),
     category,
   });
 });
@@ -104,8 +102,8 @@ export const deleteCategory = asyncHandler(async (req, res) => {
   validateObjectId(req.params.id, 'Category');
   await softDeleteAdminCategory(req.params.id);
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'Category deleted successfully',
+    message: CATEGORY_MESSAGES.DELETED,
   });
 });

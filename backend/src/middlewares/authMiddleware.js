@@ -1,6 +1,8 @@
 // Auth Middleware: verify JWT tokens and role permissions
 
 import User from '../models/User.js';
+import HTTP_STATUS from '../constants/httpStatus.js';
+import { AUTH_MESSAGES } from '../constants/messages.js';
 import { stripSensitiveUserFields } from '../utils/serializers.js';
 import {
   clearAuthCookies,
@@ -29,37 +31,46 @@ const createProtectMiddleware = (scope) => async (req, res, next) => {
     const token = extractAccessToken(req, cfg.accessCookieName);
 
     if (!token) {
-      return res.status(401).json({ success: false, message: 'Not authorized, please log in' });
+      return res.status(HTTP_STATUS.UNAUTHORIZED).json({
+        success: false,
+        message: AUTH_MESSAGES.NOT_AUTHORIZED,
+      });
     }
 
     const decoded = verifyAccessToken(token, scope);
     const user = await User.findById(decoded.userId).lean();
 
     if (!user || !cfg.allowedRoles.includes(user.role)) {
-      return res.status(401).json({ success: false, message: 'User account not found' });
+      return res.status(HTTP_STATUS.UNAUTHORIZED).json({
+        success: false,
+        message: AUTH_MESSAGES.USER_ACCOUNT_NOT_FOUND,
+      });
     }
 
     if (user.isBlocked || user.status === 'blocked') {
       await revokeAllUserTokens(user._id, scope);
       clearAuthCookies(res, scope);
-      return res.status(403).json({
+      return res.status(HTTP_STATUS.FORBIDDEN).json({
         success: false,
         code: 'ACCOUNT_BLOCKED',
-        message: 'Your account has been blocked. Contact Mobifys support.',
+        message: AUTH_MESSAGES.ACCOUNT_BLOCKED,
       });
     }
 
     if (isTokenIssuedBeforePasswordChange(user, decoded.iat)) {
-      return res.status(401).json({
+      return res.status(HTTP_STATUS.UNAUTHORIZED).json({
         success: false,
-        message: 'Password recently changed, please log in again',
+        message: AUTH_MESSAGES.PASSWORD_RECENTLY_CHANGED,
       });
     }
 
     req.user = stripSensitiveUserFields(user);
     next();
   } catch {
-    return res.status(401).json({ success: false, message: 'Session expired, please log in again' });
+    return res.status(HTTP_STATUS.UNAUTHORIZED).json({
+      success: false,
+      message: AUTH_MESSAGES.SESSION_EXPIRED,
+    });
   }
 };
 
@@ -73,5 +84,8 @@ export const adminOnly = (req, res, next) => {
   if (req.user && req.user.role === 'admin') {
     return next();
   }
-  return res.status(403).json({ success: false, message: 'Admin access required' });
+  return res.status(HTTP_STATUS.FORBIDDEN).json({
+    success: false,
+    message: AUTH_MESSAGES.ADMIN_ACCESS_REQUIRED,
+  });
 };
