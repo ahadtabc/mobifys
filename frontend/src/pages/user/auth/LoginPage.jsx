@@ -96,7 +96,7 @@ export default function UserLogin() {
 
       dispatch(setUser(data.user));
       toast.success(data.message);
-      navigate('/');
+      navigate('/', { replace: true });
     } catch (err) {
       if (err.response?.data?.needsVerification) {
         toast.error(err.response.data.message);
@@ -108,7 +108,7 @@ export default function UserLogin() {
   };
 
   const handleGoogleSSO = () => {
-    window.location.href = `${API_BASE_URL}/user/auth/google`;
+    window.location.replace(`${API_BASE_URL}/user/auth/google`);
   };
 
   let mascotMood = 'idle';

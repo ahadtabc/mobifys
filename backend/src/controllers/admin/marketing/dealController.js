@@ -1,6 +1,8 @@
 // Admin Deal Controller: manage Deal of the Day offers
 
 import asyncHandler from '../../../utils/asyncHandler.js';
+import HTTP_STATUS from '../../../constants/httpStatus.js';
+import { DEAL_MESSAGES } from '../../../constants/messages.js';
 import {
   createAdminDeal,
   deleteAdminDeal,
@@ -12,15 +14,15 @@ import {
 // --- Get Deals ---
 export const getDeals = asyncHandler(async (req, res) => {
   const deals = await listAdminDeals();
-  res.status(200).json({ success: true, deals });
+  res.status(HTTP_STATUS.OK).json({ success: true, deals });
 });
 
 // --- Create Deal ---
 export const createDeal = asyncHandler(async (req, res) => {
   const deal = await createAdminDeal(req.body);
-  res.status(201).json({
+  res.status(HTTP_STATUS.CREATED).json({
     success: true,
-    message: 'Deal of the Day created successfully',
+    message: DEAL_MESSAGES.CREATED,
     deal,
   });
 });
@@ -28,18 +30,18 @@ export const createDeal = asyncHandler(async (req, res) => {
 // --- Update Deal ---
 export const updateDeal = asyncHandler(async (req, res) => {
   const deal = await updateAdminDeal(req.params.id, req.body);
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'Deal of the Day updated successfully',
+    message: DEAL_MESSAGES.UPDATED,
     deal,
   });
 });
 
 export const toggleDealStatus = asyncHandler(async (req, res) => {
   const deal = await toggleAdminDealStatus(req.params.id);
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: deal.isActive ? 'Deal activated' : 'Deal paused',
+    message: deal.isActive ? DEAL_MESSAGES.ACTIVATED : DEAL_MESSAGES.PAUSED,
     deal,
   });
 });
@@ -47,8 +49,8 @@ export const toggleDealStatus = asyncHandler(async (req, res) => {
 // --- Delete Deal ---
 export const deleteDeal = asyncHandler(async (req, res) => {
   await deleteAdminDeal(req.params.id);
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'Deal deleted successfully',
+    message: DEAL_MESSAGES.DELETED,
   });
 });

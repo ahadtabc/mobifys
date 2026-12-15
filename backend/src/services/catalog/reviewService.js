@@ -3,6 +3,8 @@
 import mongoose from 'mongoose';
 import Product from '../../models/Product.js';
 import ApiError from '../../utils/ApiError.js';
+import HTTP_STATUS from '../../constants/httpStatus.js';
+import { PRODUCT_MESSAGES, REVIEW_MESSAGES } from '../../constants/messages.js';
 
 // --- Helpers ---
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -203,7 +205,7 @@ export const listAdminReviews = async ({
 export const deleteAdminProductReview = async ({ productId, reviewId }) => {
   const product = await Product.findOne({ _id: productId, isDeleted: false });
   if (!product) {
-    throw new ApiError(404, 'Product not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, PRODUCT_MESSAGES.NOT_FOUND);
   }
 
   const targetIndex = product.reviews.findIndex(
@@ -211,7 +213,7 @@ export const deleteAdminProductReview = async ({ productId, reviewId }) => {
   );
 
   if (targetIndex === -1) {
-    throw new ApiError(404, 'Review not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, REVIEW_MESSAGES.NOT_FOUND);
   }
 
   product.reviews.splice(targetIndex, 1);

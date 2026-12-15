@@ -1,6 +1,8 @@
 // Cart Controller: manage user shopping cart endpoints
 
 import asyncHandler from '../../../utils/asyncHandler.js';
+import HTTP_STATUS from '../../../constants/httpStatus.js';
+import { CART_MESSAGES } from '../../../constants/messages.js';
 import {
   addItemToCart,
   getUserCart,
@@ -12,7 +14,7 @@ import {
 // --- Get Cart ---
 export const getCart = asyncHandler(async (req, res) => {
   const cart = await getUserCart(req.user._id);
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
     cart,
   });
@@ -29,9 +31,9 @@ export const addToCart = asyncHandler(async (req, res) => {
     selectedTier,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'Added to cart',
+    message: CART_MESSAGES.ADDED,
     cart,
     wishlist,
   });
@@ -47,7 +49,7 @@ export const updateCartQuantity = asyncHandler(async (req, res) => {
     quantity,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
     cart,
   });
@@ -60,9 +62,9 @@ export const deleteCartItem = asyncHandler(async (req, res) => {
     productId: req.params.productId,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'Removed from cart',
+    message: CART_MESSAGES.REMOVED,
     cart,
   });
 });
@@ -74,9 +76,9 @@ export const validateCheckout = asyncHandler(async (req, res) => {
     couponCode: req.body?.couponCode || '',
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'Cart verified for checkout',
+    message: CART_MESSAGES.VERIFIED,
     ...result,
   });
 });

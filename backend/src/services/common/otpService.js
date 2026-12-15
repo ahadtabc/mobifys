@@ -4,6 +4,8 @@ import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import Otp from '../../models/Otp.js';
 import ApiError from '../../utils/ApiError.js';
+import HTTP_STATUS from '../../constants/httpStatus.js';
+import { AUTH_MESSAGES } from '../../constants/messages.js';
 import { sendOtpEmail } from '../common/emailService.js';
 
 const OTP_TTL_MS = 2 * 60 * 1000;
@@ -36,22 +38,22 @@ export const verifyOtpCode = async ({ email, otp, purpose }) => {
   });
 
   if (!record) {
-    throw new ApiError(400, 'OTP not found or already used. Please request a new code.');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, AUTH_MESSAGES.OTP_NOT_FOUND_OR_USED);
   }
 
   if (record.expiresAt < new Date()) {
-    throw new ApiError(400, 'OTP has expired. Please click Resend OTP.');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, AUTH_MESSAGES.OTP_EXPIRED);
   }
 
   if (record.attempts >= MAX_OTP_ATTEMPTS) {
-    throw new ApiError(400, 'Too many failed attempts. Please request a new OTP.');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, AUTH_MESSAGES.OTP_TOO_MANY_ATTEMPTS);
   }
 
   const isMatch = await bcrypt.compare(otp, record.otpHash);
   if (!isMatch) {
     record.attempts += 1;
     await record.save();
-    throw new ApiError(400, 'Invalid OTP code. Please try again.');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, AUTH_MESSAGES.OTP_INVALID);
   }
 
   record.verifiedAt = new Date();

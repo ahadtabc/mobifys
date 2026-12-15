@@ -4,6 +4,8 @@ import Cart from '../../models/Cart.js';
 import Product from '../../models/Product.js';
 import User from '../../models/User.js';
 import ApiError from '../../utils/ApiError.js';
+import HTTP_STATUS from '../../constants/httpStatus.js';
+import { CART_MESSAGES, PRODUCT_MESSAGES } from '../../constants/messages.js';
 import { validateObjectId } from '../../validators/authValidator.js';
 import { validateCouponForCartItems } from '../shopping/couponService.js';
 import {
@@ -198,7 +200,7 @@ export const addItemToCart = async ({
     !product.category.isListed ||
     product.category.isBlocked
   ) {
-    throw new ApiError(410, 'This product is currently unavailable or unlisted', {
+    throw new ApiError(HTTP_STATUS.GONE, PRODUCT_MESSAGES.UNAVAILABLE, {
       code: 'PRODUCT_UNAVAILABLE',
     });
   }
@@ -226,7 +228,7 @@ export const addItemToCart = async ({
   const metrics = resolveItemMetrics(product, nextColor, nextTier);
 
   if (metrics.stock <= 0) {
-    throw new ApiError(400, 'This product is currently out of stock');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, CART_MESSAGES.OUT_OF_STOCK);
   }
 
   const maxOrderQty = metrics.maxOrderQuantity || 5;
@@ -236,10 +238,10 @@ export const addItemToCart = async ({
     const currentQty = cart.items[existingIndex].quantity;
     if (currentQty >= maxLimit) {
       throw new ApiError(
-        400,
+        HTTP_STATUS.BAD_REQUEST,
         metrics.stock < maxOrderQty
-          ? `Only ${metrics.stock} unit(s) available in stock`
-          : `Maximum ${maxLimit} units allowed per order`
+          ? CART_MESSAGES.onlyInStock(metrics.stock)
+          : CART_MESSAGES.maxPerOrder(maxLimit)
       );
     }
     cart.items[existingIndex].quantity = Math.min(maxLimit, currentQty + addQty);
@@ -248,7 +250,7 @@ export const addItemToCart = async ({
     if (selectedTier) cart.items[existingIndex].selectedTier = selectedTier;
   } else {
     if (addQty > maxLimit) {
-      throw new ApiError(400, `You can add up to ${maxLimit} unit(s) of this product`);
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, CART_MESSAGES.maxAddLimit(maxLimit));
     }
     cart.items.push({
       product: product._id,
@@ -282,14 +284,14 @@ export const updateCartItemQuantity = async ({ userId, productId, action, quanti
 
   const cart = await Cart.findOne({ userId });
   if (!cart) {
-    throw new ApiError(404, 'Cart not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, CART_MESSAGES.NOT_FOUND);
   }
 
   const itemIndex = cart.items.findIndex(
     (item) => item.product.toString() === productId.toString()
   );
   if (itemIndex === -1) {
-    throw new ApiError(404, 'Item not found in cart');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, CART_MESSAGES.ITEM_NOT_FOUND);
   }
 
   const rawProduct = await Product.findById(productId)
@@ -306,7 +308,7 @@ export const updateCartItemQuantity = async ({ userId, productId, action, quanti
     !product.category.isListed ||
     product.category.isBlocked
   ) {
-    throw new ApiError(410, 'This product is no longer available. Please remove it from your cart.', {
+    throw new ApiError(HTTP_STATUS.GONE, CART_MESSAGES.UNAVAILABLE_REMOVE, {
       code: 'PRODUCT_UNAVAILABLE',
     });
   }
@@ -319,7 +321,7 @@ export const updateCartItemQuantity = async ({ userId, productId, action, quanti
   );
 
   if (metrics.stock <= 0) {
-    throw new ApiError(400, 'This product is out of stock. Please remove it to proceed.');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, CART_MESSAGES.OUT_OF_STOCK_REMOVE);
   }
 
   const currentQty = cartItem.quantity;
@@ -334,15 +336,15 @@ export const updateCartItemQuantity = async ({ userId, productId, action, quanti
   }
 
   if (!Number.isInteger(nextQty) || nextQty < 1) {
-    throw new ApiError(400, 'Quantity cannot be less than 1');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, CART_MESSAGES.MIN_QUANTITY);
   }
 
   const maxOrderLimit = metrics.maxOrderQuantity || 5;
   if (nextQty > metrics.stock) {
-    throw new ApiError(400, `Only ${metrics.stock} unit(s) available in stock`);
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, CART_MESSAGES.onlyInStock(metrics.stock));
   }
   if (nextQty > maxOrderLimit) {
-    throw new ApiError(400, `Maximum ${maxOrderLimit} units allowed per order`);
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, CART_MESSAGES.maxPerOrder(maxOrderLimit));
   }
 
   cart.items[itemIndex].quantity = nextQty;
@@ -368,13 +370,13 @@ export const validateCartForCheckout = async ({ userId, couponCode = '' }) => {
   const cart = await buildCartPayload(userId);
 
   if (!cart.items.length) {
-    throw new ApiError(400, 'Your cart is empty');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, CART_MESSAGES.EMPTY);
   }
 
   if (cart.hasUnavailableItems || !cart.canCheckout) {
     throw new ApiError(
-      400,
-      'Some items in your cart are out of stock, unavailable, or exceed stock limits. Please update your cart before checkout.'
+      HTTP_STATUS.BAD_REQUEST,
+      CART_MESSAGES.UNAVAILABLE_CHECKOUT
     );
   }
 

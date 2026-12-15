@@ -4,6 +4,8 @@ import mongoose from 'mongoose';
 import Product from '../../models/Product.js';
 import Category from '../../models/Category.js';
 import ApiError from '../../utils/ApiError.js';
+import HTTP_STATUS from '../../constants/httpStatus.js';
+import { PRODUCT_MESSAGES } from '../../constants/messages.js';
 import { getAvailableCouponsForProduct } from '../shopping/couponService.js';
 import {
   attachVariantsToProduct,
@@ -308,8 +310,8 @@ export const getStorefrontProductDetails = async (idOrSlug) => {
     product.category.isBlocked
   ) {
     throw new ApiError(
-      410,
-      'This product is currently unavailable or unlisted',
+      HTTP_STATUS.GONE,
+      PRODUCT_MESSAGES.UNAVAILABLE,
       { code: 'PRODUCT_UNAVAILABLE' }
     );
   }
@@ -353,8 +355,8 @@ export const addStorefrontProductReview = async ({
     numericRating > 5
   ) {
     throw new ApiError(
-      400,
-      'Please select a rating between 1 and 5 stars'
+      HTTP_STATUS.BAD_REQUEST,
+      PRODUCT_MESSAGES.RATING_RANGE
     );
   }
 
@@ -380,8 +382,8 @@ export const addStorefrontProductReview = async ({
     product.category.isBlocked
   ) {
     throw new ApiError(
-      410,
-      'This product is currently unavailable or unlisted',
+      HTTP_STATUS.GONE,
+      PRODUCT_MESSAGES.UNAVAILABLE,
       { code: 'PRODUCT_UNAVAILABLE' }
     );
   }

@@ -1,6 +1,8 @@
 // Product Validator: sanitize and validate product payloads
 
 import ApiError from '../utils/ApiError.js';
+import HTTP_STATUS from '../constants/httpStatus.js';
+import { PRODUCT_MESSAGES, VALIDATION_MESSAGES } from '../constants/messages.js';
 import { normalizeName, validateObjectId } from './authValidator.js';
 import { toSlug } from './categoryValidator.js';
 
@@ -32,10 +34,10 @@ export const validateProductPayload = (body = {}, { partial = false } = {}) => {
   if (!partial || body.name !== undefined) {
     const cleanName = normalizeName(body.name);
     if (!cleanName || cleanName.length < 2 || cleanName.length > 120) {
-      throw new ApiError(400, 'Product name must be between 2 and 120 characters');
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.PRODUCT_NAME_LENGTH);
     }
     if (!NO_SPECIAL_CHARS_REGEX.test(cleanName)) {
-      throw new ApiError(400, 'Product name cannot contain special characters');
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.PRODUCT_NAME_CHARS);
     }
     cleaned.name = cleanName;
     cleaned.slug = `${toSlug(cleanName)}-${Date.now().toString(36).slice(-4)}`;
@@ -44,7 +46,7 @@ export const validateProductPayload = (body = {}, { partial = false } = {}) => {
   if (body.sku !== undefined) {
     const cleanSku = String(body.sku).trim().toUpperCase();
     if (cleanSku && !SKU_REGEX.test(cleanSku)) {
-      throw new ApiError(400, 'SKU can only contain letters, numbers, and hyphens');
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.SKU_INVALID);
     }
     cleaned.sku = cleanSku;
   }
@@ -52,14 +54,14 @@ export const validateProductPayload = (body = {}, { partial = false } = {}) => {
   if (body.brand !== undefined) {
     const cleanBrand = normalizeName(body.brand);
     if (cleanBrand && !NO_SPECIAL_CHARS_REGEX.test(cleanBrand)) {
-      throw new ApiError(400, 'Brand cannot contain special characters');
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.BRAND_INVALID);
     }
     cleaned.brand = cleanBrand;
   }
 
   if (!partial || body.category !== undefined) {
     if (!body.category) {
-      throw new ApiError(400, 'Category is required');
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.CATEGORY_REQUIRED);
     }
     validateObjectId(body.category, 'Category');
     cleaned.category = body.category;
@@ -95,7 +97,7 @@ export const validateProductPayload = (body = {}, { partial = false } = {}) => {
   if (!partial || body.regularPrice !== undefined) {
     const regPrice = Number(body.regularPrice);
     if (!Number.isFinite(regPrice) || regPrice <= 0) {
-      throw new ApiError(400, 'Regular price (MRP) must be greater than 0');
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.REGULAR_PRICE_POSITIVE);
     }
     cleaned.regularPrice = regPrice;
   }
@@ -103,7 +105,7 @@ export const validateProductPayload = (body = {}, { partial = false } = {}) => {
   if (!partial || body.salePrice !== undefined) {
     const salePrice = Number(body.salePrice);
     if (!Number.isFinite(salePrice) || salePrice <= 0) {
-      throw new ApiError(400, 'Sale price must be greater than 0');
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.SALE_PRICE_POSITIVE);
     }
     cleaned.salePrice = salePrice;
   }
@@ -113,13 +115,13 @@ export const validateProductPayload = (body = {}, { partial = false } = {}) => {
     cleaned.salePrice !== undefined &&
     cleaned.salePrice > cleaned.regularPrice
   ) {
-    throw new ApiError(400, 'Sale price cannot exceed Regular price (MRP)');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, PRODUCT_MESSAGES.SALE_EXCEEDS_MRP);
   }
 
   if (!partial || body.stock !== undefined) {
     const stockNum = Number(body.stock);
     if (!Number.isInteger(stockNum) || stockNum < 0) {
-      throw new ApiError(400, 'Stock must be a non-negative whole number');
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.STOCK_WHOLE_NUMBER);
     }
     cleaned.stock = stockNum;
   }
@@ -127,7 +129,7 @@ export const validateProductPayload = (body = {}, { partial = false } = {}) => {
   if (body.maxOrderQuantity !== undefined) {
     const maxQty = Number(body.maxOrderQuantity);
     if (!Number.isInteger(maxQty) || maxQty < 1 || maxQty > 20) {
-      throw new ApiError(400, 'Max order quantity must be between 1 and 20');
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.MAX_ORDER_QTY_RANGE);
     }
     cleaned.maxOrderQuantity = maxQty;
   }
@@ -152,15 +154,21 @@ export const validateProductPayload = (body = {}, { partial = false } = {}) => {
         const cleanVariantSku = String(v.sku || '').trim().toUpperCase();
 
         if (cleanColor && !NO_SPECIAL_CHARS_REGEX.test(cleanColor)) {
-          throw new ApiError(400, `Color "${cleanColor}" cannot contain special characters`);
+          throw new ApiError(
+            HTTP_STATUS.BAD_REQUEST,
+            VALIDATION_MESSAGES.variantColorChars(cleanColor)
+          );
         }
         if (cleanTier && !NO_SPECIAL_CHARS_REGEX.test(cleanTier)) {
-          throw new ApiError(400, `Tier "${cleanTier}" cannot contain special characters`);
+          throw new ApiError(
+            HTTP_STATUS.BAD_REQUEST,
+            VALIDATION_MESSAGES.variantTierChars(cleanTier)
+          );
         }
         if (cleanVariantSku && !SKU_REGEX.test(cleanVariantSku)) {
           throw new ApiError(
-            400,
-            `Variant SKU "${cleanVariantSku}" can only contain letters, numbers, and hyphens`
+            HTTP_STATUS.BAD_REQUEST,
+            VALIDATION_MESSAGES.variantSkuInvalid(cleanVariantSku)
           );
         }
 
@@ -175,13 +183,22 @@ export const validateProductPayload = (body = {}, { partial = false } = {}) => {
             : (cleaned.salePrice ?? NaN);
 
         if (!Number.isFinite(regPrice) || regPrice <= 0) {
-          throw new ApiError(400, `Variant "${label}" MRP must be greater than 0`);
+          throw new ApiError(
+            HTTP_STATUS.BAD_REQUEST,
+            VALIDATION_MESSAGES.variantMrpPositive(label)
+          );
         }
         if (!Number.isFinite(sPrice) || sPrice <= 0) {
-          throw new ApiError(400, `Variant "${label}" selling price must be greater than 0`);
+          throw new ApiError(
+            HTTP_STATUS.BAD_REQUEST,
+            VALIDATION_MESSAGES.variantSalePositive(label)
+          );
         }
         if (sPrice > regPrice) {
-          throw new ApiError(400, `Variant "${label}" selling price cannot exceed MRP`);
+          throw new ApiError(
+            HTTP_STATUS.BAD_REQUEST,
+            VALIDATION_MESSAGES.variantSaleExceedsMrp(label)
+          );
         }
 
         const vStock =
@@ -189,7 +206,10 @@ export const validateProductPayload = (body = {}, { partial = false } = {}) => {
             ? Number(v.stock)
             : (cleaned.stock ?? 0);
         if (!Number.isInteger(vStock) || vStock < 0) {
-          throw new ApiError(400, `Variant "${label}" stock must be a non-negative whole number`);
+          throw new ApiError(
+            HTTP_STATUS.BAD_REQUEST,
+            VALIDATION_MESSAGES.variantStockWholeNumber(label)
+          );
         }
 
         const vMaxQty =
@@ -198,8 +218,8 @@ export const validateProductPayload = (body = {}, { partial = false } = {}) => {
             : (cleaned.maxOrderQuantity ?? 5);
         if (!Number.isInteger(vMaxQty) || vMaxQty < 1 || vMaxQty > 20) {
           throw new ApiError(
-            400,
-            `Variant "${label}" max order quantity must be between 1 and 20`
+            HTTP_STATUS.BAD_REQUEST,
+            VALIDATION_MESSAGES.variantMaxOrderQtyRange(label)
           );
         }
 

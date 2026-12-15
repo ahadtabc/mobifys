@@ -4,6 +4,7 @@ import passport from 'passport';
 import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
 import User from '../models/User.js';
 import { env } from './env.js';
+import { AUTH_MESSAGES } from '../constants/messages.js';
 
 // --- Google Strategy ---
 const configurePassport = () => {
@@ -31,10 +32,10 @@ const configurePassport = () => {
           // --- Existing User ---
           if (user) {
             if (user.role !== 'user') {
-              return done(null, false, { message: 'Use the admin portal to sign in' });
+              return done(null, false, { message: AUTH_MESSAGES.GOOGLE_USE_ADMIN_PORTAL });
             }
             if (user.isBlocked || user.status === 'blocked') {
-              return done(null, false, { message: 'Your account has been blocked' });
+              return done(null, false, { message: AUTH_MESSAGES.GOOGLE_ACCOUNT_BLOCKED });
             }
             if (!user.googleId) {
               user.googleId = profile.id;

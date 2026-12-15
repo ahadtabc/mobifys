@@ -4,6 +4,7 @@ import express from 'express';
 import adminRoutes from './admin/index.js';
 import userRoutes from './user/index.js';
 import userProductRoutes from './user/catalog/productRoutes.js';
+import { SYSTEM_MESSAGES } from '../constants/messages.js';
 
 const router = express.Router();
 
@@ -11,7 +12,7 @@ const router = express.Router();
 router.get('/health', (req, res) => {
   res.json({
     success: true,
-    message: 'Mobifys API is running',
+    message: SYSTEM_MESSAGES.API_RUNNING,
   });
 });
 

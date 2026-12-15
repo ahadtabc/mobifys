@@ -8,6 +8,8 @@ import Product from '../../models/Product.js';
 import User from '../../models/User.js';
 import Variant from '../../models/Variant.js';
 import ApiError from '../../utils/ApiError.js';
+import HTTP_STATUS from '../../constants/httpStatus.js';
+import { ORDER_MESSAGES } from '../../constants/messages.js';
 import { validateObjectId } from '../../validators/authValidator.js';
 import { getUserCart, validateCartForCheckout } from './cartService.js';
 
@@ -54,12 +56,12 @@ export const placeUserOrder = async ({
   ]);
 
   if (!address) {
-    throw new ApiError(404, 'Selected delivery address was not found');
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, ORDER_MESSAGES.ADDRESS_NOT_FOUND);
   }
 
   const normalizedMethod = String(paymentMethod || 'COD').toUpperCase();
   if (normalizedMethod !== 'COD') {
-    throw new ApiError(400, 'Unsupported payment method');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.UNSUPPORTED_PAYMENT);
   }
 
   const verified = await validateCartForCheckout({ userId, couponCode });
@@ -132,8 +134,8 @@ export const placeUserOrder = async ({
 
         if (!updatedVariant) {
           throw new ApiError(
-            409,
-            `Insufficient stock for ${item.product.name}. Please review your cart.`
+            HTTP_STATUS.CONFLICT,
+            ORDER_MESSAGES.insufficientStock(item.product.name)
           );
         }
 
@@ -167,8 +169,8 @@ export const placeUserOrder = async ({
 
         if (!updatedProduct) {
           throw new ApiError(
-            409,
-            `Insufficient stock for ${item.product.name}. Please review your cart.`
+            HTTP_STATUS.CONFLICT,
+            ORDER_MESSAGES.insufficientStock(item.product.name)
           );
         }
 

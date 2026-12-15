@@ -1,6 +1,8 @@
 // User Profile: manage profile, password, and email changes
 
 import asyncHandler from '../../../utils/asyncHandler.js';
+import HTTP_STATUS from '../../../constants/httpStatus.js';
+import { AUTH_MESSAGES, USER_MESSAGES } from '../../../constants/messages.js';
 import { sanitizeUser } from '../../../utils/serializers.js';
 import { requireFields, validatePasswordPair } from '../../../validators/authValidator.js';
 import issueAuthTokens from '../../../services/auth/tokenService.js';
@@ -17,7 +19,7 @@ import {
 // --- Profile Read & Update ---
 export const getUserProfile = asyncHandler(async (req, res) => {
   const { user, addresses } = await fetchUserProfile(req.user._id);
-  res.status(200).json({ success: true, user, addresses });
+  res.status(HTTP_STATUS.OK).json({ success: true, user, addresses });
 });
 
 export const updateUserProfile = asyncHandler(async (req, res) => {
@@ -30,9 +32,9 @@ export const updateUserProfile = asyncHandler(async (req, res) => {
     removeProfileImage,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'Profile updated successfully',
+    message: USER_MESSAGES.PROFILE_UPDATED,
     user: sanitizeUser(user),
   });
 });
@@ -40,7 +42,7 @@ export const updateUserProfile = asyncHandler(async (req, res) => {
 // --- Change Password ---
 export const changeUserPassword = asyncHandler(async (req, res) => {
   const { currentPassword, newPassword, confirmPassword } = req.body;
-  requireFields([newPassword, confirmPassword], 'New password fields are required');
+  requireFields([newPassword, confirmPassword], USER_MESSAGES.NEW_PASSWORD_FIELDS_REQUIRED);
   validatePasswordPair(newPassword, confirmPassword);
 
   const user = await changeAccountPassword({
@@ -50,16 +52,16 @@ export const changeUserPassword = asyncHandler(async (req, res) => {
   });
   await issueAuthTokens({ req, res, user, keepSignedIn: false });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'Password changed successfully',
+    message: USER_MESSAGES.PASSWORD_CHANGED,
   });
 });
 
 // --- Email Change ---
 export const requestCurrentEmailOtp = asyncHandler(async (req, res) => {
   const { currentEmail } = req.body;
-  requireFields([currentEmail], 'Current registered email address is required');
+  requireFields([currentEmail], USER_MESSAGES.CURRENT_EMAIL_REQUIRED);
 
   const { email, expiresAt } = await requestCurrentEmailVerification({
     userId: req.user._id,
@@ -67,16 +69,16 @@ export const requestCurrentEmailOtp = asyncHandler(async (req, res) => {
     enteredEmail: currentEmail,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: `Verification OTP sent to ${email}`,
+    message: AUTH_MESSAGES.verificationOtpSent(email),
     expiresAt,
   });
 });
 
 export const verifyCurrentEmail = asyncHandler(async (req, res) => {
   const { currentEmail, otp } = req.body;
-  requireFields([currentEmail, otp], 'Current email and 6-digit OTP are required');
+  requireFields([currentEmail, otp], USER_MESSAGES.CURRENT_EMAIL_AND_OTP_REQUIRED);
 
   const { verifiedUntil } = await confirmCurrentEmailVerification({
     userId: req.user._id,
@@ -85,16 +87,16 @@ export const verifyCurrentEmail = asyncHandler(async (req, res) => {
     otp,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'Current email verified! You can now enter your new email address.',
+    message: USER_MESSAGES.CURRENT_EMAIL_VERIFIED,
     verifiedUntil,
   });
 });
 
 export const requestEmailChangeOtp = asyncHandler(async (req, res) => {
   const { newEmail } = req.body;
-  requireFields([newEmail], 'New email address is required');
+  requireFields([newEmail], USER_MESSAGES.NEW_EMAIL_REQUIRED);
 
   const { email, expiresAt } = await requestUserEmailChange({
     userId: req.user._id,
@@ -102,16 +104,16 @@ export const requestEmailChangeOtp = asyncHandler(async (req, res) => {
     newEmail,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: `Verification OTP sent to ${email}`,
+    message: AUTH_MESSAGES.verificationOtpSent(email),
     expiresAt,
   });
 });
 
 export const verifyEmailChange = asyncHandler(async (req, res) => {
   const { newEmail, otp } = req.body;
-  requireFields([newEmail, otp], 'New email and OTP are required');
+  requireFields([newEmail, otp], USER_MESSAGES.NEW_EMAIL_AND_OTP_REQUIRED);
 
   const updatedAccount = await confirmUserEmailChange({
     userId: req.user._id,
@@ -120,9 +122,9 @@ export const verifyEmailChange = asyncHandler(async (req, res) => {
     otp,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'Email address updated and verified!',
+    message: USER_MESSAGES.EMAIL_UPDATED_VERIFIED,
     email: updatedAccount.email,
     user: sanitizeUser(updatedAccount),
   });

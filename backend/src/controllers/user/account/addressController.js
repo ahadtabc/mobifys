@@ -1,6 +1,8 @@
 // User Addresses: manage saved addresses and PIN lookups
 
 import asyncHandler from '../../../utils/asyncHandler.js';
+import HTTP_STATUS from '../../../constants/httpStatus.js';
+import { ADDRESS_MESSAGES } from '../../../constants/messages.js';
 import { validateObjectId } from '../../../validators/authValidator.js';
 import { validateIndianPin, validateAddressPayload } from '../../../validators/addressValidator.js';
 import {
@@ -14,13 +16,13 @@ import {
 // --- Read & PIN Lookup ---
 export const getAddresses = asyncHandler(async (req, res) => {
   const addresses = await listUserAddresses(req.user._id);
-  res.status(200).json({ success: true, addresses });
+  res.status(HTTP_STATUS.OK).json({ success: true, addresses });
 });
 
 export const lookupPincode = asyncHandler(async (req, res) => {
   const pin = validateIndianPin(req.params.pin);
   const details = await lookupIndianPincode(pin);
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
     ...details,
   });
@@ -35,9 +37,9 @@ export const addAddress = asyncHandler(async (req, res) => {
     ...validated,
   });
 
-  res.status(201).json({
+  res.status(HTTP_STATUS.CREATED).json({
     success: true,
-    message: 'Address added successfully',
+    message: ADDRESS_MESSAGES.ADDED,
     address: newAddress,
   });
 });
@@ -53,9 +55,9 @@ export const updateAddress = asyncHandler(async (req, res) => {
     payload: validated,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'Address updated successfully',
+    message: ADDRESS_MESSAGES.UPDATED,
     address: addr,
   });
 });
@@ -68,8 +70,8 @@ export const deleteAddress = asyncHandler(async (req, res) => {
     addressId: req.params.id,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'Address deleted successfully',
+    message: ADDRESS_MESSAGES.DELETED,
   });
 });

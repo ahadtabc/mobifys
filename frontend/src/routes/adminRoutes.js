@@ -2,7 +2,11 @@
 
 import { createElement, lazy } from 'react';
 import { Navigate } from 'react-router-dom';
-import { AdminLegalShell, ProtectedAdminRoute } from './RouteGuards';
+import {
+  AdminLegalShell,
+  GuestAdminRoute,
+  ProtectedAdminRoute,
+} from './RouteGuards';
 
 // --- Lazy-Loaded Shared Pages ---
 const PrivacyPolicyPage = lazy(
@@ -12,16 +16,21 @@ const TermsPage = lazy(() => import('@/pages/shared/TermsPage'));
 
 // --- Admin Route Configuration ---
 export const adminRouteConfig = [
-  // Admin Authentication
+  // Admin Authentication (Guest-only)
   {
-    path: '/admin/login',
-    Component: lazy(() => import('@/pages/admin/auth/AdminLoginPage')),
-  },
-  {
-    path: '/admin/forgot-password',
-    Component: lazy(
-      () => import('@/pages/admin/auth/AdminForgotPasswordPage')
-    ),
+    Component: GuestAdminRoute,
+    children: [
+      {
+        path: '/admin/login',
+        Component: lazy(() => import('@/pages/admin/auth/AdminLoginPage')),
+      },
+      {
+        path: '/admin/forgot-password',
+        Component: lazy(
+          () => import('@/pages/admin/auth/AdminForgotPasswordPage')
+        ),
+      },
+    ],
   },
 
   // Admin Legal Routes

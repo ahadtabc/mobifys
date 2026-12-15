@@ -110,6 +110,7 @@ function ScrollToTop() {
 function SessionMonitor() {
   // --- Component State & Hooks ---
   const { user } = useSelector((state) => state.auth);
+  const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -166,6 +167,35 @@ function SessionMonitor() {
       window.removeEventListener('focus', verifyActiveUser);
     };
   }, [user?._id]);
+
+  // --- Sync Session when Restored from Browser Back/Forward Cache (useEffect) ---
+  useEffect(() => {
+    const handlePageShow = (event) => {
+      if (!event.persisted) {
+        return;
+      }
+
+      const isAdminPath = location.pathname.startsWith('/admin');
+      const endpoint = isAdminPath ? '/admin/auth/me' : '/user/auth/me';
+
+      axiosInstance
+        .get(endpoint)
+        .then((res) => {
+          if (isAdminPath && res.data?.admin) {
+            dispatch(setAdmin(res.data.admin));
+          } else if (!isAdminPath && res.data?.user) {
+            dispatch(setUser(res.data.user));
+          }
+        })
+        .catch(() => {});
+    };
+
+    window.addEventListener('pageshow', handlePageShow);
+
+    return () => {
+      window.removeEventListener('pageshow', handlePageShow);
+    };
+  }, [dispatch, location.pathname]);
 
   return null;
 }

@@ -118,7 +118,7 @@ export default function UserSignup() {
   };
 
   const handleGoogleSSO = () => {
-    window.location.href = `${API_BASE_URL}/user/auth/google`;
+    window.location.replace(`${API_BASE_URL}/user/auth/google`);
   };
 
   // --- Derived State ---

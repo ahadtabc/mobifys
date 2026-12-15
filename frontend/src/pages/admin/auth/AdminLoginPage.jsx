@@ -45,7 +45,7 @@ export default function AdminLogin() {
 
       dispatch(setAdmin(data.admin));
       toast.success(data.message);
-      navigate('/admin/dashboard');
+      navigate('/admin/dashboard', { replace: true });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Admin sign in failed');
     }

@@ -1,6 +1,8 @@
 // Admin Review Controller: list and moderate product reviews
 
 import asyncHandler from '../../../utils/asyncHandler.js';
+import HTTP_STATUS from '../../../constants/httpStatus.js';
+import { REVIEW_MESSAGES } from '../../../constants/messages.js';
 import { validateObjectId } from '../../../validators/authValidator.js';
 import {
   deleteAdminProductReview,
@@ -19,7 +21,7 @@ export const getReviews = asyncHandler(async (req, res) => {
     sort: req.query.sort,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
     ...result,
   });
@@ -35,9 +37,9 @@ export const deleteReview = asyncHandler(async (req, res) => {
     reviewId: req.params.reviewId,
   });
 
-  res.status(200).json({
+  res.status(HTTP_STATUS.OK).json({
     success: true,
-    message: 'Review deleted successfully',
+    message: REVIEW_MESSAGES.DELETED,
     ...result,
   });
 });

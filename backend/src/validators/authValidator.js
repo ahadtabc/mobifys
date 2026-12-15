@@ -2,6 +2,8 @@
 
 import mongoose from 'mongoose';
 import ApiError from '../utils/ApiError.js';
+import HTTP_STATUS from '../constants/httpStatus.js';
+import { VALIDATION_MESSAGES } from '../constants/messages.js';
 
 // --- Constants ---
 export const NAME_MIN_LENGTH = 2;
@@ -21,30 +23,30 @@ export const normalizeName = (name) =>
   typeof name === 'string' ? name.trim().replace(/\s+/g, ' ') : '';
 
 // --- Field Validators ---
-export const requireFields = (fields, message = 'All required fields must be filled') => {
+export const requireFields = (fields, message = VALIDATION_MESSAGES.REQUIRED_FIELDS) => {
   const missing = fields.some((value) =>
     typeof value === 'string' ? !value.trim() : value === undefined || value === null || value === ''
   );
   if (missing) {
-    throw new ApiError(400, message);
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, message);
   }
 };
 
 export const validateFullName = (name) => {
   const cleanName = normalizeName(name);
   if (!cleanName) {
-    throw new ApiError(400, 'Full name is required');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.FULL_NAME_REQUIRED);
   }
   if (cleanName.length < NAME_MIN_LENGTH) {
-    throw new ApiError(400, `Full name must be at least ${NAME_MIN_LENGTH} characters`);
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.fullNameMin(NAME_MIN_LENGTH));
   }
   if (cleanName.length > NAME_MAX_LENGTH) {
-    throw new ApiError(400, `Full name must not exceed ${NAME_MAX_LENGTH} characters`);
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.fullNameMax(NAME_MAX_LENGTH));
   }
   if (!NAME_REGEX.test(cleanName)) {
     throw new ApiError(
-      400,
-      'Full name may only contain letters, spaces, dots, hyphens, or apostrophes'
+      HTTP_STATUS.BAD_REQUEST,
+      VALIDATION_MESSAGES.FULL_NAME_INVALID
     );
   }
   return cleanName;
@@ -53,24 +55,24 @@ export const validateFullName = (name) => {
 export const validateEmailAddress = (email) => {
   const cleanEmail = normalizeEmail(email);
   if (!cleanEmail) {
-    throw new ApiError(400, 'Email address is required');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.EMAIL_REQUIRED);
   }
   if (cleanEmail.length > 100 || !EMAIL_REGEX.test(cleanEmail)) {
-    throw new ApiError(400, 'Please enter a valid email address');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.EMAIL_INVALID);
   }
   return cleanEmail;
 };
 
 export const validateIndianPhone = (phone) => {
   if (typeof phone !== 'string' || !phone.trim()) {
-    throw new ApiError(400, 'Mobile number is required');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.PHONE_REQUIRED);
   }
   const compact = phone.replace(/[\s()-]/g, '');
   const match = compact.match(INDIAN_PHONE_REGEX);
   if (!match) {
     throw new ApiError(
-      400,
-      'Enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9'
+      HTTP_STATUS.BAD_REQUEST,
+      VALIDATION_MESSAGES.PHONE_INVALID
     );
   }
   return `+91 ${match[1]}`;
@@ -79,13 +81,13 @@ export const validateIndianPhone = (phone) => {
 // --- Password & ID Validators ---
 export const validatePasswordPair = (password, confirmPassword, minLength = PASSWORD_MIN_LENGTH) => {
   if (password !== confirmPassword) {
-    throw new ApiError(400, 'Passwords do not match');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.PASSWORDS_MISMATCH);
   }
   if (typeof password !== 'string' || password.length < minLength) {
-    throw new ApiError(400, `Password must be at least ${minLength} characters`);
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.passwordMin(minLength));
   }
   if (password.length > PASSWORD_MAX_LENGTH) {
-    throw new ApiError(400, `Password must not exceed ${PASSWORD_MAX_LENGTH} characters`);
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.passwordMax(PASSWORD_MAX_LENGTH));
   }
 };
 
@@ -93,21 +95,21 @@ export const validateStrongPassword = (password, confirmPassword) => {
   validatePasswordPair(password, confirmPassword, PASSWORD_MIN_LENGTH);
 
   if (/\s/.test(password)) {
-    throw new ApiError(400, 'Password cannot contain spaces');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.PASSWORD_SPACES);
   }
   if (!/[a-z]/.test(password) || !/[A-Z]/.test(password)) {
-    throw new ApiError(400, 'Password must include both uppercase and lowercase letters');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.PASSWORD_CASE);
   }
   if (!/[0-9]/.test(password)) {
-    throw new ApiError(400, 'Password must include at least one number');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.PASSWORD_NUMBER);
   }
   if (!/[^A-Za-z0-9\s]/.test(password)) {
-    throw new ApiError(400, 'Password must include at least one special character');
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.PASSWORD_SYMBOL);
   }
 };
 
 export const validateObjectId = (id, label = 'Resource') => {
   if (!mongoose.Types.ObjectId.isValid(id)) {
-    throw new ApiError(400, `Invalid ${label} ID`);
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.invalidObjectId(label));
   }
 };
