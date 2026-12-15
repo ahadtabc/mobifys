@@ -103,9 +103,13 @@ export const userRouteConfig = {
               path: 'edit',
               element: createElement(Navigate, { to: '/profile', replace: true }),
             },
-            {
+                        {
               path: 'orders',
-              element: createElement(ComingSoonPage, { title: 'My Orders' }),
+              Component: lazy(() => import('@/pages/user/account/OrderPage')),
+            },
+            {
+              path: 'orders/:id',
+              Component: lazy(() => import('@/pages/user/account/OrderDetailsPage')),
             },
             {
               path: 'wishlist',
@@ -131,9 +135,13 @@ export const userRouteConfig = {
             },
           ],
         },
+               {
+          path: 'checkout',
+          Component: lazy(() => import('@/pages/user/cart/CheckoutPage')),
+        },
         {
-          path: 'cart',
-          Component: lazy(() => import('@/pages/user/cart/CartPage')),
+          path: 'order-success/:id',
+          Component: lazy(() => import('@/pages/user/cart/OrderSuccessPage')),
         },
         {
           path: 'checkout',

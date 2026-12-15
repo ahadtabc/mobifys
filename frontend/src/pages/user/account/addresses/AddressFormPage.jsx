@@ -1,7 +1,7 @@
 // AddressFormPage: create and edit user delivery addresses
 
 import { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams,useLocation } from 'react-router-dom';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { ArrowLeft, Save, Search, CheckCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -33,6 +33,11 @@ export default function AddressFormPage() {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
+   const location = useLocation();
+  const returnTo = location.state?.returnTo || '/profile/addresses';
+  const returnState = location.state?.coupon
+    ? { coupon: location.state.coupon }
+    : undefined;
 
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [pendingAddressValues, setPendingAddressValues] = useState(null);
@@ -193,7 +198,7 @@ export default function AddressFormPage() {
       }
       setShowUpdateModal(false);
       window.dispatchEvent(new Event('addresses-updated'));
-      navigate('/profile/addresses');
+      navigate(returnTo, returnState ? { state: returnState } : undefined);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to save address');
     } finally {
@@ -223,8 +228,13 @@ export default function AddressFormPage() {
           </p>
         </div>
 
-        <Link to="/profile/addresses" className="btn-account-outline">
-          <ArrowLeft size={14} /> Back to Addresses
+        <Link
+          to={returnTo}
+          state={returnState}
+          className="btn-account-outline"
+        >
+          <ArrowLeft size={14} />{' '}
+          {returnTo === '/checkout' ? 'Back to Checkout' : 'Back to Addresses'}
         </Link>
       </div>
 
