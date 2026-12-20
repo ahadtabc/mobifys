@@ -7,10 +7,10 @@ import Product from '../../models/Product.js';
 import ApiError from '../../utils/ApiError.js';
 import HTTP_STATUS from '../../constants/httpStatus.js';
 import { COUPON_MESSAGES } from '../../constants/messages.js';
+import { escapeRegex, parsePagination } from '../../utils/queryHelpers.js';
+import { invalidateStorefrontCatalogCache } from '../../utils/memoryCache.js';
 
 // --- Discount & Filter Helpers ---
-const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
 const buildActiveCouponFilter = () => {
   const now = new Date();
   return {
@@ -18,6 +18,27 @@ const buildActiveCouponFilter = () => {
     isActive: true,
     $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
   };
+};
+
+const doesCouponMatchScope = (coupon, productId, categoryId) => {
+  const hasProductScope =
+    Array.isArray(coupon.applicableProducts) && coupon.applicableProducts.length > 0;
+  const hasCategoryScope =
+    Array.isArray(coupon.applicableCategories) && coupon.applicableCategories.length > 0;
+
+  if (!hasProductScope && !hasCategoryScope) {
+    return true;
+  }
+
+  const matchesProduct =
+    hasProductScope &&
+    coupon.applicableProducts.some((id) => String(id) === String(productId));
+  const matchesCategory =
+    hasCategoryScope &&
+    categoryId &&
+    coupon.applicableCategories.some((id) => String(id) === String(categoryId));
+
+  return matchesProduct || matchesCategory;
 };
 
 export const calculateCouponDiscount = (coupon, eligibleSubtotal) => {
@@ -28,7 +49,7 @@ export const calculateCouponDiscount = (coupon, eligibleSubtotal) => {
     return 0;
   }
 
-  let discount = 0;
+  let discount;
   if (coupon.discountType === 'flat') {
     discount = Number(coupon.discountValue) || 0;
   } else {
@@ -50,29 +71,16 @@ export const getAvailableCouponsForProduct = async (product) => {
     .sort({ createdAt: -1 })
     .lean();
 
-  return activeCoupons.filter((coupon) => {
-    const hasProductScope = Array.isArray(coupon.applicableProducts) && coupon.applicableProducts.length > 0;
-    const hasCategoryScope = Array.isArray(coupon.applicableCategories) && coupon.applicableCategories.length > 0;
-
-    if (!hasProductScope && !hasCategoryScope) {
-      return true;
-    }
-
-    const matchesProduct =
-      hasProductScope &&
-      coupon.applicableProducts.some((id) => String(id) === String(product._id));
-    const matchesCategory =
-      hasCategoryScope &&
-      categoryId &&
-      coupon.applicableCategories.some((id) => String(id) === String(categoryId));
-
-    return matchesProduct || matchesCategory;
-  });
+  return activeCoupons.filter((coupon) =>
+    doesCouponMatchScope(coupon, product._id, categoryId)
+  );
 };
 
 export const listStorefrontCoupons = async () =>
   Coupon.find(buildActiveCouponFilter())
-    .select('code title description discountType discountValue minOrderAmount maxDiscountAmount expiresAt')
+    .select(
+      'code title description discountType discountValue minOrderAmount maxDiscountAmount expiresAt applicableCategories applicableProducts'
+    )
     .sort({ createdAt: -1 })
     .lean();
 
@@ -108,12 +116,7 @@ export const validateCouponForCartItems = async ({ code, items = [], subtotalSal
     eligibleSubtotal = availableItems.reduce((sum, item) => {
       const prodId = String(item.product?._id || '');
       const catId = String(item.product?.category?._id || item.product?.category || '');
-      const matchesProduct =
-        hasProductScope && coupon.applicableProducts.some((id) => String(id) === prodId);
-      const matchesCategory =
-        hasCategoryScope && coupon.applicableCategories.some((id) => String(id) === catId);
-
-      if (matchesProduct || matchesCategory) {
+      if (doesCouponMatchScope(coupon, prodId, catId)) {
         return sum + (Number(item.lineSale) || 0);
       }
       return sum;
@@ -281,8 +284,7 @@ const validateCouponPayload = (body = {}, { partial = false } = {}) => {
 
 // --- Admin List ---
 export const listAdminCoupons = async ({ page = 1, limit = 10, search = '' }) => {
-  const parsedPage = Math.max(1, parseInt(page, 10) || 1);
-  const parsedLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
+  const { page: parsedPage, limit: parsedLimit, skip } = parsePagination(page, limit, 100);
   const cleanSearch = typeof search === 'string' ? search.trim() : '';
 
   const query = { isDeleted: false };
@@ -291,7 +293,6 @@ export const listAdminCoupons = async ({ page = 1, limit = 10, search = '' }) =>
     query.$or = [{ code: regex }, { title: regex }, { description: regex }];
   }
 
-  const skip = (parsedPage - 1) * parsedLimit;
   const [totalCoupons, coupons] = await Promise.all([
     Coupon.countDocuments(query),
     Coupon.find(query)
@@ -325,6 +326,7 @@ export const createAdminCoupon = async (body) => {
     throw new ApiError(HTTP_STATUS.CONFLICT, COUPON_MESSAGES.alreadyExists(validated.code));
   }
   const created = await Coupon.create(validated);
+  invalidateStorefrontCatalogCache();
   return Coupon.findById(created._id)
     .populate('applicableCategories', 'name slug')
     .populate('applicableProducts', 'name slug sku salePrice images')
@@ -350,6 +352,7 @@ export const updateAdminCoupon = async (couponId, body) => {
   }
   Object.assign(coupon, validated);
   await coupon.save();
+  invalidateStorefrontCatalogCache();
   return Coupon.findById(coupon._id)
     .populate('applicableCategories', 'name slug')
     .populate('applicableProducts', 'name slug sku salePrice images')
@@ -363,6 +366,7 @@ export const toggleAdminCouponStatus = async (couponId) => {
   }
   coupon.isActive = !coupon.isActive;
   await coupon.save();
+  invalidateStorefrontCatalogCache();
   return coupon;
 };
 
@@ -375,4 +379,5 @@ export const softDeleteAdminCoupon = async (couponId) => {
   coupon.isDeleted = true;
   coupon.isActive = false;
   await coupon.save();
+  invalidateStorefrontCatalogCache();
 };

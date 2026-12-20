@@ -6,12 +6,19 @@ import ApiError from '../../utils/ApiError.js';
 import HTTP_STATUS from '../../constants/httpStatus.js';
 import { ORDER_MESSAGES } from '../../constants/messages.js';
 import { validateObjectId } from '../../validators/authValidator.js';
-import { restoreStockForOrderItems } from '../shopping/orderService.js';
-
-const escapeRegex = (str) => String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+import {
+  recalculateOrderTotalsAfterItemCancel,
+  restoreStockForOrderItems,
+} from '../shopping/orderService.js';
+import {
+  buildPaginationMeta,
+  buildSearchRegex,
+  parsePagination,
+} from '../../utils/queryHelpers.js';
 
 export const ADMIN_ALLOWED_ORDER_STATUSES = [
   'Pending',
+  'Packed',
   'Shipped',
   'Out for Delivery',
   'Delivered',
@@ -25,14 +32,8 @@ const SORT_MAP = {
   'amount-low': { finalTotal: 1, createdAt: -1 },
 };
 
-// --- List All Orders (Descending by Date by default) ---
-export const listAdminOrders = async ({
-  page = 1,
-  limit = 10,
-  search = '',
-  status = '',
-  sort = 'newest',
-}) => {
+// --- Filter Builder ---
+const buildAdminOrderFilter = async ({ search = '', status = '', orderType = '' }) => {
   const filter = {};
 
   const cleanStatus = String(status || '').trim();
@@ -40,11 +41,17 @@ export const listAdminOrders = async ({
     filter.status = cleanStatus;
   }
 
-  const cleanSearch = String(search || '').trim();
-  if (cleanSearch) {
-    const regex = new RegExp(escapeRegex(cleanSearch), 'i');
+  const cleanOrderType = String(orderType || '').trim().toLowerCase();
+  if (cleanOrderType === 'multi') {
+    filter['items.1'] = { $exists: true };
+  } else if (cleanOrderType === 'single') {
+    filter['items.1'] = { $exists: false };
+  }
+
+  const searchRegex = buildSearchRegex(search);
+  if (searchRegex) {
     const matchedUsers = await User.find({
-      $or: [{ name: regex }, { email: regex }, { phone: regex }],
+      $or: [{ name: searchRegex }, { email: searchRegex }, { phone: searchRegex }],
     })
       .select('_id')
       .lean();
@@ -52,22 +59,33 @@ export const listAdminOrders = async ({
     const userIds = matchedUsers.map((u) => u._id);
 
     filter.$or = [
-      { orderNumber: regex },
-      { 'shippingAddress.recipientName': regex },
-      { 'shippingAddress.phone': regex },
-      { 'shippingAddress.city': regex },
+      { orderNumber: searchRegex },
+      { 'shippingAddress.recipientName': searchRegex },
+      { 'shippingAddress.phone': searchRegex },
+      { 'shippingAddress.city': searchRegex },
       ...(userIds.length > 0 ? [{ user: { $in: userIds } }] : []),
     ];
   }
 
-  const currentPage = Math.max(1, parseInt(page, 10) || 1);
-  const perPage = Math.min(50, Math.max(1, parseInt(limit, 10) || 10));
-  const skip = (currentPage - 1) * perPage;
+  return filter;
+};
+
+// --- List All Orders (Descending by Date by default) ---
+export const listAdminOrders = async ({
+  page = 1,
+  limit = 10,
+  search = '',
+  status = '',
+  orderType = '',
+  sort = 'newest',
+}) => {
+  const filter = await buildAdminOrderFilter({ search, status, orderType });
+  const { page: currentPage, limit: perPage, skip } = parsePagination(page, limit, 50);
   const sortQuery = SORT_MAP[sort] || SORT_MAP.newest;
 
   const [orders, total] = await Promise.all([
     Order.find(filter)
-      .populate('user', 'name email phone')
+      .populate('user', 'name email phone profileImage')
       .sort(sortQuery)
       .skip(skip)
       .limit(perPage)
@@ -77,12 +95,7 @@ export const listAdminOrders = async ({
 
   return {
     orders,
-    pagination: {
-      total,
-      page: currentPage,
-      limit: perPage,
-      totalPages: Math.max(1, Math.ceil(total / perPage)),
-    },
+    pagination: buildPaginationMeta(total, currentPage, perPage),
   };
 };
 
@@ -90,7 +103,7 @@ export const listAdminOrders = async ({
 export const getAdminOrderById = async (orderId) => {
   validateObjectId(orderId, 'Order');
   const order = await Order.findById(orderId)
-    .populate('user', 'name email phone')
+    .populate('user', 'name email phone profileImage')
     .lean();
 
   if (!order) {
@@ -99,8 +112,14 @@ export const getAdminOrderById = async (orderId) => {
   return order;
 };
 
-// --- Update Order Status ---
-export const updateAdminOrderStatus = async ({ orderId, status, reason = '' }) => {
+// --- Update Order Status (Whole Order or Selected Items Separately) ---
+export const updateAdminOrderStatus = async ({
+  orderId,
+  status,
+  reason = '',
+  itemIds = null,
+  scope = '',
+}) => {
   validateObjectId(orderId, 'Order');
 
   const nextStatus = String(status || '').trim();
@@ -113,10 +132,6 @@ export const updateAdminOrderStatus = async ({ orderId, status, reason = '' }) =
     throw new ApiError(HTTP_STATUS.NOT_FOUND, ORDER_MESSAGES.NOT_FOUND);
   }
 
-  if (order.status === nextStatus) {
-    return Order.findById(orderId).populate('user', 'name email phone').lean();
-  }
-
   if (['Cancelled', 'Returned', 'Delivered'].includes(order.status)) {
     throw new ApiError(
       HTTP_STATUS.BAD_REQUEST,
@@ -124,33 +139,172 @@ export const updateAdminOrderStatus = async ({ orderId, status, reason = '' }) =
     );
   }
 
-  const now = new Date();
+  const activeItems = order.items.filter((item) => item.status !== 'Cancelled');
+  const requestedIds = Array.isArray(itemIds)
+    ? itemIds.map((val) => String(val)).filter(Boolean)
+    : [];
+  const hasScopedSelection = requestedIds.length > 0;
+  const cleanScope = String(scope || '').trim().toLowerCase();
+  const isItemScoped =
+    cleanScope === 'items' || (cleanScope !== 'order' && hasScopedSelection);
 
-  if (nextStatus === 'Cancelled') {
-    const activeItems = order.items.filter((item) => item.status !== 'Cancelled');
-    await restoreStockForOrderItems(activeItems);
+  if (isItemScoped) {
+    if (!hasScopedSelection) {
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.ITEM_NOT_FOUND);
+    }
 
-    const cleanReason = String(reason || '').trim() || 'Cancelled by Admin';
-    order.items.forEach((item) => {
-      if (item.status !== 'Cancelled') {
+    const targetItems = activeItems.filter(
+      (item) =>
+        requestedIds.includes(String(item._id)) ||
+        requestedIds.includes(String(item.product))
+    );
+
+    if (targetItems.length === 0) {
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.ITEM_NOT_FOUND);
+    }
+
+    const now = new Date();
+
+    if (nextStatus === 'Cancelled') {
+      await restoreStockForOrderItems(targetItems);
+
+      const cleanReason = String(reason || '').trim() || 'Cancelled by Admin';
+      targetItems.forEach((item) => {
         item.status = 'Cancelled';
         item.cancellationReason = cleanReason;
         item.cancelledAt = now;
+      });
+
+      const remainingActive = order.items.filter((item) => item.status !== 'Cancelled');
+      if (remainingActive.length === 0) {
+        order.status = 'Cancelled';
+        order.cancellationReason = cleanReason;
+        order.cancelledAt = now;
+      } else {
+        recalculateOrderTotalsAfterItemCancel(order, remainingActive);
       }
+
+      await order.save();
+      return Order.findById(orderId).populate('user', 'name email phone profileImage').lean();
+    }
+
+    // Update each selected product's fulfillmentStatus independently of order.status
+    targetItems.forEach((item) => {
+      item.fulfillmentStatus = nextStatus;
     });
-    order.cancellationReason = cleanReason;
-    order.cancelledAt = now;
+
+    await order.save();
+    return Order.findById(orderId).populate('user', 'name email phone profileImage').lean();
   }
 
-  if (nextStatus === 'Delivered') {
+  const now = new Date();
+
+  if (nextStatus === 'Cancelled') {
+    await restoreStockForOrderItems(activeItems);
+
+    const cleanReason = String(reason || '').trim() || 'Cancelled by Admin';
+    activeItems.forEach((item) => {
+      item.status = 'Cancelled';
+      item.cancellationReason = cleanReason;
+      item.cancelledAt = now;
+    });
+
+    order.status = 'Cancelled';
+    order.cancellationReason = cleanReason;
+    order.cancelledAt = now;
+
+    await order.save();
+    return Order.findById(orderId).populate('user', 'name email phone profileImage').lean();
+  }
+
+  const previousOrderStatus = order.status;
+  if (
+    previousOrderStatus === nextStatus &&
+    (nextStatus !== 'Delivered' ||
+      activeItems.every((item) => (item.fulfillmentStatus || previousOrderStatus) === 'Delivered'))
+  ) {
+    return Order.findById(orderId).populate('user', 'name email phone profileImage').lean();
+  }
+
+  order.status = nextStatus;
+
+  activeItems.forEach((item) => {
+    if (nextStatus === 'Delivered') {
+      item.fulfillmentStatus = 'Delivered';
+    } else if (!item.fulfillmentStatus || item.fulfillmentStatus === previousOrderStatus) {
+      item.fulfillmentStatus = null;
+    }
+  });
+
+  if (order.status === 'Packed' && !order.packedAt) {
+    order.packedAt = now;
+  }
+
+  if (order.status === 'Delivered') {
     order.deliveredAt = now;
     if (order.paymentMethod === 'COD') {
       order.paymentStatus = 'Paid';
     }
   }
 
-  order.status = nextStatus;
   await order.save();
 
-  return Order.findById(orderId).populate('user', 'name email phone').lean();
+  return Order.findById(orderId).populate('user', 'name email phone profileImage').lean();
+};
+
+// --- Cancel Entire Order or Selected Items (Admin) ---
+export const cancelAdminOrder = async ({ orderId, reason = '', itemIds = null }) =>
+  updateAdminOrderStatus({
+    orderId,
+    status: 'Cancelled',
+    reason,
+    itemIds,
+  });
+
+// --- Cancel Single Order Item (Admin) ---
+export const cancelAdminOrderItem = async ({ orderId, itemId, reason = '' }) => {
+  validateObjectId(orderId, 'Order');
+
+  const order = await Order.findById(orderId);
+  if (!order) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, ORDER_MESSAGES.NOT_FOUND);
+  }
+
+  if (['Cancelled', 'Returned', 'Delivered'].includes(order.status)) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.CANNOT_CANCEL);
+  }
+
+  const targetItem = order.items.find(
+    (item) =>
+      String(item._id) === String(itemId) ||
+      String(item.product) === String(itemId)
+  );
+  if (!targetItem) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, ORDER_MESSAGES.ITEM_NOT_FOUND);
+  }
+  if (targetItem.status === 'Cancelled') {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.ITEM_ALREADY_CANCELLED);
+  }
+
+  const cleanReason = String(reason || '').trim() || 'Cancelled by Admin';
+  const now = new Date();
+
+  await restoreStockForOrderItems([targetItem]);
+
+  targetItem.status = 'Cancelled';
+  targetItem.cancellationReason = cleanReason;
+  targetItem.cancelledAt = now;
+
+  const remainingActive = order.items.filter((item) => item.status !== 'Cancelled');
+  if (remainingActive.length === 0) {
+    order.status = 'Cancelled';
+    order.cancellationReason = cleanReason;
+    order.cancelledAt = now;
+  } else {
+    recalculateOrderTotalsAfterItemCancel(order, remainingActive);
+  }
+
+  await order.save();
+
+  return Order.findById(orderId).populate('user', 'name email phone profileImage').lean();
 };

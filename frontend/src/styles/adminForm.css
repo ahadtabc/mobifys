@@ -37,14 +37,9 @@
 .cat-ref-badge {
   display: inline-flex;
   align-items: center;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background-color: var(--primary-light);
-  color: var(--primary);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--text-muted);
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.04em;
 }
 
 .btn-back-users {
@@ -98,8 +93,9 @@
   height: 28px;
   flex-shrink: 0;
   border-radius: 8px;
-  background-color: var(--primary-light);
-  color: var(--primary);
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  color: var(--primary-dark);
   font-size: 11px;
   font-weight: 800;
   display: flex;
@@ -154,8 +150,14 @@
 .cat-input:focus,
 .cat-textarea:focus {
   outline: none;
-  border-color: var(--primary);
+  border-color: var(--primary-dark);
   background-color: #ffffff;
+}
+
+/* Hide the native datalist dropdown triangle (e.g. Brand suggestions);
+   suggestions still appear while typing. */
+.cat-input[list]::-webkit-calendar-picker-indicator {
+  display: none;
 }
 
 .cat-input.has-error,
@@ -217,37 +219,7 @@
   color: var(--text-muted);
 }
 
-.switch-toggle {
-  position: relative;
-  width: 38px;
-  height: 22px;
-  flex-shrink: 0;
-  border-radius: 999px;
-  border: none;
-  background-color: #d1d5db;
-  padding: 2px;
-  transition: background-color 0.2s ease;
-  display: inline-flex;
-  align-items: center;
-}
-
-.switch-toggle.is-on {
-  background-color: var(--primary);
-}
-
-.switch-thumb {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background-color: #ffffff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-  transform: translateX(0);
-  transition: transform 0.2s ease;
-}
-
-.switch-toggle.is-on .switch-thumb {
-  transform: translateX(16px);
-}
+/* Toggle lever styles (.status-toggle-lever*) live in adminList.css */
 
 .cat-media-grid {
   display: grid;
@@ -270,9 +242,9 @@
   width: 56px;
   height: 56px;
   border-radius: 14px;
-  border: 1px solid #ffe4d6;
-  background-color: var(--primary-light);
-  color: var(--primary);
+  border: 1px solid #e5e7eb;
+  background-color: #ffffff;
+  color: var(--primary-dark);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -323,8 +295,8 @@
 
 .cat-upload-dropzone:hover,
 .cat-upload-dropzone.is-dragging {
-  border-color: var(--primary);
-  background-color: #fffaf7;
+  border-color: var(--primary-dark);
+  background-color: #ffffff;
 }
 
 .cat-form-footer {
@@ -376,7 +348,7 @@
   padding: 0 18px;
   border: none;
   border-radius: 10px;
-  background-color: var(--primary);
+  background-color: var(--primary-dark);
   color: #ffffff;
   font-size: 12px;
   font-weight: 600;
@@ -385,7 +357,7 @@
 }
 
 .btn-add-category:hover:not(:disabled) {
-  background-color: var(--primary-hover);
+  background-color: var(--primary-dark);
 }
 
 .btn-add-category:disabled {

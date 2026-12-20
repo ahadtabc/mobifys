@@ -60,8 +60,29 @@ const orderItemSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['Active', 'Cancelled'],
+      enum: [
+        'Active',
+        'Cancelled',
+        'Return Requested',
+        'Return Approved',
+        'Return Rejected',
+        'Returned',
+      ],
       default: 'Active',
+    },
+    fulfillmentStatus: {
+      type: String,
+      enum: [
+        'Pending',
+        'Placed',
+        'Confirmed',
+        'Packed',
+        'Shipped',
+        'Out for Delivery',
+        'Delivered',
+        null,
+      ],
+      default: null,
     },
     cancellationReason: {
       type: String,
@@ -72,6 +93,36 @@ const orderItemSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    returnReason: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    returnRequestedAt: {
+      type: Date,
+      default: null,
+    },
+    returnReviewedAt: {
+      type: Date,
+      default: null,
+    },
+    returnAdminNote: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    returnedAt: {
+      type: Date,
+      default: null,
+    },
+    // Snapshot of the buyer's review removed when this return completed
+    // (shown on the admin return page for reference).
+    returnedReview: {
+      rating: { type: Number },
+      comment: { type: String, default: '' },
+      userName: { type: String, default: '' },
+      createdAt: { type: Date },
+    },
   }
 );
 
@@ -81,6 +132,10 @@ const orderSchema = new mongoose.Schema(
       type: String,
       required: true,
       unique: true,
+      trim: true,
+    },
+    orderId: {
+      type: String,
       trim: true,
     },
     user: {
@@ -159,6 +214,7 @@ const orderSchema = new mongoose.Schema(
         'Pending',
         'Placed',
         'Confirmed',
+        'Packed',
         'Shipped',
         'Out for Delivery',
         'Delivered',
@@ -176,12 +232,43 @@ const orderSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    returnStatus: {
+      type: String,
+      enum: ['None', 'Requested', 'Approved', 'Rejected', 'Completed'],
+      default: 'None',
+    },
     returnReason: {
       type: String,
       trim: true,
       default: '',
     },
+    returnRequestedAt: {
+      type: Date,
+      default: null,
+    },
+    returnReviewedAt: {
+      type: Date,
+      default: null,
+    },
+    returnAdminNote: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     returnedAt: {
+      type: Date,
+      default: null,
+    },
+    refundAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    refundCredited: {
+      type: Boolean,
+      default: false,
+    },
+    packedAt: {
       type: Date,
       default: null,
     },
@@ -197,4 +284,10 @@ orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ createdAt: -1 });
 
 const Order = mongoose.model('Order', orderSchema);
+
+// Drop legacy unique index on orderId if present from an earlier schema
+mongoose.connection.once('open', () => {
+  Order.collection.dropIndex('orderId_1').catch(() => {});
+});
+
 export default Order;

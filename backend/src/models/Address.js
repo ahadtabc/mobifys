@@ -16,6 +16,11 @@ const addressSchema = new mongoose.Schema(
       enum: ['Home', 'Work', 'Other'],
       default: 'Home',
     },
+    recipientName: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     address: {
       type: String,
       required: [true, 'Flat / House / Building is required'],

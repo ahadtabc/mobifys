@@ -1,0 +1,27 @@
+/* RateProductPage: standalone route spacing for RateProductModal */
+
+.rate-page-wrapper {
+  max-width: 660px;
+  margin: 0 auto;
+  padding: 20px 20px 64px;
+}
+
+.rate-top-nav {
+  margin-bottom: 14px;
+}
+
+.rate-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ea580c;
+  text-decoration: none;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.rate-back-link:hover {
+  color: #ff5722;
+  transform: translateX(-2px);
+}

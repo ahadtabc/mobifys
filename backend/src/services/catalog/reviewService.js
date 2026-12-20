@@ -2,18 +2,65 @@
 
 import mongoose from 'mongoose';
 import Product from '../../models/Product.js';
+import Order from '../../models/Order.js';
 import ApiError from '../../utils/ApiError.js';
 import HTTP_STATUS from '../../constants/httpStatus.js';
 import { PRODUCT_MESSAGES, REVIEW_MESSAGES } from '../../constants/messages.js';
+import { escapeRegex, parsePagination } from '../../utils/queryHelpers.js';
+import { invalidateStorefrontCatalogCache } from '../../utils/memoryCache.js';
 
 // --- Helpers ---
-const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
 const SORT_STAGE_MAP = {
   newest: { createdAt: -1, _id: -1 },
   oldest: { createdAt: 1, _id: 1 },
   highest: { rating: -1, createdAt: -1 },
   lowest: { rating: 1, createdAt: -1 },
+};
+
+// Only buyers who actually received the product (delivered order item that
+// has not been cancelled/returned) may review it.
+export const hasDeliveredOrderItem = async (userId, productId) => {
+  if (!userId || !productId) return false;
+  const order = await Order.findOne({
+    user: userId,
+    'items.product': productId,
+    $or: [{ status: 'Delivered' }, { 'items.fulfillmentStatus': 'Delivered' }],
+  })
+    .select('status items.product items.status items.fulfillmentStatus')
+    .lean();
+
+  return Boolean(
+    order?.items?.some(
+      (item) =>
+        String(item.product) === String(productId) &&
+        item.status === 'Active' &&
+        (item.fulfillmentStatus === 'Delivered' || order.status === 'Delivered')
+    )
+  );
+};
+
+// Remove a user's review for a product (used when their return completes).
+// Returns a snapshot of the removed review, or null when there was none.
+export const removeUserReviewForProduct = async ({ userId, productId }) => {
+  const product = await Product.findOne({ _id: productId, isDeleted: false });
+  if (!product) return null;
+
+  const targetIndex = product.reviews.findIndex(
+    (review) => String(review.userId) === String(userId)
+  );
+  if (targetIndex === -1) return null;
+
+  const [removed] = product.reviews.splice(targetIndex, 1);
+  recalculateProductRatingStats(product);
+  await product.save();
+  invalidateStorefrontCatalogCache();
+
+  return {
+    rating: removed.rating,
+    comment: removed.comment || '',
+    userName: removed.userName || '',
+    createdAt: removed.createdAt || null,
+  };
 };
 
 export const recalculateProductRatingStats = (product) => {
@@ -36,8 +83,7 @@ export const listAdminReviews = async ({
   rating = 'all',
   sort = 'newest',
 }) => {
-  const parsedPage = Math.max(1, parseInt(page, 10) || 1);
-  const parsedLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
+  const { page: parsedPage, limit: parsedLimit, skip } = parsePagination(page, limit, 100);
   const cleanSearch = typeof search === 'string' ? search.trim() : '';
   const cleanSort = typeof sort === 'string' ? sort.toLowerCase() : 'newest';
   const sortStage = SORT_STAGE_MAP[cleanSort] || SORT_STAGE_MAP.newest;
@@ -100,8 +146,6 @@ export const listAdminReviews = async ({
     ];
   }
 
-  const skip = (parsedPage - 1) * parsedLimit;
-
   const pipeline = [
     { $match: productMatch },
     {
@@ -124,6 +168,7 @@ export const listAdminReviews = async ({
         _id: '$reviews._id',
         rating: '$reviews.rating',
         comment: '$reviews.comment',
+        images: { $ifNull: ['$reviews.images', []] },
         userId: '$reviews.userId',
         userName: '$reviews.userName',
         createdAt: '$reviews.createdAt',
@@ -219,6 +264,7 @@ export const deleteAdminProductReview = async ({ productId, reviewId }) => {
   product.reviews.splice(targetIndex, 1);
   recalculateProductRatingStats(product);
   await product.save();
+  invalidateStorefrontCatalogCache();
 
   return {
     productId: product._id,

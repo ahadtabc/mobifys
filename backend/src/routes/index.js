@@ -1,6 +1,7 @@
 // Main API Router: mount health, admin, user, and product routes
 
 import express from 'express';
+import mongoose from 'mongoose';
 import adminRoutes from './admin/index.js';
 import userRoutes from './user/index.js';
 import userProductRoutes from './user/catalog/productRoutes.js';
@@ -10,9 +11,13 @@ const router = express.Router();
 
 // --- Routes ---
 router.get('/health', (req, res) => {
-  res.json({
-    success: true,
-    message: SYSTEM_MESSAGES.API_RUNNING,
+  const dbConnected = mongoose.connection.readyState === 1;
+  res.status(dbConnected ? 200 : 503).json({
+    success: dbConnected,
+    message: dbConnected
+      ? SYSTEM_MESSAGES.API_RUNNING
+      : 'Database unavailable',
+    db: dbConnected ? 'connected' : 'disconnected',
   });
 });
 

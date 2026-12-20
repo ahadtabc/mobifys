@@ -5,6 +5,7 @@ import path from 'path';
 import fs from 'fs/promises';
 import { deleteR2Object, hasValidR2Config, putR2Object } from '../../config/r2.js';
 import { env } from '../../config/env.js';
+import { assertImageFileSignature } from '../../middlewares/uploadMiddleware.js';
 
 // --- Helpers ---
 const extractObjectKey = (fileUrl = '') => {
@@ -19,8 +20,18 @@ const extractObjectKey = (fileUrl = '') => {
 };
 
 // --- Upload & Delete ---
+const EXTENSION_BY_MIME = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+};
+
 export const uploadToR2 = async (file, folder = 'profiles') => {
-  const ext = path.extname(file.originalname || '');
+  // Verify magic bytes and normalize mimetype before persisting anything.
+  assertImageFileSignature(file);
+  // Derive the extension from the verified type, never from the client name.
+  const ext = EXTENSION_BY_MIME[file.mimetype] || '.jpg';
   const randomName = `${crypto.randomBytes(16).toString('hex')}${ext}`;
 
   if (!hasValidR2Config()) {

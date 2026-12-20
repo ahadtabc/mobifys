@@ -3,9 +3,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { Gift, Copy, Check, Wallet, Users, ArrowRight } from 'lucide-react';
+import { Gift, Copy, Check, Wallet, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
+import OrbitLoader from '@/components/common/OrbitLoader';
 import { setUser } from '@/redux/slices/authSlice';
 import copyTextToClipboard from '@/utils/copyTextToClipboard';
 import './accountShared.css';
@@ -61,7 +62,7 @@ export default function ReferAndEarn() {
     return (
       <div className="account-page">
         <div className="account-card">
-          <p className="account-card-sub">Loading referral details...</p>
+          <OrbitLoader section label="Loading referral details..." />
         </div>
       </div>
     );

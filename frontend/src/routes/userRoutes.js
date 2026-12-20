@@ -7,9 +7,6 @@ import HomePage from '@/pages/user/catalog/HomePage';
 import { GuestUserRoute, ProtectedUserRoute } from './RouteGuards';
 
 // --- Lazy-Loaded Shared Pages ---
-const ComingSoonPage = lazy(
-  () => import('@/pages/user/account/ComingSoonPage')
-);
 const PrivacyPolicyPage = lazy(
   () => import('@/pages/shared/PrivacyPolicyPage')
 );
@@ -18,7 +15,7 @@ const NotFoundPage = lazy(() => import('@/pages/shared/NotFoundPage'));
 
 // --- Storefront & Account Route Configuration ---
 export const userRouteConfig = {
-  path: '/',
+  // Pathless layout route under the root shell (data-router migration).
   Component: UserLayout,
   children: [
     { index: true, Component: HomePage },
@@ -135,7 +132,11 @@ export const userRouteConfig = {
             },
           ],
         },
-               {
+        {
+          path: 'cart',
+          Component: lazy(() => import('@/pages/user/cart/CartPage')),
+        },
+        {
           path: 'checkout',
           Component: lazy(() => import('@/pages/user/cart/CheckoutPage')),
         },
@@ -144,8 +145,8 @@ export const userRouteConfig = {
           Component: lazy(() => import('@/pages/user/cart/OrderSuccessPage')),
         },
         {
-          path: 'checkout',
-          Component: lazy(() => import('@/pages/user/cart/CheckoutPage')),
+          path: 'products/:id/rate',
+          Component: lazy(() => import('@/pages/user/catalog/RateProductPage')),
         },
       ],
     },

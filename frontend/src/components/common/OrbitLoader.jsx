@@ -1,62 +1,67 @@
-// React Component: OrbitLoader — Reusable animated loading spinner with layout presets...
+// React Component: OrbitLoader — App-wide loader powered by TimelessLoader (Variant 13: Chrono Sweep)
 
 import { useEffect, useState } from 'react';
-import './OrbitLoader.css';
+import TimelessLoader from './TimelessLoader';
 
-// --- Component State & Hooks ---
+const ORBIT_SIZE_PX = {
+  xs: 15,
+  sm: 20,
+  md: 34,
+  lg: 42,
+  xl: 64,
+};
+
 export default function OrbitLoader({
+  variant = 'radar-sweep',
   size = 'md',
   label = '',
   fullPage = false,
   section = false,
   inline = false,
   tone = 'brand',
+  speed = 'normal',
   delayMs = 0,
   className = '',
 }) {
-  const [visible, setVisible] = useState(delayMs <= 0);
+  // Default anti-flash delay for block loaders so fast navigations don't
+  // flash a loader and then immediately replace it with content.
+  const resolvedDelayMs = delayMs > 0 ? delayMs : fullPage || section ? 500 : 0;
+  const [visible, setVisible] = useState(resolvedDelayMs <= 0);
 
-  // --- Load Data / Side Effects (useEffect) ---
   useEffect(() => {
-    if (delayMs <= 0) {
-      return undefined;
-    }
-
-    const timer = setTimeout(() => setVisible(true), delayMs);
+    if (resolvedDelayMs <= 0) return undefined;
+    const timer = setTimeout(() => setVisible(true), resolvedDelayMs);
     return () => clearTimeout(timer);
-  }, [delayMs]);
-
-  // --- Derived Styles & Early Return ---
-  const rootClass = [
-    'orbit-loader-wrap',
-    fullPage ? 'is-full-page' : '',
-    section ? 'is-section' : '',
-    inline ? 'is-inline' : '',
-    `tone-${tone}`,
-    className,
-  ]
-    .filter(Boolean)
-    .join(' ');
+  }, [resolvedDelayMs]);
 
   if (!visible) {
-    return fullPage || section ? (
-      <span className={rootClass} aria-hidden="true" />
-    ) : null;
+    if (fullPage || section) {
+      const placeholderClass = [
+        'timeless-loader',
+        fullPage ? 'is-full-page' : '',
+        section ? 'is-section' : '',
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ');
+      return <span className={placeholderClass} aria-hidden="true" />;
+    }
+    return null;
   }
 
-  // --- UI Render (JSX) ---
+  const resolvedSize = typeof size === 'number' ? size : ORBIT_SIZE_PX[size] || ORBIT_SIZE_PX.md;
+
   return (
-    <span className={rootClass} role="status" aria-live="polite">
-      {/* Animated circular ring */}
-      <span className={`orbit-loader-ring size-${size}`} aria-hidden="true">
-        <span className="orbit-loader-track" />
-        <span className="orbit-loader-arc" />
-      </span>
-      {label ? (
-        <span className="orbit-loader-label">{label}</span>
-      ) : (
-        <span className="orbit-loader-sr-only">Loading</span>
-      )}
-    </span>
+    <TimelessLoader
+      variant={variant}
+      size={resolvedSize}
+      tone={tone}
+      speed={speed}
+      label={label}
+      fullPage={fullPage}
+      section={section}
+      inline={inline}
+      className={className}
+    />
   );
 }

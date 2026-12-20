@@ -1,6 +1,6 @@
 // CheckoutPage: verify cart inventory, manage/select delivery address, and place COD orders
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import {
@@ -18,6 +18,9 @@ import {
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import { setCartData } from '@/redux/slices/cartSlice';
+import OrbitLoader from '@/components/common/OrbitLoader';
+import { useLiveCatalogRefresh } from '@/hooks/useLiveCatalogRefresh';
+import CouponPickerModal, { CouponSummaryTrigger } from './components/CouponPickerModal';
 import './cartShared.css';
 
 export default function CheckoutPage() {
@@ -28,44 +31,109 @@ export default function CheckoutPage() {
 
   const [loading, setLoading] = useState(true);
   const [verifiedData, setVerifiedData] = useState(null);
+  const [availableCoupons, setAvailableCoupons] = useState([]);
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
+  const [couponModalOpen, setCouponModalOpen] = useState(false);
   const [addresses, setAddresses] = useState([]);
   const [selectedAddressId, setSelectedAddressId] = useState('');
   const [settingDefaultId, setSettingDefaultId] = useState('');
   const [placingOrder, setPlacingOrder] = useState(false);
 
+  const activeRef = useRef(true);
+  const currentCouponCodeRef = useRef(initialCouponCode);
+
+  useEffect(() => {
+    if (verifiedData?.coupon?.code !== undefined) {
+      currentCouponCodeRef.current = verifiedData.coupon.code || '';
+    }
+  }, [verifiedData?.coupon?.code]);
+
+  const revalidateCheckout = useCallback(
+    ({ silent = false } = {}) => {
+      Promise.all([
+        axiosInstance.post('/user/cart/validate-checkout', {
+          couponCode: currentCouponCodeRef.current || '',
+        }),
+        axiosInstance.get('/user/addresses'),
+        axiosInstance.get('/user/coupons/available').catch(() => ({ data: { coupons: [] } })),
+      ])
+        .then(([checkoutRes, addrRes, couponRes]) => {
+          if (!activeRef.current) return;
+          dispatch(setCartData(checkoutRes.data.cart));
+          setVerifiedData(checkoutRes.data);
+          setAvailableCoupons(couponRes?.data?.coupons || []);
+          const list = addrRes.data.addresses || [];
+          setAddresses(list);
+          setSelectedAddressId((prev) => {
+            if (prev && list.some((a) => a._id === prev)) return prev;
+            const def = list.find((a) => a.isDefault) || list[0];
+            return def?._id || '';
+          });
+          if (!silent) setLoading(false);
+        })
+        .catch((err) => {
+          if (!activeRef.current) return;
+          toast.error(
+            err.response?.data?.message ||
+              'Checkout blocked: please review unavailable or out-of-stock items in your cart.'
+          );
+          navigate('/cart', { replace: true });
+        });
+    },
+    [dispatch, navigate]
+  );
+
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    let active = true;
-
-    Promise.all([
-      axiosInstance.post('/user/cart/validate-checkout', {
-        couponCode: initialCouponCode,
-      }),
-      axiosInstance.get('/user/addresses'),
-    ])
-      .then(([checkoutRes, addrRes]) => {
-        if (!active) return;
-        dispatch(setCartData(checkoutRes.data.cart));
-        setVerifiedData(checkoutRes.data);
-        const list = addrRes.data.addresses || [];
-        setAddresses(list);
-        const def = list.find((a) => a.isDefault) || list[0];
-        if (def?._id) setSelectedAddressId(def._id);
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (!active) return;
-        toast.error(
-          err.response?.data?.message ||
-            'Checkout blocked: please review unavailable or out-of-stock items in your cart.'
-        );
-        navigate('/cart', { replace: true });
-      });
+    activeRef.current = true;
+    currentCouponCodeRef.current = initialCouponCode;
+    revalidateCheckout({ silent: false });
 
     return () => {
-      active = false;
+      activeRef.current = false;
     };
-  }, [dispatch, navigate, initialCouponCode]);
+  }, [revalidateCheckout, initialCouponCode]);
+
+  useLiveCatalogRefresh(() => revalidateCheckout({ silent: true }));
+
+  const handleApplyCoupon = async (code) => {
+    const cleanCode = String(code || '').trim().toUpperCase();
+    if (!cleanCode) return toast.error('Enter a coupon code');
+
+    try {
+      setApplyingCoupon(true);
+      const { data: couponRes } = await axiosInstance.post('/user/coupons/apply', {
+        code: cleanCode,
+      });
+      const { data: validated } = await axiosInstance.post('/user/cart/validate-checkout', {
+        couponCode: couponRes.coupon?.code || cleanCode,
+      });
+      dispatch(setCartData(validated.cart));
+      setVerifiedData(validated);
+      setCouponModalOpen(false);
+      toast.success(couponRes.message || 'Coupon applied');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not apply coupon');
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
+
+  const handleRemoveCoupon = async () => {
+    try {
+      setApplyingCoupon(true);
+      const { data: validated } = await axiosInstance.post('/user/cart/validate-checkout', {
+        couponCode: '',
+      });
+      dispatch(setCartData(validated.cart));
+      setVerifiedData(validated);
+      toast.success('Coupon removed');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not remove coupon');
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
 
   const handleSetDefaultAddress = async (e, addrId) => {
     e.preventDefault();
@@ -121,7 +189,9 @@ export default function CheckoutPage() {
   if (loading || !verifiedData) {
     return (
       <div className="cart-page">
-        <div className="cart-loading-card">Verifying cart inventory and pricing...</div>
+        <div className="cart-loading-card">
+          <OrbitLoader section label="Verifying cart inventory and pricing..." />
+        </div>
       </div>
     );
   }
@@ -226,7 +296,22 @@ export default function CheckoutPage() {
                         />
                         <div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                            <strong>{addr.label || 'Home'}</strong>
+                            <strong>{addr.recipientName || addr.label || 'Home'}</strong>
+                            {addr.recipientName && (
+                              <span
+                                style={{
+                                  fontSize: '10px',
+                                  fontWeight: 700,
+                                  textTransform: 'uppercase',
+                                  padding: '2px 7px',
+                                  borderRadius: '6px',
+                                  backgroundColor: '#f3f4f6',
+                                  color: '#374151',
+                                }}
+                              >
+                                {addr.label || 'Home'}
+                              </span>
+                            )}
                             {addr.isDefault && (
                               <span
                                 style={{
@@ -393,6 +478,16 @@ export default function CheckoutPage() {
             <span className="cart-items-count-pill">{cart.totalItems} Items</span>
           </div>
 
+          <CouponSummaryTrigger
+            appliedCoupon={coupon}
+            couponDiscount={couponDiscount}
+            availableCount={availableCoupons.length}
+            disabled={placingOrder}
+            applying={applyingCoupon}
+            onOpenModal={() => setCouponModalOpen(true)}
+            onRemoveCoupon={handleRemoveCoupon}
+          />
+
           <div className="cart-summary-rows">
             <div className="cart-summary-row">
               <span>Subtotal (MRP)</span>
@@ -413,8 +508,8 @@ export default function CheckoutPage() {
               </div>
             )}
             <div className="cart-summary-row">
-              <span>Taxes (GST)</span>
-              <strong>
+              <span>Taxes (18% GST)</span>
+              <strong className={taxAmount === 0 ? 'cart-text-success' : ''}>
                 {taxAmount > 0 ? `₹${taxAmount.toLocaleString('en-IN')}` : 'Included'}
               </strong>
             </div>
@@ -429,7 +524,7 @@ export default function CheckoutPage() {
           <div className="cart-grand-total-row">
             <div>
               <strong className="cart-grand-total-label">Payable Total</strong>
-              <div className="cart-grand-total-note">Cash on Delivery</div>
+              <div className="cart-grand-total-note">Cash on Delivery • Incl. 18% GST</div>
             </div>
             <span className="cart-grand-total-value">
               ₹{Number(finalTotal ?? cart.subtotalSale).toLocaleString('en-IN')}
@@ -461,17 +556,35 @@ export default function CheckoutPage() {
             <ArrowLeft size={13} /> Back to Cart
           </Link>
 
-          <div className="cart-trust-strip" style={{ gridTemplateColumns: '1fr' }}>
-            <div
-              className="cart-trust-card"
-              style={{ flexDirection: 'row', justifyContent: 'center' }}
-            >
-              <ShieldCheck size={15} />
-              <span>All cart items verified in stock and listed</span>
-            </div>
+          <div
+            style={{
+              paddingTop: '12px',
+              borderTop: '1px solid #e5e7eb',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '7px',
+              fontSize: '12px',
+              color: '#6b7280',
+            }}
+          >
+            <ShieldCheck size={15} color="#10b981" style={{ flexShrink: 0 }} />
+            <span>All cart items verified in stock and listed</span>
           </div>
         </aside>
       </div>
+
+      <CouponPickerModal
+        key={couponModalOpen ? 'checkout-coupon-open' : 'checkout-coupon-closed'}
+        isOpen={couponModalOpen}
+        cart={cart}
+        availableCoupons={availableCoupons}
+        appliedCoupon={coupon}
+        applyingCoupon={applyingCoupon}
+        onApplyCoupon={handleApplyCoupon}
+        onRemoveCoupon={handleRemoveCoupon}
+        onClose={() => setCouponModalOpen(false)}
+      />
     </div>
   );
 }

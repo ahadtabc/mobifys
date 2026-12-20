@@ -1,0 +1,800 @@
+/* ProductSpecsSpotlight: 20 modern & timeless System Specs & Highlights designs */
+
+.psv-root {
+  position: relative;
+  border-radius: 18px;
+  padding: 24px 26px;
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  color: #111827;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+  overflow: hidden;
+}
+
+/* Shared Structural Primitives */
+.psv-layout-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.78fr);
+  gap: 24px;
+  align-items: center;
+}
+
+.psv-layout-split.is-reversed {
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  align-items: start;
+}
+
+.psv-layout-stacked,
+.psv-layout-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.psv-stacked-top {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.psv-split-copy-col,
+.psv-split-specs-col {
+  min-width: 0;
+}
+
+.psv-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ff5722;
+}
+
+.psv-headline {
+  margin-top: 7px;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+}
+
+.psv-desc {
+  margin-top: 7px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #64748b;
+}
+
+.psv-sub-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #64748b;
+  margin-bottom: 10px;
+}
+
+.psv-highlights {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+}
+
+.psv-highlight-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #334155;
+}
+
+.psv-hl-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #ff5722;
+}
+
+.psv-hl-num {
+  flex-shrink: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #ff5722;
+  background: #fff5f0;
+  border: 1px solid #fed7aa;
+  border-radius: 6px;
+  padding: 1px 6px;
+  margin-top: 1px;
+}
+
+/* Specs Panel Primitives */
+.psv-specs-panel {
+  border-radius: 14px;
+  padding: 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.psv-specs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.psv-specs-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ff5722;
+}
+
+.psv-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff5722;
+  display: inline-block;
+}
+
+.psv-specs-tag {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #64748b;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.psv-specs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.psv-spec-cell {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  padding: 10px 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.psv-spec-label-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 3px;
+}
+
+.psv-spec-icon {
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.psv-spec-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.psv-spec-value {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+/* ================================================================
+   20 DISTINCT MODERN & TIMELESS ARCHITECTURAL VARIANTS
+   ================================================================ */
+
+/* #1 Swiss Grid Ledger */
+.psv-swiss-grid {
+  border-radius: 12px;
+  border: 1px solid #d1d5db;
+  box-shadow: none;
+}
+.psv-swiss-grid .psv-highlights {
+  gap: 8px 14px;
+  border-top: 1px solid #e5e7eb;
+  padding-top: 14px;
+}
+.psv-swiss-grid .psv-specs-panel {
+  border-radius: 8px;
+  background: #f9fafb;
+  border: 1px solid #d1d5db;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.psv-swiss-grid .psv-specs-head {
+  padding: 10px 14px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #ffffff;
+}
+.psv-swiss-grid .psv-specs-grid {
+  gap: 1px;
+  background: #e5e7eb;
+}
+.psv-swiss-grid .psv-spec-cell {
+  border: none;
+  border-radius: 0;
+  padding: 12px 14px;
+}
+
+/* #2 Obsidian Hardware Slate */
+.psv-obsidian-slate .psv-specs-panel {
+  background: linear-gradient(155deg, #0f172a 0%, #1e293b 100%);
+  border-color: #1e293b;
+  box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.45);
+}
+.psv-obsidian-slate .psv-specs-tag {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #cbd5e1;
+}
+.psv-obsidian-slate .psv-spec-cell {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.psv-obsidian-slate .psv-spec-label,
+.psv-obsidian-slate .psv-spec-icon {
+  color: #94a3b8;
+}
+.psv-obsidian-slate .psv-spec-value {
+  color: #f8fafc;
+}
+
+/* #3 Bento Precision Matrix */
+.psv-bento-matrix {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  padding: 20px;
+}
+.psv-bento-matrix .psv-highlight-item {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.psv-bento-matrix .psv-specs-panel {
+  background: #ffffff;
+  box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.08);
+}
+
+/* #4 Editorial Monograph */
+.psv-editorial-monograph {
+  border-radius: 20px;
+  padding: 26px 28px;
+}
+
+.psv-root.psv-bg-blueprint {
+  background-color: #ffffff;
+  background-image: radial-gradient(#cbd5e1 0.9px, transparent 0.9px);
+  background-size: 16px 16px;
+}
+
+.psv-editorial-monograph .psv-layout-split.is-reversed {
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  gap: 28px;
+  align-items: stretch;
+}
+
+.psv-editorial-monograph .psv-split-copy-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.psv-editorial-monograph .psv-header {
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.psv-editorial-monograph .psv-headline {
+  margin-top: 8px;
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.psv-editorial-monograph .psv-desc {
+  margin-top: 8px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #475569;
+}
+
+.psv-editorial-monograph .psv-highlights {
+  margin-top: 18px;
+  gap: 10px 14px;
+}
+
+.psv-editorial-monograph .psv-highlight-item {
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #e2e8f0;
+  line-height: 1.45;
+}
+
+.psv-editorial-monograph .psv-hl-num {
+  padding: 2px 7px;
+  margin-top: 1px;
+}
+
+.psv-editorial-monograph .psv-specs-panel {
+  height: 100%;
+  justify-content: space-between;
+  background: rgba(255, 250, 247, 0.96);
+  border-color: #fed7aa;
+  padding: 18px;
+  gap: 14px;
+}
+
+.psv-editorial-monograph .psv-specs-grid {
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+
+.psv-editorial-monograph .psv-spec-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 13px;
+  border-color: #ffedd5;
+}
+.psv-editorial-monograph .psv-spec-label-row {
+  margin-bottom: 0;
+}
+
+/* #5 Braun Functional Instrument */
+.psv-braun-instrument {
+  background: #f5f4f0;
+  border: 1px solid #e2dfd7;
+  border-radius: 14px;
+}
+.psv-braun-instrument .psv-eyebrow {
+  background: #18181b;
+  color: #ffffff;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.psv-braun-instrument .psv-specs-panel {
+  background: #eae7df;
+  border-color: #d6d2c7;
+}
+.psv-braun-instrument .psv-spec-cell {
+  background: #ffffff;
+  border-color: #d6d2c7;
+  border-radius: 6px;
+}
+
+/* #6 Blueprint CAD Frame */
+.psv-blueprint-cad {
+  background-color: #ffffff;
+  background-image: radial-gradient(#cbd5e1 0.9px, transparent 0.9px);
+  background-size: 16px 16px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+}
+.psv-blueprint-cad .psv-specs-panel {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1.5px dashed #94a3b8;
+  border-radius: 8px;
+}
+.psv-blueprint-cad .psv-spec-cell {
+  border-radius: 6px;
+  background: #f8fafc;
+}
+
+/* #7 Dual-Tone Top Ribbon */
+.psv-duotone-ribbon {
+  padding: 0;
+}
+.psv-duotone-ribbon .psv-stacked-top {
+  background: linear-gradient(135deg, #111827 0%, #1e293b 100%);
+  color: #ffffff;
+  padding: 22px 26px;
+}
+.psv-duotone-ribbon .psv-headline {
+  color: #ffffff;
+}
+.psv-duotone-ribbon .psv-desc {
+  color: #cbd5e1;
+}
+.psv-duotone-ribbon .psv-specs-panel {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.psv-duotone-ribbon .psv-specs-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.psv-duotone-ribbon .psv-specs-tag {
+  background: rgba(255, 87, 34, 0.16);
+  border-color: rgba(255, 87, 34, 0.35);
+  color: #ffedd5;
+}
+.psv-duotone-ribbon .psv-spec-cell {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.psv-duotone-ribbon .psv-spec-label,
+.psv-duotone-ribbon .psv-spec-icon {
+  color: #94a3b8;
+}
+.psv-duotone-ribbon .psv-spec-value {
+  color: #ffffff;
+}
+.psv-duotone-ribbon .psv-stacked-body {
+  padding: 4px 26px 24px;
+}
+.psv-duotone-ribbon .psv-highlights {
+  margin-top: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* #8 Stepped Index Dossier */
+.psv-stepped-index .psv-highlight-item {
+  border-bottom: 1px dashed #e2e8f0;
+  padding-bottom: 9px;
+}
+.psv-stepped-index .psv-hl-num {
+  background: #111827;
+  color: #ffffff;
+  border-color: #111827;
+}
+.psv-stepped-index .psv-specs-panel {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 10px 25px -15px rgba(15, 23, 42, 0.18);
+}
+
+/* #9 Studio Glassmorphic Plate */
+.psv-studio-glass {
+  background:
+    radial-gradient(circle at 88% 18%, rgba(255, 87, 34, 0.1) 0%, transparent 45%),
+    radial-gradient(circle at 12% 85%, rgba(56, 189, 248, 0.08) 0%, transparent 45%),
+    #ffffff;
+}
+.psv-studio-glass .psv-specs-panel {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  box-shadow: 0 12px 30px -14px rgba(15, 23, 42, 0.14);
+}
+.psv-studio-glass .psv-spec-cell {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+/* #10 Nordic Minimalist Table */
+.psv-nordic-table {
+  border-color: #f1f5f9;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.psv-nordic-table .psv-specs-panel {
+  background: #ffffff;
+  border: 1px solid #f1f5f9;
+}
+.psv-nordic-table .psv-specs-grid {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+.psv-nordic-table .psv-spec-cell {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  border-bottom: 1px solid #f1f5f9;
+  border-radius: 0;
+  padding: 9px 2px;
+}
+.psv-nordic-table .psv-spec-cell:last-child {
+  border-bottom: none;
+}
+.psv-nordic-table .psv-spec-label-row {
+  margin-bottom: 0;
+}
+
+/* #11 Floating Spec Dock */
+.psv-pill-dock .psv-highlights {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 0;
+}
+.psv-pill-dock .psv-highlight-item {
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 9px 11px;
+}
+.psv-pill-dock .psv-specs-panel {
+  background: #0f172a;
+  border-color: #0f172a;
+  border-radius: 14px;
+}
+.psv-pill-dock .psv-specs-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.psv-pill-dock .psv-specs-tag {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: transparent;
+  color: #e2e8f0;
+}
+.psv-pill-dock .psv-spec-cell {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.psv-pill-dock .psv-spec-label,
+.psv-pill-dock .psv-spec-icon {
+  color: #94a3b8;
+}
+.psv-pill-dock .psv-spec-value {
+  color: #ffffff;
+}
+
+/* #12 Carbon Full-Dark Telemetry */
+.psv-carbon-telemetry {
+  background: linear-gradient(145deg, #0b1120 0%, #111827 55%, #1e1b2e 100%);
+  border-color: #1f2937;
+  color: #f8fafc;
+}
+.psv-carbon-telemetry .psv-headline {
+  color: #ffffff;
+}
+.psv-carbon-telemetry .psv-desc,
+.psv-carbon-telemetry .psv-highlight-item {
+  color: #cbd5e1;
+}
+.psv-carbon-telemetry .psv-specs-panel {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.psv-carbon-telemetry .psv-specs-tag {
+  background: rgba(255, 87, 34, 0.18);
+  border-color: rgba(255, 87, 34, 0.36);
+  color: #fed7aa;
+}
+.psv-carbon-telemetry .psv-spec-cell {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.psv-carbon-telemetry .psv-spec-label,
+.psv-carbon-telemetry .psv-spec-icon {
+  color: #94a3b8;
+}
+.psv-carbon-telemetry .psv-spec-value {
+  color: #ffffff;
+}
+
+/* #13 Vertical Stack Rail */
+.psv-architecture-stack .psv-split-copy-col {
+  border-left: 2px solid #e2e8f0;
+  padding-left: 18px;
+}
+.psv-architecture-stack .psv-highlights {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.psv-architecture-stack .psv-specs-panel {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+}
+
+/* #14 Minimal Magazine Spread */
+.psv-magazine-spread .psv-header {
+  text-align: center;
+  max-width: 680px;
+  margin: 0 auto;
+}
+.psv-magazine-spread .psv-specs-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.psv-magazine-spread .psv-highlights {
+  margin-top: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid #e5e7eb;
+  padding-top: 14px;
+}
+
+/* #15 Compact Spec Sheet */
+.psv-compact-matrix {
+  padding: 18px 22px;
+  border-radius: 12px;
+}
+.psv-compact-matrix .psv-specs-panel {
+  padding: 10px 14px;
+  background: #f8fafc;
+}
+.psv-compact-matrix .psv-specs-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.psv-compact-matrix .psv-highlights {
+  margin-top: 0;
+  gap: 8px 18px;
+}
+
+/* #16 Warm Titanium Well */
+.psv-warm-titanium {
+  background: linear-gradient(180deg, #ffffff 0%, #f3f4f6 100%);
+  border-color: #d1d5db;
+}
+.psv-warm-titanium .psv-specs-panel {
+  background: #e5e7eb;
+  border-color: #d1d5db;
+  box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.06);
+}
+.psv-warm-titanium .psv-spec-cell {
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+/* #17 Orange Spine Accent */
+.psv-edge-accent {
+  border-left: 4px solid #ff5722;
+  border-radius: 10px 16px 16px 10px;
+}
+.psv-edge-accent .psv-specs-panel {
+  background: #ffffff;
+  border-color: #e5e7eb;
+}
+.psv-edge-accent .psv-spec-cell {
+  background: #fffaf7;
+  border-color: #ffedd5;
+}
+
+/* #18 Precision Chamfer Panel */
+.psv-modular-notch {
+  background: #18181b;
+  border-color: #27272a;
+  border-radius: 6px;
+  color: #f4f4f5;
+}
+.psv-modular-notch .psv-headline {
+  color: #ffffff;
+}
+.psv-modular-notch .psv-desc,
+.psv-modular-notch .psv-highlight-item {
+  color: #a1a1aa;
+}
+.psv-modular-notch .psv-specs-panel {
+  background: #27272a;
+  border-color: #3f3f46;
+  border-radius: 4px;
+}
+.psv-modular-notch .psv-specs-tag {
+  background: #18181b;
+  border-color: #3f3f46;
+  color: #f4f4f5;
+}
+.psv-modular-notch .psv-spec-cell {
+  background: #18181b;
+  border-color: #3f3f46;
+  border-radius: 4px;
+}
+.psv-modular-notch .psv-spec-label,
+.psv-modular-notch .psv-spec-icon {
+  color: #a1a1aa;
+}
+.psv-modular-notch .psv-spec-value {
+  color: #fafafa;
+}
+
+/* #19 Symmetric 50/50 Split */
+.psv-symmetric-showcase .psv-layout-split.is-reversed {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+}
+.psv-symmetric-showcase .psv-split-specs-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.psv-symmetric-showcase .psv-highlights {
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-top: 0;
+}
+.psv-symmetric-showcase .psv-highlight-item {
+  padding: 9px 12px;
+  border: 1px solid #f1f5f9;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+/* #20 Pure Monochrome Hairline */
+.psv-monochrome-hairline {
+  background: transparent;
+  border: none;
+  border-top: 1px solid #cbd5e1;
+  border-bottom: 1px solid #cbd5e1;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 22px 4px;
+}
+.psv-monochrome-hairline .psv-specs-panel {
+  background: transparent;
+  border: none;
+  border-left: 1px solid #e2e8f0;
+  border-radius: 0;
+  padding: 4px 0 4px 20px;
+}
+.psv-monochrome-hairline .psv-spec-cell {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #e2e8f0;
+  border-radius: 0;
+  padding: 8px 0;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 960px) {
+  .psv-layout-split,
+  .psv-layout-split.is-reversed,
+  .psv-editorial-monograph .psv-layout-split.is-reversed,
+  .psv-symmetric-showcase .psv-layout-split.is-reversed {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .psv-duotone-ribbon .psv-specs-grid,
+  .psv-pill-dock .psv-specs-grid,
+  .psv-magazine-spread .psv-specs-grid,
+  .psv-compact-matrix .psv-specs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .psv-duotone-ribbon .psv-highlights,
+  .psv-pill-dock .psv-highlights,
+  .psv-magazine-spread .psv-highlights {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .psv-monochrome-hairline .psv-specs-panel {
+    border-left: none;
+    border-top: 1px solid #e2e8f0;
+    padding: 16px 0 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .psv-root {
+    padding: 18px 16px;
+  }
+
+  .psv-highlights,
+  .psv-duotone-ribbon .psv-highlights,
+  .psv-pill-dock .psv-highlights,
+  .psv-magazine-spread .psv-highlights {
+    grid-template-columns: 1fr;
+  }
+
+  .psv-specs-grid,
+  .psv-duotone-ribbon .psv-specs-grid,
+  .psv-pill-dock .psv-specs-grid,
+  .psv-magazine-spread .psv-specs-grid,
+  .psv-compact-matrix .psv-specs-grid {
+    grid-template-columns: 1fr;
+  }
+}

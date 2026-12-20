@@ -1,28 +1,32 @@
 // Admin InventoryPage: monitor stock levels and update product/variant inventory counts
 
 import { useCallback, useEffect, useState } from 'react';
-import {
-  AlertTriangle,
-  Boxes,
-  ChevronLeft,
-  ChevronRight,
-  PackageX,
-  RotateCcw,
-  Save,
-  Search,
-  X,
-} from 'lucide-react';
+import { RotateCcw, Search, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import MobifysSelect from '@/components/common/MobifysSelect';
-import PageLimitInput from '@/components/common/PageLimitInput';
+import { resolveColorHex } from '@/utils/colorSwatches';
+import { getVariantImage } from '@/utils/productHelpers';
+import InventorySummaryCards from './components/InventorySummaryCards';
+import InventoryTable from './components/InventoryTable';
 import '@/styles/adminList.css';
+import './InventoryPage.css';
 
 const STOCK_FILTER_OPTIONS = [
   { value: 'all', label: 'All Stock Levels' },
   { value: 'in-stock', label: 'In Stock (> 5)' },
   { value: 'low-stock', label: 'Low Stock (1–5)' },
   { value: 'out-of-stock', label: 'Out of Stock (0)' },
+];
+
+const SORT_OPTIONS = [
+  { value: 'stock_asc', label: 'Stock: Low to High' },
+  { value: 'stock_desc', label: 'Stock: High to Low' },
+  { value: 'latest', label: 'Newest First' },
+  { value: 'name_asc', label: 'Name: A–Z' },
+  { value: 'name_desc', label: 'Name: Z–A' },
+  { value: 'price_asc', label: 'Price: Low to High' },
+  { value: 'price_desc', label: 'Price: High to Low' },
 ];
 
 export default function InventoryPage() {
@@ -35,29 +39,37 @@ export default function InventoryPage() {
   const [loading, setLoading] = useState(true);
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [variantFilter, setVariantFilter] = useState('all');
   const [stockFilter, setStockFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('stock_asc');
+  const [availableCategories, setAvailableCategories] = useState([]);
+  const [availableTiers, setAvailableTiers] = useState([]);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [pagination, setPagination] = useState({ total: 0, page: 1, totalPages: 1 });
-
-  // Track draft stock inputs keyed by `${productId}:${variantId || 'base'}`
   const [draftStocks, setDraftStocks] = useState({});
   const [savingKey, setSavingKey] = useState('');
 
-  const fetchInventory = useCallback(async () => {
+  const fetchInventory = useCallback(async ({ silent = false } = {}) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const { data } = await axiosInstance.get('/admin/inventory', {
         params: {
           page,
           limit,
           search: appliedSearch,
           stockFilter,
+          variant: variantFilter,
+          category: categoryFilter,
+          sort: sortBy,
         },
       });
       const list = data.products || [];
       setProducts(list);
       if (data.summary) setSummary(data.summary);
+      if (data.filters?.categories) setAvailableCategories(data.filters.categories);
+      if (data.filters?.tiers) setAvailableTiers(data.filters.tiers);
       setPagination(data.pagination || { total: 0, page: 1, totalPages: 1 });
 
       const initialDrafts = {};
@@ -74,12 +86,15 @@ export default function InventoryPage() {
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to load inventory');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  }, [page, limit, appliedSearch, stockFilter]);
+  }, [page, limit, appliedSearch, stockFilter, variantFilter, categoryFilter, sortBy]);
 
   useEffect(() => {
-    fetchInventory();
+    const timer = setTimeout(() => {
+      fetchInventory();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [fetchInventory]);
 
   const handleSearchSubmit = (e) => {
@@ -91,18 +106,61 @@ export default function InventoryPage() {
   const handleReset = () => {
     setSearchInput('');
     setAppliedSearch('');
+    setCategoryFilter('all');
+    setVariantFilter('all');
     setStockFilter('all');
+    setSortBy('stock_asc');
     setPage(1);
   };
 
+  const handleStepStock = (rowKey, fallbackStock, delta) => {
+    setDraftStocks((prev) => {
+      const current = parseInt(prev[rowKey] ?? fallbackStock ?? 0, 10) || 0;
+      const next = Math.max(0, current + delta);
+      return { ...prev, [rowKey]: String(next) };
+    });
+  };
+
+  const applyUpdatedProduct = useCallback((updatedProduct, updatedSummary) => {
+    if (updatedSummary) {
+      setSummary(updatedSummary);
+    }
+    if (!updatedProduct?._id) return;
+
+    setProducts((prev) =>
+      prev.map((item) =>
+        item._id === updatedProduct._id
+          ? {
+              ...item,
+              ...updatedProduct,
+              category:
+                updatedProduct.category && typeof updatedProduct.category === 'object'
+                  ? updatedProduct.category
+                  : item.category,
+            }
+          : item
+      )
+    );
+
+    setDraftStocks((prev) => {
+      const next = { ...prev };
+      if (Array.isArray(updatedProduct.variants) && updatedProduct.variants.length > 0) {
+        updatedProduct.variants.forEach((variant) => {
+          next[`${updatedProduct._id}:${variant._id}`] = String(variant.stock ?? 0);
+        });
+      } else {
+        next[`${updatedProduct._id}:base`] = String(updatedProduct.stock ?? 0);
+      }
+      return next;
+    });
+  }, []);
+
   const handleSaveStock = async (productId, variantId = null) => {
     const key = `${productId}:${variantId || 'base'}`;
-    const rawVal = draftStocks[key];
-    const parsed = Number(rawVal);
+    const parsed = Number(draftStocks[key]);
 
     if (!Number.isInteger(parsed) || parsed < 0) {
-      toast.error('Stock must be a non-negative whole number');
-      return;
+      return toast.error('Stock must be a non-negative whole number');
     }
 
     try {
@@ -112,7 +170,11 @@ export default function InventoryPage() {
         stock: parsed,
       });
       toast.success(data.message || 'Stock updated');
-      fetchInventory();
+      if (data?.product) {
+        applyUpdatedProduct(data.product, data.summary);
+      } else {
+        await fetchInventory({ silent: true });
+      }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update stock');
     } finally {
@@ -120,16 +182,65 @@ export default function InventoryPage() {
     }
   };
 
-  const getStockBadge = (stockValue) => {
-    const qty = Number(stockValue) || 0;
-    if (qty <= 0) {
-      return { label: 'Out of Stock', className: 'blocked' };
+  const categoryOptions = [
+    { value: 'all', label: 'All Categories' },
+    ...availableCategories.map((c) => ({ value: c._id, label: c.name })),
+  ];
+
+  const variantOptions = [
+    { value: 'all', label: 'All Variants' },
+    ...availableTiers.map((t) => ({ value: t, label: t })),
+  ];
+
+  const displayedRows = products.flatMap((product) => {
+    const hasVariants = Array.isArray(product.variants) && product.variants.length > 0;
+    const rows = hasVariants
+      ? product.variants.map((variant) => ({
+          rowKey: `${product._id}:${variant._id}`,
+          product,
+          variant,
+          rowImage: getVariantImage(product, variant),
+          colorHex: variant.hex || (variant.color ? resolveColorHex(variant.color) : ''),
+          stockValue: variant.stock ?? 0,
+          skuLabel: variant.sku || product.sku || '—',
+          variantLabel: [variant.color, variant.tier].filter(Boolean).join(' • '),
+        }))
+      : [
+          {
+            rowKey: `${product._id}:base`,
+            product,
+            variant: null,
+            rowImage: product.images?.[0] || '',
+            colorHex: '',
+            stockValue: product.stock ?? 0,
+            skuLabel: product.sku || '—',
+            variantLabel: 'Base Product',
+          },
+        ];
+
+    const filtered = rows.filter((row) => {
+      if (variantFilter !== 'all') {
+        const rowTier = String(row.variant?.tier || '').trim().toLowerCase();
+        if (rowTier !== variantFilter.trim().toLowerCase()) return false;
+      }
+      return true;
+    });
+
+    if (sortBy === 'stock_asc') {
+      filtered.sort((a, b) => Number(a.stockValue) - Number(b.stockValue));
+    } else if (sortBy === 'stock_desc') {
+      filtered.sort((a, b) => Number(b.stockValue) - Number(a.stockValue));
     }
-    if (qty <= 5) {
-      return { label: 'Low Stock', className: 'inactive' };
-    }
-    return { label: 'In Stock', className: 'active' };
-  };
+
+    return filtered;
+  });
+
+  const hasActiveFilters =
+    Boolean(appliedSearch) ||
+    categoryFilter !== 'all' ||
+    variantFilter !== 'all' ||
+    stockFilter !== 'all' ||
+    sortBy !== 'stock_asc';
 
   const showingFrom = pagination.total === 0 ? 0 : (page - 1) * limit + 1;
   const showingTo = Math.min(page * limit, pagination.total);
@@ -139,111 +250,22 @@ export default function InventoryPage() {
       <div className="categories-header-row">
         <div>
           <h1>Inventory &amp; Stock Management</h1>
-          <p>Monitor stock levels across products and variants, and adjust availability in real time.</p>
+          <p>
+            Monitor stock levels across products and variants, and adjust availability in real time.
+          </p>
         </div>
       </div>
 
-      {/* Summary Stat Cards */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '14px',
+      <InventorySummaryCards
+        summary={summary}
+        stockFilter={stockFilter}
+        onSelectStockFilter={(nextFilter) => {
+          setStockFilter(nextFilter);
+          setPage(1);
         }}
-      >
-        <button
-          type="button"
-          onClick={() => {
-            setStockFilter('all');
-            setPage(1);
-          }}
-          className="categories-table-card"
-          style={{
-            padding: '16px 18px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '14px',
-            textAlign: 'left',
-            cursor: 'pointer',
-            borderColor: stockFilter === 'all' ? '#ff5722' : undefined,
-          }}
-        >
-          <div className="category-icon-box">
-            <Boxes size={18} />
-          </div>
-          <div>
-            <div style={{ fontSize: '11px', color: '#6b7280', fontWeight: 600 }}>Total Products</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#111827' }}>
-              {summary.totalProducts}
-            </div>
-          </div>
-        </button>
+      />
 
-        <button
-          type="button"
-          onClick={() => {
-            setStockFilter('low-stock');
-            setPage(1);
-          }}
-          className="categories-table-card"
-          style={{
-            padding: '16px 18px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '14px',
-            textAlign: 'left',
-            cursor: 'pointer',
-            borderColor: stockFilter === 'low-stock' ? '#f59e0b' : undefined,
-          }}
-        >
-          <div
-            className="category-icon-box"
-            style={{ backgroundColor: '#fef3c7', color: '#d97706', borderColor: '#fde68a' }}
-          >
-            <AlertTriangle size={18} />
-          </div>
-          <div>
-            <div style={{ fontSize: '11px', color: '#6b7280', fontWeight: 600 }}>Low Stock (1–5)</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#d97706' }}>
-              {summary.lowStockCount}
-            </div>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setStockFilter('out-of-stock');
-            setPage(1);
-          }}
-          className="categories-table-card"
-          style={{
-            padding: '16px 18px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '14px',
-            textAlign: 'left',
-            cursor: 'pointer',
-            borderColor: stockFilter === 'out-of-stock' ? '#dc2626' : undefined,
-          }}
-        >
-          <div
-            className="category-icon-box"
-            style={{ backgroundColor: '#fee2e2', color: '#dc2626', borderColor: '#fecaca' }}
-          >
-            <PackageX size={18} />
-          </div>
-          <div>
-            <div style={{ fontSize: '11px', color: '#6b7280', fontWeight: 600 }}>Out of Stock (0)</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#dc2626' }}>
-              {summary.outOfStockCount}
-            </div>
-          </div>
-        </button>
-      </div>
-
-      {/* Toolbar */}
-      <div className="categories-toolbar">
+      <div className="categories-toolbar inv-toolbar">
         <form onSubmit={handleSearchSubmit} className="categories-search-group">
           <div className="categories-search-box">
             <Search size={15} className="categories-search-icon" />
@@ -251,7 +273,7 @@ export default function InventoryPage() {
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search product name, SKU, or brand..."
+              placeholder="Search name, SKU, or brand..."
               className="categories-search-input"
             />
             {searchInput && (
@@ -278,6 +300,33 @@ export default function InventoryPage() {
 
         <div className="categories-filter-group">
           <MobifysSelect
+            id="inventory-category-filter"
+            className="categories-filter-select"
+            value={categoryFilter}
+            onChange={(val) => {
+              setCategoryFilter(val);
+              setPage(1);
+            }}
+            options={categoryOptions}
+            prefix="Category:"
+            align="right"
+            ariaLabel="Filter inventory by category"
+          />
+
+          <MobifysSelect
+            id="inventory-variant-filter"
+            className="categories-filter-select"
+            value={variantFilter}
+            onChange={(val) => {
+              setVariantFilter(val);
+              setPage(1);
+            }}
+            options={variantOptions}
+            prefix="Variant:"
+            ariaLabel="Filter inventory by variant"
+          />
+
+          <MobifysSelect
             id="inventory-stock-filter"
             className="categories-filter-select"
             value={stockFilter}
@@ -290,7 +339,21 @@ export default function InventoryPage() {
             ariaLabel="Filter inventory by stock"
           />
 
-          {(appliedSearch || stockFilter !== 'all') && (
+          <MobifysSelect
+            id="inventory-sort-filter"
+            className="categories-filter-select"
+            value={sortBy}
+            onChange={(val) => {
+              setSortBy(val);
+              setPage(1);
+            }}
+            options={SORT_OPTIONS}
+            prefix="Sort:"
+            align="right"
+            ariaLabel="Sort inventory products"
+          />
+
+          {hasActiveFilters && (
             <button type="button" onClick={handleReset} className="btn-reset-filters">
               <RotateCcw size={13} /> Clear
             </button>
@@ -298,196 +361,22 @@ export default function InventoryPage() {
         </div>
       </div>
 
-      {/* Inventory Table */}
-      <div className="categories-table-card">
-        <div className="categories-table-scroll">
-          <table className="categories-table">
-            <thead>
-              <tr>
-                <th>Product</th>
-                <th>Category</th>
-                <th>Variant / SKU</th>
-                <th>Status</th>
-                <th style={{ textAlign: 'right' }}>Update Stock</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={5} className="table-empty-cell">
-                    Loading inventory...
-                  </td>
-                </tr>
-              ) : products.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="table-empty-cell">
-                    No products match your inventory filter.
-                  </td>
-                </tr>
-              ) : (
-                products.flatMap((product) => {
-                  const hasVariants =
-                    Array.isArray(product.variants) && product.variants.length > 0;
-                  const rows = hasVariants
-                    ? product.variants.map((variant) => ({
-                        rowKey: `${product._id}:${variant._id}`,
-                        product,
-                        variant,
-                        stockValue: variant.stock ?? 0,
-                        skuLabel: variant.sku || product.sku || '—',
-                        variantLabel: [variant.color, variant.tier]
-                          .filter(Boolean)
-                          .join(' • '),
-                      }))
-                    : [
-                        {
-                          rowKey: `${product._id}:base`,
-                          product,
-                          variant: null,
-                          stockValue: product.stock ?? 0,
-                          skuLabel: product.sku || '—',
-                          variantLabel: 'Base Product',
-                        },
-                      ];
-
-                  return rows.map((row) => {
-                    const badge = getStockBadge(row.stockValue);
-                    const isSaving = savingKey === row.rowKey;
-
-                    return (
-                      <tr key={row.rowKey}>
-                        <td>
-                          <div className="category-name-cell">
-                            {row.product.images?.[0] && (
-                              <div className="category-icon-box" style={{ backgroundColor: '#fff' }}>
-                                <img src={row.product.images[0]} alt={row.product.name} />
-                              </div>
-                            )}
-                            <div>
-                              <div className="category-title">{row.product.name}</div>
-                              <div className="category-desc">
-                                ₹{Number(row.variant?.salePrice || row.product.salePrice || 0).toLocaleString('en-IN')}
-                                {row.product.brand ? ` • ${row.product.brand}` : ''}
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-
-                        <td>{row.product.category?.name || '—'}</td>
-
-                        <td>
-                          <div style={{ fontWeight: 600, color: '#374151' }}>
-                            {row.variantLabel}
-                          </div>
-                          <span className="slug-pill" style={{ marginTop: '4px' }}>
-                            {row.skuLabel}
-                          </span>
-                        </td>
-
-                        <td>
-                          <span className={`cat-status-pill ${badge.className}`}>
-                            <span className="cat-status-dot" />
-                            {badge.label} ({row.stockValue})
-                          </span>
-                        </td>
-
-                        <td style={{ textAlign: 'right' }}>
-                          <div
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '6px',
-                            }}
-                          >
-                            <input
-                              type="number"
-                              min={0}
-                              step={1}
-                              value={draftStocks[row.rowKey] ?? String(row.stockValue)}
-                              onChange={(e) =>
-                                setDraftStocks((prev) => ({
-                                  ...prev,
-                                  [row.rowKey]: e.target.value,
-                                }))
-                              }
-                              aria-label={`Stock for ${row.product.name}`}
-                              className="categories-select"
-                              style={{ width: '82px', height: '34px', padding: '0 10px' }}
-                            />
-                            <button
-                              type="button"
-                              disabled={isSaving}
-                              onClick={() =>
-                                handleSaveStock(row.product._id, row.variant?._id || null)
-                              }
-                              className="btn-search-submit"
-                              style={{ height: '34px', padding: '0 12px', gap: '5px' }}
-                            >
-                              <Save size={13} />
-                              {isSaving ? 'Saving...' : 'Save'}
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  });
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination Footer */}
-        <div className="categories-footer">
-          <div className="categories-footer-left">
-            <span>
-              Showing {showingFrom}–{showingTo} of {pagination.total} products
-            </span>
-            <span className="footer-limit-dot">•</span>
-            <PageLimitInput
-              id="admin-inventory-limit"
-              value={limit}
-              onChange={(nextLimit) => {
-                setLimit(nextLimit);
-                setPage(1);
-              }}
-            />
-          </div>
-
-          <div className="categories-footer-right">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="cat-page-nav-btn"
-              aria-label="Previous page"
-            >
-              <ChevronLeft size={14} />
-            </button>
-            {Array.from({ length: pagination.totalPages }, (_, i) => i + 1)
-              .slice(Math.max(0, page - 3), page + 2)
-              .map((pageNum) => (
-                <button
-                  key={pageNum}
-                  type="button"
-                  onClick={() => setPage(pageNum)}
-                  className={`page-btn ${page === pageNum ? 'active' : ''}`}
-                >
-                  {pageNum}
-                </button>
-              ))}
-            <button
-              type="button"
-              disabled={page >= pagination.totalPages}
-              onClick={() => setPage((p) => p + 1)}
-              className="cat-page-nav-btn"
-              aria-label="Next page"
-            >
-              <ChevronRight size={14} />
-            </button>
-          </div>
-        </div>
-      </div>
+      <InventoryTable
+        loading={loading}
+        displayedRows={displayedRows}
+        draftStocks={draftStocks}
+        setDraftStocks={setDraftStocks}
+        savingKey={savingKey}
+        onStepStock={handleStepStock}
+        onSaveStock={handleSaveStock}
+        showingFrom={showingFrom}
+        showingTo={showingTo}
+        page={page}
+        setPage={setPage}
+        limit={limit}
+        setLimit={setLimit}
+        pagination={pagination}
+      />
     </div>
   );
 }

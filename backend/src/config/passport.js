@@ -39,6 +39,7 @@ const configurePassport = () => {
             }
             if (!user.googleId) {
               user.googleId = profile.id;
+              user.emailVerified = true;
               if (!user.profileImage && profile.photos?.[0]?.value) {
                 user.profileImage = profile.photos[0].value;
               }
@@ -55,6 +56,7 @@ const configurePassport = () => {
             profileImage: profile.photos?.[0]?.value || '',
             role: 'user',
             status: 'active',
+            emailVerified: true,
             isBlocked: false,
           });
 

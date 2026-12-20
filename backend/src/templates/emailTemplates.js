@@ -90,7 +90,7 @@ export const buildOtpEmail = (otp, purpose) => {
               <td style="vertical-align:middle;padding-right:8px;">
                 <img src="${escapeHtml(logoUrl)}" alt="Mobifys" width="26" height="26" style="display:block;width:26px;height:26px;border-radius:6px;border:0;" />
               </td>
-              <td style="vertical-align:middle;font-size:19px;font-weight:800;letter-spacing:-0.03em;color:#111827;line-height:1;">
+              <td style="vertical-align:middle;font-family:'Sora',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:19px;font-weight:700;letter-spacing:-0.035em;color:#111827;line-height:1;">
                 mobifys<span style="color:#ff5722;">.</span>
               </td>
             </tr>

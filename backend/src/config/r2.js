@@ -110,9 +110,11 @@ export const sendR2Request = async ({
 
   if (!response.ok) {
     const errText = await response.text().catch(() => '');
-    throw new Error(
+    // Log upstream detail server-side; throw a generic operational error.
+    console.error(
       `Cloudflare R2 ${method.toUpperCase()} failed (${response.status}): ${errText || response.statusText}`
     );
+    throw new Error('Object storage request failed');
   }
 
   return response;

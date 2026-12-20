@@ -40,7 +40,7 @@
 }
 
 .mobifys-select-trigger.is-open {
-  border-color: var(--primary);
+  border-color: var(--primary-dark);
   background-color: #ffffff;
   box-shadow: 0 0 0 3px var(--primary-light);
 }
@@ -56,7 +56,7 @@
 }
 
 .mobifys-select-leading-icon {
-  color: var(--primary);
+  color: var(--primary-dark);
   flex-shrink: 0;
 }
 
@@ -93,7 +93,7 @@
 
 .mobifys-select-chevron.is-open {
   transform: rotate(180deg);
-  color: var(--primary);
+  color: var(--primary-dark);
 }
 
 .mobifys-select-menu {
@@ -162,6 +162,20 @@
   background-color: var(--primary-light);
 }
 
+.mobifys-select-item-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mobifys-select-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
 .mobifys-select-item-label {
   font-size: 12px;
   font-weight: 500;
@@ -169,12 +183,12 @@
 }
 
 .mobifys-select-item.is-selected .mobifys-select-item-label {
-  color: var(--primary);
+  color: var(--primary-dark);
   font-weight: 600;
 }
 
 .mobifys-select-check {
-  color: var(--primary);
+  color: var(--primary-dark);
   flex-shrink: 0;
 }
 

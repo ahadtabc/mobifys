@@ -3,27 +3,33 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Search,
-  X,
-  RotateCcw,
-  Star,
-  Trash2,
-  Eye,
   ChevronLeft,
   ChevronRight,
-  MessageSquareText,
-  ThumbsUp,
-  AlertTriangle,
+  Eye,
+  Package,
+  RotateCcw,
+  Search,
+  Trash2,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
+import ReviewPhotoModal from '@/components/common/ReviewPhotoModal';
 import MobifysSelect from '@/components/common/MobifysSelect';
+import OrbitLoader from '@/components/common/OrbitLoader';
 import PageLimitInput from '@/components/common/PageLimitInput';
+import useAdminListLoader from '@/hooks/useAdminListLoader';
+import { formatDate } from '@/utils/formatters';
+import {
+  ReviewDeleteModal,
+  ReviewDetailModal,
+  ReviewStars,
+  ReviewsStatsCards,
+} from './components/ReviewsBlocks';
 import '@/styles/adminConfirmModal.css';
 import '@/styles/adminList.css';
 import './ReviewsPage.css';
 
-// --- Helpers ---
 const RATING_OPTIONS = [
   { value: 'all', label: 'All Ratings' },
   { value: '5', label: '5 Stars' },
@@ -40,32 +46,7 @@ const SORT_OPTIONS = [
   { value: 'lowest', label: 'Lowest Rating' },
 ];
 
-const renderStars = (rating = 0) => (
-  <span className="reviews-stars-wrap" aria-label={`${rating} out of 5 stars`}>
-    {[1, 2, 3, 4, 5].map((star) => (
-      <Star
-        key={star}
-        size={13}
-        fill={star <= rating ? '#f59e0b' : 'none'}
-        color={star <= rating ? '#f59e0b' : '#cbd5e1'}
-      />
-    ))}
-  </span>
-);
-
-const formatReviewDate = (isoDate) => {
-  if (!isoDate) return '—';
-  const date = new Date(isoDate);
-  if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-};
-
 export default function AdminReviewsPage() {
-  // --- State ---
   const [reviews, setReviews] = useState([]);
   const [stats, setStats] = useState({
     totalReviews: 0,
@@ -74,12 +55,10 @@ export default function AdminReviewsPage() {
     lowRatingCount: 0,
   });
   const [categories, setCategories] = useState([]);
-  const [products, setProducts] = useState([]);
 
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
-  const [productFilter, setProductFilter] = useState('all');
   const [ratingFilter, setRatingFilter] = useState('all');
   const [sortBy, setSortBy] = useState('newest');
   const [page, setPage] = useState(1);
@@ -92,24 +71,22 @@ export default function AdminReviewsPage() {
     showingTo: 0,
   });
 
-  const [loading, setLoading] = useState(true);
   const [activeReview, setActiveReview] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [previewImage, setPreviewImage] = useState(null);
 
-  // --- Effects ---
   useEffect(() => {
     let active = true;
-    Promise.all([
-      axiosInstance.get('/admin/categories', { params: { page: 1, limit: 100 } }),
-      axiosInstance.get('/admin/products', { params: { page: 1, limit: 100 } }),
-    ])
-      .then(([catRes, prodRes]) => {
+    axiosInstance
+      .get('/admin/categories', { params: { page: 1, limit: 100 } })
+      .then((catRes) => {
         if (!active) return;
         setCategories(catRes.data?.categories || []);
-        setProducts(prodRes.data?.products || []);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) toast.error('Failed to load categories');
+      });
 
     return () => {
       active = false;
@@ -121,7 +98,6 @@ export default function AdminReviewsPage() {
       params: {
         search: appliedSearch,
         category: categoryFilter,
-        productId: productFilter,
         rating: ratingFilter,
         sort: sortBy,
         page,
@@ -129,41 +105,22 @@ export default function AdminReviewsPage() {
       },
     });
     return data;
-  }, [appliedSearch, categoryFilter, productFilter, ratingFilter, sortBy, page, limit]);
+  }, [appliedSearch, categoryFilter, ratingFilter, sortBy, page, limit]);
 
-  useEffect(() => {
-    let active = true;
-    fetchReviews()
-      .then((data) => {
-        if (!active) return;
-        setReviews(data.reviews || []);
-        if (data.stats) setStats(data.stats);
-        if (data.pagination) setPagination(data.pagination);
-      })
-      .catch((err) => {
-        if (active) toast.error(err.response?.data?.message || 'Failed to load reviews');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+  const applyReviewsResponse = useCallback((data) => {
+    setReviews(data.reviews || []);
+    if (data.stats) setStats(data.stats);
+    if (data.pagination) setPagination(data.pagination);
+  }, []);
 
-    return () => {
-      active = false;
-    };
-  }, [fetchReviews]);
+  const { loading, reload: reloadReviewsList } = useAdminListLoader({
+    fetchPage: fetchReviews,
+    applyData: applyReviewsResponse,
+    errorMessage: 'Failed to load reviews',
+  });
 
   const reloadReviews = async () => {
-    try {
-      setLoading(true);
-      const data = await fetchReviews();
-      setReviews(data.reviews || []);
-      if (data.stats) setStats(data.stats);
-      if (data.pagination) setPagination(data.pagination);
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to refresh reviews');
-    } finally {
-      setLoading(false);
-    }
+    await reloadReviewsList();
   };
 
   const categoryOptions = useMemo(
@@ -174,45 +131,15 @@ export default function AdminReviewsPage() {
     [categories]
   );
 
-  const visibleProductsForDropdown = useMemo(() => {
-    if (categoryFilter === 'all') return products;
-    return products.filter(
-      (prod) => String(prod.category?._id || prod.category || '') === categoryFilter
-    );
-  }, [products, categoryFilter]);
-
-  const productOptions = useMemo(
-    () => [
-      { value: 'all', label: 'All Products' },
-      ...visibleProductsForDropdown.map((prod) => ({
-        value: String(prod._id),
-        label: prod.name,
-      })),
-    ],
-    [visibleProductsForDropdown]
-  );
-
-  // --- Handlers ---
   const handleCategoryChange = (nextCategory) => {
     setCategoryFilter(nextCategory);
     setPage(1);
-    if (nextCategory !== 'all' && productFilter !== 'all') {
-      const stillMatches = products.some(
-        (prod) =>
-          String(prod._id) === productFilter &&
-          String(prod.category?._id || prod.category || '') === nextCategory
-      );
-      if (!stillMatches) {
-        setProductFilter('all');
-      }
-    }
   };
 
   const handleResetFilters = () => {
     setSearchInput('');
     setAppliedSearch('');
     setCategoryFilter('all');
-    setProductFilter('all');
     setRatingFilter('all');
     setSortBy('newest');
     setPage(1);
@@ -227,9 +154,7 @@ export default function AdminReviewsPage() {
       );
       toast.success(data.message || 'Review deleted');
       setDeleteTarget(null);
-      if (activeReview?._id === deleteTarget._id) {
-        setActiveReview(null);
-      }
+      if (activeReview?._id === deleteTarget._id) setActiveReview(null);
       await reloadReviews();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to delete review');
@@ -238,63 +163,20 @@ export default function AdminReviewsPage() {
     }
   };
 
-  // --- Render ---
   return (
     <div className="categories-page">
-      {/* Header */}
       <div className="categories-header-row">
         <div>
           <h1>Product Reviews</h1>
           <p>
-            Inspect customer feedback across products, filter by category or specific product, and
-            moderate reviews
+            Inspect customer feedback across products, filter by category or rating, and moderate
+            reviews
           </p>
         </div>
       </div>
 
-      {/* Stats */}
-      <div className="reviews-stats-grid">
-        <div className="reviews-stat-card">
-          <div className="reviews-stat-copy">
-            <span className="reviews-stat-label">Matching Reviews</span>
-            <div className="reviews-stat-value">{stats.totalReviews}</div>
-          </div>
-          <div className="reviews-stat-icon is-orange">
-            <MessageSquareText size={19} />
-          </div>
-        </div>
-        <div className="reviews-stat-card">
-          <div className="reviews-stat-copy">
-            <span className="reviews-stat-label">Average Rating</span>
-            <div className="reviews-stat-value">
-              {stats.averageRating ? stats.averageRating.toFixed(1) : '0.0'} ★
-            </div>
-          </div>
-          <div className="reviews-stat-icon is-amber">
-            <Star size={19} fill="#d97706" />
-          </div>
-        </div>
-        <div className="reviews-stat-card">
-          <div className="reviews-stat-copy">
-            <span className="reviews-stat-label">5-Star Reviews</span>
-            <div className="reviews-stat-value">{stats.fiveStarCount}</div>
-          </div>
-          <div className="reviews-stat-icon is-green">
-            <ThumbsUp size={19} />
-          </div>
-        </div>
-        <div className="reviews-stat-card">
-          <div className="reviews-stat-copy">
-            <span className="reviews-stat-label">Low Ratings (1–2 ★)</span>
-            <div className="reviews-stat-value">{stats.lowRatingCount}</div>
-          </div>
-          <div className="reviews-stat-icon is-rose">
-            <AlertTriangle size={19} />
-          </div>
-        </div>
-      </div>
+      <ReviewsStatsCards stats={stats} />
 
-      {/* Filters */}
       <div className="reviews-toolbar">
         <div className="reviews-search-row">
           <div className="categories-search-group">
@@ -362,19 +244,6 @@ export default function AdminReviewsPage() {
             />
           </div>
           <div className="reviews-filter-field">
-            <span className="reviews-filter-label">Specific Product</span>
-            <MobifysSelect
-              id="review-product-filter"
-              variant="field"
-              value={productFilter}
-              onChange={(val) => {
-                setProductFilter(val);
-                setPage(1);
-              }}
-              options={productOptions}
-            />
-          </div>
-          <div className="reviews-filter-field">
             <span className="reviews-filter-label">Rating</span>
             <MobifysSelect
               id="review-rating-filter"
@@ -403,10 +272,9 @@ export default function AdminReviewsPage() {
         </div>
       </div>
 
-      {/* Reviews Table */}
       <div className="categories-table-card">
         <div className="categories-table-scroll">
-          <table className="categories-table">
+          <table className="categories-table reviews-mobifys-table">
             <thead>
               <tr>
                 <th>Product &amp; Category</th>
@@ -421,7 +289,7 @@ export default function AdminReviewsPage() {
               {loading ? (
                 <tr>
                   <td colSpan={6} className="table-empty-cell">
-                    Loading reviews...
+                    <OrbitLoader size="md" label="Loading reviews..." />
                   </td>
                 </tr>
               ) : reviews.length === 0 ? (
@@ -431,86 +299,152 @@ export default function AdminReviewsPage() {
                   </td>
                 </tr>
               ) : (
-                reviews.map((rev) => (
-                  <tr key={`${rev.product?._id}-${rev._id}`}>
-                    <td>
-                      <div className="reviews-product-cell">
-                        {rev.product?.image && (
-                          <img
-                            src={rev.product.image}
-                            alt={rev.product.name}
-                            className="reviews-product-thumb"
-                          />
-                        )}
-                        <div>
-                          <Link
-                            to={`/admin/products/edit/${rev.product?._id}`}
-                            className="reviews-product-name"
-                          >
-                            {rev.product?.name || 'Unknown Product'}
-                          </Link>
-                          <div className="reviews-product-meta">
-                            {rev.category?.name && (
-                              <span className="reviews-cat-pill">{rev.category.name}</span>
+                reviews.map((rev) => {
+                  const customerName = rev.userName || 'Customer';
+                  const customerInitials = customerName
+                    .split(' ')
+                    .filter(Boolean)
+                    .map((p) => p[0])
+                    .join('')
+                    .toUpperCase()
+                    .slice(0, 2);
+
+                  return (
+                    <tr
+                      key={`${rev.product?._id}-${rev._id}`}
+                      className="reviews-mobifys-row"
+                      onClick={(e) => {
+                        if (e.target.closest('a, button')) return;
+                        if (window.getSelection()?.toString()) return;
+                        setActiveReview(rev);
+                      }}
+                    >
+                      <td>
+                        <div className="reviews-product-cell">
+                          <div className="reviews-product-thumb-wrap">
+                            {rev.product?.image ? (
+                              <img
+                                src={rev.product.image}
+                                alt={rev.product.name}
+                                className="reviews-product-thumb"
+                              />
+                            ) : (
+                              <Package size={15} />
                             )}
-                            {rev.product?.sku && <span>{rev.product.sku}</span>}
+                          </div>
+                          <div>
+                            <Link
+                              to={`/admin/products/edit/${rev.product?._id}`}
+                              className="reviews-product-name"
+                            >
+                              {rev.product?.name || 'Unknown Product'}
+                            </Link>
+                            <div className="reviews-product-meta">
+                              {rev.category?.name && (
+                                <span className="reviews-cat-pill">{rev.category.name}</span>
+                              )}
+                              {rev.product?.sku && (
+                                <span className="slug-pill">
+                                  {rev.product.sku}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </td>
-                    <td>
-                      {rev.userId ? (
-                        <Link to={`/admin/users/${rev.userId}`} className="reviews-customer-link">
-                          {rev.userName || 'Customer'}
-                        </Link>
-                      ) : (
-                        <span>{rev.userName || 'Customer'}</span>
-                      )}
-                    </td>
-                    <td>
-                      <div className="reviews-rating-row">
-                        {renderStars(rev.rating)}
-                        <span className="reviews-rating-num">{rev.rating}.0</span>
-                      </div>
-                    </td>
-                    <td>
-                      {rev.comment ? (
-                        <div className="reviews-comment-cell" title={rev.comment}>
-                          {rev.comment}
+                      </td>
+                      <td>
+                        <div className="reviews-customer-cell">
+                          <span className="reviews-customer-avatar" aria-hidden="true">
+                            {customerInitials || 'U'}
+                          </span>
+                          {rev.userId ? (
+                            <Link to={`/admin/users/${rev.userId}`} className="reviews-customer-link">
+                              {customerName}
+                            </Link>
+                          ) : (
+                            <span className="reviews-customer-link">{customerName}</span>
+                          )}
                         </div>
-                      ) : (
-                        <span className="reviews-comment-empty">No written comment</span>
-                      )}
-                    </td>
-                    <td style={{ whiteSpace: 'nowrap' }}>{formatReviewDate(rev.createdAt)}</td>
-                    <td>
-                      <div className="category-actions">
-                        <button
-                          type="button"
-                          onClick={() => setActiveReview(rev)}
-                          className="cat-action-btn"
-                          title="Inspect Review"
-                        >
-                          <Eye size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(rev)}
-                          className="cat-action-btn delete"
-                          title="Delete Review"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                      </td>
+                      <td>
+                        <div className="reviews-rating-row">
+                          <ReviewStars rating={rev.rating} />
+                          <span className="reviews-rating-num">{rev.rating}.0</span>
+                        </div>
+                      </td>
+                      <td>
+                        {rev.comment ? (
+                          <div className="reviews-comment-cell" title={rev.comment}>
+                            {rev.comment}
+                          </div>
+                        ) : !(rev.images?.length > 0) ? (
+                          <span className="reviews-comment-empty">No written comment</span>
+                        ) : null}
+                        {rev.images?.length > 0 && (
+                          <div className="reviews-table-photos">
+                            {rev.images.slice(0, 4).map((src, imgIdx) => (
+                              <button
+                                key={src}
+                                type="button"
+                                className="reviews-table-photo-btn"
+                                title="Click to preview review photo"
+                                aria-label={`Preview review photo ${imgIdx + 1}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setPreviewImage({
+                                    images: rev.images,
+                                    initialIndex: imgIdx,
+                                    reviewerName: customerName,
+                                    rating: rev.rating,
+                                    date: rev.createdAt,
+                                    productName: rev.product?.name || '',
+                                    caption: rev.comment || rev.product?.name || '',
+                                  });
+                                }}
+                              >
+                                <img src={src} alt="Review attachment" loading="lazy" />
+                              </button>
+                            ))}
+                            {rev.images.length > 4 && (
+                              <span className="reviews-table-photo-more">
+                                +{rev.images.length - 4}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap', fontSize: '12px', color: '#4b5563', fontWeight: 500 }}>
+                        {formatDate(rev.createdAt)}
+                      </td>
+                      <td>
+                        <div className="category-actions">
+                          <button
+                            type="button"
+                            onClick={() => setActiveReview(rev)}
+                            className="cat-action-btn"
+                            title="Inspect Review"
+                            aria-label={`Inspect review by ${rev.user?.name || 'customer'}`}
+                          >
+                            <Eye size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(rev)}
+                            className="cat-action-btn delete"
+                            title="Delete Review"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
 
-        {/* Pagination */}
         <div className="categories-footer">
           <div className="categories-footer-left">
             <div>
@@ -560,106 +494,42 @@ export default function AdminReviewsPage() {
         </div>
       </div>
 
-      {/* Review Details Modal */}
-      {activeReview && (
-        <div
-          className="block-modal-backdrop"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setActiveReview(null);
-          }}
-        >
-          <div className="block-modal-card reviews-detail-card" role="dialog" aria-modal="true">
-            <div className="reviews-detail-header">
-              <h2>Review Details</h2>
-              <button
-                type="button"
-                onClick={() => setActiveReview(null)}
-                className="cat-action-btn"
-                aria-label="Close review details"
-              >
-                <X size={16} />
-              </button>
-            </div>
+      <ReviewDetailModal
+        activeReview={activeReview}
+        onClose={() => setActiveReview(null)}
+        onDeleteRequest={setDeleteTarget}
+        onPreviewImage={(imageUrl, revObj, idx = 0) =>
+          setPreviewImage({
+            images: revObj?.images?.length ? revObj.images : [imageUrl],
+            initialIndex: idx,
+            reviewerName: revObj?.userName || 'Customer',
+            rating: revObj?.rating || 0,
+            date: revObj?.createdAt || '',
+            productName: revObj?.product?.name || '',
+            caption: revObj?.comment || revObj?.product?.name || '',
+          })
+        }
+      />
 
-            <div className="reviews-detail-meta">
-              <div>
-                <strong>Product:</strong> {activeReview.product?.name}
-                {activeReview.category?.name ? ` (${activeReview.category.name})` : ''}
-              </div>
-              <div>
-                <strong>Reviewer:</strong> {activeReview.userName}
-              </div>
-              <div className="reviews-rating-row">
-                <strong>Rating:</strong> {renderStars(activeReview.rating)} ({activeReview.rating}/5)
-              </div>
-              <div>
-                <strong>Submitted:</strong> {formatReviewDate(activeReview.createdAt)}
-              </div>
-            </div>
+      <ReviewDeleteModal
+        deleteTarget={deleteTarget}
+        deleting={deleting}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDeleteReview}
+      />
 
-            <div className="reviews-detail-comment">
-              {activeReview.comment || 'No written comment provided.'}
-            </div>
-
-            <div className="block-modal-actions" style={{ justifyContent: 'flex-end' }}>
-              <button
-                type="button"
-                className="block-modal-cancel"
-                onClick={() => setActiveReview(null)}
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                className="block-modal-confirm"
-                onClick={() => setDeleteTarget(activeReview)}
-              >
-                Delete Review
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Delete Modal */}
-      {deleteTarget && (
-        <div
-          className="block-modal-backdrop"
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !deleting) setDeleteTarget(null);
-          }}
-        >
-          <div className="block-modal-card" role="dialog" aria-modal="true">
-            <div className="block-modal-icon">
-              <Trash2 size={22} />
-            </div>
-            <h2>Delete this review?</h2>
-            <p>
-              Remove {deleteTarget.userName}&apos;s {deleteTarget.rating}-star review from{' '}
-              <strong>{deleteTarget.product?.name}</strong>? The product&apos;s average rating will
-              be recalculated.
-            </p>
-            <div className="block-modal-actions">
-              <button
-                type="button"
-                className="block-modal-cancel"
-                onClick={() => setDeleteTarget(null)}
-                disabled={deleting}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="block-modal-confirm"
-                onClick={handleDeleteReview}
-                disabled={deleting}
-              >
-                {deleting ? 'Deleting...' : 'Delete'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ReviewPhotoModal
+        isOpen={Boolean(previewImage)}
+        images={previewImage?.images || []}
+        initialIndex={previewImage?.initialIndex || 0}
+        productName={previewImage?.productName || ''}
+        reviewerName={previewImage?.reviewerName || ''}
+        rating={previewImage?.rating || 0}
+        date={previewImage?.date || ''}
+        caption={previewImage?.caption || ''}
+        badgeLabel="ADMIN REVIEW"
+        onClose={() => setPreviewImage(null)}
+      />
     </div>
   );
 }

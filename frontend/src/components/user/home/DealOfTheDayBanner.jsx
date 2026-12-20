@@ -212,6 +212,8 @@ export default function DealOfTheDayBanner({
                   src={imageUrl}
                   alt={title}
                   className="deal-product-img"
+                  decoding="async"
+                  fetchPriority="high"
                   onError={() => setFailedSrc(imageUrl)}
                 />
               ) : (

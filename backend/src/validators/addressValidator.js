@@ -3,7 +3,7 @@
 import ApiError from '../utils/ApiError.js';
 import HTTP_STATUS from '../constants/httpStatus.js';
 import { VALIDATION_MESSAGES } from '../constants/messages.js';
-import { normalizeName, validateIndianPhone } from './authValidator.js';
+import { normalizeName, validateFullName, validateIndianPhone } from './authValidator.js';
 
 // --- Constants & Patterns ---
 export const ADDRESS_LABELS = ['Home', 'Work', 'Other'];
@@ -128,6 +128,11 @@ export const validateAddressPayload = (payload, { partial = false } = {}) => {
 
   if (!partial || payload.label !== undefined) {
     cleaned.label = validateAddressLabel(payload.label);
+  }
+  const rawRecipientName =
+    payload.recipientName !== undefined ? payload.recipientName : payload.name;
+  if (!partial || rawRecipientName !== undefined) {
+    cleaned.recipientName = validateFullName(rawRecipientName);
   }
   if (!partial || payload.address !== undefined) {
     cleaned.address = validateAddressLine(

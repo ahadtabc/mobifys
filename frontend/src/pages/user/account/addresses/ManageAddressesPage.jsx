@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { Plus, Edit3, Trash2, CheckCircle2, MapPin } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
+import OrbitLoader from '@/components/common/OrbitLoader';
 import '../accountShared.css';
 import './ManageAddressesPage.css';
 
@@ -99,7 +100,7 @@ export default function ManageAddresses() {
 
       {loading ? (
         <div className="account-card">
-          <p className="account-card-sub">Loading saved addresses...</p>
+          <OrbitLoader section label="Loading saved addresses..." />
         </div>
       ) : addresses.length === 0 ? (
         <div className="addresses-empty-card">
@@ -126,6 +127,10 @@ export default function ManageAddresses() {
                     <span className="default-node-badge">Default</span>
                   )}
                 </div>
+
+                {addr.recipientName && (
+                  <div className="address-recipient-name">{addr.recipientName}</div>
+                )}
 
                 <div className="address-street">
                   {[addr.address, addr.street].filter(Boolean).join(', ')}

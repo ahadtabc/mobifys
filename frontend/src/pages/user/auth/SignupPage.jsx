@@ -221,7 +221,7 @@ export default function UserSignup() {
                     type="text"
                     autoComplete="name"
                     maxLength={NAME_MAX_LENGTH}
-                    placeholder="Your full name (2–50 letters)"
+                    placeholder="Enter your full name"
                     aria-invalid={Boolean(errors.name)}
                     {...nameRegister}
                     onFocus={() => setFocusedField('name')}
@@ -264,7 +264,7 @@ export default function UserSignup() {
                           field.onBlur();
                         }}
                         ref={field.ref}
-                        placeholder="9876543210"
+                        placeholder="Enter 10-digit mobile number"
                         aria-invalid={Boolean(errors.phone)}
                       />
                     )}
@@ -288,7 +288,7 @@ export default function UserSignup() {
                     type="email"
                     autoComplete="email"
                     maxLength={EMAIL_MAX_LENGTH}
-                    placeholder="you@mobifys.in"
+                    placeholder="Enter your email"
                     aria-invalid={Boolean(errors.email)}
                     {...emailRegister}
                     onFocus={() => setFocusedField('email')}
@@ -316,7 +316,7 @@ export default function UserSignup() {
                     type={showPass ? 'text' : 'password'}
                     autoComplete="new-password"
                     maxLength={PASSWORD_MAX_LENGTH}
-                    placeholder="••••••••••"
+                    placeholder="Create a password"
                     aria-invalid={Boolean(errors.password)}
                     {...passwordRegister}
                     onFocus={() => setFocusedField('password')}
@@ -356,7 +356,7 @@ export default function UserSignup() {
                     type={showConfirmPass ? 'text' : 'password'}
                     autoComplete="new-password"
                     maxLength={PASSWORD_MAX_LENGTH}
-                    placeholder="••••••••••"
+                    placeholder="Re-enter your password"
                     aria-invalid={Boolean(errors.confirmPassword)}
                     {...confirmPasswordRegister}
                     onFocus={() => setFocusedField('confirmPassword')}

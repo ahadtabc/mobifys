@@ -5,6 +5,7 @@ import {
   getAllUsers,
   getUserById,
   toggleBlockUser,
+  toggleVerificationUser,
 } from '../../../controllers/admin/users/userManagementController.js';
 import { protectAdmin, adminOnly } from '../../../middlewares/authMiddleware.js';
 
@@ -18,5 +19,6 @@ router.get('/:id', getUserById);
 
 // --- Update ---
 router.patch('/:id/toggle-block', toggleBlockUser);
+router.patch('/:id/toggle-verification', toggleVerificationUser);
 
 export default router;

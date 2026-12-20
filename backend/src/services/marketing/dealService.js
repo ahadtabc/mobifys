@@ -7,6 +7,7 @@ import Variant from '../../models/Variant.js';
 import ApiError from '../../utils/ApiError.js';
 import HTTP_STATUS from '../../constants/httpStatus.js';
 import { DEAL_MESSAGES } from '../../constants/messages.js';
+import { getOrSetCache, invalidateStorefrontCatalogCache } from '../../utils/memoryCache.js';
 
 const POPULATE_PRODUCT_SELECT =
   'name slug description highlights category regularPrice salePrice discountPercentage images colorImages stock isListed isDeleted';
@@ -138,6 +139,10 @@ export const listAdminDeals = async () => {
 export const createAdminDeal = async (payload) => {
   const validated = await validateDealPayload(payload);
   const created = await DealOfTheDay.create(validated);
+  invalidateStorefrontCatalogCache({
+    scope: 'deals',
+    productIds: validated.product ? [String(validated.product)] : [],
+  });
   return findPopulatedDealById(created._id);
 };
 
@@ -151,6 +156,10 @@ export const updateAdminDeal = async (dealId, payload) => {
   const validated = await validateDealPayload(payload, existing);
   Object.assign(existing, validated);
   await existing.save();
+  invalidateStorefrontCatalogCache({
+    scope: 'deals',
+    productIds: validated.product ? [String(validated.product)] : [],
+  });
 
   return findPopulatedDealById(existing._id);
 };
@@ -162,6 +171,10 @@ export const toggleAdminDealStatus = async (dealId) => {
   }
   deal.isActive = !deal.isActive;
   await deal.save();
+  invalidateStorefrontCatalogCache({
+    scope: 'deals',
+    productIds: deal.product ? [String(deal.product)] : [],
+  });
   return findPopulatedDealById(deal._id);
 };
 
@@ -171,34 +184,39 @@ export const deleteAdminDeal = async (dealId) => {
   if (!deleted) {
     throw new ApiError(HTTP_STATUS.NOT_FOUND, DEAL_MESSAGES.NOT_FOUND);
   }
+  invalidateStorefrontCatalogCache({
+    scope: 'deals',
+    productIds: deleted.product ? [String(deleted.product)] : [],
+  });
   return deleted;
 };
 
 // --- Public Storefront ---
-export const listPublicDeals = async () => {
-  const now = new Date();
-  const deals = await DealOfTheDay.find({
-    isActive: true,
-    endsAt: { $gt: now },
-    $or: [{ startsAt: null }, { startsAt: { $lte: now } }],
-  })
-    .populate({
-      path: 'product',
-      select: POPULATE_PRODUCT_SELECT,
-      populate: { path: 'category', select: 'isListed isBlocked isDeleted' },
+export const listPublicDeals = () =>
+  getOrSetCache('storefront:deals', 30000, async () => {
+    const now = new Date();
+    const deals = await DealOfTheDay.find({
+      isActive: true,
+      endsAt: { $gt: now },
+      $or: [{ startsAt: null }, { startsAt: { $lte: now } }],
     })
-    .populate({ path: 'variantId', select: POPULATE_VARIANT_SELECT })
-    .sort({ sortOrder: 1, createdAt: -1 })
-    .lean();
+      .populate({
+        path: 'product',
+        select: POPULATE_PRODUCT_SELECT,
+        populate: { path: 'category', select: 'isListed isBlocked isDeleted' },
+      })
+      .populate({ path: 'variantId', select: POPULATE_VARIANT_SELECT })
+      .sort({ sortOrder: 1, createdAt: -1 })
+      .lean();
 
-  return deals.filter(
-    (deal) =>
-      deal.product &&
-      !deal.product.isDeleted &&
-      deal.product.isListed &&
-      deal.product.category &&
-      !deal.product.category.isDeleted &&
-      deal.product.category.isListed &&
-      !deal.product.category.isBlocked
-  );
-};
+    return deals.filter(
+      (deal) =>
+        deal.product &&
+        !deal.product.isDeleted &&
+        deal.product.isListed &&
+        deal.product.category &&
+        !deal.product.category.isDeleted &&
+        deal.product.category.isListed &&
+        !deal.product.category.isBlocked
+    );
+  });

@@ -1,14 +1,17 @@
 // Account Address Service: manage user addresses and PIN lookups
 
+import { createRequire } from 'node:module';
 import Address from '../../models/Address.js';
+import User from '../../models/User.js';
 import ApiError from '../../utils/ApiError.js';
 import HTTP_STATUS from '../../constants/httpStatus.js';
 import { ADDRESS_MESSAGES } from '../../constants/messages.js';
 import { INDIAN_STATES } from '../../validators/addressValidator.js';
 
 // --- Constants & Helpers ---
-const POSTAL_PINCODE_API_BASE = 'https://api.postalpincode.in/pincode';
-const POSTAL_LOOKUP_TIMEOUT_MS = 6000;
+const require = createRequire(import.meta.url);
+const { getIndiaPincode } = require('india-pincode');
+const pincodeDataset = getIndiaPincode();
 
 const STATE_ALIASES = {
   'andaman & nicobar islands': 'Andaman and Nicobar Islands',
@@ -18,6 +21,7 @@ const STATE_ALIASES = {
   'daman & diu': 'Dadra and Nagar Haveli and Daman and Diu',
   'daman and diu': 'Dadra and Nagar Haveli and Daman and Diu',
   'dadra & nagar haveli and daman & diu': 'Dadra and Nagar Haveli and Daman and Diu',
+  'the dadra and nagar haveli and daman and diu': 'Dadra and Nagar Haveli and Daman and Diu',
   'jammu & kashmir': 'Jammu and Kashmir',
   'nct of delhi': 'Delhi',
   'new delhi': 'Delhi',
@@ -45,64 +49,72 @@ const normalizePostalCity = (rawCity = '') => {
   return clean;
 };
 
+const titleCase = (value = '') =>
+  String(value)
+    .toLowerCase()
+    .replace(/\b[a-z]/g, (ch) => ch.toUpperCase());
+
 // --- PIN Code Lookup ---
 export const lookupIndianPincode = async (pin) => {
-  let response;
-  try {
-    response = await fetch(`${POSTAL_PINCODE_API_BASE}/${encodeURIComponent(pin)}`, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(POSTAL_LOOKUP_TIMEOUT_MS),
-    });
-  } catch {
-    throw new ApiError(
-      HTTP_STATUS.BAD_GATEWAY,
-      ADDRESS_MESSAGES.PIN_SERVICE_UNAVAILABLE
-    );
-  }
-
-  if (!response.ok) {
-    throw new ApiError(
-      HTTP_STATUS.BAD_GATEWAY,
-      ADDRESS_MESSAGES.PIN_SERVICE_UNREACHABLE
-    );
-  }
-
-  const payload = await response.json().catch(() => null);
-  const entry = Array.isArray(payload) ? payload[0] : null;
-
-  if (!entry || entry.Status !== 'Success' || !Array.isArray(entry.PostOffice) || !entry.PostOffice.length) {
+  const result = pincodeDataset.getByPincode(pin);
+  if (!result.success) {
     throw new ApiError(HTTP_STATUS.NOT_FOUND, ADDRESS_MESSAGES.PIN_RECORDS_NOT_FOUND);
   }
 
-  const primary = entry.PostOffice[0];
-  const city = normalizePostalCity(primary.District || primary.Division || primary.Block || primary.Name || '');
-  const state = normalizePostalState(primary.State || primary.Circle || '');
+  const offices = result.data.data;
+  const primary = offices.find((office) => office.delivery) || offices[0];
+  const city = normalizePostalCity(titleCase(primary.district || primary.area || ''));
+  const state = normalizePostalState(primary.state || primary.circle || '');
 
   return {
     pin,
     city,
-    district: primary.District || '',
+    district: titleCase(primary.district || ''),
     state,
-    area: primary.Name || '',
-    postOffices: entry.PostOffice.slice(0, 8).map((po) => ({
-      name: po.Name || '',
-      district: po.District || '',
-      state: normalizePostalState(po.State || po.Circle || ''),
+    area: primary.area || '',
+    postOffices: offices.slice(0, 8).map((office) => ({
+      name: office.area || '',
+      district: titleCase(office.district || ''),
+      state: normalizePostalState(office.state || office.circle || ''),
     })),
   };
 };
 
 // --- Get Addresses ---
-export const listUserAddresses = (userId) =>
-  Address.find({ userId, status: 'active' })
+export const listUserAddresses = async (userId) => {
+  const addresses = await Address.find({ userId, status: 'active' })
     .sort({ isDefault: -1, createdAt: -1 })
     .lean();
+
+  const missingName = addresses.some((a) => !String(a.recipientName || '').trim());
+  if (!missingName) return addresses;
+
+  const user = await User.findById(userId).select('name').lean();
+  const fallbackName = String(user?.name || '').trim();
+  if (!fallbackName) return addresses;
+
+  const idsToBackfill = addresses
+    .filter((a) => !String(a.recipientName || '').trim())
+    .map((a) => a._id);
+
+  if (idsToBackfill.length > 0) {
+    await Address.updateMany(
+      { _id: { $in: idsToBackfill } },
+      { $set: { recipientName: fallbackName } }
+    );
+  }
+
+  return addresses.map((a) => ({
+    ...a,
+    recipientName: String(a.recipientName || '').trim() || fallbackName,
+  }));
+};
 
 // --- Create Address ---
 export const createUserAddress = async ({
   userId,
   label,
+  recipientName,
   address,
   street,
   city,
@@ -124,6 +136,7 @@ export const createUserAddress = async ({
   return Address.create({
     userId,
     label: label || 'Home',
+    recipientName: recipientName || '',
     address,
     street,
     city,
@@ -136,7 +149,7 @@ export const createUserAddress = async ({
 
 // --- Update Address ---
 export const updateUserAddress = async ({ userId, addressId, payload }) => {
-  const { label, address, street, city, state, pin, phone, isDefault } = payload;
+  const { label, recipientName, address, street, city, state, pin, phone, isDefault } = payload;
   const addr = await Address.findOne({ _id: addressId, userId, status: 'active' });
 
   if (!addr) {
@@ -152,6 +165,7 @@ export const updateUserAddress = async ({ userId, addressId, payload }) => {
   }
 
   if (label !== undefined) addr.label = label;
+  if (recipientName !== undefined) addr.recipientName = recipientName;
   if (address !== undefined) addr.address = address;
   if (street !== undefined) addr.street = street;
   if (city !== undefined) addr.city = city;

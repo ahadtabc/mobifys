@@ -43,7 +43,7 @@
   margin-top: 3px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--primary);
+  color: var(--primary-dark);
 }
 
 .crop-modal-close {
@@ -124,7 +124,7 @@
 
 .crop-control-row input[type='range'] {
   flex: 1;
-  accent-color: var(--primary);
+  accent-color: var(--primary-dark);
 }
 
 .crop-ratio-pills {
@@ -152,9 +152,9 @@
 }
 
 .crop-ratio-btn.active {
-  border-color: var(--primary);
-  background: var(--primary-light);
-  color: var(--primary);
+  border-color: var(--primary-dark);
+  background: #ffffff;
+  color: var(--primary-dark);
 }
 
 .crop-modal-footer {

@@ -1,9 +1,10 @@
 // Hero Showcases: category and unit data for hero carousel
 
+import { R2_PUBLIC_URL } from '@/constants/assets';
+
 // --- Config & Asset Helpers ---
 
-const R2_HERO_BASE_URL =
-  'https://pub-0d44d2d15a5645c597dadf9650ed7c9a.r2.dev/hero';
+const R2_HERO_BASE_URL = `${R2_PUBLIC_URL}/hero`;
 
 const heroAsset = (folder, fileName) => `${R2_HERO_BASE_URL}/${folder}/${fileName}`;
 

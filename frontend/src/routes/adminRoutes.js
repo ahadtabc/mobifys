@@ -13,6 +13,7 @@ const PrivacyPolicyPage = lazy(
   () => import('@/pages/shared/PrivacyPolicyPage')
 );
 const TermsPage = lazy(() => import('@/pages/shared/TermsPage'));
+const NotFoundPage = lazy(() => import('@/pages/shared/NotFoundPage'));
 
 // --- Admin Route Configuration ---
 export const adminRouteConfig = [
@@ -63,6 +64,14 @@ export const adminRouteConfig = [
           {
             path: 'dashboard',
             element: createElement('div', null, 'Dashboard Overview'),
+          },
+          {
+            path: 'referrals',
+            element: createElement('div', null, 'Referrals Overview'),
+          },
+          {
+            path: 'reports',
+            element: createElement('div', null, 'Reports Overview'),
           },
 
           // User Management
@@ -174,12 +183,27 @@ export const adminRouteConfig = [
             ),
           },
 
+          // Return Management
+          {
+            path: 'returns',
+            Component: lazy(
+              () => import('@/pages/admin/orders/ReturnsPage')
+            ),
+          },
+          {
+            path: 'returns/:id',
+            Component: lazy(
+              () => import('@/pages/admin/orders/ReturnDetailsPage')
+            ),
+          },
+
           // Admin Fallback
           {
             path: '*',
-            element: createElement('div', null, 'Module coming soon'),
+            Component: NotFoundPage,
           },
-        }
+        ],
+      },
     ],
   },
 ];

@@ -6,6 +6,17 @@ import ApiError from '../../utils/ApiError.js';
 import HTTP_STATUS from '../../constants/httpStatus.js';
 import { USER_MESSAGES } from '../../constants/messages.js';
 import { revokeAllUserTokens } from '../auth/tokenService.js';
+import { escapeRegex, parsePagination } from '../../utils/queryHelpers.js';
+
+// Legacy accounts may lack emailVerified; derive it from verification-era
+// signals (status was only set to 'active' after OTP/Google verification).
+const deriveEmailVerified = (user) =>
+  user.emailVerified ?? (user.status === 'active' || Boolean(user.googleId));
+
+const withDerivedEmailVerified = (user) => ({
+  ...user,
+  emailVerified: deriveEmailVerified(user),
+});
 
 const USER_SORT_OPTIONS = {
   latest: { createdAt: -1 },
@@ -24,8 +35,7 @@ export const listUsers = async ({
   status = 'all',
   sort = 'latest',
 }) => {
-  const parsedPage = Math.max(1, parseInt(page, 10) || 1);
-  const parsedLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
+  const { page: parsedPage, limit: parsedLimit, skip } = parsePagination(page, limit, 100);
   const cleanSearch = search.trim();
   const cleanStatus = status.toLowerCase();
   const cleanSort = typeof sort === 'string' ? sort.toLowerCase() : 'latest';
@@ -34,7 +44,7 @@ export const listUsers = async ({
   const query = { role: 'user' };
 
   if (cleanSearch) {
-    const escapedSearch = cleanSearch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapedSearch = escapeRegex(cleanSearch);
     query.$or = [
       { name: { $regex: escapedSearch, $options: 'i' } },
       { email: { $regex: escapedSearch, $options: 'i' } },
@@ -48,7 +58,6 @@ export const listUsers = async ({
     query.isBlocked = true;
   }
 
-  const skip = (parsedPage - 1) * parsedLimit;
   const usersQuery = User.find(query)
     .select('-passwordHash')
     .sort(sortOrder)
@@ -71,7 +80,7 @@ export const listUsers = async ({
   const totalPages = Math.ceil(totalUsers / parsedLimit) || 1;
 
   return {
-    users,
+    users: users.map(withDerivedEmailVerified),
     pagination: {
       currentPage: parsedPage,
       totalPages,
@@ -101,7 +110,7 @@ export const getUserDetails = async (userId) => {
     throw new ApiError(HTTP_STATUS.NOT_FOUND, USER_MESSAGES.NOT_FOUND);
   }
 
-  return { user, addresses };
+  return { user: withDerivedEmailVerified(user), addresses };
 };
 
 // --- Block / Unblock User ---
@@ -111,8 +120,18 @@ export const toggleUserBlockStatus = async (userId) => {
     throw new ApiError(HTTP_STATUS.NOT_FOUND, USER_MESSAGES.NOT_FOUND);
   }
 
+  // Backfill legacy accounts, then preserve verification state across
+  // block/unblock (unblocking must not mark unverified accounts verified).
+  if (user.emailVerified === undefined || user.emailVerified === null) {
+    user.emailVerified = deriveEmailVerified(user);
+  }
+
   user.isBlocked = !user.isBlocked;
-  user.status = user.isBlocked ? 'blocked' : 'active';
+  user.status = user.isBlocked
+    ? 'blocked'
+    : user.emailVerified
+      ? 'active'
+      : 'unverified';
   await user.save();
 
   if (user.isBlocked) {
@@ -124,5 +143,40 @@ export const toggleUserBlockStatus = async (userId) => {
     name: user.name,
     isBlocked: user.isBlocked,
     status: user.status,
+    emailVerified: user.emailVerified,
+  };
+};
+
+// --- Toggle Verification (admin manual override) ---
+export const toggleUserVerificationStatus = async (userId) => {
+  const user = await User.findOne({ _id: userId, role: 'user' });
+  if (!user) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, USER_MESSAGES.NOT_FOUND);
+  }
+
+  if (user.emailVerified === undefined || user.emailVerified === null) {
+    user.emailVerified = deriveEmailVerified(user);
+  }
+
+  user.emailVerified = !user.emailVerified;
+  user.status = user.isBlocked
+    ? 'blocked'
+    : user.emailVerified
+      ? 'active'
+      : 'unverified';
+  await user.save();
+
+  // Unverifying an account ends its sessions (login already requires a
+  // verified email, so existing tokens must not survive the change).
+  if (!user.emailVerified) {
+    await revokeAllUserTokens(user._id, 'user');
+  }
+
+  return {
+    _id: user._id,
+    name: user.name,
+    isBlocked: user.isBlocked,
+    status: user.status,
+    emailVerified: user.emailVerified,
   };
 };

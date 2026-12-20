@@ -3,72 +3,123 @@
 import crypto from 'crypto';
 import Address from '../../models/Address.js';
 import Cart from '../../models/Cart.js';
+import Coupon from '../../models/Coupon.js';
 import Order from '../../models/Order.js';
-import Product from '../../models/Product.js';
 import User from '../../models/User.js';
-import Variant from '../../models/Variant.js';
 import ApiError from '../../utils/ApiError.js';
 import HTTP_STATUS from '../../constants/httpStatus.js';
 import { ORDER_MESSAGES } from '../../constants/messages.js';
 import { validateObjectId } from '../../validators/authValidator.js';
 import { getUserCart, validateCartForCheckout } from './cartService.js';
+import {
+  buildPaginationMeta,
+  buildSearchRegex,
+  parsePagination,
+} from '../../utils/queryHelpers.js';
+import { invalidateStorefrontCatalogCache } from '../../utils/memoryCache.js';
+import { deductStockForCartItems, restoreStockForOrderItems } from './orderStockService.js';
 
+export { deductStockForCartItems, restoreStockForOrderItems } from './orderStockService.js';
+import { runInTransaction } from '../../utils/transaction.js';
+
+const CANCELLABLE_STATUSES = new Set([
+  'Pending',
+  'Placed',
+  'Confirmed',
+  'Packed',
+  'Shipped',
+]);
+
+// --- Order & Stock Block Helpers ---
 const generateOrderNumber = () => {
   const stamp = Date.now().toString(36).toUpperCase();
   const suffix = crypto.randomBytes(2).toString('hex').toUpperCase();
   return `MOB-${stamp}-${suffix}`;
 };
 
-const rollbackStockDecrements = async (decremented = []) => {
-  for (const entry of decremented) {
-    if (entry.type === 'variant') {
-      await Variant.updateOne(
-        { _id: entry.variantId },
-        { $inc: { stock: entry.quantity } }
-      ).catch(() => {});
-      if (entry.syncProductStock) {
-        await Product.updateOne(
-          { _id: entry.productId },
-          { $inc: { stock: entry.quantity } }
-        ).catch(() => {});
-      }
+const buildOrderItemsFromCart = (cartItems = []) =>
+  cartItems.map((item) => ({
+    product: item.product._id,
+    variantId: item.variantId || null,
+    name: item.product.name,
+    sku: item.product.sku || '',
+    image: item.product.images?.[0] || '',
+    selectedColor: item.selectedColor || '',
+    selectedTier: item.selectedTier || '',
+    quantity: item.quantity,
+    regularPrice: item.product.regularPrice,
+    salePrice: item.product.salePrice,
+    lineTotal: item.lineSale,
+    status: 'Active',
+  }));
+
+const buildShippingSnapshot = (address, user) => ({
+  label: address.label || 'Home',
+  recipientName: address.recipientName || user?.name || '',
+  phone: address.phone,
+  address: address.address,
+  street: address.street || '',
+  city: address.city,
+  state: address.state || '',
+  pin: address.pin,
+});
+
+const buildUserOrderFilter = ({ userId, status = '', search = '' }) => {
+  const andConditions = [{ user: userId }];
+
+  const cleanStatus = String(status || '').trim();
+  if (cleanStatus && cleanStatus !== 'All') {
+    if (cleanStatus === 'Returned') {
+      andConditions.push({
+        $or: [
+          { status: 'Returned' },
+          { returnStatus: { $in: ['Requested', 'Approved', 'Rejected', 'Completed'] } },
+          {
+            'items.status': {
+              $in: ['Return Requested', 'Return Approved', 'Return Rejected', 'Returned'],
+            },
+          },
+        ],
+      });
     } else {
-      await Product.updateOne(
-        { _id: entry.productId },
-        { $inc: { stock: entry.quantity } }
-      ).catch(() => {});
+      andConditions.push({ status: cleanStatus });
     }
   }
+
+  const searchRegex = buildSearchRegex(search);
+  if (searchRegex) {
+    andConditions.push({
+      $or: [
+        { orderNumber: searchRegex },
+        { 'items.name': searchRegex },
+        { 'shippingAddress.city': searchRegex },
+      ],
+    });
+  }
+
+  return andConditions.length === 1 ? andConditions[0] : { $and: andConditions };
 };
 
-const escapeRegex = (str) => String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export const recalculateOrderTotalsAfterItemCancel = (order, remainingActive = []) => {
+  const subtotalMrp = remainingActive.reduce(
+    (sum, item) => sum + (Number(item.regularPrice) || 0) * item.quantity,
+    0
+  );
+  const subtotalSale = remainingActive.reduce(
+    (sum, item) => sum + (Number(item.lineTotal) || 0),
+    0
+  );
+  const totalDiscount = Math.max(0, subtotalMrp - subtotalSale);
+  const couponDiscount = Math.min(Number(order.couponDiscount) || 0, subtotalSale);
 
-const CANCELLABLE_STATUSES = new Set(['Pending', 'Placed', 'Confirmed']);
-
-export const restoreStockForOrderItems = async (items = []) => {
-  for (const item of items) {
-    const qty = Number(item.quantity) || 0;
-    if (qty <= 0) continue;
-
-    if (item.variantId) {
-      const updatedVariant = await Variant.findOneAndUpdate(
-        { _id: item.variantId },
-        { $inc: { stock: qty } },
-        { returnDocument: 'after' }
-      );
-      if (updatedVariant?.isFeatured) {
-        await Product.updateOne(
-          { _id: item.product },
-          { $set: { stock: updatedVariant.stock } }
-        );
-      }
-    } else {
-      await Product.updateOne(
-        { _id: item.product },
-        { $inc: { stock: qty } }
-      );
-    }
-  }
+  order.subtotalMrp = subtotalMrp;
+  order.subtotalSale = subtotalSale;
+  order.totalDiscount = totalDiscount;
+  order.couponDiscount = couponDiscount;
+  order.finalTotal = Math.max(
+    0,
+    subtotalSale - couponDiscount + (order.taxAmount || 0) + (order.shippingFee || 0)
+  );
 };
 
 // --- Place Order ---
@@ -104,130 +155,77 @@ export const placeUserOrder = async ({
     finalTotal,
   } = verified;
 
-  const orderItems = cart.items.map((item) => ({
-    product: item.product._id,
-    variantId: item.variantId || null,
-    name: item.product.name,
-    sku: item.product.sku || '',
-    image: item.product.images?.[0] || '',
-    selectedColor: item.selectedColor || '',
-    selectedTier: item.selectedTier || '',
-    quantity: item.quantity,
-    regularPrice: item.product.regularPrice,
-    salePrice: item.product.salePrice,
-    lineTotal: item.lineSale,
-    status: 'Active',
-  }));
+  const orderItems = buildOrderItemsFromCart(cart.items);
+  const orderNumber = generateOrderNumber();
 
-  let order;
-  try {
-    order = await Order.create({
-      orderNumber: generateOrderNumber(),
-      user: userId,
-      items: orderItems,
-      shippingAddress: {
-        label: address.label || 'Home',
-        recipientName: user?.name || '',
-        phone: address.phone,
-        address: address.address,
-        street: address.street || '',
-        city: address.city,
-        state: address.state || '',
-        pin: address.pin,
-      },
-      coupon: coupon
-        ? {
-            code: coupon.code,
-            title: coupon.title || '',
-            discountAmount: couponDiscount,
-          }
-        : { code: '', title: '', discountAmount: 0 },
-      subtotalMrp: cart.subtotalMrp,
-      subtotalSale: cart.subtotalSale,
-      totalDiscount: cart.totalDiscount,
-      couponDiscount,
-      taxAmount,
-      shippingFee,
-      finalTotal,
-      paymentMethod: normalizedMethod,
-      paymentStatus: 'Pending',
-      status: 'Pending',
-    });
-  } catch (err) {
-    throw err;
-  }
+  const orderDoc = {
+    orderNumber,
+    orderId: orderNumber,
+    user: userId,
+    items: orderItems,
+    shippingAddress: buildShippingSnapshot(address, user),
+    coupon: coupon
+      ? {
+          code: coupon.code,
+          title: coupon.title || '',
+          discountAmount: couponDiscount,
+        }
+      : { code: '', title: '', discountAmount: 0 },
+    subtotalMrp: cart.subtotalMrp,
+    subtotalSale: cart.subtotalSale,
+    totalDiscount: cart.totalDiscount,
+    couponDiscount,
+    taxAmount,
+    shippingFee,
+    finalTotal,
+    paymentMethod: normalizedMethod,
+    paymentStatus: 'Pending',
+    status: 'Pending',
+  };
 
-  // Deduct stock only after the order document is successfully created.
-  const decremented = [];
-  try {
-    for (const item of cart.items) {
-      if (item.variantId) {
-        const updatedVariant = await Variant.findOneAndUpdate(
-          {
-            _id: item.variantId,
-            isDeleted: false,
-            stock: { $gte: item.quantity },
-          },
-          { $inc: { stock: -item.quantity } },
-          { returnDocument: 'after' }
+  // Order + stock deduction + coupon usage + cart clear commit atomically
+  // where transactions are supported; on standalone Mongo the catch block
+  // below applies the previous manual compensation.
+  const order = await runInTransaction(async (session) => {
+    const options = session ? { session } : undefined;
+    let createdOrder = null;
+    let couponCounted = false;
+    try {
+      [createdOrder] = await Order.create([orderDoc], options);
+
+      if (coupon?._id) {
+        await Coupon.updateOne(
+          { _id: coupon._id },
+          { $inc: { usageCount: 1 } },
+          options
         );
-
-        if (!updatedVariant) {
-          throw new ApiError(
-            HTTP_STATUS.CONFLICT,
-            ORDER_MESSAGES.insufficientStock(item.product.name)
-          );
-        }
-
-        let syncProductStock = false;
-        if (updatedVariant.isFeatured) {
-          await Product.updateOne(
-            { _id: item.product._id },
-            { $set: { stock: updatedVariant.stock } }
-          );
-          syncProductStock = true;
-        }
-
-        decremented.push({
-          type: 'variant',
-          variantId: item.variantId,
-          productId: item.product._id,
-          quantity: item.quantity,
-          syncProductStock,
-        });
-      } else {
-        const updatedProduct = await Product.findOneAndUpdate(
-          {
-            _id: item.product._id,
-            isDeleted: false,
-            isListed: true,
-            stock: { $gte: item.quantity },
-          },
-          { $inc: { stock: -item.quantity } },
-          { returnDocument: 'after' }
-        );
-
-        if (!updatedProduct) {
-          throw new ApiError(
-            HTTP_STATUS.CONFLICT,
-            ORDER_MESSAGES.insufficientStock(item.product.name)
-          );
-        }
-
-        decremented.push({
-          type: 'product',
-          productId: item.product._id,
-          quantity: item.quantity,
-        });
+        couponCounted = true;
       }
-    }
-  } catch (err) {
-    await rollbackStockDecrements(decremented);
-    await Order.deleteOne({ _id: order._id }).catch(() => {});
-    throw err;
-  }
 
-  await Cart.updateOne({ userId }, { $set: { items: [] } });
+      await deductStockForCartItems(cart.items, session);
+      await Cart.updateOne({ userId }, { $set: { items: [] } }, options);
+      return createdOrder;
+    } catch (err) {
+      if (!session) {
+        if (createdOrder) {
+          await Order.deleteOne({ _id: createdOrder._id }).catch(() => {});
+        }
+        if (couponCounted && coupon?._id) {
+          await Coupon.updateOne(
+            { _id: coupon._id },
+            { $inc: { usageCount: -1 } }
+          ).catch(() => {});
+        }
+      }
+      throw err;
+    }
+  });
+
+  invalidateStorefrontCatalogCache({
+    scope: 'order',
+    productIds: cart.items.map((item) => String(item.product._id)),
+  });
+
   const emptyCart = await getUserCart(userId);
 
   return {
@@ -244,26 +242,8 @@ export const listUserOrders = async ({
   page = 1,
   limit = 10,
 }) => {
-  const filter = { user: userId };
-
-  const cleanStatus = String(status || '').trim();
-  if (cleanStatus && cleanStatus !== 'All') {
-    filter.status = cleanStatus;
-  }
-
-  const cleanSearch = String(search || '').trim();
-  if (cleanSearch) {
-    const regex = new RegExp(escapeRegex(cleanSearch), 'i');
-    filter.$or = [
-      { orderNumber: regex },
-      { 'items.name': regex },
-      { 'shippingAddress.city': regex },
-    ];
-  }
-
-  const currentPage = Math.max(1, parseInt(page, 10) || 1);
-  const perPage = Math.min(50, Math.max(1, parseInt(limit, 10) || 10));
-  const skip = (currentPage - 1) * perPage;
+  const filter = buildUserOrderFilter({ userId, status, search });
+  const { page: currentPage, limit: perPage, skip } = parsePagination(page, limit, 50);
 
   const [orders, total] = await Promise.all([
     Order.find(filter)
@@ -276,12 +256,7 @@ export const listUserOrders = async ({
 
   return {
     orders,
-    pagination: {
-      total,
-      page: currentPage,
-      limit: perPage,
-      totalPages: Math.max(1, Math.ceil(total / perPage)),
-    },
+    pagination: buildPaginationMeta(total, currentPage, perPage),
   };
 };
 
@@ -307,9 +282,16 @@ export const cancelUserOrder = async ({ userId, orderId, reason = '' }) => {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.CANNOT_CANCEL);
   }
 
+  const activeItems = order.items.filter((item) => item.status !== 'Cancelled');
+  const hasNonCancellableActiveItem = activeItems.some(
+    (item) => item.fulfillmentStatus && !CANCELLABLE_STATUSES.has(item.fulfillmentStatus)
+  );
+  if (hasNonCancellableActiveItem) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.CANNOT_CANCEL);
+  }
+
   const cleanReason = String(reason || '').trim();
   const now = new Date();
-  const activeItems = order.items.filter((item) => item.status !== 'Cancelled');
 
   await restoreStockForOrderItems(activeItems);
 
@@ -357,6 +339,10 @@ export const cancelUserOrderItem = async ({
   if (targetItem.status === 'Cancelled') {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.ITEM_ALREADY_CANCELLED);
   }
+  const effectiveItemStatus = targetItem.fulfillmentStatus || order.status;
+  if (!CANCELLABLE_STATUSES.has(effectiveItemStatus)) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.CANNOT_CANCEL);
+  }
 
   const cleanReason = String(reason || '').trim();
   const now = new Date();
@@ -373,53 +359,117 @@ export const cancelUserOrderItem = async ({
     order.cancellationReason = cleanReason;
     order.cancelledAt = now;
   } else {
-    const subtotalMrp = remainingActive.reduce(
-      (sum, item) => sum + (Number(item.regularPrice) || 0) * item.quantity,
-      0
-    );
-    const subtotalSale = remainingActive.reduce(
-      (sum, item) => sum + (Number(item.lineTotal) || 0),
-      0
-    );
-    const totalDiscount = Math.max(0, subtotalMrp - subtotalSale);
-    const couponDiscount = Math.min(Number(order.couponDiscount) || 0, subtotalSale);
-
-    order.subtotalMrp = subtotalMrp;
-    order.subtotalSale = subtotalSale;
-    order.totalDiscount = totalDiscount;
-    order.couponDiscount = couponDiscount;
-    order.finalTotal = Math.max(
-      0,
-      subtotalSale - couponDiscount + (order.taxAmount || 0) + (order.shippingFee || 0)
-    );
+    recalculateOrderTotalsAfterItemCancel(order, remainingActive);
   }
 
   await order.save();
   return order.toObject();
 };
 
-// --- Return Delivered Order ---
-export const returnUserOrder = async ({ userId, orderId, reason = '' }) => {
-  validateObjectId(orderId, 'Order');
-  const cleanReason = String(reason || '').trim();
+const RETURN_WINDOW_DAYS = 7;
+
+const validateReturnSubmission = (order, reason = '', item = null) => {
+  const cleanReason = String(reason || '').trim().replace(/\s+/g, ' ');
   if (!cleanReason) {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.RETURN_REASON_REQUIRED);
   }
+  if (cleanReason.length < 5) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.RETURN_REASON_TOO_SHORT);
+  }
+  if (cleanReason.length > 500) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.RETURN_REASON_TOO_LONG);
+  }
+  const effectiveStatus = item?.fulfillmentStatus || order.status;
+  if (effectiveStatus !== 'Delivered') {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.RETURN_ONLY_DELIVERED);
+  }
+
+  const deliveredAtRef = order.deliveredAt || order.updatedAt || order.createdAt;
+  if (deliveredAtRef) {
+    const windowMs = RETURN_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+    if (Date.now() - new Date(deliveredAtRef).getTime() > windowMs) {
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.RETURN_WINDOW_EXPIRED);
+    }
+  }
+
+  return cleanReason;
+};
+
+// --- Return Delivered Order (All Active Items) ---
+export const returnUserOrder = async ({ userId, orderId, reason = '' }) => {
+  validateObjectId(orderId, 'Order');
 
   const order = await Order.findOne({ _id: orderId, user: userId });
   if (!order) {
     throw new ApiError(HTTP_STATUS.NOT_FOUND, ORDER_MESSAGES.NOT_FOUND);
   }
-  if (order.status === 'Returned') {
+  if (order.status === 'Returned' || ['Requested', 'Approved', 'Completed'].includes(order.returnStatus)) {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.RETURN_ALREADY_REQUESTED);
   }
-  if (order.status !== 'Delivered') {
-    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.RETURN_ONLY_DELIVERED);
+
+  const cleanReason = validateReturnSubmission(order, reason);
+
+  const activeItems = order.items.filter((item) => item.status === 'Active');
+  if (activeItems.length === 0) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.RETURN_ALREADY_REQUESTED);
   }
 
-  order.status = 'Returned';
+  const now = new Date();
+  activeItems.forEach((item) => {
+    item.status = 'Return Requested';
+    item.returnReason = cleanReason;
+    item.returnRequestedAt = now;
+  });
+
+  order.returnStatus = 'Requested';
   order.returnReason = cleanReason;
-  order.returnedAt = new Date();
+  order.returnRequestedAt = now;
+  await order.save();
+
+  return order.toObject();
+};
+
+// --- Return Specific Delivered Order Item ---
+export const returnUserOrderItem = async ({
+  userId,
+  orderId,
+  itemId,
+  reason = '',
+}) => {
+  validateObjectId(orderId, 'Order');
+
+  const order = await Order.findOne({ _id: orderId, user: userId });
+  if (!order) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, ORDER_MESSAGES.NOT_FOUND);
+  }
+
+  const targetItem = order.items.find(
+    (item) =>
+      String(item._id) === String(itemId) ||
+      String(item.product) === String(itemId)
+  );
+  if (!targetItem) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, ORDER_MESSAGES.ITEM_NOT_FOUND);
+  }
+  if (['Return Requested', 'Return Approved', 'Returned'].includes(targetItem.status)) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.ITEM_RETURN_ALREADY_REQUESTED);
+  }
+  if (targetItem.status !== 'Active') {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.ITEM_NOT_RETURNABLE);
+  }
+
+  const cleanReason = validateReturnSubmission(order, reason, targetItem);
+
+  const now = new Date();
+  targetItem.status = 'Return Requested';
+  targetItem.returnReason = cleanReason;
+  targetItem.returnRequestedAt = now;
+
+  order.returnStatus = 'Requested';
+  if (!order.returnReason) {
+    order.returnReason = cleanReason;
+  }
+  order.returnRequestedAt = order.returnRequestedAt || now;
   await order.save();
 
   return order.toObject();

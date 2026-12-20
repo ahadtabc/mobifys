@@ -9,7 +9,7 @@ import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import { setAdmin } from '@/redux/slices/authSlice';
 import OrbitLoader from '@/components/common/OrbitLoader';
-import mobifysLogo from '@/assets/mobifys-logo.png';
+import MobifysLogo from '@/components/common/MobifysLogo';
 import { EMAIL_MAX_LENGTH, emailRules, toastFirstFormError } from '@/utils/formValidation';
 import './adminAuth.css';
 
@@ -57,10 +57,10 @@ export default function AdminLogin() {
       {/* Header */}
       <header className="admin-auth-header">
         <div className="admin-brand-icon">
-          <img src={mobifysLogo} alt="Mobifys" />
+          <MobifysLogo title="Mobifys" />
         </div>
         <span className="admin-brand-title">
-          mobifys<span style={{ color: '#ff5521' }}>.</span>
+          mobifys<span style={{ color: '#ff5722' }}>.</span>
         </span>
         <span className="admin-brand-subtitle">ADMIN CONSOLE</span>
       </header>
@@ -86,7 +86,7 @@ export default function AdminLogin() {
                   id="admin-login-email"
                   type="email"
                   maxLength={EMAIL_MAX_LENGTH}
-                  placeholder="admin@mobifys.in"
+                  placeholder="Enter admin email"
                   aria-invalid={Boolean(errors.email)}
                   {...register('email', emailRules('Work email address is required'))}
                 />
@@ -106,7 +106,7 @@ export default function AdminLogin() {
                 <input
                   id="admin-login-password"
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="••••••••••••"
+                  placeholder="Enter your password"
                   aria-invalid={Boolean(errors.password)}
                   {...register('password', { required: 'Password is required' })}
                 />
@@ -147,7 +147,7 @@ export default function AdminLogin() {
             <span aria-hidden="true">•</span>
             <Link to="/admin/terms">Terms of Service</Link>
           </div>
-          <div>© 2026 mobifys. All rights reserved.</div>
+          <div>© 2027 mobifys. All rights reserved.</div>
         </footer>
       </main>
     </div>

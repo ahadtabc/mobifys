@@ -1,23 +1,19 @@
 // Product Listing Page: display filterable robotics catalog with URL-synced pagination
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import {
-  ChevronRight,
-  ChevronDown,
-  SlidersHorizontal,
-  X,
-  Check,
-  ChevronLeft,
-  PackageSearch,
-} from 'lucide-react';
+import { ChevronRight, X } from 'lucide-react';
 import toast from 'react-hot-toast';
-import axiosInstance from '@/api/axiosInstance';
+import { readCachedApi, swrGet } from '@/utils/apiCache';
+import { useLiveCatalogRefresh } from '@/hooks/useLiveCatalogRefresh';
 import MobifysSelect from '@/components/common/MobifysSelect';
+import OrbitLoader from '@/components/common/OrbitLoader';
 import ProductCard from '@/components/user/catalog/ProductCard';
+import CatalogFilterSidebar from './components/CatalogFilterSidebar';
+import CatalogEmptyState from './components/CatalogEmptyState';
+import CatalogPaginationBar from './components/CatalogPaginationBar';
 import './ProductListingPage.css';
 
-// --- Constants & Helpers ---
 const SORT_OPTIONS = [
   { value: 'featured', label: 'Featured Allocations' },
   { value: 'price_asc', label: 'Price: Low to High' },
@@ -29,43 +25,36 @@ const SORT_OPTIONS = [
 
 const CATALOG_PAGE_LIMIT = 12;
 
-const PRICE_PRESETS = [
-  { label: 'Under ₹50k', min: '', max: '50000' },
-  { label: '₹50k–₹2L', min: '50000', max: '200000' },
-  { label: '₹2L+', min: '200000', max: '' },
-];
-
 const buildPaginationItems = (currentPage, totalPages) => {
   if (totalPages <= 7) {
     return Array.from({ length: totalPages }, (_, index) => index + 1);
   }
-
   const pages = [1];
   const start = Math.max(2, currentPage - 1);
   const end = Math.min(totalPages - 1, currentPage + 1);
 
   if (start > 2) pages.push('ellipsis-left');
-  for (let num = start; num <= end; num += 1) {
-    pages.push(num);
-  }
+  for (let num = start; num <= end; num += 1) pages.push(num);
   if (end < totalPages - 1) pages.push('ellipsis-right');
   pages.push(totalPages);
-
   return pages;
 };
 
 export default function ProductListingPage() {
-  // --- State ---
   const [searchParams, setSearchParams] = useSearchParams();
-
-  const [products, setProducts] = useState([]);
-  const [filterMeta, setFilterMeta] = useState({
-    categories: [],
-    brands: [],
-    priceRange: { min: 0, max: 1500000 },
+  const [productsState, setProductsState] = useState([]);
+  const [filterMeta, setFilterMeta] = useState(() => {
+    const cached = readCachedApi('/products/filters');
+    return {
+      categories: cached?.categories || [],
+      brands: cached?.brands || [],
+      priceRange: cached?.priceRange || { min: 0, max: 1500000 },
+    };
   });
-  const [filtersLoaded, setFiltersLoaded] = useState(false);
-  const [pagination, setPagination] = useState({
+  const [filtersLoaded, setFiltersLoaded] = useState(
+    () => Boolean(readCachedApi('/products/filters'))
+  );
+  const [paginationState, setPaginationState] = useState({
     currentPage: 1,
     totalPages: 1,
     totalProducts: 0,
@@ -89,8 +78,44 @@ export default function ProductListingPage() {
   const sortBy = searchParams.get('sort') || 'featured';
   const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
 
+  const queryRequestParams = useMemo(
+    () => ({
+      search: searchQuery || undefined,
+      category: selectedCategoryParam || undefined,
+      brand: selectedBrandParam || undefined,
+      tier: selectedTier || undefined,
+      minPrice: minPriceParam || undefined,
+      maxPrice: maxPriceParam || undefined,
+      sort: sortBy,
+      page,
+      limit: CATALOG_PAGE_LIMIT,
+    }),
+    [
+      searchQuery,
+      selectedCategoryParam,
+      selectedBrandParam,
+      selectedTier,
+      minPriceParam,
+      maxPriceParam,
+      sortBy,
+      page,
+    ]
+  );
+
   const currentQueryKey = `${searchQuery}|${selectedCategoryParam}|${selectedBrandParam}|${selectedTier}|${minPriceParam}|${maxPriceParam}|${sortBy}|${page}`;
-  const loading = loadedQueryKey !== currentQueryKey;
+  const isCurrentQueryInState = loadedQueryKey === currentQueryKey;
+  const cachedQueryData = useMemo(
+    () => (isCurrentQueryInState ? null : readCachedApi('/products', { params: queryRequestParams })),
+    [isCurrentQueryInState, queryRequestParams]
+  );
+
+  const products = isCurrentQueryInState
+    ? productsState
+    : cachedQueryData?.products || [];
+  const pagination = isCurrentQueryInState
+    ? paginationState
+    : cachedQueryData?.pagination || paginationState;
+  const loading = !isCurrentQueryInState && !cachedQueryData;
 
   const selectedCategories = useMemo(
     () => selectedCategoryParam.split(',').filter(Boolean),
@@ -110,140 +135,135 @@ export default function ProductListingPage() {
     setMaxPriceInput(maxPriceParam);
   }
 
-  // --- Effects ---
+  const isMountedRef = useRef(true);
+
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    let active = true;
-    axiosInstance
-      .get('/products/filters')
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const loadFilters = useCallback((force = false) => {
+    swrGet('/products/filters', undefined, {
+      ttlMs: 60000,
+      force,
+      onRevalidate: (freshData) => {
+        if (!isMountedRef.current) return;
+        setFilterMeta({
+          categories: freshData.categories || [],
+          brands: freshData.brands || [],
+          priceRange: freshData.priceRange || { min: 0, max: 1500000 },
+        });
+      },
+    })
       .then(({ data }) => {
-        if (!active) return;
+        if (!isMountedRef.current) return;
         setFilterMeta({
           categories: data.categories || [],
           brands: data.brands || [],
           priceRange: data.priceRange || { min: 0, max: 1500000 },
         });
       })
-      .catch(() => {})
+      .catch(() => {
+        if (isMountedRef.current) toast.error('Failed to load filters');
+      })
       .finally(() => {
-        if (active) setFiltersLoaded(true);
+        if (isMountedRef.current) setFiltersLoaded(true);
       });
-
-    return () => {
-      active = false;
-    };
   }, []);
 
-  useEffect(() => {
-    let active = true;
-
-    axiosInstance
-      .get('/products', {
-        params: {
-          search: searchQuery || undefined,
-          category: selectedCategoryParam || undefined,
-          brand: selectedBrandParam || undefined,
-          tier: selectedTier || undefined,
-          minPrice: minPriceParam || undefined,
-          maxPrice: maxPriceParam || undefined,
-          sort: sortBy,
-          page,
-          limit: CATALOG_PAGE_LIMIT,
-        },
-      })
-      .then(({ data }) => {
-        if (!active) return;
-        setProducts(data.products || []);
-        setPagination(data.pagination);
-      })
-      .catch((err) => {
-        if (active) {
-          toast.error(err.response?.data?.message || 'Failed to load products');
+  const loadProducts = useCallback(
+    (force = false) => {
+      swrGet(
+        '/products',
+        { params: queryRequestParams },
+        {
+          ttlMs: 25000,
+          force,
+          onRevalidate: (freshData) => {
+            if (!isMountedRef.current) return;
+            setProductsState(freshData.products || []);
+            setPaginationState(freshData.pagination);
+            setLoadedQueryKey(currentQueryKey);
+          },
         }
-      })
-      .finally(() => {
-        if (active) setLoadedQueryKey(currentQueryKey);
-      });
+      )
+        .then(({ data }) => {
+          if (!isMountedRef.current) return;
+          setProductsState(data.products || []);
+          setPaginationState(data.pagination);
+        })
+        .catch((err) => {
+          if (isMountedRef.current && !force) {
+            toast.error(err.response?.data?.message || 'Failed to load products');
+          }
+        })
+        .finally(() => {
+          if (isMountedRef.current) setLoadedQueryKey(currentQueryKey);
+        });
+    },
+    [queryRequestParams, currentQueryKey]
+  );
 
-    return () => {
-      active = false;
-    };
-  }, [
-    searchQuery,
-    selectedCategoryParam,
-    selectedBrandParam,
-    selectedTier,
-    minPriceParam,
-    maxPriceParam,
-    sortBy,
-    page,
-    currentQueryKey,
-  ]);
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    loadFilters(false);
+  }, [loadFilters]);
 
-  // --- Handlers ---
+  useEffect(() => {
+    loadProducts(false);
+  }, [loadProducts]);
+
+  useLiveCatalogRefresh(() => {
+    loadProducts(true);
+    loadFilters(true);
+  });
+
+  // --- Query Param Handlers ---
   const updateParams = (updates, resetPage = true) => {
     const next = new URLSearchParams(searchParams);
     Object.entries(updates).forEach(([key, val]) => {
-      if (val === undefined || val === null || val === '') {
-        next.delete(key);
-      } else {
-        next.set(key, String(val));
-      }
+      if (val === undefined || val === null || val === '') next.delete(key);
+      else next.set(key, String(val));
     });
-    if (resetPage) {
-      next.delete('page');
-    }
+    if (resetPage) next.delete('page');
     setSearchParams(next);
   };
 
   const toggleCategorySlug = (slug) => {
-    const exists = selectedCategories.includes(slug);
-    const updated = exists
+    const updated = selectedCategories.includes(slug)
       ? selectedCategories.filter((s) => s !== slug)
       : [...selectedCategories, slug];
     updateParams({ category: updated.join(',') });
   };
 
   const toggleBrandName = (brandName) => {
-    const exists = selectedBrands.includes(brandName);
-    const updated = exists
+    const updated = selectedBrands.includes(brandName)
       ? selectedBrands.filter((b) => b !== brandName)
       : [...selectedBrands, brandName];
     updateParams({ brand: updated.join(',') });
   };
 
-  const handleClearSearchQuery = () => {
-    updateParams({ search: '' });
-  };
-
   const applyPriceFilter = () => {
-    updateParams({
-      minPrice: minPriceInput.trim(),
-      maxPrice: maxPriceInput.trim(),
-    });
+    updateParams({ minPrice: minPriceInput.trim(), maxPrice: maxPriceInput.trim() });
   };
 
   const handlePricePresetClick = (preset) => {
-    const isAlreadyActive =
-      minPriceParam === preset.min && maxPriceParam === preset.max;
-
+    const isAlreadyActive = minPriceParam === preset.min && maxPriceParam === preset.max;
     if (isAlreadyActive) {
       setMinPriceInput('');
       setMaxPriceInput('');
       updateParams({ minPrice: '', maxPrice: '' });
       return;
     }
-
     setMinPriceInput(preset.min);
     setMaxPriceInput(preset.max);
     updateParams({ minPrice: preset.min, maxPrice: preset.max });
   };
 
   const toggleFilterSection = (sectionKey) => {
-    setOpenSections((prev) => ({
-      ...prev,
-      [sectionKey]: !prev[sectionKey],
-    }));
+    setOpenSections((prev) => ({ ...prev, [sectionKey]: !prev[sectionKey] }));
   };
 
   const handleClearAllFilters = () => {
@@ -252,7 +272,6 @@ export default function ProductListingPage() {
     setSearchParams(searchQuery ? { search: searchQuery } : {});
   };
 
-  // --- Derived Data ---
   const matchedSingleCategory =
     selectedCategories.length === 1
       ? filterMeta.categories.find((c) => c.slug === selectedCategories[0]) || null
@@ -261,9 +280,7 @@ export default function ProductListingPage() {
   const hasUnknownCategory =
     filtersLoaded &&
     selectedCategories.length > 0 &&
-    selectedCategories.some(
-      (slug) => !filterMeta.categories.some((c) => c.slug === slug)
-    );
+    selectedCategories.some((slug) => !filterMeta.categories.some((c) => c.slug === slug));
 
   const handleClearSearchAndSecondaryFilters = () => {
     setMinPriceInput('');
@@ -317,7 +334,6 @@ export default function ProductListingPage() {
   const hasSecondaryFilters = Boolean(
     selectedBrands.length || selectedTier || minPriceParam || maxPriceParam
   );
-
   const hasActiveFilters = Boolean(selectedCategories.length || hasSecondaryFilters);
 
   const activeFilterChips = [
@@ -339,9 +355,7 @@ export default function ProductListingPage() {
           {
             key: 'price',
             label: `₹${minPriceParam ? Number(minPriceParam).toLocaleString('en-IN') : '0'} – ${
-              maxPriceParam
-                ? `₹${Number(maxPriceParam).toLocaleString('en-IN')}`
-                : 'Max'
+              maxPriceParam ? `₹${Number(maxPriceParam).toLocaleString('en-IN')}` : 'Max'
             }`,
             onRemove: () => {
               setMinPriceInput('');
@@ -362,20 +376,19 @@ export default function ProductListingPage() {
       : []),
   ];
 
-  const activeFilterCount = activeFilterChips.length;
-
   const paginationItems = useMemo(
     () => buildPaginationItems(page, pagination.totalPages || 1),
     [page, pagination.totalPages]
   );
 
-  const showingFrom = pagination.showingFrom ?? (products.length ? (page - 1) * CATALOG_PAGE_LIMIT + 1 : 0);
-  const showingTo = pagination.showingTo ?? (products.length ? (page - 1) * CATALOG_PAGE_LIMIT + products.length : 0);
+  const showingFrom =
+    pagination.showingFrom ?? (products.length ? (page - 1) * CATALOG_PAGE_LIMIT + 1 : 0);
+  const showingTo =
+    pagination.showingTo ??
+    (products.length ? (page - 1) * CATALOG_PAGE_LIMIT + products.length : 0);
 
-  // --- Render ---
   return (
     <div className="catalog-page">
-      {/* Breadcrumb */}
       <nav className="catalog-breadcrumb" aria-label="Breadcrumb">
         <Link to="/">Home</Link>
         <ChevronRight size={13} />
@@ -390,7 +403,6 @@ export default function ProductListingPage() {
         )}
       </nav>
 
-      {/* Header */}
       <div className="catalog-header-bar">
         <div className="catalog-title-group">
           <h1>{activeCategoryHeading}</h1>
@@ -402,10 +414,10 @@ export default function ProductListingPage() {
         <div className="catalog-controls-right">
           {searchQuery && (
             <span className="catalog-active-search-pill">
-              Search: "{searchQuery}"
+              Search: &quot;{searchQuery}&quot;
               <button
                 type="button"
-                onClick={handleClearSearchQuery}
+                onClick={() => updateParams({ search: '' })}
                 title="Clear search"
                 aria-label="Clear search"
               >
@@ -427,228 +439,29 @@ export default function ProductListingPage() {
       </div>
 
       <div className="catalog-layout-grid">
-        {/* Filters Sidebar */}
-        <aside className="catalog-sidebar">
-          <div className="filter-sidebar-header">
-            <span className="filter-sidebar-title">
-              <SlidersHorizontal size={14} color="#ff5722" />
-              <span>Filters</span>
-              {activeFilterCount > 0 && (
-                <span className="filter-active-badge">{activeFilterCount}</span>
-              )}
-            </span>
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={handleClearAllFilters}
-                className="btn-clear-all-filters"
-              >
-                Reset
-              </button>
-            )}
-          </div>
+        <CatalogFilterSidebar
+          activeFilterCount={activeFilterChips.length}
+          hasActiveFilters={hasActiveFilters}
+          onClearAllFilters={handleClearAllFilters}
+          openSections={openSections}
+          toggleFilterSection={toggleFilterSection}
+          filterMeta={filterMeta}
+          selectedCategories={selectedCategories}
+          toggleCategorySlug={toggleCategorySlug}
+          minPriceParam={minPriceParam}
+          maxPriceParam={maxPriceParam}
+          minPriceInput={minPriceInput}
+          setMinPriceInput={setMinPriceInput}
+          maxPriceInput={maxPriceInput}
+          setMaxPriceInput={setMaxPriceInput}
+          applyPriceFilter={applyPriceFilter}
+          onPricePresetClick={handlePricePresetClick}
+          selectedBrands={selectedBrands}
+          toggleBrandName={toggleBrandName}
+          selectedTier={selectedTier}
+          onSelectTier={(tier) => updateParams({ tier })}
+        />
 
-          <div className="filter-accordion-section">
-            <button
-              type="button"
-              className="filter-accordion-trigger"
-              aria-expanded={openSections.category}
-              onClick={() => toggleFilterSection('category')}
-            >
-              <span>Category</span>
-              <ChevronDown
-                size={14}
-                className={`filter-accordion-chevron${openSections.category ? ' is-open' : ''}`}
-              />
-            </button>
-
-            {openSections.category && (
-              <div className="filter-accordion-body">
-                {filterMeta.categories.map((cat) => {
-                  const isChecked = selectedCategories.includes(cat.slug);
-                  return (
-                    <button
-                      key={cat._id}
-                      type="button"
-                      role="checkbox"
-                      aria-checked={isChecked}
-                      onClick={() => toggleCategorySlug(cat.slug)}
-                      className={`filter-check-row${isChecked ? ' is-checked' : ''}`}
-                    >
-                      <span className="filter-check-left">
-                        <span className={`filter-custom-checkbox${isChecked ? ' is-checked' : ''}`}>
-                          {isChecked && <Check size={11} strokeWidth={3} />}
-                        </span>
-                        <span className="filter-check-label">{cat.name}</span>
-                      </span>
-                      <span className={`filter-count-pill${isChecked ? ' is-active' : ''}`}>
-                        {cat.productCount}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          <div className="filter-accordion-section">
-            <button
-              type="button"
-              className="filter-accordion-trigger"
-              aria-expanded={openSections.price}
-              onClick={() => toggleFilterSection('price')}
-            >
-              <span>Price Bracket</span>
-              <ChevronDown
-                size={14}
-                className={`filter-accordion-chevron${openSections.price ? ' is-open' : ''}`}
-              />
-            </button>
-
-            {openSections.price && (
-              <div className="filter-accordion-body filter-price-body">
-                <div className="price-presets-row">
-                  {PRICE_PRESETS.map((preset) => {
-                    const isPresetActive =
-                      minPriceParam === preset.min && maxPriceParam === preset.max;
-                    return (
-                      <button
-                        key={preset.label}
-                        type="button"
-                        onClick={() => handlePricePresetClick(preset)}
-                        className={`price-preset-chip${isPresetActive ? ' is-active' : ''}`}
-                      >
-                        {preset.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="price-inputs-row">
-                  <div className="price-box-field">
-                    <span>MIN (₹)</span>
-                    <input
-                      type="number"
-                      min="0"
-                      placeholder={String(filterMeta.priceRange.min)}
-                      value={minPriceInput}
-                      onChange={(e) => setMinPriceInput(e.target.value)}
-                      onBlur={applyPriceFilter}
-                      onKeyDown={(e) => e.key === 'Enter' && applyPriceFilter()}
-                    />
-                  </div>
-                  <span style={{ color: '#9ca3af' }}>–</span>
-                  <div className="price-box-field">
-                    <span>MAX (₹)</span>
-                    <input
-                      type="number"
-                      min="0"
-                      placeholder={String(filterMeta.priceRange.max)}
-                      value={maxPriceInput}
-                      onChange={(e) => setMaxPriceInput(e.target.value)}
-                      onBlur={applyPriceFilter}
-                      onKeyDown={(e) => e.key === 'Enter' && applyPriceFilter()}
-                    />
-                  </div>
-                </div>
-
-                <input
-                  type="range"
-                  min={filterMeta.priceRange.min || 0}
-                  max={filterMeta.priceRange.max || 1500000}
-                  step="1000"
-                  value={Number(maxPriceInput) || filterMeta.priceRange.max || 1500000}
-                  onChange={(e) => setMaxPriceInput(e.target.value)}
-                  onMouseUp={applyPriceFilter}
-                  onTouchEnd={applyPriceFilter}
-                  className="price-range-slider"
-                  aria-label="Maximum price range slider"
-                />
-              </div>
-            )}
-          </div>
-
-          {filterMeta.brands.length > 0 && (
-            <div className="filter-accordion-section">
-              <button
-                type="button"
-                className="filter-accordion-trigger"
-                aria-expanded={openSections.brand}
-                onClick={() => toggleFilterSection('brand')}
-              >
-                <span>Brand</span>
-                <ChevronDown
-                  size={14}
-                  className={`filter-accordion-chevron${openSections.brand ? ' is-open' : ''}`}
-                />
-              </button>
-
-              {openSections.brand && (
-                <div className="filter-accordion-body">
-                  {filterMeta.brands.map((b) => {
-                    const isChecked = selectedBrands.includes(b.name);
-                    return (
-                      <button
-                        key={b.name}
-                        type="button"
-                        role="checkbox"
-                        aria-checked={isChecked}
-                        onClick={() => toggleBrandName(b.name)}
-                        className={`filter-check-row${isChecked ? ' is-checked' : ''}`}
-                      >
-                        <span className="filter-check-left">
-                          <span className={`filter-custom-checkbox${isChecked ? ' is-checked' : ''}`}>
-                            {isChecked && <Check size={11} strokeWidth={3} />}
-                          </span>
-                          <span className="filter-check-label">{b.name}</span>
-                        </span>
-                        <span className={`filter-count-pill${isChecked ? ' is-active' : ''}`}>
-                          {b.count}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-
-          <div className="filter-accordion-section is-last">
-            <button
-              type="button"
-              className="filter-accordion-trigger"
-              aria-expanded={openSections.tier}
-              onClick={() => toggleFilterSection('tier')}
-            >
-              <span>Hardware Tier</span>
-              <ChevronDown
-                size={14}
-                className={`filter-accordion-chevron${openSections.tier ? ' is-open' : ''}`}
-              />
-            </button>
-
-            {openSections.tier && (
-              <div className="filter-accordion-body">
-                <div className="tier-segmented-track">
-                  {['Standard', 'Pro'].map((tierName) => (
-                    <button
-                      key={tierName}
-                      type="button"
-                      onClick={() =>
-                        updateParams({ tier: selectedTier === tierName ? '' : tierName })
-                      }
-                      className={`tier-segmented-btn${selectedTier === tierName ? ' active' : ''}`}
-                    >
-                      {tierName}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </aside>
-
-        {/* Product Grid */}
         <div className="catalog-results-column">
           {activeFilterChips.length > 0 && (
             <div className="catalog-active-chips-bar" aria-label="Active filters">
@@ -672,118 +485,26 @@ export default function ProductListingPage() {
               </button>
             </div>
           )}
+
           {loading ? (
-            <div className="catalog-empty-state">
-              <div className="catalog-empty-icon">
-                <PackageSearch size={28} />
-              </div>
-              <h3>Loading robotics catalog...</h3>
-              <p>Fetching available hardware units and specifications.</p>
+            <div aria-busy="true" aria-label="Loading robotics catalog">
+              <OrbitLoader section label="Loading robotics catalog..." />
             </div>
           ) : products.length === 0 ? (
-            <div className="catalog-empty-state" role="status">
-              <div className="catalog-empty-icon">
-                <PackageSearch size={30} />
-              </div>
-
-              {hasUnknownCategory ? (
-                <>
-                  <h3>Category not found</h3>
-                  <p>
-                    The category{' '}
-                    <strong>“{selectedCategories.join(', ')}”</strong> does not exist
-                    or is no longer active in our catalog.
-                  </p>
-                  <div className="catalog-empty-actions">
-                    <button
-                      type="button"
-                      onClick={handleResetToAllCatalog}
-                      className="catalog-btn-primary"
-                    >
-                      Browse All Hardware
-                    </button>
-                  </div>
-                  {filterMeta.categories.length > 0 && (
-                    <div className="catalog-empty-chips">
-                      <span>Explore available categories:</span>
-                      <div className="catalog-empty-chip-list">
-                        {filterMeta.categories.map((cat) => (
-                          <Link
-                            key={cat._id}
-                            to={`/products?category=${encodeURIComponent(cat.slug)}`}
-                            className="catalog-empty-chip"
-                          >
-                            {cat.name}
-                          </Link>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </>
-              ) : isOutOfRangePage ? (
-                <>
-                  <h3>Page {page} not found</h3>
-                  <p>
-                    This view only has <strong>{pagination.totalPages}</strong>{' '}
-                    {pagination.totalPages === 1 ? 'page' : 'pages'} of available
-                    robots.
-                  </p>
-                  <div className="catalog-empty-actions">
-                    <button
-                      type="button"
-                      onClick={() => handlePageChange(1)}
-                      className="catalog-btn-primary"
-                    >
-                      Go to Page 1
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleResetToAllCatalog}
-                      className="catalog-btn-secondary"
-                    >
-                      Browse All Hardware
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <h3>
-                    {matchedSingleCategory && !hasSecondaryFilters && !searchQuery
-                      ? `No products in ${matchedSingleCategory.name} yet`
-                      : 'No matching robots found'}
-                  </h3>
-                  <p>
-                    {hasSecondaryFilters || searchQuery
-                      ? 'Try clearing your search query or adjusting your category, price bracket, brand, or hardware tier filters.'
-                      : 'There are currently no listed products available in this category.'}
-                  </p>
-                  <div className="catalog-empty-actions">
-                    {(hasSecondaryFilters || searchQuery) && (
-                      <button
-                        type="button"
-                        onClick={handleClearSearchAndSecondaryFilters}
-                        className="catalog-btn-primary"
-                      >
-                        {matchedSingleCategory
-                          ? `Reset Filters in ${matchedSingleCategory.name}`
-                          : 'Reset All Filters'}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={handleResetToAllCatalog}
-                      className={
-                        hasSecondaryFilters || searchQuery
-                          ? 'catalog-btn-secondary'
-                          : 'catalog-btn-primary'
-                      }
-                    >
-                      Browse All Hardware
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
+            <CatalogEmptyState
+              hasUnknownCategory={hasUnknownCategory}
+              selectedCategories={selectedCategories}
+              filterCategories={filterMeta.categories}
+              isOutOfRangePage={isOutOfRangePage}
+              page={page}
+              totalPages={pagination.totalPages}
+              matchedSingleCategory={matchedSingleCategory}
+              hasSecondaryFilters={hasSecondaryFilters}
+              searchQuery={searchQuery}
+              onResetToAllCatalog={handleResetToAllCatalog}
+              onPageChange={handlePageChange}
+              onClearSearchAndSecondaryFilters={handleClearSearchAndSecondaryFilters}
+            />
           ) : (
             <div className="catalog-products-grid">
               {products.map((prod) => (
@@ -792,59 +513,16 @@ export default function ProductListingPage() {
             </div>
           )}
 
-          {/* Pagination */}
           {!loading && !hasUnknownCategory && pagination.totalPages > 1 && products.length > 0 && (
-            <nav className="catalog-pagination-bar" aria-label="Catalog pagination">
-              <div className="catalog-pagination-info">
-                Showing <strong>{showingFrom}</strong>–<strong>{showingTo}</strong> of{' '}
-                <strong>{pagination.totalProducts}</strong> units
-              </div>
-
-              <div className="catalog-pagination-controls">
-                <button
-                  type="button"
-                  className="catalog-page-nav-btn"
-                  disabled={page <= 1}
-                  onClick={() => handlePageChange(page - 1)}
-                  aria-label="Previous page"
-                >
-                  <ChevronLeft size={15} />
-                  <span>Prev</span>
-                </button>
-
-                <div className="catalog-page-numbers">
-                  {paginationItems.map((item) =>
-                    typeof item === 'string' ? (
-                      <span key={item} className="catalog-page-ellipsis" aria-hidden="true">
-                        …
-                      </span>
-                    ) : (
-                      <button
-                        key={item}
-                        type="button"
-                        onClick={() => handlePageChange(item)}
-                        className={`catalog-page-btn${page === item ? ' active' : ''}`}
-                        aria-label={`Page ${item}`}
-                        aria-current={page === item ? 'page' : undefined}
-                      >
-                        {item}
-                      </button>
-                    )
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  className="catalog-page-nav-btn"
-                  disabled={page >= pagination.totalPages}
-                  onClick={() => handlePageChange(page + 1)}
-                  aria-label="Next page"
-                >
-                  <span>Next</span>
-                  <ChevronRight size={15} />
-                </button>
-              </div>
-            </nav>
+            <CatalogPaginationBar
+              showingFrom={showingFrom}
+              showingTo={showingTo}
+              totalProducts={pagination.totalProducts}
+              page={page}
+              totalPages={pagination.totalPages}
+              paginationItems={paginationItems}
+              onPageChange={handlePageChange}
+            />
           )}
         </div>
       </div>

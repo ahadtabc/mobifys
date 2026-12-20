@@ -6,6 +6,7 @@ import { INVENTORY_MESSAGES } from '../../../constants/messages.js';
 import {
   listInventory,
   updateInventoryStock,
+  updateInventoryVariant,
 } from '../../../services/catalog/inventoryService.js';
 
 // --- Get Inventory List ---
@@ -15,6 +16,9 @@ export const getInventory = asyncHandler(async (req, res) => {
     limit: req.query.limit,
     search: req.query.search,
     stockFilter: req.query.stockFilter,
+    variant: req.query.variant,
+    category: req.query.category,
+    sort: req.query.sort,
   });
 
   res.status(HTTP_STATUS.OK).json({
@@ -25,7 +29,7 @@ export const getInventory = asyncHandler(async (req, res) => {
 
 // --- Update Stock ---
 export const patchInventoryStock = asyncHandler(async (req, res) => {
-  const product = await updateInventoryStock({
+  const { product, summary } = await updateInventoryStock({
     productId: req.params.productId,
     variantId: req.body?.variantId || null,
     stock: req.body?.stock,
@@ -35,5 +39,23 @@ export const patchInventoryStock = asyncHandler(async (req, res) => {
     success: true,
     message: INVENTORY_MESSAGES.STOCK_UPDATED,
     product,
+    summary,
+  });
+});
+
+// --- Update Single Variant ---
+export const patchInventoryVariant = asyncHandler(async (req, res) => {
+  const { variant, product, summary } = await updateInventoryVariant({
+    productId: req.params.productId,
+    variantId: req.params.variantId,
+    payload: req.body || {},
+  });
+
+  res.status(HTTP_STATUS.OK).json({
+    success: true,
+    message: INVENTORY_MESSAGES.VARIANT_UPDATED,
+    variant,
+    product,
+    summary,
   });
 });

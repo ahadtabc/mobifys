@@ -1,7 +1,7 @@
 .image-preview-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 1200;
+  z-index: 1300;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -19,6 +19,10 @@
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
   overflow: hidden;
   animation: image-preview-enter 0.16s ease-out;
+}
+
+.image-preview-card.large {
+  max-width: min(880px, 94vw);
 }
 
 .image-preview-header {
@@ -87,6 +91,27 @@
   object-fit: contain;
   background: #ffffff;
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+}
+
+.image-preview-card.large .image-preview-stage {
+  padding: 16px;
+}
+
+.image-preview-card.large .image-preview-img {
+  width: 100%;
+  height: clamp(320px, 72vh, 620px);
+  max-height: 76vh;
+}
+
+@media (max-width: 640px) {
+  .image-preview-card.large .image-preview-stage {
+    padding: 12px;
+  }
+
+  .image-preview-card.large .image-preview-img {
+    height: auto;
+    max-height: 72vh;
+  }
 }
 
 @keyframes image-preview-enter {

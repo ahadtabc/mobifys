@@ -13,12 +13,16 @@ import {
   ChevronLeft,
   ChevronRight,
   Flame,
+  Package,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import DealOfTheDayModal from '@/components/admin/modals/DealOfTheDayModal';
 import MobifysSelect from '@/components/common/MobifysSelect';
+import OrbitLoader from '@/components/common/OrbitLoader';
 import PageLimitInput from '@/components/common/PageLimitInput';
+import StatusSegmentedToggle from '@/components/common/StatusSegmentedToggle';
+import useAdminListLoader from '@/hooks/useAdminListLoader';
 import '@/styles/adminList.css';
 import './ProductsListPage.css';
 
@@ -38,7 +42,6 @@ export default function ProductsList() {
     showingFrom: 0,
     showingTo: 0,
   });
-  const [loading, setLoading] = useState(true);
   const [togglingId, setTogglingId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [confirmDeleteChecked, setConfirmDeleteChecked] = useState(false);
@@ -55,7 +58,7 @@ export default function ProductsList() {
     axiosInstance
       .get('/admin/categories', { params: { limit: 100 } })
       .then(({ data }) => setCategories(data.categories || []))
-      .catch(() => {});
+      .catch(() => toast.error('Failed to load categories'));
   }, []);
 
   const fetchProducts = useCallback(async () => {
@@ -71,38 +74,20 @@ export default function ProductsList() {
     return data;
   }, [appliedSearch, categoryFilter, stockFilter, page, limit]);
 
-  useEffect(() => {
-    let active = true;
-    fetchProducts()
-      .then((data) => {
-        if (!active) return;
-        setProducts(data.products || []);
-        setPagination(data.pagination);
-      })
-      .catch((err) => {
-        if (active) toast.error(err.response?.data?.message || 'Failed to load products');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+  const applyProductsResponse = useCallback((data) => {
+    setProducts(data.products || []);
+    setPagination(data.pagination);
+  }, []);
 
-    return () => {
-      active = false;
-    };
-  }, [fetchProducts]);
+  const { loading, reload: reloadProductsList } = useAdminListLoader({
+    fetchPage: fetchProducts,
+    applyData: applyProductsResponse,
+    errorMessage: 'Failed to load products',
+  });
 
   // --- Handlers ---
   const reloadProducts = async () => {
-    try {
-      setLoading(true);
-      const data = await fetchProducts();
-      setProducts(data.products || []);
-      setPagination(data.pagination);
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Refresh failed');
-    } finally {
-      setLoading(false);
-    }
+    await reloadProductsList();
   };
 
   const onSearchSubmit = handleSubmit(({ search }) => {
@@ -125,12 +110,21 @@ export default function ProductsList() {
   };
 
   const handleToggleStatus = async (prod) => {
+    if (togglingId) return;
+    const previous = prod.isListed;
+    const next = !previous;
+    setTogglingId(prod._id);
+    // Optimistic update: flip in place, no refetch/loader flash.
+    setProducts((prev) =>
+      prev.map((p) => (p._id === prod._id ? { ...p, isListed: next } : p))
+    );
     try {
-      setTogglingId(prod._id);
       const { data } = await axiosInstance.patch(`/admin/products/${prod._id}/toggle-status`);
       toast.success(data.message);
-      await reloadProducts();
     } catch (err) {
+      setProducts((prev) =>
+        prev.map((p) => (p._id === prod._id ? { ...p, isListed: previous } : p))
+      );
       toast.error(err.response?.data?.message || 'Failed to update product status');
     } finally {
       setTogglingId(null);
@@ -153,14 +147,22 @@ export default function ProductsList() {
     }
   };
 
+  const hasActiveFilters =
+    categoryFilter !== 'all' || stockFilter !== 'all';
+
   const renderStockPill = (stock) => {
-    if (stock <= 0) {
-      return <span className="stock-badge-pill out-stock">• Out of Stock</span>;
-    }
-    if (stock <= 5) {
-      return <span className="stock-badge-pill low-stock">• Low Stock</span>;
-    }
-    return <span className="stock-badge-pill in-stock">• In Stock</span>;
+    const status =
+      stock <= 0
+        ? { label: 'Out of Stock', className: 'out-stock' }
+        : stock <= 5
+          ? { label: 'Low Stock', className: 'low-stock' }
+          : { label: 'In Stock', className: 'in-stock' };
+    return (
+      <span className="stock-count-stack">
+        <span className="stock-count-value">{stock}</span>
+        <span className={`stock-count-label ${status.className}`}>{status.label}</span>
+      </span>
+    );
   };
 
   // --- Render ---
@@ -253,19 +255,22 @@ export default function ProductsList() {
             ]}
           />
 
-          <button type="button" onClick={handleResetAll} className="btn-reset-filters">
-            <RotateCcw size={13} /> Reset
-          </button>
+          {hasActiveFilters && (
+            <button type="button" onClick={handleResetAll} className="btn-reset-filters">
+              <RotateCcw size={13} /> Reset
+            </button>
+          )}
         </div>
       </div>
 
       {/* Product Table */}
       <div className="categories-table-card">
         <div className="categories-table-scroll">
-          <table className="categories-table">
+          <table className="categories-table products-excel-table">
             <thead>
               <tr>
-                <th>Product &amp; Hardware</th>
+                <th>Products</th>
+                <th>Brand</th>
                 <th>SKU</th>
                 <th>Price</th>
                 <th>Stock</th>
@@ -276,13 +281,13 @@ export default function ProductsList() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="table-empty-cell">
-                    Loading products...
+                  <td colSpan={7} className="table-empty-cell">
+                    <OrbitLoader size="md" label="Loading products..." />
                   </td>
                 </tr>
               ) : products.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="table-empty-cell">
+                  <td colSpan={7} className="table-empty-cell">
                     No products found.
                   </td>
                 </tr>
@@ -291,17 +296,16 @@ export default function ProductsList() {
                   <tr key={prod._id}>
                     <td>
                       <div className="product-table-cell">
-                        <img
-                          src={prod.images?.[0] || ''}
-                          alt={prod.name}
-                          className="product-thumb-img"
-                        />
+                        <div className="category-icon-box">
+                          {prod.images?.[0] ? (
+                            <img src={prod.images[0]} alt={prod.name} />
+                          ) : (
+                            <Package size={18} />
+                          )}
+                        </div>
                         <div>
                           <div className="product-title-line">
                             <strong>{prod.name}</strong>
-                            <span className="product-cat-badge">
-                              {[prod.brand, prod.category?.name].filter(Boolean).join(' • ')}
-                            </span>
                           </div>
                           <div className="product-variant-sub">
                             {prod.variants?.length
@@ -310,6 +314,12 @@ export default function ProductsList() {
                           </div>
                         </div>
                       </div>
+                    </td>
+
+                    <td>
+                      <span className="product-brand-name">
+                        {(typeof prod.brand === 'object' ? prod.brand?.name : prod.brand) || '—'}
+                      </span>
                     </td>
 
                     <td>
@@ -331,38 +341,24 @@ export default function ProductsList() {
                       )}
                     </td>
 
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <strong>{prod.stock}</strong>
-                        {renderStockPill(prod.stock)}
-                      </div>
-                    </td>
+                    <td>{renderStockPill(prod.stock)}</td>
 
                     <td>
-                      <div className="status-switch-wrap">
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={prod.isListed}
-                          disabled={togglingId === prod._id}
-                          onClick={() => handleToggleStatus(prod)}
-                          className={`switch-toggle ${prod.isListed ? 'is-on' : ''}`}
-                        >
-                          <span className="switch-knob" />
-                        </button>
-                        <span
-                          className={`status-label-text ${prod.isListed ? 'active' : 'inactive'}`}
-                        >
-                          • {prod.isListed ? 'Active' : 'Draft'}
-                        </span>
-                      </div>
+                      <StatusSegmentedToggle
+                        isOn={prod.isListed}
+                        offLabel="Inactive"
+                        disabled={togglingId === prod._id}
+                        onToggle={() => handleToggleStatus(prod)}
+                        ariaLabel={`Listing status for ${prod.name}`}
+                      />
                     </td>
 
                     <td>
                       <div className="category-actions">
                         <Link
                           to={`/admin/products/edit/${prod._id}`}
-                          className="cat-action-btn"
+                          state={{ breadcrumbLabel: prod.name }}
+                          className="cat-action-btn edit"
                           title="Edit Product"
                         >
                           <Pencil size={15} />

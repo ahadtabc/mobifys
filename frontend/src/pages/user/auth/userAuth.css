@@ -124,7 +124,7 @@
 
 .field-input-box input:focus {
   outline: none;
-  border-color: var(--primary);
+  border-color: var(--primary-dark);
   background-color: #ffffff;
 }
 
@@ -165,13 +165,13 @@
 }
 
 .remember-label input {
-  accent-color: var(--primary);
+  accent-color: var(--primary-dark);
   width: 15px;
   height: 15px;
 }
 
 .orange-link {
-  color: var(--primary);
+  color: var(--primary-dark);
   font-weight: 600;
 }
 
@@ -184,7 +184,7 @@
   padding: 12px;
   border-radius: 12px;
   border: none;
-  background-color: var(--primary);
+  background-color: var(--primary-dark);
   color: #ffffff;
   font-size: 13px;
   font-weight: 600;
@@ -196,7 +196,7 @@
 }
 
 .btn-user-submit:hover:not(:disabled) {
-  background-color: var(--primary-hover);
+  background-color: var(--primary-dark);
 }
 
 .btn-user-submit:disabled {
@@ -236,7 +236,7 @@
   height: 48px;
   border-radius: 14px;
   background-color: var(--primary-light);
-  color: var(--primary);
+  color: var(--primary-dark);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -252,7 +252,7 @@
 .otp-resend-line button {
   background: none;
   border: none;
-  color: var(--primary);
+  color: var(--primary-dark);
   font-weight: 700;
 }
 
@@ -345,9 +345,6 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background-color: var(--success-bg);
   color: var(--success-text);
   font-size: 11px;
   font-weight: 700;
@@ -384,7 +381,7 @@
   padding: 3px 9px;
   border-radius: 999px;
   background-color: var(--primary-light);
-  color: var(--primary);
+  color: var(--primary-dark);
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -402,7 +399,7 @@
   height: 100%;
   width: 100%;
   border-radius: 999px;
-  background-color: var(--primary);
+  background-color: var(--primary-dark);
   transform-origin: left center;
   animation: verifiedCountdownBar 3s linear forwards;
 }
