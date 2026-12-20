@@ -4,6 +4,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Pencil, Trash2, ArrowLeft, Search, X, Ban, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
+import OrbitLoader from '@/components/common/OrbitLoader';
+import useAdminBreadcrumb from '@/components/admin/layout/useAdminBreadcrumb';
 import './CategoryDetailsPage.css';
 
 export default function CategoryDetails() {
@@ -19,6 +21,8 @@ export default function CategoryDetails() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [togglingBlock, setTogglingBlock] = useState(false);
+
+  useAdminBreadcrumb(category?.name);
 
   // --- Effects ---
   useEffect(() => {
@@ -74,7 +78,7 @@ export default function CategoryDetails() {
   };
 
   // --- Render ---
-  if (loading) return <div style={{ fontSize: '12px', color: '#6b7280' }}>Loading category...</div>;
+  if (loading) return <OrbitLoader section label="Loading category..." />;
   if (!category) return <div style={{ fontSize: '12px', color: '#dc2626' }}>Category not found.</div>;
 
   return (
@@ -89,7 +93,7 @@ export default function CategoryDetails() {
                 category.isBlocked ? 'blocked' : category.isListed ? 'active' : 'inactive'
               }`}
             >
-              • {category.isBlocked ? 'BLOCKED' : category.isListed ? 'ACTIVE' : 'INACTIVE'}
+              {category.isBlocked ? 'BLOCKED' : category.isListed ? 'ACTIVE' : 'INACTIVE'}
             </span>
           </div>
           <p className="cat-details-meta">

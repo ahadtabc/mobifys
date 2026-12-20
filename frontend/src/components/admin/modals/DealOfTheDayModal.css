@@ -77,16 +77,18 @@
 }
 
 .deal-mode-pill.is-edit {
-  background: #fff3ed;
-  color: var(--primary);
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  color: var(--primary-dark);
 }
 
 .deal-modal-icon {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: var(--primary-light);
-  color: var(--primary);
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  color: var(--primary-dark);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -127,9 +129,9 @@
   height: 36px;
   padding: 0 14px;
   border-radius: 10px;
-  border: 1px solid #ffd5c2;
-  background: var(--primary-light);
-  color: var(--primary);
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: var(--primary-dark);
   font-size: 12px;
   font-weight: 700;
   display: inline-flex;
@@ -140,7 +142,7 @@
 
 .deal-new-btn:hover {
   background: var(--primary);
-  border-color: var(--primary);
+  border-color: var(--primary-dark);
   color: #ffffff;
 }
 
@@ -277,8 +279,9 @@
 .deal-bento-num {
   padding: 2px 7px;
   border-radius: 7px;
-  background: var(--primary-light);
-  color: var(--primary);
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  color: var(--primary-dark);
   font-size: 10.5px;
   font-weight: 800;
 }
@@ -310,7 +313,7 @@
 }
 
 .deal-base-quick-btn.is-active {
-  border-color: var(--primary);
+  border-color: var(--primary-dark);
   background: var(--primary);
   color: #ffffff;
 }
@@ -353,7 +356,7 @@
 }
 
 .deal-slider-head strong {
-  color: var(--primary);
+  color: var(--primary-dark);
   font-weight: 700;
 }
 
@@ -417,7 +420,7 @@
 }
 
 .deal-footer-price {
-  color: var(--primary);
+  color: var(--primary-dark);
   font-weight: 800;
 }
 
@@ -462,7 +465,7 @@
 .deal-field select:focus,
 .deal-field textarea:focus {
   outline: none;
-  border-color: var(--primary);
+  border-color: var(--primary-dark);
   background: #ffffff;
 }
 
@@ -485,9 +488,9 @@
 
 .deal-preset-chip:hover,
 .deal-preset-chip.is-active {
-  border-color: var(--primary);
-  color: var(--primary);
-  background: var(--primary-light);
+  border-color: var(--primary-dark);
+  color: var(--primary-dark);
+  background: #ffffff;
 }
 
 .deal-toggle-row {
@@ -602,8 +605,8 @@
 }
 
 .deal-list-item.is-editing {
-  border-color: var(--primary);
-  background: #fffaf8;
+  border-color: var(--primary-dark);
+  background: #ffffff;
 }
 
 .deal-list-main {
@@ -690,8 +693,8 @@
 }
 
 .deal-icon-btn:hover {
-  border-color: var(--primary);
-  color: var(--primary);
+  border-color: var(--primary-dark);
+  color: var(--primary-dark);
 }
 
 .deal-icon-btn.danger:hover {
@@ -710,8 +713,9 @@
 
 .deal-selected-pill {
   font-size: 11px;
-  color: var(--primary);
-  background: var(--primary-light);
+  color: var(--primary-dark);
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
   padding: 2px 9px;
   border-radius: 999px;
   max-width: 260px;
@@ -791,8 +795,8 @@
 }
 
 .deal-product-option.is-selected {
-  border-color: var(--primary);
-  background: #fff7f3;
+  border-color: var(--primary-dark);
+  background: #ffffff;
 }
 
 .deal-product-option-left {
@@ -883,9 +887,9 @@
 }
 
 .deal-color-chip.is-selected {
-  border-color: var(--primary);
-  background: var(--primary-light);
-  color: var(--primary);
+  border-color: var(--primary-dark);
+  background: #ffffff;
+  color: var(--primary-dark);
 }
 
 .deal-color-dot {
@@ -924,7 +928,7 @@
 }
 
 .deal-image-option.is-selected {
-  border-color: var(--primary);
+  border-color: var(--primary-dark);
   box-shadow: 0 0 0 3px var(--primary-light);
 }
 

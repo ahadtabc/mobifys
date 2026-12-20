@@ -43,7 +43,7 @@
   flex: 0 0 42px;
   border-radius: 50%;
   border: 2px solid #fff0e9;
-  background-color: var(--primary);
+  background-color: var(--primary-dark);
   color: #ffffff;
   font-size: 13px;
   font-weight: 700;
@@ -118,12 +118,12 @@
 .account-sidebar-link.active {
   background-color: var(--primary-light);
   border-color: #ffe0d2;
-  color: var(--primary);
+  color: var(--primary-dark);
   font-weight: 600;
 }
 
 .account-sidebar-link.active svg {
-  color: var(--primary);
+  color: var(--primary-dark);
 }
 
 .account-sidebar-link-label {
@@ -144,7 +144,7 @@
 }
 
 .account-sidebar-link.active .account-sidebar-badge {
-  background-color: var(--primary);
+  background-color: var(--primary-dark);
   color: #ffffff;
 }
 
@@ -197,7 +197,7 @@
 }
 
 .account-breadcrumb a:hover {
-  color: var(--primary);
+  color: var(--primary-dark);
 }
 
 .account-breadcrumb strong {

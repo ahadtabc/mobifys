@@ -1,0 +1,250 @@
+// OrderDetailsPage: inspect order details, cancel order/items, return delivered order, download PDF invoice
+
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, Download } from 'lucide-react';
+import toast from 'react-hot-toast';
+import axiosInstance from '@/api/axiosInstance';
+import OrbitLoader from '@/components/common/OrbitLoader';
+import { formatDateTime } from '@/utils/formatters';
+import { downloadOrderInvoice } from '@/utils/invoiceDownload';
+import {
+  OrderActionModal,
+  OrderAddressAndSummary,
+  OrderItemsSection,
+} from './components/OrderDetailBlocks';
+import { getReturnEligibility } from './components/returnHelpers';
+import {
+  canUserCancelOrder,
+  normalizeOrderStatus,
+} from './components/orderTimelineVariants';
+import './accountShared.css';
+
+export default function OrderDetailsPage() {
+  const { id } = useParams();
+  const [order, setOrder] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [downloading, setDownloading] = useState(false);
+
+  const [actionModal, setActionModal] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const fetchOrder = useCallback(async () => {
+    try {
+      setLoading(true);
+      const { data } = await axiosInstance.get(`/user/orders/${id}`);
+      setOrder(data.order);
+    } catch (err) {
+      if (!err?.isBlockedLogout) {
+        toast.error(err.response?.data?.message || 'Failed to load order details');
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchOrder();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [fetchOrder]);
+
+  const handleDownloadInvoice = async () => {
+    if (!order || downloading) return;
+    try {
+      setDownloading(true);
+      await downloadOrderInvoice(order._id, order.orderNumber);
+    } catch {
+      toast.error('Failed to download PDF invoice');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const openModal = (type, item = null) => {
+    setActionModal({ type, item });
+  };
+
+  const handleActionSubmit = async (reasonText = '') => {
+    if (!actionModal || submitting) return;
+
+    const cleanReason = String(reasonText || '').trim();
+    const isReturnSubmission =
+      actionModal.type === 'return' || actionModal.type === 'return-item';
+
+    if (isReturnSubmission && cleanReason.length < 5) {
+      toast.error('Please enter a valid reason for returning this product');
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      let data;
+      if (actionModal.type === 'order') {
+        const res = await axiosInstance.patch(`/user/orders/${id}/cancel`, {
+          reason: cleanReason,
+        });
+        data = res.data;
+      } else if (actionModal.type === 'item') {
+        const itemKey = actionModal.item._id || actionModal.item.product;
+        const res = await axiosInstance.patch(`/user/orders/${id}/items/${itemKey}/cancel`, {
+          reason: cleanReason,
+        });
+        data = res.data;
+      } else if (actionModal.type === 'return') {
+        const res = await axiosInstance.patch(`/user/orders/${id}/return`, {
+          reason: cleanReason,
+        });
+        data = res.data;
+      } else if (actionModal.type === 'return-item') {
+        const itemKey = actionModal.item._id || actionModal.item.product;
+        const res = await axiosInstance.patch(`/user/orders/${id}/items/${itemKey}/return`, {
+          reason: cleanReason,
+        });
+        data = res.data;
+      }
+
+      if (data?.order) setOrder(data.order);
+      toast.success(data?.message || 'Order updated');
+      setActionModal(null);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not complete request');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="account-page">
+        <div className="account-card">
+          <OrbitLoader section label="Loading order details..." />
+        </div>
+      </div>
+    );
+  }
+
+  if (!order) {
+    return (
+      <div className="account-page">
+        <div className="account-coming-soon-card">
+          <h2>Order not found</h2>
+          <Link to="/profile/orders" className="btn-account-primary">
+            Back to My Orders
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const normalizedOrderStatus = normalizeOrderStatus(order.status);
+  const returnEligibility = getReturnEligibility(order);
+  const hasActiveItems = (order.items || []).some(
+    (item) => String(item?.status || 'Active').trim().toLowerCase() === 'active'
+  );
+  const canCancel = canUserCancelOrder(order);
+  const isOutForDelivery = normalizedOrderStatus === 'Out for Delivery' && hasActiveItems;
+  const canReturn =
+    normalizedOrderStatus === 'Delivered' &&
+    returnEligibility.isWithinWindow &&
+    hasActiveItems;
+  const hasReturnInfo =
+    order.status === 'Returned' ||
+    (order.returnStatus && order.returnStatus !== 'None') ||
+    Boolean(order.returnReason);
+
+  return (
+    <div className="account-page">
+      <div className="account-page-header">
+        <div>
+          <h1>Order {order.orderNumber}</h1>
+          <p>
+            Placed on {formatDateTime(order.createdAt)} 
+          </p>
+        </div>
+
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <Link to="/profile/orders" className="btn-account-outline">
+            <ArrowLeft size={14} /> My Orders
+          </Link>
+          <button
+            type="button"
+            disabled={downloading}
+            onClick={handleDownloadInvoice}
+            className="btn-account-primary"
+          >
+            {downloading ? (
+              <OrbitLoader inline size="xs" tone="light" label="Downloading..." />
+            ) : (
+              <>
+                <Download size={14} />
+                Download Invoice
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {(order.cancellationReason || hasReturnInfo) && (
+        <div
+          className="account-card"
+          style={{
+            padding: '12px 16px',
+            backgroundColor: hasReturnInfo ? '#fffaf7' : '#fef2f2',
+            borderColor: hasReturnInfo ? '#ffd5c2' : '#fecaca',
+            gap: '4px',
+          }}
+        >
+          <strong style={{ fontSize: '12.5px', color: '#111827' }}>
+            {hasReturnInfo
+              ? `Return Status: ${
+                  order.returnStatus && order.returnStatus !== 'None'
+                    ? order.returnStatus
+                    : 'Completed'
+                }`
+              : 'Cancellation Reason'}
+          </strong>
+          {(order.returnReason || order.cancellationReason) && (
+            <span style={{ fontSize: '12.5px', color: '#4b5563' }}>
+              Reason: {order.returnReason || order.cancellationReason}
+            </span>
+          )}
+          {order.returnAdminNote && (
+            <span style={{ fontSize: '12px', color: '#6b7280' }}>
+              Admin Note: {order.returnAdminNote}
+            </span>
+          )}
+          {order.refundCredited && order.refundAmount > 0 && (
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#059669' }}>
+              ₹{Number(order.refundAmount).toLocaleString('en-IN')} credited to your Mobifys Wallet
+            </span>
+          )}
+        </div>
+      )}
+
+      <OrderItemsSection
+        order={order}
+        canCancel={canCancel}
+        isOutForDelivery={isOutForDelivery}
+        canReturn={canReturn}
+        returnEligibility={returnEligibility}
+        onOpenModal={openModal}
+      />
+
+      <OrderAddressAndSummary order={order} />
+
+      {actionModal && (
+        <OrderActionModal
+          key={`${actionModal.type}-${actionModal.item?._id || 'all'}`}
+          order={order}
+          actionModal={actionModal}
+          returnDeadline={returnEligibility.deadline}
+          submitting={submitting}
+          onClose={() => setActionModal(null)}
+          onSubmit={handleActionSubmit}
+        />
+      )}
+    </div>
+  );
+}

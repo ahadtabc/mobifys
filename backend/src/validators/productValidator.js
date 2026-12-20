@@ -6,8 +6,8 @@ import { PRODUCT_MESSAGES, VALIDATION_MESSAGES } from '../constants/messages.js'
 import { normalizeName, validateObjectId } from './authValidator.js';
 import { toSlug } from './categoryValidator.js';
 
-const NO_SPECIAL_CHARS_REGEX = /^[A-Za-z0-9\s]+$/;
-const SKU_REGEX = /^[A-Za-z0-9-]+$/;
+export const NO_SPECIAL_CHARS_REGEX = /^[A-Za-z0-9\s]+$/;
+export const SKU_REGEX = /^[A-Za-z0-9-]+$/;
 
 // --- Parsing Helpers ---
 const parseJsonArray = (value, fallback = []) => {

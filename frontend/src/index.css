@@ -1,6 +1,8 @@
 :root {
   --primary: #ff5722;
   --primary-hover: #e64a19;
+  /* Darker orange for small text on white/light backgrounds (WCAG AA). */
+  --primary-dark: #c2410c;
   --primary-light: #fff3ed;
   --bg-page: #f8f9fa;
   --bg-card: #ffffff;

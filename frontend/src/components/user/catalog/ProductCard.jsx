@@ -9,6 +9,8 @@ import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import { setUser } from '@/redux/slices/authSlice';
 import { setCartData } from '@/redux/slices/cartSlice';
+import { prefetchProduct } from '@/utils/prefetch';
+import { getAvailableProductStock } from '@/utils/productHelpers';
 
 import './ProductCard.css';
 
@@ -66,7 +68,7 @@ const ProductCard = ({
       : 0);
 
   const brandLabel = typeof brand === 'string' ? brand : brand?.name;
-  const availableStock = stock ?? quantity ?? 0;
+  const availableStock = getAvailableProductStock(product) ?? stock ?? quantity ?? 0;
   const outOfStock = isOutOfStock === true || availableStock <= 0;
 
   const reviewCount = Number(ratingsCount || 0);
@@ -169,7 +171,11 @@ const ProductCard = ({
 
   // --- UI Render (JSX) ---
   return (
-    <article className={`product-card ${viewMode === 'list' ? 'is-list-view' : ''}`}>
+    <article
+      className={`product-card ${viewMode === 'list' ? 'is-list-view' : ''}`}
+      onMouseEnter={() => prefetchProduct(slug || _id, productImage)}
+      onFocus={() => prefetchProduct(slug || _id, productImage)}
+    >
       {/* Studio Image Stage */}
       <div className="product-card-image-wrapper">
         {(isFeatured || outOfStock || discountPct > 0) && (
@@ -216,8 +222,11 @@ const ProductCard = ({
           <img
             src={productImage}
             alt={name || 'Product'}
+            width={800}
+            height={800}
             className="product-card-image"
             loading="lazy"
+            decoding="async"
           />
         </Link>
       </div>

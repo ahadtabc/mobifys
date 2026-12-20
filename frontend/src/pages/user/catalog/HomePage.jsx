@@ -1,6 +1,6 @@
 // Renders the main storefront home page with a hero carousel, category cards,
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import {
@@ -22,10 +22,17 @@ import api from '@/api/axiosInstance';
 import HeroCarousel from '@/components/user/home/HeroCarousel';
 import DealOfTheDayBanner from '@/components/user/home/DealOfTheDayBanner';
 import ProductCard from '@/components/user/catalog/ProductCard';
+import OrbitLoader from '@/components/common/OrbitLoader';
 import {
   clearRecentlyViewedProducts,
   getRecentlyViewedProducts,
 } from '@/utils/recentlyViewed';
+import { readCachedApi, swrGet } from '@/utils/apiCache';
+import {
+  prefetchCatalog,
+  scheduleStorefrontIdleWarmup,
+} from '@/utils/prefetch';
+import { useLiveCatalogRefresh } from '@/hooks/useLiveCatalogRefresh';
 
 import './HomePage.css';
 
@@ -69,90 +76,108 @@ export default function HomePage() {
 
   const { user } = useSelector((state) => state.auth);
 
-  const [categories, setCategories] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [deals, setDeals] = useState([]);
+  const [categories, setCategories] = useState(() => {
+    const cached = readCachedApi('/user/categories');
+    return cached ? getCategories({ data: cached }) : [];
+  });
+  const [products, setProducts] = useState(() => {
+    const cached = readCachedApi('/products', { params: { limit: 10 } });
+    return cached ? getProducts({ data: cached }) : [];
+  });
+  const [deals, setDeals] = useState(() => {
+    const cached = readCachedApi('/user/deals');
+    return Array.isArray(cached?.deals) ? cached.deals : [];
+  });
   const [recentProducts, setRecentProducts] = useState(() =>
     getRecentlyViewedProducts().slice(0, 5)
   );
   const [failedImages, setFailedImages] = useState({});
 
-  const [loadingCategories, setLoadingCategories] = useState(true);
-  const [loadingProducts, setLoadingProducts] = useState(true);
+  const [loadingCategories, setLoadingCategories] = useState(
+    () => !readCachedApi('/user/categories')
+  );
+  const [loadingProducts, setLoadingProducts] = useState(
+    () => !readCachedApi('/products', { params: { limit: 10 } })
+  );
 
-  // --- Load Data on Mount (useEffect) ---
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    let isMounted = true;
+  const isMountedRef = useRef(true);
 
-    const fetchCategories = async () => {
-      try {
-        setLoadingCategories(true);
-
-        const response = await api.get('/user/categories');
-
-        if (isMounted) {
-          setCategories(getCategories(response));
+  const loadHomeData = useCallback(({ force = false } = {}) => {
+    swrGet('/user/categories', undefined, {
+      ttlMs: 45000,
+      force,
+      onRevalidate: (freshData) => {
+        if (isMountedRef.current) setCategories(getCategories({ data: freshData }));
+      },
+    })
+      .then(({ data }) => {
+        if (isMountedRef.current) {
+          setCategories(getCategories({ data }));
         }
-      } catch (error) {
+      })
+      .catch((error) => {
         console.error('Failed to fetch categories:', error);
-
-        if (isMounted) {
-          setCategories([]);
-        }
-      } finally {
-        if (isMounted) {
+      })
+      .finally(() => {
+        if (isMountedRef.current) {
           setLoadingCategories(false);
         }
+      });
+
+    swrGet(
+      '/products',
+      { params: { limit: 10 } },
+      {
+        ttlMs: 25000,
+        force,
+        onRevalidate: (freshData) => {
+          if (isMountedRef.current) setProducts(getProducts({ data: freshData }));
+        },
       }
-    };
-
-    const fetchProducts = async () => {
-      try {
-        setLoadingProducts(true);
-
-        const response = await api.get('/products?limit=10');
-
-        if (isMounted) {
-          setProducts(getProducts(response));
+    )
+      .then(({ data }) => {
+        if (isMountedRef.current) {
+          setProducts(getProducts({ data }));
         }
-      } catch (error) {
+      })
+      .catch((error) => {
         console.error('Failed to fetch products:', error);
-
-        if (isMounted) {
-          setProducts([]);
-        }
-      } finally {
-        if (isMounted) {
+      })
+      .finally(() => {
+        if (isMountedRef.current) {
           setLoadingProducts(false);
         }
-      }
-    };
+      });
 
-    fetchCategories();
-    fetchProducts();
-
-    api
-      .get('/user/deals')
-      .then((response) => {
-        if (isMounted && Array.isArray(response?.data?.deals)) {
-          setDeals(response.data.deals);
+    swrGet('/user/deals', undefined, {
+      ttlMs: 25000,
+      force,
+      onRevalidate: (freshData) => {
+        if (isMountedRef.current && Array.isArray(freshData?.deals)) {
+          setDeals(freshData.deals);
+        }
+      },
+    })
+      .then(({ data }) => {
+        if (isMountedRef.current && Array.isArray(data?.deals)) {
+          setDeals(data.deals);
         }
       })
       .catch(() => {
-        if (isMounted) setDeals([]);
+        if (isMountedRef.current && !force) setDeals([]);
       });
 
-    const storedRecent = getRecentlyViewedProducts().slice(0,5);
+    const storedRecent = getRecentlyViewedProducts().slice(0, 5);
     if (storedRecent.length > 0) {
       const orderedIds = storedRecent.map((item) => String(item._id));
-      api
-        .get('/products', {
-          params: { ids: orderedIds.join(','), limit: orderedIds.length },
-        })
-        .then((response) => {
-          if (!isMounted) return;
-          const liveList = getProducts(response);
+      swrGet(
+        '/products',
+        { params: { ids: orderedIds.join(','), limit: orderedIds.length } },
+        { ttlMs: 30000, force }
+      )
+        .then(({ data }) => {
+          if (!isMountedRef.current) return;
+          const liveList = getProducts({ data });
           const liveMap = new Map(liveList.map((item) => [String(item._id), item]));
           const orderedLive = orderedIds
             .map((id) => liveMap.get(id))
@@ -163,11 +188,21 @@ export default function HomePage() {
           // Keep cached snapshots on transient network error
         });
     }
+  }, []);
+
+  // --- Load Data on Mount (useEffect) ---
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    isMountedRef.current = true;
+    loadHomeData({ force: false });
+    scheduleStorefrontIdleWarmup();
 
     return () => {
-      isMounted = false;
+      isMountedRef.current = false;
     };
-  }, []);
+  }, [loadHomeData]);
+
+  useLiveCatalogRefresh(() => loadHomeData({ force: true }));
 
   // --- Event Handlers (Clicks / Submits) ---
   const handleAddToCart = async (product) => {
@@ -261,8 +296,12 @@ export default function HomePage() {
         </div>
 
         {loadingCategories ? (
-          <div className="home-loading">
-            <p>Loading categories...</p>
+          <div
+            aria-busy="true"
+            aria-label="Loading categories"
+            style={{ padding: '42px 16px', display: 'flex', justifyContent: 'center' }}
+          >
+            <OrbitLoader size="md" label="Loading categories..." />
           </div>
         ) : categories.length > 0 ? (
           <div className="categories-grid">
@@ -279,6 +318,8 @@ export default function HomePage() {
                   to={`/products?category=${encodeURIComponent(categorySlug)}`}
                   key={categoryId}
                   className="category-card"
+                  onMouseEnter={() => prefetchCatalog(categorySlug, category?.image)}
+                  onFocus={() => prefetchCatalog(categorySlug, category?.image)}
                   onPointerMove={handleCategoryPointerMove}
                   onPointerLeave={handleCategoryPointerLeave}
                   onBlur={handleCategoryPointerLeave}
@@ -290,7 +331,8 @@ export default function HomePage() {
                         src={category.image}
                         alt={categoryName}
                         className="category-image"
-                        loading="lazy"
+                        loading={index < 4 ? 'eager' : 'lazy'}
+                        decoding="async"
                         onError={() =>
                           setFailedImages((prev) => ({
                             ...prev,
@@ -329,15 +371,23 @@ export default function HomePage() {
             <p>Check out our latest robotics products.</p>
           </div>
 
-          <Link to="/products" className="section-link">
+          <Link
+            to="/products"
+            className="section-link"
+            onMouseEnter={() => prefetchCatalog('')}
+          >
             View All
             <ArrowRight size={15} />
           </Link>
         </div>
 
         {loadingProducts ? (
-          <div className="home-loading">
-            <p>Loading products...</p>
+          <div
+            aria-busy="true"
+            aria-label="Loading featured products"
+            style={{ padding: '48px 16px', display: 'flex', justifyContent: 'center' }}
+          >
+            <OrbitLoader size="md" label="Loading featured products..." />
           </div>
         ) : products.length > 0 ? (
           <div className="products-grid">

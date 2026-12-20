@@ -1,0 +1,532 @@
+/* TimelessLoader: 20 logo-free geometric loop animations */
+
+.timeless-loader {
+  --tl-color: #ff5722;
+  --tl-track: rgba(17, 24, 39, 0.12);
+  --tl-speed: 1;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.timeless-loader.is-inline {
+  flex-direction: row;
+  gap: 8px;
+}
+
+.timeless-loader.is-full-page {
+  display: flex;
+  width: 100%;
+  min-height: calc(100vh - 120px);
+  padding: 48px 24px;
+}
+
+.timeless-loader.is-section {
+  display: flex;
+  width: 100%;
+  min-height: 280px;
+  padding: 48px 24px;
+}
+
+.timeless-loader.tone-brand {
+  --tl-color: #ff5722;
+  --tl-track: rgba(255, 87, 34, 0.16);
+}
+
+.timeless-loader.tone-dark {
+  --tl-color: #111827;
+  --tl-track: rgba(17, 24, 39, 0.12);
+}
+
+.timeless-loader.tone-light {
+  --tl-color: #ffffff;
+  --tl-track: rgba(255, 255, 255, 0.22);
+}
+
+.timeless-loader.tone-mono {
+  --tl-color: currentColor;
+  --tl-track: rgba(107, 114, 128, 0.24);
+}
+
+.timeless-loader.speed-slow {
+  --tl-speed: 1.65;
+}
+
+.timeless-loader.speed-fast {
+  --tl-speed: 0.62;
+}
+
+.timeless-loader.is-paused * {
+  animation-play-state: paused !important;
+}
+
+.timeless-loader-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #6b7280;
+}
+
+.timeless-loader.is-inline .timeless-loader-label {
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+
+.timeless-loader.tone-light .timeless-loader-label {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.timeless-loader-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+/* Shared SVG token classes */
+.tl-svg {
+  display: block;
+  overflow: visible;
+}
+
+.tl-track {
+  stroke: var(--tl-track);
+}
+
+.tl-stroke {
+  stroke: var(--tl-color);
+}
+
+.tl-fill {
+  fill: var(--tl-color);
+}
+
+/* 01. Swiss Precision Arc */
+.tl-swiss-arc {
+  stroke: var(--tl-color);
+  transform-origin: 24px 24px;
+  animation:
+    tlSpin calc(1.35s * var(--tl-speed)) linear infinite,
+    tlSwissDash calc(1.35s * var(--tl-speed)) ease-in-out infinite;
+}
+
+/* 02. Dual Counter Orbit */
+.tl-dual-outer {
+  stroke: var(--tl-color);
+  transform-origin: 24px 24px;
+  animation: tlSpin calc(1.2s * var(--tl-speed)) linear infinite;
+}
+
+.tl-dual-inner {
+  stroke: var(--tl-color);
+  opacity: 0.7;
+  transform-origin: 24px 24px;
+  animation: tlSpinReverse calc(0.95s * var(--tl-speed)) linear infinite;
+}
+
+/* 03 & 11. Linear Spin Orbit */
+.tl-spin-linear {
+  transform-origin: 24px 24px;
+  animation: tlSpin calc(1.1s * var(--tl-speed)) linear infinite;
+}
+
+.tl-core-soft {
+  opacity: 0.35;
+}
+
+/* 04 & 20. Concentric Ripple */
+.tl-ripple {
+  stroke: var(--tl-color);
+  transform-origin: 24px 24px;
+  animation: tlRippleOut calc(1.8s * var(--tl-speed)) cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+
+.tl-ripple-2 {
+  animation-delay: calc(0.6s * var(--tl-speed));
+}
+
+.tl-ripple-3 {
+  animation-delay: calc(1.2s * var(--tl-speed));
+}
+
+.tl-core-beat {
+  transform-origin: 24px 24px;
+  animation: tlBeatScale calc(1.8s * var(--tl-speed)) ease-in-out infinite;
+}
+
+/* 05. Kinetic Trio Dots */
+.tl-dots-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--tl-size) * 0.18);
+  height: var(--tl-size);
+}
+
+.tl-dot {
+  width: calc(var(--tl-size) * 0.24);
+  height: calc(var(--tl-size) * 0.24);
+  border-radius: 9999px;
+  background-color: var(--tl-color);
+  animation: tlDotWave calc(1.15s * var(--tl-speed)) ease-in-out infinite;
+}
+
+.tl-dot-2 { animation-delay: calc(0.16s * var(--tl-speed)); }
+.tl-dot-3 { animation-delay: calc(0.32s * var(--tl-speed)); }
+
+/* 06. Infinity Trace */
+.tl-infinity-path {
+  stroke: var(--tl-color);
+  stroke-dasharray: 38 112;
+  animation: tlInfinityFlow calc(1.4s * var(--tl-speed)) linear infinite;
+}
+
+/* 07. 3D Gyroscope Rings */
+.tl-gyro-box {
+  position: relative;
+  display: inline-block;
+  perspective: 180px;
+}
+
+.tl-gyro-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2.4px solid transparent;
+}
+
+.tl-gyro-1 {
+  border-bottom-color: var(--tl-color);
+  animation: tlGyro1 calc(1.25s * var(--tl-speed)) linear infinite;
+}
+
+.tl-gyro-2 {
+  border-right-color: var(--tl-color);
+  animation: tlGyro2 calc(1.25s * var(--tl-speed)) linear infinite;
+}
+
+.tl-gyro-3 {
+  border-top-color: var(--tl-color);
+  animation: tlGyro3 calc(1.25s * var(--tl-speed)) linear infinite;
+}
+
+/* 08. Metronome Pendulum */
+.tl-pendulum-arm {
+  transform-origin: 24px 10px;
+  animation: tlPendulum calc(1.3s * var(--tl-speed)) ease-in-out infinite;
+}
+
+/* 09. Harmonic Bars */
+.tl-bars-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10%;
+}
+
+.tl-bar {
+  width: 12%;
+  height: 70%;
+  border-radius: 9999px;
+  background-color: var(--tl-color);
+  animation: tlBarWave calc(1.1s * var(--tl-speed)) ease-in-out infinite;
+}
+
+.tl-bar-1 { animation-delay: calc(0s * var(--tl-speed)); }
+.tl-bar-2 { animation-delay: calc(0.12s * var(--tl-speed)); }
+.tl-bar-3 { animation-delay: calc(0.24s * var(--tl-speed)); }
+.tl-bar-4 { animation-delay: calc(0.36s * var(--tl-speed)); }
+.tl-bar-5 { animation-delay: calc(0.48s * var(--tl-speed)); }
+
+/* 10. Circle-Square Morph */
+.tl-morph-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tl-morph-shape {
+  width: 68%;
+  height: 68%;
+  border: 3px solid var(--tl-color);
+  border-radius: 22%;
+  animation: tlSquareMorph calc(1.8s * var(--tl-speed)) ease-in-out infinite;
+}
+
+/* 12. Breathing Halo */
+.tl-halo-box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tl-halo-ring {
+  position: absolute;
+  inset: 12%;
+  border-radius: 9999px;
+  border: 2.5px solid var(--tl-color);
+  animation: tlHaloBreathe calc(1.6s * var(--tl-speed)) ease-in-out infinite;
+}
+
+.tl-halo-core {
+  width: 28%;
+  height: 28%;
+  border-radius: 9999px;
+  background-color: var(--tl-color);
+  animation: tlCoreBreathe calc(1.6s * var(--tl-speed)) ease-in-out infinite;
+}
+
+/* 13. Chrono Sweep */
+.tl-radar-box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border-radius: 9999px;
+  border: 1px solid var(--tl-track);
+  overflow: hidden;
+}
+
+.tl-radar-sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, transparent 50%, var(--tl-color) 100%);
+  -webkit-mask-image: radial-gradient(circle, transparent 52%, #000 54%);
+  mask-image: radial-gradient(circle, transparent 52%, #000 54%);
+  animation: tlSpin calc(1.1s * var(--tl-speed)) linear infinite;
+}
+
+/* 14. 3x3 Matrix Wave */
+.tl-matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16%;
+  padding: 10%;
+}
+
+.tl-matrix-cell {
+  border-radius: 9999px;
+  background-color: var(--tl-color);
+  animation: tlMatrixPulse calc(1.3s * var(--tl-speed)) ease-in-out infinite;
+}
+
+.tl-matrix-1 { animation-delay: calc(0s * var(--tl-speed)); }
+.tl-matrix-2, .tl-matrix-4 { animation-delay: calc(0.15s * var(--tl-speed)); }
+.tl-matrix-3, .tl-matrix-5, .tl-matrix-7 { animation-delay: calc(0.3s * var(--tl-speed)); }
+.tl-matrix-6, .tl-matrix-8 { animation-delay: calc(0.45s * var(--tl-speed)); }
+.tl-matrix-9 { animation-delay: calc(0.6s * var(--tl-speed)); }
+
+/* 15. Dual Helix Wave */
+.tl-helix-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6%;
+}
+
+.tl-helix-col {
+  position: relative;
+  width: 18%;
+  height: 72%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tl-helix-dot {
+  position: absolute;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background-color: var(--tl-color);
+}
+
+.tl-helix-a {
+  animation: tlHelixA calc(1.3s * var(--tl-speed)) ease-in-out infinite;
+  animation-delay: calc(var(--idx) * 0.16s * var(--tl-speed));
+}
+
+.tl-helix-b {
+  opacity: 0.45;
+  animation: tlHelixB calc(1.3s * var(--tl-speed)) ease-in-out infinite;
+  animation-delay: calc(var(--idx) * 0.16s * var(--tl-speed));
+}
+
+/* 16. Elastic Chase */
+.tl-chase-dot {
+  transform-origin: 24px 24px;
+  animation: tlElasticSpin calc(1.5s * var(--tl-speed)) cubic-bezier(0.65, 0.05, 0.36, 1) infinite;
+}
+
+.tl-chase-2 { animation-delay: calc(0.1s * var(--tl-speed)); }
+.tl-chase-3 { animation-delay: calc(0.2s * var(--tl-speed)); }
+.tl-chase-4 { animation-delay: calc(0.3s * var(--tl-speed)); }
+
+/* 17. Chronograph Wheel */
+.tl-wheel-spoke {
+  stroke: var(--tl-color);
+  animation: tlWheelFade calc(1s * var(--tl-speed)) linear infinite;
+  animation-delay: calc((var(--spoke) - 12) * (1s / 12) * var(--tl-speed));
+}
+
+/* 18. Horizon Shuttle */
+.tl-linear-track {
+  position: relative;
+  display: inline-block;
+  border-radius: 9999px;
+  background-color: var(--tl-track);
+  overflow: hidden;
+}
+
+.tl-linear-capsule {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 42%;
+  border-radius: 9999px;
+  background-color: var(--tl-color);
+  animation: tlShuttleSlide calc(1.35s * var(--tl-speed)) cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+/* 19. Nested Diamonds */
+.tl-diamond-outer {
+  stroke: var(--tl-color);
+  transform-origin: 24px 24px;
+  animation: tlDiamondOuter calc(1.8s * var(--tl-speed)) cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.tl-diamond-inner {
+  stroke: var(--tl-color);
+  opacity: 0.65;
+  transform-origin: 24px 24px;
+  animation: tlDiamondInner calc(1.8s * var(--tl-speed)) cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+/* ============================================================================
+   Keyframes
+   ============================================================================ */
+@keyframes tlSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes tlSpinReverse {
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes tlSwissDash {
+  0% { stroke-dasharray: 8 112; stroke-dashoffset: 0; }
+  50% { stroke-dasharray: 84 36; stroke-dashoffset: -28; }
+  100% { stroke-dasharray: 8 112; stroke-dashoffset: -118; }
+}
+
+@keyframes tlRippleOut {
+  0% { transform: scale(0.15); opacity: 0.95; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+@keyframes tlBeatScale {
+  0%, 100% { transform: scale(0.88); opacity: 0.8; }
+  50% { transform: scale(1.18); opacity: 1; }
+}
+
+@keyframes tlDotWave {
+  0%, 60%, 100% { transform: translateY(0) scale(0.88); opacity: 0.5; }
+  30% { transform: translateY(-38%) scale(1.12); opacity: 1; }
+}
+
+@keyframes tlInfinityFlow {
+  0% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -150; }
+}
+
+@keyframes tlGyro1 {
+  0% { transform: rotateX(35deg) rotateY(-45deg) rotateZ(0deg); }
+  100% { transform: rotateX(35deg) rotateY(-45deg) rotateZ(360deg); }
+}
+
+@keyframes tlGyro2 {
+  0% { transform: rotateX(50deg) rotateY(10deg) rotateZ(0deg); }
+  100% { transform: rotateX(50deg) rotateY(10deg) rotateZ(360deg); }
+}
+
+@keyframes tlGyro3 {
+  0% { transform: rotateX(35deg) rotateY(55deg) rotateZ(0deg); }
+  100% { transform: rotateX(35deg) rotateY(55deg) rotateZ(360deg); }
+}
+
+@keyframes tlPendulum {
+  0%, 100% { transform: rotate(-42deg); }
+  50% { transform: rotate(42deg); }
+}
+
+@keyframes tlBarWave {
+  0%, 100% { transform: scaleY(0.32); opacity: 0.5; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+
+@keyframes tlSquareMorph {
+  0%, 100% { transform: rotate(0deg) scale(1); border-radius: 20%; }
+  50% { transform: rotate(90deg) scale(0.82); border-radius: 50%; }
+}
+
+@keyframes tlHaloBreathe {
+  0%, 100% { transform: scale(0.76); opacity: 0.35; }
+  50% { transform: scale(1.1); opacity: 0.95; }
+}
+
+@keyframes tlCoreBreathe {
+  0%, 100% { transform: scale(0.85); }
+  50% { transform: scale(1.15); }
+}
+
+@keyframes tlMatrixPulse {
+  0%, 100% { transform: scale(0.45); opacity: 0.32; }
+  50% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes tlHelixA {
+  0%, 100% { transform: translateY(-130%) scale(1); }
+  50% { transform: translateY(130%) scale(0.65); }
+}
+
+@keyframes tlHelixB {
+  0%, 100% { transform: translateY(130%) scale(0.65); }
+  50% { transform: translateY(-130%) scale(1); }
+}
+
+@keyframes tlElasticSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes tlWheelFade {
+  0% { opacity: 1; }
+  100% { opacity: 0.14; }
+}
+
+@keyframes tlShuttleSlide {
+  0% { left: -42%; }
+  50% { left: 100%; }
+  50.01% { left: -42%; }
+  100% { left: 100%; }
+}
+
+@keyframes tlDiamondOuter {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(90deg) scale(0.88); }
+  100% { transform: rotate(180deg) scale(1); }
+}
+
+@keyframes tlDiamondInner {
+  0% { transform: rotate(45deg) scale(0.88); }
+  50% { transform: rotate(-45deg) scale(1.06); }
+  100% { transform: rotate(-135deg) scale(0.88); }
+}

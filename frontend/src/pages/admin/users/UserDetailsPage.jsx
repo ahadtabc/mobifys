@@ -7,6 +7,8 @@ import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import BlockConfirmModal from '@/components/admin/modals/BlockConfirmModal';
 import ImagePreviewModal from '@/components/admin/modals/ImagePreviewModal';
+import OrbitLoader from '@/components/common/OrbitLoader';
+import useAdminBreadcrumb from '@/components/admin/layout/useAdminBreadcrumb';
 import UserAvatar from './UserAvatar';
 import './UserDetailsPage.css';
 
@@ -19,6 +21,8 @@ export default function UserDetails() {
   const [showModal, setShowModal] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+
+  useAdminBreadcrumb(user?.name || user?.email);
 
   // --- Load Data on Mount (useEffect) ---
   const loadDetails = useCallback(async () => {
@@ -66,7 +70,7 @@ export default function UserDetails() {
   };
 
   // --- UI Render (JSX) ---
-  if (loading) return <div style={{ fontSize: '12px', color: '#6b7280' }}>Loading profile...</div>;
+  if (loading) return <OrbitLoader section label="Loading profile..." />;
   if (!user) return <div style={{ fontSize: '12px', color: '#dc2626' }}>User not found.</div>;
 
   return (

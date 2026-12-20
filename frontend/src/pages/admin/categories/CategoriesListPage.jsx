@@ -1,5 +1,5 @@
 // Categories List Page: paginated admin view for managing product categories
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useForm, useWatch } from 'react-hook-form';
 import {
@@ -20,7 +20,10 @@ import {
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import MobifysSelect from '@/components/common/MobifysSelect';
+import OrbitLoader from '@/components/common/OrbitLoader';
 import PageLimitInput from '@/components/common/PageLimitInput';
+import StatusSegmentedToggle from '@/components/common/StatusSegmentedToggle';
+import useAdminListLoader from '@/hooks/useAdminListLoader';
 import '@/styles/adminConfirmModal.css';
 import '@/styles/adminList.css';
 
@@ -39,7 +42,6 @@ export default function CategoriesList() {
     showingTo: 0,
   });
   const [stats, setStats] = useState({ total: 0, active: 0, inactive: 0, blocked: 0 });
-  const [loading, setLoading] = useState(true);
   const [togglingId, setTogglingId] = useState(null);
   const [blockTarget, setBlockTarget] = useState(null);
   const [blocking, setBlocking] = useState(false);
@@ -64,28 +66,17 @@ export default function CategoriesList() {
     return data;
   }, [appliedSearch, statusFilter, page, limit]);
 
-  useEffect(() => {
-    let active = true;
-    fetchCategories()
-      .then((data) => {
-        if (!active) return;
-        setCategories(data.categories);
-        setPagination(data.pagination);
-        if (data.stats) setStats(data.stats);
-      })
-      .catch((err) => {
-        if (active) {
-          toast.error(err.response?.data?.message || 'Failed to load categories');
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+  const applyCategoriesResponse = useCallback((data) => {
+    setCategories(data.categories);
+    setPagination(data.pagination);
+    if (data.stats) setStats(data.stats);
+  }, []);
 
-    return () => {
-      active = false;
-    };
-  }, [fetchCategories]);
+  const { loading, setLoading } = useAdminListLoader({
+    fetchPage: fetchCategories,
+    applyData: applyCategoriesResponse,
+    errorMessage: 'Failed to load categories',
+  });
 
   // --- Handlers ---
   const handleSearchSubmit = handleSubmit(({ search }) => {
@@ -107,18 +98,32 @@ export default function CategoriesList() {
   };
 
   const handleToggleStatus = async (category) => {
+    if (togglingId) return;
+    const previous = category.isListed;
+    const next = !previous;
+    const applyStatsDelta = (listed) =>
+      setStats((prev) => ({
+        ...prev,
+        active: prev.active + (listed ? 1 : -1),
+        inactive: prev.inactive + (listed ? -1 : 1),
+      }));
+    setTogglingId(category._id);
+    // Optimistic update: flip in place, no refetch/loader flash.
+    setCategories((prev) =>
+      prev.map((c) => (c._id === category._id ? { ...c, isListed: next } : c))
+    );
+    applyStatsDelta(next);
     try {
-      setTogglingId(category._id);
       const { data } = await axiosInstance.patch(
         `/admin/categories/${category._id}/toggle-status`
       );
       toast.success(data.message);
-      const refreshed = await fetchCategories();
-      setCategories(refreshed.categories);
-      setPagination(refreshed.pagination);
-      if (refreshed.stats) setStats(refreshed.stats);
       window.dispatchEvent(new Event('categories-updated'));
     } catch (err) {
+      setCategories((prev) =>
+        prev.map((c) => (c._id === category._id ? { ...c, isListed: previous } : c))
+      );
+      applyStatsDelta(previous);
       toast.error(err.response?.data?.message || 'Failed to update status');
     } finally {
       setTogglingId(null);
@@ -127,19 +132,32 @@ export default function CategoriesList() {
 
   const handleConfirmToggleBlock = async () => {
     if (!blockTarget) return;
+    const target = blockTarget;
+    const becomingBlocked = !target.isBlocked;
+    const applyBlockDelta = (blocked) =>
+      setStats((prev) => ({
+        ...prev,
+        blocked: prev.blocked + (blocked ? 1 : -1),
+        active: prev.active + (target.isListed ? (blocked ? -1 : 1) : 0),
+      }));
+    setBlocking(true);
+    // Optimistic update: flip in place, no refetch/loader flash.
+    setCategories((prev) =>
+      prev.map((c) => (c._id === target._id ? { ...c, isBlocked: becomingBlocked } : c))
+    );
+    applyBlockDelta(becomingBlocked);
     try {
-      setBlocking(true);
       const { data } = await axiosInstance.patch(
-        `/admin/categories/${blockTarget._id}/toggle-block`
+        `/admin/categories/${target._id}/toggle-block`
       );
       toast.success(data.message);
       setBlockTarget(null);
-      const refreshed = await fetchCategories();
-      setCategories(refreshed.categories);
-      setPagination(refreshed.pagination);
-      if (refreshed.stats) setStats(refreshed.stats);
       window.dispatchEvent(new Event('categories-updated'));
     } catch (err) {
+      setCategories((prev) =>
+        prev.map((c) => (c._id === target._id ? { ...c, isBlocked: target.isBlocked } : c))
+      );
+      applyBlockDelta(target.isBlocked);
       toast.error(err.response?.data?.message || 'Failed to update category block status');
     } finally {
       setBlocking(false);
@@ -251,7 +269,7 @@ export default function CategoriesList() {
               {loading ? (
                 <tr>
                   <td colSpan={5} className="table-empty-cell">
-                    Loading categories...
+                    <OrbitLoader size="md" label="Loading categories..." />
                   </td>
                 </tr>
               ) : categories.length === 0 ? (
@@ -294,28 +312,15 @@ export default function CategoriesList() {
                     <td>
                       {cat.isBlocked ? (
                         <span className="cat-status-pill blocked">
-                          <span className="cat-status-dot" /> Blocked
+                          Blocked
                         </span>
                       ) : (
-                        <div className="status-switch-wrap">
-                          <button
-                            type="button"
-                            role="switch"
-                            aria-checked={cat.isListed}
-                            disabled={togglingId === cat._id}
-                            onClick={() => handleToggleStatus(cat)}
-                            className={`switch-toggle ${cat.isListed ? 'is-on' : ''}`}
-                          >
-                            <span className="switch-knob" />
-                          </button>
-                          <span
-                            className={`status-label-text ${
-                              cat.isListed ? 'active' : 'inactive'
-                            }`}
-                          >
-                            • {cat.isListed ? 'Active' : 'Inactive'}
-                          </span>
-                        </div>
+                        <StatusSegmentedToggle
+                          isOn={cat.isListed}
+                          disabled={togglingId === cat._id}
+                          onToggle={() => handleToggleStatus(cat)}
+                          ariaLabel={`Listing status for ${cat.name}`}
+                        />
                       )}
                     </td>
 
@@ -323,6 +328,7 @@ export default function CategoriesList() {
                       <div className="category-actions">
                         <Link
                           to={`/admin/categories/${cat._id}`}
+                          state={{ breadcrumbLabel: cat.name }}
                           title="View Category"
                           className="cat-action-btn"
                         >
@@ -330,8 +336,9 @@ export default function CategoriesList() {
                         </Link>
                         <Link
                           to={`/admin/categories/edit/${cat._id}`}
+                          state={{ breadcrumbLabel: cat.name }}
                           title="Edit Category"
-                          className="cat-action-btn"
+                          className="cat-action-btn edit"
                         >
                           <Pencil size={15} />
                         </Link>

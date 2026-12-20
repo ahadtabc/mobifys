@@ -1,13 +1,16 @@
 // WishlistPage: display and manage saved wishlist products
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { Heart, ShoppingBag, Trash2, ArrowRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
+import OrbitLoader from '@/components/common/OrbitLoader';
 import { setUser } from '@/redux/slices/authSlice';
 import { setCartData } from '@/redux/slices/cartSlice';
+import { getAvailableProductStock } from '@/utils/productHelpers';
+import { useLiveCatalogRefresh } from '@/hooks/useLiveCatalogRefresh';
 import './accountShared.css';
 
 // --- State ---
@@ -17,30 +20,37 @@ export default function WishlistPage() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
+  const activeRef = useRef(true);
 
-  // --- Effects ---
-  useEffect(() => {
-    let active = true;
+  const loadWishlist = useCallback(({ silent = false } = {}) => {
     axiosInstance
       .get('/user/wishlist')
       .then(({ data }) => {
-        if (active) {
+        if (activeRef.current) {
           setItems(data.wishlist || []);
         }
       })
       .catch((err) => {
-        if (active && !err?.isBlockedLogout) {
+        if (activeRef.current && !silent && !err?.isBlockedLogout) {
           toast.error(err.response?.data?.message || 'Failed to load wishlist');
         }
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (activeRef.current && !silent) setLoading(false);
       });
+  }, []);
+
+  // --- Effects ---
+  useEffect(() => {
+    activeRef.current = true;
+    loadWishlist({ silent: false });
 
     return () => {
-      active = false;
+      activeRef.current = false;
     };
-  }, []);
+  }, [loadWishlist]);
+
+  useLiveCatalogRefresh(() => loadWishlist({ silent: true }));
 
   // --- Handlers ---
   const handleMoveToCart = async (product) => {
@@ -95,7 +105,7 @@ export default function WishlistPage() {
       {/* Wishlist Items */}
       {loading ? (
         <div className="account-coming-soon-card">
-          <p style={{ margin: 0 }}>Loading your saved hardware...</p>
+          <OrbitLoader size="md" label="Loading your saved hardware..." />
         </div>
       ) : items.length === 0 ? (
         <div className="account-coming-soon-card">
@@ -111,7 +121,7 @@ export default function WishlistPage() {
       ) : (
         <div style={{ display: 'grid', gap: '12px' }}>
           {items.map((product) => {
-            const outOfStock = (product.stock ?? 0) <= 0;
+            const outOfStock = getAvailableProductStock(product) <= 0;
             const isBusy = busyId === product._id;
 
             return (
@@ -165,7 +175,7 @@ export default function WishlistPage() {
                       )}
                       {outOfStock && (
                         <span style={{ fontSize: '11px', fontWeight: 700, color: '#dc2626' }}>
-                          • Out of Stock
+                          Out of Stock
                         </span>
                       )}
                     </div>

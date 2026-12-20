@@ -9,6 +9,9 @@ node_modules/
 dist/
 build/
 
+# Local MongoDB backups
+mongo-backup/
+
 # Logs & OS files
 *.log
 .DS_Store

@@ -173,7 +173,7 @@ export default function ContactPage() {
                 <input
                   id="contact-name"
                   type="text"
-                  placeholder="Your full name"
+                  placeholder="Enter your full name"
                   className={errors.name ? 'has-error' : ''}
                   {...register('name', nameRules('Please enter your full name'))}
                 />
@@ -185,7 +185,7 @@ export default function ContactPage() {
                 <input
                   id="contact-email"
                   type="email"
-                  placeholder="you@example.com"
+                  placeholder="Enter your email"
                   className={errors.email ? 'has-error' : ''}
                   {...register('email', emailRules('Please enter your email address'))}
                 />

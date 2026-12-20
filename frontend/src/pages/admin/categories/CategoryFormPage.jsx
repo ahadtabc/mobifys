@@ -7,6 +7,8 @@ import { FolderTree, Upload, Check, ArrowLeft, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import OrbitLoader from '@/components/common/OrbitLoader';
+import StatusSegmentedToggle from '@/components/common/StatusSegmentedToggle';
+import useAdminBreadcrumb from '@/components/admin/layout/useAdminBreadcrumb';
 import { toastFirstFormError } from '@/utils/formValidation';
 import '@/styles/adminForm.css';
 
@@ -56,6 +58,8 @@ export default function CategoryFormPage() {
   });
 
   const watchedName = useWatch({ control, name: 'name', defaultValue: '' });
+
+  useAdminBreadcrumb(isEdit ? watchedName || 'Edit Category' : 'New Category');
   const watchedSlug = useWatch({ control, name: 'slug', defaultValue: '' });
   const watchedDesc = useWatch({ control, name: 'description', defaultValue: '' });
   const watchedIsListed = useWatch({ control, name: 'isListed', defaultValue: true });
@@ -179,7 +183,7 @@ export default function CategoryFormPage() {
 
   // --- Render ---
   if (loadingData) {
-    return <div style={{ fontSize: '12px', color: '#6b7280' }}>Loading category...</div>;
+    return <OrbitLoader section label="Loading category..." />;
   }
 
   return (
@@ -222,7 +226,7 @@ export default function CategoryFormPage() {
               id="cat-name"
               type="text"
               maxLength={60}
-              placeholder="e.g. Humanoids"
+              placeholder="Enter category name"
               className={`cat-input ${errors.name ? 'has-error' : ''}`}
               {...register('name', {
                 required: 'Category name is required',
@@ -244,7 +248,7 @@ export default function CategoryFormPage() {
               id="cat-slug"
               type="text"
               maxLength={60}
-              placeholder="humanoids"
+              placeholder="Enter URL slug"
               className={`cat-input ${errors.slug ? 'has-error' : ''}`}
               {...register('slug', {
                 required: 'URL slug is required',
@@ -264,34 +268,30 @@ export default function CategoryFormPage() {
         <div className="cat-two-col">
           <div className="cat-toggle-card">
             <div>
-              <strong>Category Status ({watchedIsListed ? 'Active' : 'Inactive'})</strong>
+              <strong>Category Status</strong>
               <span>Enable catalog visibility for associated products.</span>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={watchedIsListed}
-              onClick={() => setValue('isListed', !watchedIsListed)}
-              className={`switch-toggle ${watchedIsListed ? 'is-on' : ''}`}
-            >
-              <span className="switch-thumb" />
-            </button>
+            <StatusSegmentedToggle
+              isOn={watchedIsListed}
+              onLabel="Active"
+              offLabel="Inactive"
+              onToggle={() => setValue('isListed', !watchedIsListed)}
+              ariaLabel="Category status"
+            />
           </div>
 
           <div className="cat-toggle-card">
             <div>
-              <strong>Storefront Indexing ({watchedIndexing ? 'Indexed' : 'Hidden'})</strong>
+              <strong>Storefront Indexing</strong>
               <span>Show in header menus, taxonomy tree, and quick search.</span>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={watchedIndexing}
-              onClick={() => setValue('storefrontIndexing', !watchedIndexing)}
-              className={`switch-toggle ${watchedIndexing ? 'is-on' : ''}`}
-            >
-              <span className="switch-thumb" />
-            </button>
+            <StatusSegmentedToggle
+              isOn={watchedIndexing}
+              onLabel="Indexed"
+              offLabel="Hidden"
+              onToggle={() => setValue('storefrontIndexing', !watchedIndexing)}
+              ariaLabel="Storefront indexing"
+            />
           </div>
         </div>
       </div>
@@ -313,7 +313,7 @@ export default function CategoryFormPage() {
           <textarea
             rows={3}
             maxLength={240}
-            placeholder="Describe the robotics hardware products in this category..."
+            placeholder="Enter category description"
             className={`cat-textarea ${errors.description ? 'has-error' : ''}`}
             {...register('description', {
               maxLength: { value: 240, message: 'Maximum 240 characters allowed' },

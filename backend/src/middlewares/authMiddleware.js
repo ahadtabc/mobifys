@@ -13,16 +13,9 @@ import {
 } from '../services/auth/tokenService.js';
 
 // --- Token Extraction ---
-const extractAccessToken = (req, cookieName) => {
-  if (req.cookies?.[cookieName]) {
-    return req.cookies[cookieName];
-  }
-  const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    return authHeader.slice(7).trim();
-  }
-  return null;
-};
+// HttpOnly cookies only: Authorization/Bearer tokens are intentionally not
+// accepted, so access tokens never traverse proxies/logs as headers.
+const extractAccessToken = (req, cookieName) => req.cookies?.[cookieName] || null;
 
 // --- Route Protection ---
 const createProtectMiddleware = (scope) => async (req, res, next) => {

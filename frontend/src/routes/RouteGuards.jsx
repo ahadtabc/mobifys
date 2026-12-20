@@ -6,7 +6,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import axiosInstance from '@/api/axiosInstance';
 import { logoutUserState, setUser } from '@/redux/slices/authSlice';
 import OrbitLoader from '@/components/common/OrbitLoader';
-import mobifysLogo from '@/assets/mobifys-logo.png';
+import MobifysLogo from '@/components/common/MobifysLogo';
 
 // --- Lazy Imports & Loading Fallback ---
 const AdminLayout = lazy(() => import('@/components/admin/layout/AdminLayout'));
@@ -22,7 +22,6 @@ export function ProtectedUserRoute() {
   const dispatch = useDispatch();
   const location = useLocation();
 
-  const currentPathKey = `${location.pathname}${location.search}`;
   const userId = user?._id;
 
   const isBlockedUser = Boolean(
@@ -56,13 +55,11 @@ export function ProtectedUserRoute() {
     return () => {
       active = false;
     };
-  }, [
-    initialized,
-    userId,
-    isBlockedUser,
-    currentPathKey,
-    dispatch,
-  ]);
+    // Intentionally NOT re-run on every navigation (no path/search dep):
+    // AuthInitializer already established the session, the axios interceptor
+    // handles refresh/blocked forced-logout, and SessionMonitor re-verifies
+    // on window focus. This effect only needs to run when the identity changes.
+  }, [initialized, userId, isBlockedUser, dispatch]);
 
   // --- UI Render / Guard Redirects ---
   if (!initialized) {
@@ -152,11 +149,11 @@ export function AdminLegalShell() {
       <header className="admin-legal-public-header">
         <Link to="/admin/login" className="admin-legal-public-brand">
           <div className="admin-legal-public-icon">
-            <img src={mobifysLogo} alt="Mobifys" />
+            <MobifysLogo title="Mobifys" />
           </div>
 
           <span className="admin-legal-public-title">
-            mobifys<span style={{ color: '#ff5521' }}>.</span>
+            mobifys<span style={{ color: '#ff5722' }}>.</span>
           </span>
         </Link>
 

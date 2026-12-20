@@ -30,7 +30,12 @@ export const lookupPincode = asyncHandler(async (req, res) => {
 
 // --- Create ---
 export const addAddress = asyncHandler(async (req, res) => {
-  const validated = validateAddressPayload(req.body, { partial: false });
+  const payload = {
+    ...req.body,
+    recipientName:
+      req.body?.recipientName ?? req.body?.name ?? req.user?.name ?? '',
+  };
+  const validated = validateAddressPayload(payload, { partial: false });
 
   const newAddress = await createUserAddress({
     userId: req.user._id,

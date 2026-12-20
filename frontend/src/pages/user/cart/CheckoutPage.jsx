@@ -1,24 +1,29 @@
-// React Page — Purpose: Verifies cart stock and coupon pricing with the backend, lets the...
+// CheckoutPage: verify cart inventory, manage/select delivery address, and place COD orders
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import {
-  ChevronRight,
-  MapPin,
-  ShieldCheck,
-  CheckCircle2,
   ArrowLeft,
+  Banknote,
+  CheckCircle2,
+  ChevronRight,
+  Edit3,
   Lock,
-  PackageCheck,
+  MapPin,
+  Plus,
+  ShieldCheck,
+  Star,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import { setCartData } from '@/redux/slices/cartSlice';
+import OrbitLoader from '@/components/common/OrbitLoader';
+import { useLiveCatalogRefresh } from '@/hooks/useLiveCatalogRefresh';
+import CouponPickerModal, { CouponSummaryTrigger } from './components/CouponPickerModal';
 import './cartShared.css';
 
 export default function CheckoutPage() {
-  // --- Component State & Hooks ---
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
@@ -26,47 +31,131 @@ export default function CheckoutPage() {
 
   const [loading, setLoading] = useState(true);
   const [verifiedData, setVerifiedData] = useState(null);
+  const [availableCoupons, setAvailableCoupons] = useState([]);
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
+  const [couponModalOpen, setCouponModalOpen] = useState(false);
   const [addresses, setAddresses] = useState([]);
   const [selectedAddressId, setSelectedAddressId] = useState('');
+  const [settingDefaultId, setSettingDefaultId] = useState('');
   const [placingOrder, setPlacingOrder] = useState(false);
-  const [placedOrder, setPlacedOrder] = useState(null);
 
-  // --- Load Data on Mount (useEffect) ---
+  const activeRef = useRef(true);
+  const currentCouponCodeRef = useRef(initialCouponCode);
+
+  useEffect(() => {
+    if (verifiedData?.coupon?.code !== undefined) {
+      currentCouponCodeRef.current = verifiedData.coupon.code || '';
+    }
+  }, [verifiedData?.coupon?.code]);
+
+  const revalidateCheckout = useCallback(
+    ({ silent = false } = {}) => {
+      Promise.all([
+        axiosInstance.post('/user/cart/validate-checkout', {
+          couponCode: currentCouponCodeRef.current || '',
+        }),
+        axiosInstance.get('/user/addresses'),
+        axiosInstance.get('/user/coupons/available').catch(() => ({ data: { coupons: [] } })),
+      ])
+        .then(([checkoutRes, addrRes, couponRes]) => {
+          if (!activeRef.current) return;
+          dispatch(setCartData(checkoutRes.data.cart));
+          setVerifiedData(checkoutRes.data);
+          setAvailableCoupons(couponRes?.data?.coupons || []);
+          const list = addrRes.data.addresses || [];
+          setAddresses(list);
+          setSelectedAddressId((prev) => {
+            if (prev && list.some((a) => a._id === prev)) return prev;
+            const def = list.find((a) => a.isDefault) || list[0];
+            return def?._id || '';
+          });
+          if (!silent) setLoading(false);
+        })
+        .catch((err) => {
+          if (!activeRef.current) return;
+          toast.error(
+            err.response?.data?.message ||
+              'Checkout blocked: please review unavailable or out-of-stock items in your cart.'
+          );
+          navigate('/cart', { replace: true });
+        });
+    },
+    [dispatch, navigate]
+  );
+
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    let active = true;
-
-    Promise.all([
-      axiosInstance.post('/user/cart/validate-checkout', {
-        couponCode: initialCouponCode,
-      }),
-      axiosInstance.get('/user/addresses'),
-    ])
-      .then(([checkoutRes, addrRes]) => {
-        if (!active) return;
-        dispatch(setCartData(checkoutRes.data.cart));
-        setVerifiedData(checkoutRes.data);
-        const list = addrRes.data.addresses || [];
-        setAddresses(list);
-        const def = list.find((a) => a.isDefault) || list[0];
-        if (def?._id) setSelectedAddressId(def._id);
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (!active) return;
-        toast.error(
-          err.response?.data?.message ||
-            'Checkout blocked: please review unavailable or out-of-stock items in your cart.'
-        );
-        navigate('/cart', { replace: true });
-      });
+    activeRef.current = true;
+    currentCouponCodeRef.current = initialCouponCode;
+    revalidateCheckout({ silent: false });
 
     return () => {
-      active = false;
+      activeRef.current = false;
     };
-  }, [dispatch, navigate, initialCouponCode]);
+  }, [revalidateCheckout, initialCouponCode]);
 
-  // --- Event Handlers (Clicks / Submits) ---
+  useLiveCatalogRefresh(() => revalidateCheckout({ silent: true }));
+
+  const handleApplyCoupon = async (code) => {
+    const cleanCode = String(code || '').trim().toUpperCase();
+    if (!cleanCode) return toast.error('Enter a coupon code');
+
+    try {
+      setApplyingCoupon(true);
+      const { data: couponRes } = await axiosInstance.post('/user/coupons/apply', {
+        code: cleanCode,
+      });
+      const { data: validated } = await axiosInstance.post('/user/cart/validate-checkout', {
+        couponCode: couponRes.coupon?.code || cleanCode,
+      });
+      dispatch(setCartData(validated.cart));
+      setVerifiedData(validated);
+      setCouponModalOpen(false);
+      toast.success(couponRes.message || 'Coupon applied');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not apply coupon');
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
+
+  const handleRemoveCoupon = async () => {
+    try {
+      setApplyingCoupon(true);
+      const { data: validated } = await axiosInstance.post('/user/cart/validate-checkout', {
+        couponCode: '',
+      });
+      dispatch(setCartData(validated.cart));
+      setVerifiedData(validated);
+      toast.success('Coupon removed');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not remove coupon');
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
+
+  const handleSetDefaultAddress = async (e, addrId) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (settingDefaultId) return;
+
+    try {
+      setSettingDefaultId(addrId);
+      await axiosInstance.put(`/user/addresses/${addrId}`, { isDefault: true });
+      const { data } = await axiosInstance.get('/user/addresses');
+      const list = data.addresses || [];
+      setAddresses(list);
+      setSelectedAddressId(addrId);
+      window.dispatchEvent(new Event('addresses-updated'));
+      toast.success('Default delivery address updated');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not update default address');
+    } finally {
+      setSettingDefaultId('');
+    }
+  };
+
   const handlePlaceOrder = async () => {
     if (!selectedAddressId || placingOrder) return;
     try {
@@ -79,9 +168,11 @@ export default function CheckoutPage() {
       if (data.cart) {
         dispatch(setCartData(data.cart));
       }
-      setPlacedOrder(data.order);
       toast.success(data.message || 'Order placed successfully');
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      navigate(`/order-success/${data.order._id}`, {
+        replace: true,
+        state: { order: data.order },
+      });
     } catch (err) {
       toast.error(
         err.response?.data?.message ||
@@ -95,109 +186,32 @@ export default function CheckoutPage() {
     }
   };
 
-  // --- UI Render (JSX) ---
-  if (placedOrder) {
-    return (
-      <div className="cart-page">
-        <nav className="cart-breadcrumb" aria-label="Breadcrumb">
-          <Link to="/">Home</Link>
-          <ChevronRight size={13} />
-          <strong>Order Confirmed</strong>
-        </nav>
-
-        <div className="cart-header-row">
-          <h1>Order Confirmed</h1>
-          <div className="cart-stepper">
-            <span>1 Cart</span>
-            <span>—</span>
-            <span>2 Delivery &amp; Payment</span>
-            <span>—</span>
-            <span className="cart-step-active">
-              <span className="cart-step-num">3</span> Confirmation
-            </span>
-          </div>
-        </div>
-
-        <div className="cart-empty-card" style={{ maxWidth: '640px', margin: '0 auto' }}>
-          <div
-            className="cart-empty-icon"
-            style={{ backgroundColor: '#ecfdf5', color: '#059669' }}
-          >
-            <PackageCheck size={28} />
-          </div>
-          <h2>Thank you! Your order has been placed.</h2>
-          <p>
-            Order Reference: <strong>{placedOrder.orderNumber}</strong> • Total Payable:{' '}
-            <strong>₹{Number(placedOrder.finalTotal).toLocaleString('en-IN')}</strong> (Cash on
-            Delivery)
-          </p>
-          <div
-            style={{
-              width: '100%',
-              textAlign: 'left',
-              padding: '14px 16px',
-              borderRadius: '12px',
-              backgroundColor: '#f9fafb',
-              border: '1px solid #e5e7eb',
-              fontSize: '12px',
-              color: '#374151',
-              display: 'grid',
-              gap: '6px',
-            }}
-          >
-            <div>
-              <strong>Delivering to:</strong>{' '}
-              {[
-                placedOrder.shippingAddress?.address,
-                placedOrder.shippingAddress?.street,
-                placedOrder.shippingAddress?.city,
-                placedOrder.shippingAddress?.state,
-                placedOrder.shippingAddress?.pin,
-              ]
-                .filter(Boolean)
-                .join(', ')}
-            </div>
-            <div>
-              <strong>Items ({placedOrder.items?.length || 0}):</strong>{' '}
-              {(placedOrder.items || [])
-                .map((it) => `${it.name} × ${it.quantity}`)
-                .join(', ')}
-            </div>
-          </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center' }}>
-            <Link to="/products" className="btn-cart-browse">
-              Continue Shopping
-            </Link>
-            <Link
-              to="/"
-              className="btn-cart-browse"
-              style={{
-                backgroundColor: '#ffffff',
-                color: '#111827',
-                border: '1px solid #e5e7eb',
-              }}
-            >
-              Back to Home
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   if (loading || !verifiedData) {
     return (
       <div className="cart-page">
-        <div className="cart-loading-card">Verifying cart inventory and pricing...</div>
+        <div className="cart-loading-card">
+          <OrbitLoader section label="Verifying cart inventory and pricing..." />
+        </div>
       </div>
     );
   }
 
-  const { cart, coupon, couponDiscount = 0, finalTotal } = verifiedData;
+  const {
+    cart,
+    coupon,
+    couponDiscount = 0,
+    taxAmount = 0,
+    shippingFee = 0,
+    finalTotal,
+  } = verifiedData;
+
+  const returnState = {
+    returnTo: '/checkout',
+    coupon: coupon ? { code: coupon.code } : undefined,
+  };
 
   return (
     <div className="cart-page">
-      {/* Breadcrumb Navigation */}
       <nav className="cart-breadcrumb" aria-label="Breadcrumb">
         <Link to="/">Home</Link>
         <ChevronRight size={13} />
@@ -222,14 +236,29 @@ export default function CheckoutPage() {
       <div className="cart-layout-grid">
         <div className="cart-items-col">
           {/* Delivery Address Selector */}
-          <div className="cart-address-banner" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+          <div
+            className="cart-address-banner"
+            style={{ flexDirection: 'column', alignItems: 'stretch' }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '12px',
+              }}
+            >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <MapPin size={16} color="#ff5722" />
                 <strong style={{ fontSize: '14px' }}>Select Delivery Address</strong>
               </div>
-              <Link to="/profile/addresses/new" className="cart-address-edit-link">
-                + Add Address
+              <Link
+                to="/profile/addresses/new"
+                state={returnState}
+                className="cart-address-edit-link"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+              >
+                <Plus size={13} /> Add Address
               </Link>
             </div>
 
@@ -239,40 +268,169 @@ export default function CheckoutPage() {
               </p>
             ) : (
               <div style={{ display: 'grid', gap: '8px', marginTop: '10px' }}>
-                {addresses.map((addr) => (
-                  <label
-                    key={addr._id}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: '10px',
-                      padding: '10px 12px',
-                      borderRadius: '10px',
-                      border: `1px solid ${selectedAddressId === addr._id ? '#ff5722' : '#e5e7eb'}`,
-                      backgroundColor: selectedAddressId === addr._id ? '#fff7f2' : '#ffffff',
-                      cursor: 'pointer',
-                      fontSize: '12px',
-                    }}
-                  >
-                    <input
-                      type="radio"
-                      name="checkout-address"
-                      checked={selectedAddressId === addr._id}
-                      onChange={() => setSelectedAddressId(addr._id)}
-                      style={{ marginTop: '3px', accentColor: '#ff5722' }}
-                    />
-                    <div>
-                      <strong>{addr.name}</strong> {addr.phone && `• ${addr.phone}`}
-                      <div style={{ color: '#4b5563', marginTop: '2px' }}>
-                        {[addr.address, addr.street, addr.city, addr.state, addr.pin]
-                          .filter(Boolean)
-                          .join(', ')}
+                {addresses.map((addr) => {
+                  const isSelected = selectedAddressId === addr._id;
+                  return (
+                    <label
+                      key={addr._id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        justifyContent: 'space-between',
+                        gap: '10px',
+                        padding: '12px',
+                        borderRadius: '10px',
+                        border: `1px solid ${isSelected ? '#ff5722' : '#e5e7eb'}`,
+                        backgroundColor: isSelected ? '#fff7f2' : '#ffffff',
+                        cursor: 'pointer',
+                        fontSize: '12px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+                        <input
+                          type="radio"
+                          name="checkout-address"
+                          checked={isSelected}
+                          onChange={() => setSelectedAddressId(addr._id)}
+                          style={{ marginTop: '3px', accentColor: '#ff5722' }}
+                        />
+                        <div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                            <strong>{addr.recipientName || addr.label || 'Home'}</strong>
+                            {addr.recipientName && (
+                              <span
+                                style={{
+                                  fontSize: '10px',
+                                  fontWeight: 700,
+                                  textTransform: 'uppercase',
+                                  padding: '2px 7px',
+                                  borderRadius: '6px',
+                                  backgroundColor: '#f3f4f6',
+                                  color: '#374151',
+                                }}
+                              >
+                                {addr.label || 'Home'}
+                              </span>
+                            )}
+                            {addr.isDefault && (
+                              <span
+                                style={{
+                                  fontSize: '10px',
+                                  fontWeight: 700,
+                                  padding: '2px 7px',
+                                  borderRadius: '999px',
+                                  backgroundColor: '#ecfdf5',
+                                  color: '#059669',
+                                }}
+                              >
+                                Default
+                              </span>
+                            )}
+                            {addr.phone && (
+                              <span style={{ color: '#6b7280' }}>• {addr.phone}</span>
+                            )}
+                          </div>
+                          <div style={{ color: '#4b5563', marginTop: '4px' }}>
+                            {[addr.address, addr.street, addr.city, addr.state, addr.pin]
+                              .filter(Boolean)
+                              .join(', ')}
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </label>
-                ))}
+
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {!addr.isDefault && (
+                          <button
+                            type="button"
+                            disabled={settingDefaultId === addr._id}
+                            onClick={(e) => handleSetDefaultAddress(e, addr._id)}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              fontSize: '11px',
+                              fontWeight: 600,
+                              color: '#374151',
+                              background: '#f3f4f6',
+                              border: '1px solid #e5e7eb',
+                              borderRadius: '6px',
+                              padding: '4px 8px',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <Star size={11} />
+                            {settingDefaultId === addr._id ? 'Saving...' : 'Set Default'}
+                          </button>
+                        )}
+                        <Link
+                          to={`/profile/addresses/edit/${addr._id}`}
+                          state={returnState}
+                          onClick={(e) => e.stopPropagation()}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            fontSize: '11px',
+                            fontWeight: 600,
+                            color: '#ff5722',
+                            padding: '4px 8px',
+                            borderRadius: '6px',
+                            border: '1px solid #fed7aa',
+                            background: '#fff',
+                          }}
+                        >
+                          <Edit3 size={11} /> Edit
+                        </Link>
+                      </div>
+                    </label>
+                  );
+                })}
               </div>
             )}
+          </div>
+
+          {/* Payment Method (COD) */}
+          <div
+            className="cart-address-banner"
+            style={{ flexDirection: 'column', alignItems: 'stretch', gap: '8px' }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Banknote size={16} color="#ff5722" />
+              <strong style={{ fontSize: '14px' }}>Payment Method</strong>
+            </div>
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '10px 12px',
+                borderRadius: '10px',
+                border: '1px solid #ff5722',
+                backgroundColor: '#fff7f2',
+                fontSize: '12.5px',
+              }}
+            >
+              <input
+                type="radio"
+                name="payment-method"
+                checked
+                readOnly
+                style={{ accentColor: '#ff5722' }}
+              />
+              <div>
+                <strong>Cash on Delivery (COD)</strong>
+                <div style={{ color: '#6b7280', fontSize: '11.5px', marginTop: '2px' }}>
+                  Pay in cash or UPI upon delivery of your order.
+                </div>
+              </div>
+            </label>
           </div>
 
           {/* Stock-Verified Cart Items List */}
@@ -289,8 +447,11 @@ export default function CheckoutPage() {
                     {item.product.category?.name || item.product.brand || 'ROBOTICS'}
                   </span>
                   <span className="cart-stock-badge success">
-                    <CheckCircle2 size={11} style={{ verticalAlign: '-1px', marginRight: '3px' }} />
-                    Stock Verified ({item.quantity} unit{item.quantity > 1 ? 's' : ''})
+                    <CheckCircle2
+                      size={11}
+                      style={{ verticalAlign: '-1px', marginRight: '3px' }}
+                    />
+                    Qty: {item.quantity} • Stock Verified
                   </span>
                 </div>
                 <div className="cart-item-title">{item.product.name}</div>
@@ -300,8 +461,11 @@ export default function CheckoutPage() {
                     {item.selectedTier && <span>• Tier: {item.selectedTier}</span>}
                   </div>
                 )}
-                <div className="cart-item-price">
-                  ₹{Number(item.lineSale).toLocaleString('en-IN')}
+                <div className="cart-item-price" style={{ display: 'flex', gap: '10px', alignItems: 'baseline' }}>
+                  <span>₹{Number(item.lineSale).toLocaleString('en-IN')}</span>
+                  <span style={{ fontSize: '11.5px', color: '#6b7280', fontWeight: 500 }}>
+                    (₹{Number(item.product.salePrice).toLocaleString('en-IN')} × {item.quantity})
+                  </span>
                 </div>
               </div>
             </div>
@@ -313,6 +477,16 @@ export default function CheckoutPage() {
             <h2>Checkout Summary</h2>
             <span className="cart-items-count-pill">{cart.totalItems} Items</span>
           </div>
+
+          <CouponSummaryTrigger
+            appliedCoupon={coupon}
+            couponDiscount={couponDiscount}
+            availableCount={availableCoupons.length}
+            disabled={placingOrder}
+            applying={applyingCoupon}
+            onOpenModal={() => setCouponModalOpen(true)}
+            onRemoveCoupon={handleRemoveCoupon}
+          />
 
           <div className="cart-summary-rows">
             <div className="cart-summary-row">
@@ -334,15 +508,23 @@ export default function CheckoutPage() {
               </div>
             )}
             <div className="cart-summary-row">
+              <span>Taxes (18% GST)</span>
+              <strong className={taxAmount === 0 ? 'cart-text-success' : ''}>
+                {taxAmount > 0 ? `₹${taxAmount.toLocaleString('en-IN')}` : 'Included'}
+              </strong>
+            </div>
+            <div className="cart-summary-row">
               <span>Shipping</span>
-              <strong className="cart-text-success">FREE</strong>
+              <strong className={shippingFee === 0 ? 'cart-text-success' : ''}>
+                {shippingFee === 0 ? 'FREE' : `₹${shippingFee.toLocaleString('en-IN')}`}
+              </strong>
             </div>
           </div>
 
           <div className="cart-grand-total-row">
             <div>
               <strong className="cart-grand-total-label">Payable Total</strong>
-              <div className="cart-grand-total-note">Inventory locked &amp; verified</div>
+              <div className="cart-grand-total-note">Cash on Delivery • Incl. 18% GST</div>
             </div>
             <span className="cart-grand-total-value">
               ₹{Number(finalTotal ?? cart.subtotalSale).toLocaleString('en-IN')}
@@ -374,14 +556,35 @@ export default function CheckoutPage() {
             <ArrowLeft size={13} /> Back to Cart
           </Link>
 
-          <div className="cart-trust-strip" style={{ gridTemplateColumns: '1fr' }}>
-            <div className="cart-trust-card" style={{ flexDirection: 'row', justifyContent: 'center' }}>
-              <ShieldCheck size={15} />
-              <span>All cart items verified in stock and listed</span>
-            </div>
+          <div
+            style={{
+              paddingTop: '12px',
+              borderTop: '1px solid #e5e7eb',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '7px',
+              fontSize: '12px',
+              color: '#6b7280',
+            }}
+          >
+            <ShieldCheck size={15} color="#10b981" style={{ flexShrink: 0 }} />
+            <span>All cart items verified in stock and listed</span>
           </div>
         </aside>
       </div>
+
+      <CouponPickerModal
+        key={couponModalOpen ? 'checkout-coupon-open' : 'checkout-coupon-closed'}
+        isOpen={couponModalOpen}
+        cart={cart}
+        availableCoupons={availableCoupons}
+        appliedCoupon={coupon}
+        applyingCoupon={applyingCoupon}
+        onApplyCoupon={handleApplyCoupon}
+        onRemoveCoupon={handleRemoveCoupon}
+        onClose={() => setCouponModalOpen(false)}
+      />
     </div>
   );
 }

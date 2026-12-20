@@ -74,7 +74,7 @@ export default function UserForgotPassword() {
                 id="user-forgot-email"
                 type="email"
                 maxLength={EMAIL_MAX_LENGTH}
-                placeholder="e.g. yourname@domain.com"
+                placeholder="Enter your registered email"
                 aria-invalid={Boolean(errors.email)}
                 {...register('email', emailRules('Registered email address is required'))}
               />

@@ -1,0 +1,67 @@
+// validationMessages.js: extracted from constants/messages.js
+
+export const VALIDATION_MESSAGES = Object.freeze({
+  REQUIRED_FIELDS: 'All required fields must be filled',
+  FULL_NAME_REQUIRED: 'Full name is required',
+  FULL_NAME_INVALID:
+    'Full name may only contain letters, spaces, dots, hyphens, or apostrophes',
+  EMAIL_REQUIRED: 'Email address is required',
+  EMAIL_INVALID: 'Please enter a valid email address',
+  PHONE_REQUIRED: 'Mobile number is required',
+  PHONE_INVALID: 'Enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9',
+  PASSWORDS_MISMATCH: 'Passwords do not match',
+  PASSWORD_SPACES: 'Password cannot contain spaces',
+  PASSWORD_CASE: 'Password must include both uppercase and lowercase letters',
+  PASSWORD_NUMBER: 'Password must include at least one number',
+  PASSWORD_SYMBOL: 'Password must include at least one special character',
+  CITY_REQUIRED: 'Town / City is required',
+  CITY_INVALID:
+    'Town / City may only contain letters, spaces, dots, hyphens, or apostrophes',
+  STATE_REQUIRED: 'State is required',
+  STATE_INVALID: 'Please select a valid Indian state or union territory',
+  PIN_REQUIRED: 'PIN code is required',
+  PIN_INVALID: 'Enter a valid 6-digit Indian PIN code (cannot start with 0)',
+  ADDRESS_LABEL_INVALID: 'Address label must be Home, Work, or Other',
+  CATEGORY_NAME_REQUIRED: 'Category name is required',
+  CATEGORY_SLUG_REQUIRED: 'Valid category slug is required',
+  PRODUCT_NAME_LENGTH: 'Product name must be between 2 and 120 characters',
+  PRODUCT_NAME_CHARS: 'Product name cannot contain special characters',
+  SKU_INVALID: 'SKU can only contain letters, numbers, and hyphens',
+  BRAND_INVALID: 'Brand cannot contain special characters',
+  BRAND_NAME_REQUIRED: 'Brand name is required',
+  BRAND_SLUG_REQUIRED: 'Brand URL slug is required',
+  brandNameRange: (min, max) => `Brand name must be between ${min} and ${max} characters`,
+  brandDescMax: (max) => `Description cannot exceed ${max} characters`,
+  CATEGORY_REQUIRED: 'Category is required',
+  REGULAR_PRICE_POSITIVE: 'Regular price (MRP) must be greater than 0',
+  SALE_PRICE_POSITIVE: 'Sale price must be greater than 0',
+  STOCK_WHOLE_NUMBER: 'Stock must be a non-negative whole number',
+  MAX_ORDER_QTY_RANGE: 'Max order quantity must be between 1 and 20',
+  fullNameMin: (min) => `Full name must be at least ${min} characters`,
+  fullNameMax: (max) => `Full name must not exceed ${max} characters`,
+  passwordMin: (min) => `Password must be at least ${min} characters`,
+  passwordMax: (max) => `Password must not exceed ${max} characters`,
+  invalidObjectId: (label) => `Invalid ${label} ID`,
+  fieldRequired: (label) => `${label} is required`,
+  fieldMin: (label, min) => `${label} must be at least ${min} characters`,
+  fieldMax: (label, max) => `${label} must not exceed ${max} characters`,
+  fieldInvalidChars: (label) => `${label} contains invalid characters`,
+  cityMin: (min) => `Town / City must be at least ${min} characters`,
+  cityMax: (max) => `Town / City must not exceed ${max} characters`,
+  categoryNameRange: (min, max) =>
+    `Category name must be between ${min} and ${max} characters`,
+  categoryDescMax: (max) => `Description must not exceed ${max} characters`,
+  variantColorChars: (color) => `Color "${color}" cannot contain special characters`,
+  variantTierChars: (tier) => `Tier "${tier}" cannot contain special characters`,
+  variantSkuInvalid: (sku) =>
+    `Variant SKU "${sku}" can only contain letters, numbers, and hyphens`,
+  variantMrpPositive: (label) => `Variant "${label}" MRP must be greater than 0`,
+  variantSalePositive: (label) =>
+    `Variant "${label}" selling price must be greater than 0`,
+  variantSaleExceedsMrp: (label) =>
+    `Variant "${label}" selling price cannot exceed MRP`,
+  variantStockWholeNumber: (label) =>
+    `Variant "${label}" stock must be a non-negative whole number`,
+  variantMaxOrderQtyRange: (label) =>
+    `Variant "${label}" max order quantity must be between 1 and 20`,
+});

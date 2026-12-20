@@ -112,7 +112,7 @@
   border: 1px solid #fed7aa;
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--primary);
+  color: var(--primary-dark);
 }
 
 .split-bot-status {
@@ -187,7 +187,7 @@
 
 .login-input-pill.is-focused {
   background-color: #ffffff;
-  border-color: var(--primary);
+  border-color: var(--primary-dark);
   box-shadow: 0 0 0 4px rgba(255, 87, 34, 0.11);
 }
 
@@ -206,7 +206,7 @@
 }
 
 .login-input-pill.is-focused .login-input-icon {
-  color: var(--primary);
+  color: var(--primary-dark);
 }
 
 .login-input-pill input {
@@ -316,12 +316,12 @@
 
 .login-remember-input:focus-visible + .login-remember-box {
   box-shadow: 0 0 0 3px rgba(255, 87, 34, 0.2);
-  border-color: var(--primary);
+  border-color: var(--primary-dark);
 }
 
 .login-remember-box.is-checked {
-  background-color: var(--primary);
-  border-color: var(--primary);
+  background-color: var(--primary-dark);
+  border-color: var(--primary-dark);
 }
 
 .login-accent-link {
@@ -342,7 +342,7 @@
   margin-top: 2px;
   border: none;
   border-radius: 9999px;
-  background-color: var(--primary);
+  background-color: var(--primary-dark);
   color: #ffffff;
   font-size: 14px;
   font-weight: 700;
@@ -356,7 +356,7 @@
 }
 
 .login-submit-pill:hover:not(:disabled) {
-  background-color: var(--primary-hover);
+  background-color: var(--primary-dark);
   transform: translateY(-1px);
 }
 

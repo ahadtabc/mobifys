@@ -83,9 +83,9 @@
 }
 
 .prod-count-pill.is-active {
-  background-color: var(--primary-light);
-  border-color: #ffd5c7;
-  color: var(--primary);
+  background-color: #ffffff;
+  border-color: var(--primary-dark);
+  color: var(--primary-dark);
 }
 
 /* Rich Color Studio */
@@ -152,7 +152,7 @@
 }
 
 .prod-hex-badge-btn:hover {
-  border-color: var(--primary);
+  border-color: var(--primary-dark);
   background-color: #ffffff;
 }
 
@@ -223,7 +223,7 @@
 
 .prod-custom-input:focus {
   outline: none;
-  border-color: var(--primary);
+  border-color: var(--primary-dark);
 }
 
 .prod-btn-inline-add {
@@ -243,7 +243,7 @@
 }
 
 .prod-btn-inline-add:hover {
-  background-color: var(--primary);
+  background-color: var(--primary-dark);
 }
 
 /* Draggable & Editable Selected Color Cards */
@@ -301,12 +301,12 @@
 
 .prod-selected-chip.is-drag-over {
   border: 1.5px dashed var(--primary);
-  background-color: #fff5f0;
+  background-color: #ffffff;
 }
 
 .prod-selected-chip.is-default {
-  border-color: #ffd5c7;
-  background-color: #fffaf8;
+  border-color: var(--primary-dark);
+  background-color: #ffffff;
 }
 
 .prod-chip-grip {
@@ -318,7 +318,7 @@
 .prod-default-tag {
   padding: 1px 6px;
   border-radius: 999px;
-  background-color: var(--primary);
+  background-color: var(--primary-dark);
   color: #ffffff;
   font-size: 9.5px;
   font-weight: 700;
@@ -337,8 +337,8 @@
 }
 
 .prod-set-default-btn:hover {
-  color: var(--primary);
-  background-color: var(--primary-light);
+  color: var(--primary-dark);
+  background-color: #ffffff;
 }
 
 .prod-chip-action-btn {
@@ -355,8 +355,8 @@
 }
 
 .prod-chip-action-btn:hover {
-  background-color: var(--primary-light);
-  color: var(--primary);
+  background-color: #ffffff;
+  color: var(--primary-dark);
 }
 
 .prod-chip-action-btn.danger:hover {
@@ -409,7 +409,7 @@
 
 .prod-inline-edit-input:focus {
   outline: none;
-  border-color: var(--primary);
+  border-color: var(--primary-dark);
   background-color: #ffffff;
 }
 
@@ -451,9 +451,9 @@
 }
 
 .prod-color-tab.is-active {
-  border-color: var(--primary);
-  background-color: var(--primary-light);
-  color: var(--primary);
+  border-color: var(--primary-dark);
+  background-color: #ffffff;
+  color: var(--primary-dark);
 }
 
 .prod-color-tab-count {
@@ -468,7 +468,7 @@
 
 .prod-color-tab.is-active .prod-color-tab-count {
   border-color: #ffd5c7;
-  color: var(--primary);
+  color: var(--primary-dark);
 }
 
 .prod-color-tab-count.is-empty {
@@ -517,9 +517,8 @@
 
 .gallery-slot-card.is-drag-over {
   border: 2px dashed var(--primary);
-  background-color: #fff5f0;
+  background-color: #ffffff;
   transform: scale(1.02);
-  box-shadow: 0 10px 24px rgba(255, 87, 34, 0.14);
 }
 
 .gallery-cover-tag {
@@ -529,7 +528,7 @@
   z-index: 2;
   padding: 2px 7px;
   border-radius: 5px;
-  background-color: var(--primary);
+  background-color: var(--primary-dark);
   color: #ffffff;
   font-size: 9px;
   font-weight: 800;
@@ -613,8 +612,8 @@
   width: 100%;
   padding: 4px 8px;
   border-radius: 7px;
-  border: 1px dashed #fed7aa;
-  background-color: #fff7ed;
+  border: 1px dashed #d1d5db;
+  background-color: #ffffff;
   color: #c2410c;
   font-size: 10.5px;
   font-weight: 600;
@@ -638,8 +637,8 @@
 }
 
 .gallery-add-tile:hover {
-  border-color: var(--primary);
-  background-color: #fffaf8;
+  border-color: var(--primary-dark);
+  background-color: #ffffff;
 }
 
 /* Step 04: Inventory & Pricing */
@@ -658,7 +657,7 @@
 .live-preview-badge {
   padding: 4px 10px;
   border-radius: 6px;
-  background-color: var(--primary);
+  background-color: var(--primary-dark);
   color: #ffffff;
   font-size: 10px;
   font-weight: 800;
@@ -771,7 +770,7 @@
 
 .prod-mini-field input:focus {
   outline: none;
-  border-color: var(--primary);
+  border-color: var(--primary-dark);
 }
 
 .prod-mini-field input::placeholder,
@@ -850,7 +849,7 @@
 }
 
 .prod-variant-table tr.is-default-row {
-  background-color: #fffaf8;
+  background-color: #ffffff;
 }
 
 .prod-variant-table tr.is-disabled {
@@ -895,8 +894,8 @@
 }
 
 .prod-default-radio-btn.is-checked {
-  border-color: var(--primary);
-  background-color: var(--primary);
+  border-color: var(--primary-dark);
+  background-color: var(--primary-dark);
   color: #ffffff;
 }
 
@@ -920,7 +919,7 @@
 
 .prod-table-input:focus {
   outline: none;
-  border-color: var(--primary);
+  border-color: var(--primary-dark);
   background-color: #ffffff;
 }
 
@@ -945,14 +944,14 @@
 }
 
 .prod-sku-cell-wrap .prod-table-input {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: inherit;
   font-size: 11.5px;
 }
 
 .prod-table-check {
   width: 16px;
   height: 16px;
-  accent-color: var(--primary);
+  accent-color: var(--primary-dark);
   cursor: pointer;
 }
 

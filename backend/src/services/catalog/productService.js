@@ -11,11 +11,11 @@ import {
   attachVariantsToProduct,
   attachVariantsToProducts,
   softDeleteVariantsForProduct,
+  syncProductSummaryFromVariants,
   syncProductVariants,
 } from './variantService.js';
-
-// --- Helpers ---
-const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+import { escapeRegex, parsePagination } from '../../utils/queryHelpers.js';
+import { invalidateStorefrontCatalogCache } from '../../utils/memoryCache.js';
 
 // --- Read ---
 export const listAdminProducts = async ({
@@ -25,8 +25,7 @@ export const listAdminProducts = async ({
   category = 'all',
   stockStatus = 'all',
 }) => {
-  const parsedPage = Math.max(1, parseInt(page, 10) || 1);
-  const parsedLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
+  const { page: parsedPage, limit: parsedLimit, skip } = parsePagination(page, limit, 100);
   const cleanSearch = typeof search === 'string' ? search.trim() : '';
 
   const query = { isDeleted: false };
@@ -47,8 +46,6 @@ export const listAdminProducts = async ({
   } else if (stockStatus === 'out_of_stock') {
     query.stock = 0;
   }
-
-  const skip = (parsedPage - 1) * parsedLimit;
 
   const [totalProducts, products] = await Promise.all([
     Product.countDocuments(query),
@@ -215,13 +212,20 @@ export const createAdminProduct = async ({ body, files = [] }) => {
       variants: validatedVariants,
       colorImages,
     });
+    await syncProductSummaryFromVariants(product._id);
+    const refreshedProduct = await Product.findById(product._id).lean();
     return {
-      ...product.toObject(),
+      ...(refreshedProduct || product.toObject()),
       variants: savedVariants,
     };
   } catch (error) {
     await Product.deleteOne({ _id: product._id }).catch(() => {});
     throw error;
+  } finally {
+    invalidateStorefrontCatalogCache({
+      scope: 'product',
+      productIds: [String(product._id)],
+    });
   }
 };
 
@@ -279,12 +283,22 @@ export const updateAdminProduct = async ({ productId, body, files = [] }) => {
       { _id: product._id },
       { $unset: { variants: '' } }
     );
+    await syncProductSummaryFromVariants(product._id);
+    const refreshedProduct = await Product.findById(product._id).lean();
+    invalidateStorefrontCatalogCache({
+      scope: 'product',
+      productIds: [String(product._id)],
+    });
     return {
-      ...product.toObject(),
+      ...(refreshedProduct || product.toObject()),
       variants: savedVariants,
     };
   }
 
+  invalidateStorefrontCatalogCache({
+    scope: 'product',
+    productIds: [String(product._id)],
+  });
   return attachVariantsToProduct(product.toObject());
 };
 
@@ -296,6 +310,10 @@ export const toggleAdminProductStatus = async (productId) => {
 
   product.isListed = !product.isListed;
   await product.save();
+  invalidateStorefrontCatalogCache({
+    scope: 'product',
+    productIds: [String(product._id)],
+  });
   return product;
 };
 
@@ -310,4 +328,8 @@ export const softDeleteAdminProduct = async (productId) => {
   product.isListed = false;
   await product.save();
   await softDeleteVariantsForProduct(product._id);
+  invalidateStorefrontCatalogCache({
+    scope: 'product',
+    productIds: [String(product._id)],
+  });
 };

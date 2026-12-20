@@ -1,14 +1,42 @@
 // Server Entry Point: validate auth env, connect DB, start HTTP server
 
 import { assertAuthEnv, env } from './src/config/env.js';
-import connectDB from './src/config/db.js';
+import connectDB, { disconnectDB } from './src/config/db.js';
 import app from './src/app.js';
 
 // --- Startup ---
+// Await the DB connection before listening so /api/health never reports
+// success against a not-yet-connected database.
 assertAuthEnv();
-connectDB();
+await connectDB();
 
-// --- Start Server ---
-app.listen(env.port, () => {
+const server = app.listen(env.port, () => {
   console.log(`Server running on http://localhost:${env.port}`);
+});
+
+// --- Graceful Shutdown ---
+let shuttingDown = false;
+const shutdown = async (signal) => {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`Received ${signal}, shutting down...`);
+  server.close(async () => {
+    await disconnectDB();
+    process.exit(0);
+  });
+  // Force-exit if connections hang.
+  setTimeout(() => process.exit(1), 10000).unref();
+};
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled Rejection:', reason);
+  shutdown('unhandledRejection');
+});
+
+process.on('uncaughtException', (error) => {
+  console.error('Uncaught Exception:', error);
+  shutdown('uncaughtException');
 });

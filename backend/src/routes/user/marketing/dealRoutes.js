@@ -2,10 +2,11 @@
 
 import express from 'express';
 import { getPublicDeals } from '../../../controllers/user/marketing/dealController.js';
+import { noStoreCacheControl } from '../../../middlewares/responseMiddleware.js';
 
 const router = express.Router();
 
 // --- Get Deals ---
-router.get('/', getPublicDeals);
+router.get('/', noStoreCacheControl(), getPublicDeals);
 
 export default router;

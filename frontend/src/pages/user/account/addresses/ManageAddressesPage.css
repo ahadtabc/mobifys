@@ -5,7 +5,7 @@
   height: 38px;
   padding: 0 16px;
   border-radius: 10px;
-  background-color: var(--primary);
+  background-color: var(--primary-dark);
   color: #ffffff;
   font-size: 12px;
   font-weight: 600;
@@ -13,7 +13,7 @@
 }
 
 .btn-add-address:hover {
-  background-color: var(--primary-hover);
+  background-color: var(--primary-dark);
 }
 
 .addresses-empty-card {
@@ -33,7 +33,7 @@
   height: 48px;
   border-radius: 14px;
   background-color: var(--primary-light);
-  color: var(--primary);
+  color: var(--primary-dark);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -100,6 +100,13 @@
   color: var(--success-text);
 }
 
+.address-recipient-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin-bottom: 4px;
+}
+
 .address-street {
   font-size: 14px;
   font-weight: 600;
@@ -149,7 +156,7 @@
 
 .btn-addr-edit:hover {
   background-color: #f9fafb;
-  color: var(--primary);
+  color: var(--primary-dark);
 }
 
 .btn-addr-delete {
@@ -181,7 +188,7 @@
   border: none;
   font-size: 12px;
   font-weight: 600;
-  color: var(--primary);
+  color: var(--primary-dark);
 }
 
 .btn-set-default:hover {

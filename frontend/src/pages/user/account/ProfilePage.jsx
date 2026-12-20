@@ -7,6 +7,7 @@ import { User, Phone, Save, Upload, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import GoogleBadge from '@/components/common/GoogleBadge';
+import OrbitLoader from '@/components/common/OrbitLoader';
 import VerifiedBadge from '@/components/common/VerifiedBadge';
 import ImagePreviewModal from '@/components/admin/modals/ImagePreviewModal';
 import { setUser } from '@/redux/slices/authSlice';
@@ -213,7 +214,7 @@ export default function UserProfile() {
     return (
       <div className="account-page">
         <div className="account-card">
-          <p className="account-card-sub">Loading your profile...</p>
+          <OrbitLoader section label="Loading your profile..." />
         </div>
       </div>
     );
@@ -318,7 +319,7 @@ export default function UserProfile() {
                 id="user-profile-name"
                 type="text"
                 maxLength={NAME_MAX_LENGTH}
-                placeholder="Your full name"
+                placeholder="Enter your full name"
                 className="no-right-pad"
                 aria-invalid={Boolean(profileForm.formState.errors.name)}
                 {...profileForm.register('name', nameRules('Name cannot be empty'))}
@@ -340,7 +341,7 @@ export default function UserProfile() {
               <input
                 id="user-profile-phone"
                 type="tel"
-                placeholder="Not Provided"
+                placeholder="Enter 10-digit mobile number"
                 className="no-right-pad"
                 aria-invalid={Boolean(profileForm.formState.errors.phone)}
                 {...profileForm.register('phone', optionalProfilePhoneRules())}

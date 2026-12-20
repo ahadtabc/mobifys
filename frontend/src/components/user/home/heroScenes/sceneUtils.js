@@ -2,21 +2,10 @@
 
 import * as THREE from 'three';
 
-// --- Carousel Math ---
+// --- Carousel Math (re-exported; pure helpers live in carouselMath so
+// eager UI code can import them without pulling in Three.js) ---
 
-export function wrapOffset(index, currentPos, total) {
-  let diff = (((index - currentPos) % total) + total) % total;
-  if (diff > total / 2) diff -= total;
-  return diff;
-}
-
-export function computeShortestStepDiff(targetIndex, currentStep, count) {
-  const currentMod = ((currentStep % count) + count) % count;
-  let diff = targetIndex - currentMod;
-  if (diff > count / 2) diff -= count;
-  if (diff < -count / 2) diff += count;
-  return diff;
-}
+export { wrapOffset, computeShortestStepDiff } from './carouselMath';
 
 // --- Renderer & Stage ---
 

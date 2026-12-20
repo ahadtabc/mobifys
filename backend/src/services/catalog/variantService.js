@@ -1,10 +1,11 @@
 // Variant Service: prepare, sync, attach and soft-delete product variants
 
 import mongoose from 'mongoose';
+import Product from '../../models/Product.js';
 import Variant, { computeDiscountPercentage, toSkuToken } from '../../models/Variant.js';
+import { escapeRegex } from '../../utils/queryHelpers.js';
 
 // --- Helpers ---
-const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const buildColorHexMap = (colorImages = []) => {
   const map = new Map();
@@ -181,4 +182,51 @@ export const findProductIdsByTier = async (tier) => {
       $options: 'i',
     },
   });
+};
+
+export const syncProductSummaryFromVariants = async (productId, session = null) => {
+  if (!productId || !mongoose.Types.ObjectId.isValid(productId)) return null;
+
+  const variants = await Variant.find({ product: productId, isDeleted: false }, null, {
+    session: session || undefined,
+  })
+    .sort({ isFeatured: -1, createdAt: 1 })
+    .lean();
+
+  if (variants.length === 0) return null;
+
+  const activeVariants = variants.filter((v) => v.isActive !== false);
+  const featuredActive = activeVariants.find((v) => v.isFeatured);
+  const firstActiveWithStock = activeVariants.find((v) => (Number(v.stock) || 0) > 0);
+  const primaryPriceVariant = featuredActive || activeVariants[0] || variants[0];
+
+  const syncedStock =
+    featuredActive && (Number(featuredActive.stock) || 0) > 0
+      ? Number(featuredActive.stock)
+      : firstActiveWithStock
+        ? Number(firstActiveWithStock.stock)
+        : 0;
+
+  const updates = { stock: syncedStock };
+  if (primaryPriceVariant) {
+    if (Number(primaryPriceVariant.regularPrice) > 0) {
+      updates.regularPrice = Number(primaryPriceVariant.regularPrice);
+    }
+    if (Number(primaryPriceVariant.salePrice) > 0) {
+      updates.salePrice = Number(primaryPriceVariant.salePrice);
+    }
+    if (primaryPriceVariant.discountPercentage !== undefined) {
+      updates.discountPercentage = Number(primaryPriceVariant.discountPercentage) || 0;
+    }
+    if (Number(primaryPriceVariant.maxOrderQuantity) > 0) {
+      updates.maxOrderQuantity = Number(primaryPriceVariant.maxOrderQuantity);
+    }
+  }
+
+  await Product.updateOne(
+    { _id: productId },
+    { $set: updates },
+    session ? { session } : undefined
+  );
+  return updates;
 };

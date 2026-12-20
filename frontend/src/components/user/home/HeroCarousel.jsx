@@ -11,11 +11,7 @@ import {
   TOYS_SHOWCASE,
   VACUUMS_SHOWCASE,
 } from '@/data/heroShowcases';
-import { createHumanoidScene } from './heroScenes/createHumanoidScene';
-import { createQuadrupedScene } from './heroScenes/createQuadrupedScene';
-import { createToysScene } from './heroScenes/createToysScene';
-import { createVacuumsScene } from './heroScenes/createVacuumsScene';
-import { computeShortestStepDiff } from './heroScenes/sceneUtils';
+import { computeShortestStepDiff } from './heroScenes/carouselMath';
 
 import './HeroCarousel.css';
 
@@ -23,11 +19,25 @@ import './HeroCarousel.css';
 const AUTO_SWITCH_MS = 3600;
 const SHOWCASE_AUTO_SWITCH_MS = 12000;
 
-const SCENE_CREATORS = {
-  [HUMANOID_SHOWCASE.id]: createHumanoidScene,
-  [QUADRUPEDS_SHOWCASE.id]: createQuadrupedScene,
-  [VACUUMS_SHOWCASE.id]: createVacuumsScene,
-  [TOYS_SHOWCASE.id]: createToysScene,
+// Scene modules (and the Three.js vendor chunk behind them) load lazily
+// via dynamic import instead of statically with this component.
+const SCENE_LOADERS = {
+  [HUMANOID_SHOWCASE.id]: {
+    load: () => import('./heroScenes/createHumanoidScene'),
+    creator: 'createHumanoidScene',
+  },
+  [QUADRUPEDS_SHOWCASE.id]: {
+    load: () => import('./heroScenes/createQuadrupedScene'),
+    creator: 'createQuadrupedScene',
+  },
+  [VACUUMS_SHOWCASE.id]: {
+    load: () => import('./heroScenes/createVacuumsScene'),
+    creator: 'createVacuumsScene',
+  },
+  [TOYS_SHOWCASE.id]: {
+    load: () => import('./heroScenes/createToysScene'),
+    creator: 'createToysScene',
+  },
 };
 
 const THEME_CLASS_BY_ID = {
@@ -67,6 +77,18 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
+  // Three.js (and its scene chunks) only load once the hero is near the
+  // viewport, and are skipped entirely on small screens / reduced motion
+  // (static fallback image shows instead).
+  const [sceneVisible, setSceneVisible] = useState(
+    () => typeof IntersectionObserver === 'undefined'
+  );
+  const [skipScene] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      (window.matchMedia?.('(max-width: 767px)').matches ||
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  );
 
   // --- Handlers ---
   const handleSelectShowcase = (nextId) => {
@@ -130,28 +152,66 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
   }, [isPaused, count, activeShowcaseId]);
 
   useEffect(() => {
+    const container = containerRef.current;
+    if (!container || sceneVisible || skipScene) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setSceneVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '240px' }
+    );
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [sceneVisible, skipScene]);
+
+  useEffect(() => {
     const host = canvasHostRef.current;
-    if (!host || count === 0 || webglUnavailable) return undefined;
+    if (skipScene) return undefined;
+    if (!host || count === 0 || webglUnavailable || !sceneVisible) return undefined;
 
-    const createScene = SCENE_CREATORS[showcase.id] || createHumanoidScene;
+    const { load: loadScene, creator: creatorName } =
+      SCENE_LOADERS[showcase.id] || SCENE_LOADERS[HUMANOID_SHOWCASE.id];
+    let cancelled = false;
+    let cleanup = null;
 
-    try {
-      return createScene({
-        host,
-        containerEl: containerRef.current,
-        units,
-        targetStepRef,
-        switchPulseRef,
-        onActiveChange: setActiveIndex,
-      });
-    } catch {
+    const markUnavailable = () => {
       host.innerHTML = '';
       const frameId = requestAnimationFrame(() => {
-        setWebglUnavailable(true);
+        if (!cancelled) setWebglUnavailable(true);
       });
       return () => cancelAnimationFrame(frameId);
-    }
-  }, [showcase.id, units, count, webglUnavailable]);
+    };
+    let cancelFallbackFrame = null;
+
+    loadScene()
+      .then((sceneModule) => {
+        if (cancelled) return;
+        try {
+          cleanup = sceneModule[creatorName]({
+            host,
+            containerEl: containerRef.current,
+            units,
+            targetStepRef,
+            switchPulseRef,
+            onActiveChange: setActiveIndex,
+          });
+        } catch {
+          cancelFallbackFrame = markUnavailable();
+        }
+      })
+      .catch(() => {
+        if (!cancelled) cancelFallbackFrame = markUnavailable();
+      });
+
+    return () => {
+      cancelled = true;
+      if (typeof cleanup === 'function') cleanup();
+      if (cancelFallbackFrame) cancelFallbackFrame();
+    };
+  }, [showcase.id, units, count, webglUnavailable, sceneVisible, skipScene]);
 
   // --- Handlers & Lookups ---
   const handleSelectUnit = (targetIndex) => {
@@ -183,7 +243,7 @@ export default function HeroCarousel({ showcaseId: forcedShowcaseId = null }) {
       {isQuadrupedsMode && <div className="hero-quad-aurora" aria-hidden="true" />}
       {isVacuumsMode && <div className="hero-vacuums-aurora" aria-hidden="true" />}
       <div className="hero-showcase-canvas" ref={canvasHostRef} aria-hidden="true">
-        {webglUnavailable && units[activeIndex]?.image && (
+        {(webglUnavailable || skipScene) && units[activeIndex]?.image && (
           <div className="hero-fallback-stage">
             <img
               src={units[activeIndex].image}

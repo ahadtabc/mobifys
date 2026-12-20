@@ -30,6 +30,42 @@ export default defineConfig(({ mode }) => {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+            if (id.includes('/three/') || id.includes('\\three\\')) {
+              return 'three-vendor';
+            }
+            if (id.includes('/lucide-react/') || id.includes('\\lucide-react\\')) {
+              return 'icons-vendor';
+            }
+            if (
+              id.includes('/react/') ||
+              id.includes('\\react\\') ||
+              id.includes('/react-dom/') ||
+              id.includes('\\react-dom\\') ||
+              id.includes('/react-router') ||
+              id.includes('\\react-router')
+            ) {
+              return 'react-vendor';
+            }
+            if (
+              id.includes('/@reduxjs/') ||
+              id.includes('\\@reduxjs\\') ||
+              id.includes('/react-redux/') ||
+              id.includes('\\react-redux\\') ||
+              id.includes('/axios/') ||
+              id.includes('\\axios\\')
+            ) {
+              return 'state-vendor';
+            }
+            return undefined;
+          },
+        },
+      },
+    },
     server: {
       open: true,
       allowedHosts: true,

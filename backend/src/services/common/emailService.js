@@ -42,6 +42,10 @@ export const sendOtpEmail = async (toEmail, otp, purpose) => {
   const { subject, text, html } = buildOtpEmail(otp, purpose);
 
   if (!env.email.user || !env.email.pass || env.email.user === 'your_email@gmail.com') {
+    // Fail closed in production: never emit OTPs to logs outside local dev.
+    if (env.isProd) {
+      throw new Error('Email service is not configured');
+    }
     console.log(`\n========================================`);
     console.log(`[DEV OTP] To: ${toEmail} | Purpose: ${purpose}`);
     console.log(`[DEV OTP] 6-Digit Code: ${otp}`);

@@ -17,18 +17,19 @@ import {
 } from '../../../controllers/user/auth/authController.js';
 import { protectUser } from '../../../middlewares/authMiddleware.js';
 import { resolveClientBaseUrl, resolveGoogleCallbackUrl } from '../../../config/env.js';
+import { authLimiter, otpLimiter } from '../../../middlewares/securityMiddleware.js';
 
 const router = express.Router();
 
 // --- Email & Password Auth ---
-router.post('/signup', signupUser);
-router.post('/verify-signup-otp', verifySignupOtp);
-router.post('/resend-otp', resendUserOtp);
-router.post('/login', loginUser);
+router.post('/signup', authLimiter, signupUser);
+router.post('/verify-signup-otp', otpLimiter, verifySignupOtp);
+router.post('/resend-otp', otpLimiter, resendUserOtp);
+router.post('/login', authLimiter, loginUser);
 router.post('/refresh', refreshUserToken);
-router.post('/forgot-password', forgotUserPassword);
-router.post('/verify-otp', verifyForgotPasswordOtp);
-router.post('/reset-password', resetUserPassword);
+router.post('/forgot-password', authLimiter, forgotUserPassword);
+router.post('/verify-otp', otpLimiter, verifyForgotPasswordOtp);
+router.post('/reset-password', authLimiter, resetUserPassword);
 router.get('/me', protectUser, getUserMe);
 router.post('/logout', logoutUser);
 
