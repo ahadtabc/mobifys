@@ -86,6 +86,7 @@ export const verifyUserSignupOtp = async ({ email, otp }) => {
   await verifyOtpCode({ email: cleanEmail, otp: otp.trim(), purpose: 'signup' });
 
   existingUser.status = 'active';
+  existingUser.emailVerified = true;
   await existingUser.save();
   return existingUser;
 };

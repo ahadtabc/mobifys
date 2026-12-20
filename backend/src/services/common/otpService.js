@@ -9,10 +9,23 @@ import { AUTH_MESSAGES } from '../../constants/messages.js';
 import { sendOtpEmail } from '../common/emailService.js';
 
 const OTP_TTL_MS = 2 * 60 * 1000;
+const OTP_RESEND_COOLDOWN_MS = 30 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
 
 // --- Create & Send OTP ---
 export const createAndSendOtp = async ({ email, purpose, userId = null }) => {
+  // Resend cooldown: at most one fresh OTP per email+purpose per 30s.
+  const latestOtp = await Otp.findOne({ email, purpose })
+    .sort({ createdAt: -1 })
+    .select('createdAt')
+    .lean();
+  if (
+    latestOtp?.createdAt &&
+    Date.now() - new Date(latestOtp.createdAt).getTime() < OTP_RESEND_COOLDOWN_MS
+  ) {
+    throw new ApiError(HTTP_STATUS.TOO_MANY_REQUESTS, AUTH_MESSAGES.OTP_RESEND_TOO_SOON);
+  }
+
   await Otp.deleteMany({ email, purpose, verifiedAt: null });
 
   const plainOtp = crypto.randomInt(100000, 999999).toString();

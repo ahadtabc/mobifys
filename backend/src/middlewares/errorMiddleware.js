@@ -11,14 +11,27 @@ export const notFound = (req, res, next) => {
 };
 
 // --- Error Handler ---
-export const errorHandler = (err, req, res, next) => {
+export const errorHandler = (err, req, res, _next) => {
   let statusCode =
     err.statusCode ||
     (res.statusCode === HTTP_STATUS.OK
       ? HTTP_STATUS.INTERNAL_SERVER_ERROR
       : res.statusCode);
 
-  let message = err.message || SYSTEM_MESSAGES.INTERNAL_SERVER_ERROR;
+  // Only operational errors (ApiError / Multer) expose their message.
+  // Unknown errors are logged server-side and returned generically so
+  // internals (stacks, upstream bodies, driver messages) never leak.
+  const isOperational =
+    err.name === 'ApiError' ||
+    err.name === 'MulterError' ||
+    (Number.isInteger(err.statusCode) && err.statusCode >= 400 && err.statusCode < 500);
+  let message = isOperational
+    ? err.message || SYSTEM_MESSAGES.INTERNAL_SERVER_ERROR
+    : SYSTEM_MESSAGES.INTERNAL_SERVER_ERROR;
+
+  if (!isOperational && err.name !== 'CastError' && err.name !== 'ValidationError' && err.code !== 11000) {
+    console.error(err);
+  }
 
   // --- Known Error Mapping ---
   if (err.name === 'CastError') {

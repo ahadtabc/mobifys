@@ -53,6 +53,11 @@ const couponSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    usageCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     isActive: {
       type: Boolean,
       default: true,

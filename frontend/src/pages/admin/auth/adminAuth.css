@@ -25,17 +25,20 @@
   flex-shrink: 0;
 }
 
-.admin-brand-icon img {
+.admin-brand-icon img,
+.admin-brand-icon svg {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  display: block;
 }
 
 .admin-brand-title {
+  font-family: 'Sora', 'Inter', system-ui, sans-serif;
   font-size: 22px;
   font-weight: 700;
   color: var(--text-dark);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.035em;
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -115,7 +118,7 @@
 .forgot-link {
   font-size: 12px;
   font-weight: 500;
-  color: var(--primary);
+  color: var(--primary-dark);
 }
 
 .forgot-link:hover {
@@ -148,7 +151,7 @@
 
 .input-wrapper input:focus {
   outline: none;
-  border-color: var(--primary);
+  border-color: var(--primary-dark);
   background-color: #ffffff;
 }
 
@@ -191,13 +194,13 @@
 .checkbox-row input {
   width: 15px;
   height: 15px;
-  accent-color: var(--primary);
+  accent-color: var(--primary-dark);
 }
 
 .btn-primary-full {
   width: 100%;
   padding: 12px;
-  background-color: var(--primary);
+  background-color: var(--primary-dark);
   color: #ffffff;
   border: none;
   border-radius: 12px;
@@ -211,7 +214,7 @@
 }
 
 .btn-primary-full:hover:not(:disabled) {
-  background-color: var(--primary-hover);
+  background-color: var(--primary-dark);
 }
 
 .btn-primary-full:disabled {
@@ -237,7 +240,7 @@
 }
 
 .admin-auth-footer-links a:hover {
-  color: var(--primary);
+  color: var(--primary-dark);
 }
 
 .admin-legal-public-main {

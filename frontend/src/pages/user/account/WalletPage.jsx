@@ -3,9 +3,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { Wallet, ArrowRight, ShieldCheck, Gift, ShoppingBag } from 'lucide-react';
+import { Wallet, ShieldCheck, Gift, ShoppingBag } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
+import OrbitLoader from '@/components/common/OrbitLoader';
 import { setUser } from '@/redux/slices/authSlice';
 import './accountShared.css';
 
@@ -46,7 +47,7 @@ export default function MyWallet() {
     return (
       <div className="account-page">
         <div className="account-card">
-          <p className="account-card-sub">Loading your wallet...</p>
+          <OrbitLoader section label="Loading your wallet..." />
         </div>
       </div>
     );

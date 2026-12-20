@@ -6,7 +6,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
-import mobifysLogo from '@/assets/mobifys-logo.png';
+import MobifysLogo from '@/components/common/MobifysLogo';
 import OtpInput from '@/components/common/OtpInput';
 import OrbitLoader from '@/components/common/OrbitLoader';
 import {
@@ -123,10 +123,10 @@ export default function AdminForgotPassword() {
       {/* Header */}
       <header className="admin-auth-header">
         <div className="admin-brand-icon">
-          <img src={mobifysLogo} alt="Mobifys" />
+          <MobifysLogo title="Mobifys" />
         </div>
         <span className="admin-brand-title">
-          mobifys<span style={{ color: '#ff5521' }}>.</span>
+          mobifys<span style={{ color: '#ff5722' }}>.</span>
         </span>
         <span className="admin-brand-subtitle">ADMIN CONSOLE</span>
       </header>
@@ -157,7 +157,7 @@ export default function AdminForgotPassword() {
                     id="admin-forgot-email"
                     type="email"
                     maxLength={EMAIL_MAX_LENGTH}
-                    placeholder="admin@mobifys.in"
+                    placeholder="Enter admin email"
                     aria-invalid={Boolean(emailForm.formState.errors.email)}
                     {...emailForm.register('email', emailRules('Work email address is required'))}
                   />
@@ -274,7 +274,7 @@ export default function AdminForgotPassword() {
                     id="admin-reset-password"
                     type={showNewPassword ? 'text' : 'password'}
                     maxLength={PASSWORD_MAX_LENGTH}
-                    placeholder="Minimum 8 characters"
+                    placeholder="Enter new password (min. 8 characters)"
                     aria-invalid={Boolean(passwordForm.formState.errors.newPassword)}
                     {...passwordForm.register('newPassword', {
                       ...minLengthPasswordRules('New password is required'),

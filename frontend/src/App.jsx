@@ -2,11 +2,12 @@
 
 import { Component, Suspense, useEffect, useRef } from 'react';
 import {
-  BrowserRouter,
+  Outlet,
+  RouterProvider,
+  createBrowserRouter,
   useLocation,
   useNavigate,
   useNavigationType,
-  useRoutes,
 } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import axiosInstance from '@/api/axiosInstance';
@@ -16,6 +17,7 @@ import {
   setUser,
 } from '@/redux/slices/authSlice';
 import { RouteFallback } from '@/routes/RouteGuards';
+import RouteErrorPage from '@/routes/RouteErrorPage';
 import { userRouteConfig } from '@/routes/userRoutes';
 import { adminRouteConfig } from '@/routes/adminRoutes';
 
@@ -77,14 +79,34 @@ class AppErrorBoundary extends Component {
   }
 }
 
-// --- Route Matcher Helper ---
-function AppRoutes() {
-  return useRoutes([userRouteConfig, ...adminRouteConfig]);
+// --- Root Shell (layout for the data router) ---
+function RootShell() {
+  return (
+    <AuthInitializer>
+      <ScrollToTop />
+      <SessionMonitor />
+      <AppErrorBoundary>
+        <Suspense fallback={<RouteFallback />}>
+          <Outlet />
+        </Suspense>
+      </AppErrorBoundary>
+    </AuthInitializer>
+  );
 }
+
+// Data router: enables route `errorElement` handling and `useBlocker`
+// (unsaved-changes guards) throughout the app.
+const router = createBrowserRouter([
+  {
+    element: <RootShell />,
+    errorElement: <RouteErrorPage />,
+    children: [userRouteConfig, ...adminRouteConfig],
+  },
+]);
 
 // --- Scroll Manager (Resets Viewport on Route Changes & Back/Forward) ---
 function ScrollToTop() {
-  const { pathname, search, key } = useLocation();
+  const { pathname, search, key, hash } = useLocation();
   const navigationType = useNavigationType();
   const prevPathnameRef = useRef(pathname);
 
@@ -98,10 +120,31 @@ function ScrollToTop() {
     const pathnameChanged = prevPathnameRef.current !== pathname;
     prevPathnameRef.current = pathname;
 
+    // Honor in-page anchors (e.g. /products/:id#pdp-details-tabs from
+    // My Orders "Add Review"): retry briefly while the target page loads.
+    if (hash) {
+      let cancelled = false;
+      let attempts = 0;
+      const tryScroll = () => {
+        if (cancelled) return;
+        const el = document.getElementById(hash.slice(1));
+        if (el) {
+          el.scrollIntoView({ block: 'start' });
+          return;
+        }
+        attempts += 1;
+        if (attempts < 12) window.setTimeout(tryScroll, 150);
+      };
+      tryScroll();
+      return () => {
+        cancelled = true;
+      };
+    }
+
     if (pathnameChanged || navigationType === 'POP') {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }
-  }, [pathname, search, key, navigationType]);
+  }, [pathname, search, key, navigationType, hash]);
 
   return null;
 }
@@ -152,7 +195,7 @@ function SessionMonitor() {
     const verifyActiveUser = () => {
       const now = Date.now();
 
-      if (now - lastCheckRef.current < 3000) {
+      if (now - lastCheckRef.current < 30000) {
         return;
       }
 
@@ -203,6 +246,7 @@ function SessionMonitor() {
 // --- Initial Auth Check on App Startup ---
 function AuthInitializer({ children }) {
   const dispatch = useDispatch();
+  const location = useLocation();
   const { initialized } = useSelector((state) => state.auth);
 
   // --- Load Current Session on Mount (useEffect) ---
@@ -211,7 +255,7 @@ function AuthInitializer({ children }) {
 
     const controller = new AbortController();
 
-    const isAdminPath = window.location.pathname.startsWith('/admin');
+    const isAdminPath = location.pathname.startsWith('/admin');
 
     const endpoint = isAdminPath
       ? '/admin/auth/me'
@@ -238,25 +282,15 @@ function AuthInitializer({ children }) {
       });
 
     return () => controller.abort();
-  }, [dispatch, initialized]);
+  }, [dispatch, initialized, location.pathname]);
 
   return children;
 }
 
 // --- Root App Export & UI Render (JSX) ---
 export default function App() {
-  return (
-    <BrowserRouter>
-      <AuthInitializer>
-        <ScrollToTop />
-        <SessionMonitor />
-
-        <AppErrorBoundary>
-          <Suspense fallback={<RouteFallback />}>
-            <AppRoutes />
-          </Suspense>
-        </AppErrorBoundary>
-      </AuthInitializer>
-    </BrowserRouter>
-  );
+  // useTransitions={false} disables React.startTransition around router updates.
+  // With lazy route components, transitions can leave the previous page visible
+  // (e.g. Privacy Policy) while the URL/sidebar already show the new route.
+  return <RouterProvider router={router} useTransitions={false} />;
 }

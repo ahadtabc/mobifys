@@ -7,9 +7,11 @@ import HTTP_STATUS from '../../constants/httpStatus.js';
 import { CATEGORY_MESSAGES } from '../../constants/messages.js';
 import { syncProfileImage } from '../common/r2Service.js';
 import { validateCategoryPayload } from '../../validators/categoryValidator.js';
-
-// --- Helpers ---
-const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+import { escapeRegex, parsePagination } from '../../utils/queryHelpers.js';
+import {
+  getOrSetCache,
+  invalidateStorefrontCatalogCache,
+} from '../../utils/memoryCache.js';
 
 // --- Read ---
 export const listAdminCategories = async ({
@@ -18,8 +20,7 @@ export const listAdminCategories = async ({
   search = '',
   status = 'all',
 }) => {
-  const parsedPage = Math.max(1, parseInt(page, 10) || 1);
-  const parsedLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
+  const { page: parsedPage, limit: parsedLimit, skip } = parsePagination(page, limit, 100);
   const cleanSearch = typeof search === 'string' ? search.trim() : '';
   const cleanStatus = typeof status === 'string' ? status.toLowerCase() : 'all';
 
@@ -39,8 +40,6 @@ export const listAdminCategories = async ({
   } else if (cleanStatus === 'blocked') {
     query.isBlocked = true;
   }
-
-  const skip = (parsedPage - 1) * parsedLimit;
 
   const [totalCategories, categories, totalAll, activeCount, inactiveCount, blockedCount] =
     await Promise.all([
@@ -99,8 +98,7 @@ export const getAdminCategoryDetails = async ({
     throw new ApiError(HTTP_STATUS.NOT_FOUND, CATEGORY_MESSAGES.NOT_FOUND);
   }
 
-  const parsedPage = Math.max(1, parseInt(page, 10) || 1);
-  const parsedLimit = Math.min(50, Math.max(1, parseInt(limit, 10) || 8));
+  const { page: parsedPage, limit: parsedLimit, skip } = parsePagination(page, limit, 50);
   const cleanSearch = typeof search === 'string' ? search.trim() : '';
 
   const productQuery = { category: category._id, isDeleted: false };
@@ -114,7 +112,6 @@ export const getAdminCategoryDetails = async ({
     productQuery.stock = 0;
   }
 
-  const skip = (parsedPage - 1) * parsedLimit;
   const [totalProducts, products, totalLinked] = await Promise.all([
     Product.countDocuments(productQuery),
     Product.find(productQuery).sort({ createdAt: -1 }).skip(skip).limit(parsedLimit).lean(),
@@ -166,10 +163,12 @@ export const createAdminCategory = async ({ body, file }) => {
     folder: 'categories',
   });
 
-  return Category.create({
+  const created = await Category.create({
     ...validated,
     image,
   });
+  invalidateStorefrontCatalogCache();
+  return created;
 };
 
 // --- Update ---
@@ -194,6 +193,7 @@ export const updateAdminCategory = async ({ categoryId, body, file }) => {
   });
 
   await category.save();
+  invalidateStorefrontCatalogCache();
   return category;
 };
 
@@ -208,6 +208,7 @@ export const toggleAdminCategoryStatus = async (categoryId) => {
 
   category.isListed = !category.isListed;
   await category.save();
+  invalidateStorefrontCatalogCache();
   return category;
 };
 
@@ -219,6 +220,7 @@ export const toggleAdminCategoryBlock = async (categoryId) => {
 
   category.isBlocked = !category.isBlocked;
   await category.save();
+  invalidateStorefrontCatalogCache();
   return category;
 };
 
@@ -232,16 +234,19 @@ export const softDeleteAdminCategory = async (categoryId) => {
   category.isDeleted = true;
   category.isListed = false;
   await category.save();
+  invalidateStorefrontCatalogCache();
 };
 
 // --- Storefront Query ---
-export const listStorefrontCategories = async () =>
-  Category.find({
-    isDeleted: false,
-    isListed: true,
-    isBlocked: { $ne: true },
-    storefrontIndexing: true,
-  })
-    .select('_id name slug description image')
-    .sort({ createdAt: 1 })
-    .lean();
+export const listStorefrontCategories = () =>
+  getOrSetCache('storefront:categories', 60000, () =>
+    Category.find({
+      isDeleted: false,
+      isListed: true,
+      isBlocked: { $ne: true },
+      storefrontIndexing: true,
+    })
+      .select('_id name slug description image')
+      .sort({ createdAt: 1 })
+      .lean()
+  );

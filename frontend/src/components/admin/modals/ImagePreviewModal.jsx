@@ -5,7 +5,13 @@ import { X } from 'lucide-react';
 import './ImagePreviewModal.css';
 
 // --- Component Definition ---
-export default function ImagePreviewModal({ imageUrl, title, subtitle, onClose }) {
+export default function ImagePreviewModal({
+  imageUrl,
+  title,
+  subtitle,
+  size = 'default',
+  onClose,
+}) {
   // --- Load Data / Side Effects (useEffect) ---
   useEffect(() => {
     if (!imageUrl) return undefined;
@@ -33,14 +39,14 @@ export default function ImagePreviewModal({ imageUrl, title, subtitle, onClose }
       }}
     >
       <div
-        className="image-preview-card"
+        className={`image-preview-card${size === 'large' ? ' large' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="image-preview-title"
       >
         <div className="image-preview-header">
           <div className="image-preview-meta">
-            <h2 id="image-preview-title">{title || 'Profile Image'}</h2>
+            <h2 id="image-preview-title">{title || 'Image Preview'}</h2>
             {subtitle && <p>{subtitle}</p>}
           </div>
           <button
@@ -56,7 +62,7 @@ export default function ImagePreviewModal({ imageUrl, title, subtitle, onClose }
         <div className="image-preview-stage">
           <img
             src={imageUrl}
-            alt={title ? `${title} profile preview` : 'Profile preview'}
+            alt={title ? `${title} preview` : 'Image preview'}
             referrerPolicy="no-referrer"
             className="image-preview-img"
           />

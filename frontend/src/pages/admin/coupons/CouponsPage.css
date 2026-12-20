@@ -30,9 +30,9 @@
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background-color: var(--primary-light);
-  border: 1px solid #ffe2d5;
-  color: var(--primary);
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  color: var(--primary-dark);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -182,8 +182,9 @@
 }
 
 .coupon-scope-seg-btn.active .coupon-scope-seg-count {
-  background: var(--primary-light);
-  color: var(--primary);
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  color: var(--primary-dark);
 }
 
 .coupon-scope-all-banner {
@@ -211,8 +212,8 @@
   gap: 6px;
   padding: 4px 8px 4px 10px;
   border-radius: 999px;
-  background: var(--primary-light);
-  border: 1px solid #ffd5c5;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
   color: #c2410c;
   font-size: 11px;
   font-weight: 600;
@@ -227,8 +228,8 @@
 }
 
 .coupon-chip-remove {
-  border: none;
-  background: rgba(255, 87, 34, 0.12);
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
   color: #c2410c;
   width: 16px;
   height: 16px;
@@ -272,7 +273,7 @@
 
 .coupon-picker-search input:focus {
   outline: none;
-  border-color: var(--primary);
+  border-color: var(--primary-dark);
   box-shadow: 0 0 0 3px var(--primary-light);
 }
 
@@ -328,7 +329,7 @@
 }
 
 .coupon-picker-row.is-selected {
-  background: #fff7f4;
+  background: #ffffff;
 }
 
 .coupon-picker-row-main {
@@ -344,7 +345,7 @@
   height: 32px;
   border-radius: 8px;
   object-fit: contain;
-  border: 1px solid #ffe4d6;
+  border: 1px solid #e5e7eb;
   flex-shrink: 0;
   background: #ffffff;
 }
@@ -364,7 +365,7 @@
 }
 
 .coupon-picker-row.is-selected .coupon-picker-check {
-  border-color: var(--primary);
+  border-color: var(--primary-dark);
   background: var(--primary);
 }
 
@@ -402,7 +403,8 @@
 }
 
 .coupon-picker-row.is-selected .coupon-picker-meta {
-  background: #ffe8de;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
   color: #c2410c;
 }
 
@@ -450,7 +452,8 @@
 }
 
 .coupon-scope-pill.is-product {
-  background: #fff7ed;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
   color: #c2410c;
 }
 

@@ -1,10 +1,13 @@
 // BlockConfirmModal: confirmation dialog to block or unblock users
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Ban, ShieldCheck } from 'lucide-react';
+import useFocusTrap from '@/hooks/useFocusTrap';
 import '@/styles/adminConfirmModal.css';
 
 export default function BlockConfirmModal({ user, loading, onClose, onConfirm }) {
+  const cardRef = useRef(null);
+  useFocusTrap(cardRef, Boolean(user));
   // --- Effects ---
   useEffect(() => {
     if (!user) return undefined;
@@ -35,6 +38,7 @@ export default function BlockConfirmModal({ user, loading, onClose, onConfirm })
     >
       {/* Modal */}
       <div
+        ref={cardRef}
         className="block-modal-card"
         role="dialog"
         aria-modal="true"

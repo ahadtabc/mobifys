@@ -50,6 +50,12 @@ const userSchema = new mongoose.Schema(
         return this.role === 'user' ? 'unverified' : undefined;
       },
     },
+    // True once the account email is verified (signup OTP or Google SSO).
+    // Preserved across block/unblock so verification state is never lost.
+    emailVerified: {
+      type: Boolean,
+      default: userOnlyDefault(false),
+    },
     isBlocked: {
       type: Boolean,
       default: userOnlyDefault(false),
@@ -104,6 +110,7 @@ userSchema.pre('save', async function () {
 
   this.referralCode = undefined;
   this.referredBy = undefined;
+  this.emailVerified = undefined;
   this.isBlocked = undefined;
   this.walletBalance = undefined;
   this.wishlist = undefined;

@@ -45,7 +45,9 @@ const resolveItemMetrics = (product, selectedColor = '', selectedTier = '') => {
   const variant = findMatchingVariant(product, selectedColor, selectedTier);
   const stock =
     variant && variant.stock !== undefined && variant.stock !== null
-      ? Number(variant.stock)
+      ? variant.isActive === false
+        ? 0
+        : Number(variant.stock)
       : Number(product.stock ?? 0);
   const regularPrice =
     variant && Number(variant.regularPrice) > 0
@@ -67,6 +69,64 @@ const resolveItemMetrics = (product, selectedColor = '', selectedTier = '') => {
     salePrice,
     maxOrderQuantity,
     sku: variant?.sku || product.sku || '',
+  };
+};
+
+const isProductSellable = (product) =>
+  Boolean(
+    product &&
+      !product.isDeleted &&
+      product.isListed &&
+      product.category &&
+      !product.category.isDeleted &&
+      product.category.isListed &&
+      !product.category.isBlocked
+  );
+
+const assertProductAvailable = (product, message) => {
+  if (!isProductSellable(product)) {
+    throw new ApiError(HTTP_STATUS.GONE, message, {
+      code: 'PRODUCT_UNAVAILABLE',
+    });
+  }
+};
+
+const formatCartLineItem = (item, productMap) => {
+  const p = productMap.get(String(item.product._id)) || item.product;
+  const metrics = resolveItemMetrics(p, item.selectedColor, item.selectedTier);
+  const isCategoryActive = Boolean(
+    p.category && !p.category.isDeleted && p.category.isListed && !p.category.isBlocked
+  );
+  const isAvailable = Boolean(!p.isDeleted && p.isListed && isCategoryActive);
+  const isOutOfStock = !isAvailable || metrics.stock <= 0;
+  const exceedsStock = isAvailable && item.quantity > metrics.stock;
+  const maxOrderQty = metrics.maxOrderQuantity || 5;
+  const maxAllowed = Math.max(1, Math.min(metrics.stock || 1, maxOrderQty));
+  const exceedsMaxLimit = isAvailable && item.quantity > maxOrderQty;
+  const lineMrp = metrics.regularPrice * item.quantity;
+  const lineSale = metrics.salePrice * item.quantity;
+
+  return {
+    _id: item._id,
+    variantId: metrics.variantId,
+    product: {
+      ...p,
+      stock: metrics.stock,
+      regularPrice: metrics.regularPrice,
+      salePrice: metrics.salePrice,
+      sku: metrics.sku,
+    },
+    quantity: item.quantity,
+    selectedColor: item.selectedColor || '',
+    selectedTier: item.selectedTier || '',
+    isAvailable,
+    isOutOfStock,
+    exceedsStock,
+    exceedsMaxLimit,
+    maxAllowed,
+    lineMrp,
+    lineSale,
+    lineSavings: Math.max(0, lineMrp - lineSale),
   };
 };
 
@@ -109,54 +169,17 @@ const buildCartPayload = async (userId) => {
   );
 
   const formattedItems = activeCartItems.map((item) => {
-    const p = productMap.get(String(item.product._id)) || item.product;
-      const metrics = resolveItemMetrics(p, item.selectedColor, item.selectedTier);
-      const isCategoryActive = Boolean(
-        p.category && !p.category.isDeleted && p.category.isListed && !p.category.isBlocked
-      );
-      const isAvailable = Boolean(!p.isDeleted && p.isListed && isCategoryActive);
-      const isOutOfStock = !isAvailable || metrics.stock <= 0;
-      const exceedsStock = isAvailable && item.quantity > metrics.stock;
-      const maxOrderQty = metrics.maxOrderQuantity || 5;
-      const maxAllowed = Math.max(1, Math.min(metrics.stock || 1, maxOrderQty));
-      const exceedsMaxLimit = isAvailable && item.quantity > maxOrderQty;
-
-      if (isOutOfStock || exceedsStock || exceedsMaxLimit) {
-        hasUnavailableItems = true;
-      }
-
-      const lineMrp = metrics.regularPrice * item.quantity;
-      const lineSale = metrics.salePrice * item.quantity;
-
-      totalItems += item.quantity;
-      if (!isOutOfStock) {
-        subtotalMrp += lineMrp;
-        subtotalSale += lineSale;
-      }
-
-      return {
-        _id: item._id,
-        variantId: metrics.variantId,
-        product: {
-          ...p,
-          stock: metrics.stock,
-          regularPrice: metrics.regularPrice,
-          salePrice: metrics.salePrice,
-          sku: metrics.sku,
-        },
-        quantity: item.quantity,
-        selectedColor: item.selectedColor || '',
-        selectedTier: item.selectedTier || '',
-        isAvailable,
-        isOutOfStock,
-        exceedsStock,
-        exceedsMaxLimit,
-        maxAllowed,
-        lineMrp,
-        lineSale,
-        lineSavings: Math.max(0, lineMrp - lineSale),
-      };
-    });
+    const formatted = formatCartLineItem(item, productMap);
+    if (formatted.isOutOfStock || formatted.exceedsStock || formatted.exceedsMaxLimit) {
+      hasUnavailableItems = true;
+    }
+    totalItems += formatted.quantity;
+    if (!formatted.isOutOfStock) {
+      subtotalMrp += formatted.lineMrp;
+      subtotalSale += formatted.lineSale;
+    }
+    return formatted;
+  });
 
   const totalDiscount = Math.max(0, subtotalMrp - subtotalSale);
   const canCheckout = formattedItems.length > 0 && !hasUnavailableItems;
@@ -190,20 +213,7 @@ export const addItemToCart = async ({
     .populate('category', 'isListed isBlocked isDeleted')
     .lean();
   const product = await attachVariantsToProduct(rawProduct);
-
-  if (
-    !product ||
-    product.isDeleted ||
-    !product.isListed ||
-    !product.category ||
-    product.category.isDeleted ||
-    !product.category.isListed ||
-    product.category.isBlocked
-  ) {
-    throw new ApiError(HTTP_STATUS.GONE, PRODUCT_MESSAGES.UNAVAILABLE, {
-      code: 'PRODUCT_UNAVAILABLE',
-    });
-  }
+  assertProductAvailable(product, PRODUCT_MESSAGES.UNAVAILABLE);
 
   let cart = await Cart.findOne({ userId });
   if (!cart) {
@@ -217,7 +227,8 @@ export const addItemToCart = async ({
   const existingItem = existingIndex > -1 ? cart.items[existingIndex] : null;
   const fallbackVariant =
     Array.isArray(product.variants) && product.variants.length > 0
-      ? product.variants.find((v) => (v.stock ?? product.stock ?? 0) > 0) ||
+      ? product.variants.find((v) => v.isActive !== false && (v.stock ?? product.stock ?? 0) > 0) ||
+        product.variants.find((v) => v.isActive !== false) ||
         product.variants[0]
       : null;
 
@@ -298,20 +309,7 @@ export const updateCartItemQuantity = async ({ userId, productId, action, quanti
     .populate('category', 'isListed isBlocked isDeleted')
     .lean();
   const product = await attachVariantsToProduct(rawProduct);
-
-  if (
-    !product ||
-    product.isDeleted ||
-    !product.isListed ||
-    !product.category ||
-    product.category.isDeleted ||
-    !product.category.isListed ||
-    product.category.isBlocked
-  ) {
-    throw new ApiError(HTTP_STATUS.GONE, CART_MESSAGES.UNAVAILABLE_REMOVE, {
-      code: 'PRODUCT_UNAVAILABLE',
-    });
-  }
+  assertProductAvailable(product, CART_MESSAGES.UNAVAILABLE_REMOVE);
 
   const cartItem = cart.items[itemIndex];
   const metrics = resolveItemMetrics(
@@ -382,7 +380,7 @@ export const validateCartForCheckout = async ({ userId, couponCode = '' }) => {
 
   let appliedCoupon = null;
   let couponDiscount = 0;
-  let finalTotal = cart.subtotalSale;
+  let discountedSubtotal = cart.subtotalSale;
 
   if (couponCode && String(couponCode).trim()) {
     const couponResult = await validateCouponForCartItems({
@@ -392,13 +390,19 @@ export const validateCartForCheckout = async ({ userId, couponCode = '' }) => {
     });
     appliedCoupon = couponResult.coupon;
     couponDiscount = couponResult.discountAmount;
-    finalTotal = couponResult.finalTotal;
+    discountedSubtotal = couponResult.finalTotal;
   }
+
+  const taxAmount = 0;
+  const shippingFee = discountedSubtotal >= 1000 ? 0 : 99;
+  const finalTotal = Math.max(0, discountedSubtotal + taxAmount + shippingFee);
 
   return {
     cart,
     coupon: appliedCoupon,
     couponDiscount,
+    taxAmount,
+    shippingFee,
     finalTotal,
   };
 };

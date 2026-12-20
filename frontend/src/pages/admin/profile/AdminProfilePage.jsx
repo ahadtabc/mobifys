@@ -322,7 +322,7 @@ export default function AdminProfile() {
                 id="admin-profile-name"
                 type="text"
                 maxLength={NAME_MAX_LENGTH}
-                placeholder="Administrator name"
+                placeholder="Enter administrator name"
                 aria-invalid={Boolean(profileForm.formState.errors.name)}
                 {...profileForm.register('name', nameRules('Name is required'))}
               />
@@ -343,7 +343,7 @@ export default function AdminProfile() {
               <input
                 id="admin-profile-phone"
                 type="tel"
-                placeholder="+91 98470 12345"
+                placeholder="Enter phone number"
                 aria-invalid={Boolean(profileForm.formState.errors.phone)}
                 {...profileForm.register('phone', optionalProfilePhoneRules())}
               />
@@ -421,7 +421,7 @@ export default function AdminProfile() {
                 id="admin-new-password"
                 type={showNewPassword ? 'text' : 'password'}
                 maxLength={PASSWORD_MAX_LENGTH}
-                placeholder="Minimum 8 characters"
+                placeholder="Enter new password (min. 8 characters)"
                 aria-invalid={Boolean(passwordForm.formState.errors.newPassword)}
                 {...passwordForm.register('newPassword', {
                   ...strongPasswordRules('New password is required'),

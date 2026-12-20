@@ -9,6 +9,16 @@ import {
   listStorefrontProducts,
   addStorefrontProductReview,
 } from '../../../services/catalog/storeProductService.js';
+import { subscribeCatalogEvents } from '../../../utils/catalogEvents.js';
+import {
+  getScopeConfig,
+  verifyAccessToken,
+} from '../../../services/auth/tokenService.js';
+
+// --- Live Catalog Events (SSE) ---
+export const streamCatalogEvents = (req, res) => {
+  subscribeCatalogEvents(req, res);
+};
 
 // --- Catalog Read ---
 export const getCatalogProducts = asyncHandler(async (req, res) => {
@@ -42,24 +52,50 @@ export const getCatalogFilters = asyncHandler(async (req, res) => {
 });
 
 export const getCatalogProductBySlugOrId = asyncHandler(async (req, res) => {
-  const { product, relatedProducts, coupons } =
-    await getStorefrontProductDetails(req.params.idOrSlug);
+  // Optional viewer identity (public route): used only to report review
+  // eligibility for the signed-in buyer, never to gate the catalog itself.
+  let viewerUserId = null;
+  try {
+    const { accessCookieName } = getScopeConfig('user');
+    const token = req.cookies?.[accessCookieName];
+    if (token) {
+      viewerUserId = verifyAccessToken(token, 'user').userId;
+    }
+  } catch {
+    viewerUserId = null;
+  }
+
+  const { product, relatedProducts, coupons, reviewAccess } =
+    await getStorefrontProductDetails(req.params.idOrSlug, viewerUserId);
 
   res.status(HTTP_STATUS.OK).json({
     success: true,
     product,
     relatedProducts,
     coupons,
+    reviewAccess,
   });
 });
 
 // --- Product Reviews ---
 export const postProductReview = asyncHandler(async (req, res) => {
+  let keepImages = null;
+  if (typeof req.body.keepImages === 'string') {
+    try {
+      const parsed = JSON.parse(req.body.keepImages);
+      if (Array.isArray(parsed)) keepImages = parsed;
+    } catch {
+      keepImages = null;
+    }
+  }
+
   const product = await addStorefrontProductReview({
     idOrSlug: req.params.idOrSlug,
     user: req.user,
     rating: req.body.rating,
     comment: req.body.comment,
+    files: req.files || [],
+    keepImages,
   });
 
   res.status(HTTP_STATUS.CREATED).json({

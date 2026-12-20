@@ -49,7 +49,7 @@ const categorySchema = new mongoose.Schema(
 
 // --- Indexes ---
 categorySchema.index({ isDeleted: 1, createdAt: -1 });
-categorySchema.index({ isDeleted: 1, isListed: 1, isBlocked: 1 });
+categorySchema.index({ isDeleted: 1, isListed: 1, isBlocked: 1, storefrontIndexing: 1, createdAt: 1 });
 categorySchema.index(
   { slug: 1 },
   { unique: true, partialFilterExpression: { isDeleted: false } }

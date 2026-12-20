@@ -95,7 +95,7 @@ export default function UserResetPassword() {
                 id="user-reset-password"
                 type={showNewPassword ? 'text' : 'password'}
                 maxLength={PASSWORD_MAX_LENGTH}
-                placeholder="Minimum 8 characters"
+                placeholder="Enter new password (min. 8 characters)"
                 aria-invalid={Boolean(errors.newPassword)}
                 {...register('newPassword', {
                   ...minLengthPasswordRules('New password is required'),

@@ -8,6 +8,7 @@ import {
   getUserDetails,
   listUsers,
   toggleUserBlockStatus,
+  toggleUserVerificationStatus,
 } from '../../../services/account/userManagementService.js';
 
 // --- Get Users ---
@@ -47,6 +48,17 @@ export const toggleBlockUser = asyncHandler(async (req, res) => {
   res.status(HTTP_STATUS.OK).json({
     success: true,
     message: USER_MESSAGES.blockToggled(user.name, user.isBlocked),
+    user,
+  });
+});
+
+export const toggleVerificationUser = asyncHandler(async (req, res) => {
+  validateObjectId(req.params.id, 'User');
+  const user = await toggleUserVerificationStatus(req.params.id);
+
+  res.status(HTTP_STATUS.OK).json({
+    success: true,
+    message: USER_MESSAGES.verificationToggled(user.name, user.emailVerified),
     user,
   });
 });

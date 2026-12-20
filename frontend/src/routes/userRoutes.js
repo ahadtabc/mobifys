@@ -7,9 +7,6 @@ import HomePage from '@/pages/user/catalog/HomePage';
 import { GuestUserRoute, ProtectedUserRoute } from './RouteGuards';
 
 // --- Lazy-Loaded Shared Pages ---
-const ComingSoonPage = lazy(
-  () => import('@/pages/user/account/ComingSoonPage')
-);
 const PrivacyPolicyPage = lazy(
   () => import('@/pages/shared/PrivacyPolicyPage')
 );
@@ -18,7 +15,7 @@ const NotFoundPage = lazy(() => import('@/pages/shared/NotFoundPage'));
 
 // --- Storefront & Account Route Configuration ---
 export const userRouteConfig = {
-  path: '/',
+  // Pathless layout route under the root shell (data-router migration).
   Component: UserLayout,
   children: [
     { index: true, Component: HomePage },
@@ -103,9 +100,13 @@ export const userRouteConfig = {
               path: 'edit',
               element: createElement(Navigate, { to: '/profile', replace: true }),
             },
-            {
+                        {
               path: 'orders',
-              element: createElement(ComingSoonPage, { title: 'My Orders' }),
+              Component: lazy(() => import('@/pages/user/account/OrderPage')),
+            },
+            {
+              path: 'orders/:id',
+              Component: lazy(() => import('@/pages/user/account/OrderDetailsPage')),
             },
             {
               path: 'wishlist',
@@ -138,6 +139,14 @@ export const userRouteConfig = {
         {
           path: 'checkout',
           Component: lazy(() => import('@/pages/user/cart/CheckoutPage')),
+        },
+        {
+          path: 'order-success/:id',
+          Component: lazy(() => import('@/pages/user/cart/OrderSuccessPage')),
+        },
+        {
+          path: 'products/:id/rate',
+          Component: lazy(() => import('@/pages/user/catalog/RateProductPage')),
         },
       ],
     },

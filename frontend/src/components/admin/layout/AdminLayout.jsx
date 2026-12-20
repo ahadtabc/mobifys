@@ -1,13 +1,13 @@
 // AdminLayout: main shell with sidebar, topbar, and logout modal
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   LayoutDashboard,
   Package,
+  Boxes,
   FolderTree,
-  Award,
   ShoppingCart,
   RotateCcw,
   Users,
@@ -25,37 +25,64 @@ import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import { logoutAdminState } from '@/redux/slices/authSlice';
 import OrbitLoader from '@/components/common/OrbitLoader';
-import mobifysLogo from '@/assets/mobifys-logo.png';
+import MobifysLogo from '@/components/common/MobifysLogo';
 import './AdminLayout.css';
 
 // --- Config ---
-const navItems = [
-  { name: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
-  { name: 'Products', path: '/admin/products', icon: Package },
-  { name: 'Categories', path: '/admin/categories', icon: FolderTree },
-  { name: 'Reviews', path: '/admin/reviews', icon: Star },
-  { name: 'Brands', path: '/admin/brands', icon: Award },
-  { name: 'Orders', path: '/admin/orders', icon: ShoppingCart },
-  { name: 'Returns', path: '/admin/returns', icon: RotateCcw },
-  { name: 'Users', path: '/admin/users', icon: Users },
-  { name: 'Coupons & Deals', path: '/admin/coupons', icon: Ticket },
-  { name: 'Referrals', path: '/admin/referrals', icon: Gift },
-  { name: 'Reports', path: '/admin/reports', icon: BarChart3 },
+const navSections = [
+  {
+    label: 'Overview',
+    items: [
+      { name: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
+    ],
+  },
+  {
+    label: 'Sales & Fulfillment',
+    items: [
+      { name: 'Orders', path: '/admin/orders', icon: ShoppingCart },
+      { name: 'Returns', path: '/admin/returns', icon: RotateCcw },
+    ],
+  },
+  {
+    label: 'Catalog',
+    items: [
+      { name: 'Products', path: '/admin/products', icon: Package },
+      { name: 'Inventory', path: '/admin/inventory', icon: Boxes },
+      { name: 'Categories', path: '/admin/categories', icon: FolderTree },
+      { name: 'Reviews', path: '/admin/reviews', icon: Star },
+    ],
+  },
+  {
+    label: 'Customers & Growth',
+    items: [
+      { name: 'Users', path: '/admin/users', icon: Users },
+      { name: 'Coupons & Deals', path: '/admin/coupons', icon: Ticket },
+      { name: 'Referrals', path: '/admin/referrals', icon: Gift },
+      { name: 'Reports', path: '/admin/reports', icon: BarChart3 },
+    ],
+  },
 ];
 
+const navItems = navSections.flatMap((section) => section.items);
 export default function AdminLayout() {
   // --- State ---
   const { admin } = useSelector((state) => state.auth);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [breadcrumbDetail, setBreadcrumbDetailState] = useState(null);
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const currentPage =
+  const { pathname, state: locationState } = useLocation();
+  const matchedNavItem =
     navItems.find(
       (item) => pathname === item.path || pathname.startsWith(`${item.path}/`),
-    )?.name ||
+    ) ||
+    (pathname.startsWith('/admin/customers')
+      ? { name: 'Users', path: '/admin/users' }
+      : null);
+  const currentPage =
+    matchedNavItem?.name ||
     (pathname.startsWith('/admin/profile')
       ? 'Admin Profile'
       : pathname.startsWith('/admin/privacy-policy')
@@ -63,6 +90,50 @@ export default function AdminLayout() {
         : pathname.startsWith('/admin/terms')
           ? 'Terms of Service'
           : 'Dashboard');
+
+  useEffect(() => {
+    document.title = `${currentPage} | Mobifys Admin`;
+  }, [currentPage]);
+
+  const setBreadcrumbDetail = useCallback(
+    (detail, targetPath = pathname) => {
+      if (!detail) {
+        setBreadcrumbDetailState(null);
+        return;
+      }
+      if (typeof detail === 'string') {
+        setBreadcrumbDetailState({ pathname: targetPath, label: detail });
+        return;
+      }
+      setBreadcrumbDetailState({ pathname: targetPath, ...detail });
+    },
+    [pathname]
+  );
+
+  const staticBranchLabel =
+    pathname === '/admin/categories/new'
+      ? 'New Category'
+      : pathname.startsWith('/admin/categories/edit/')
+        ? 'Edit Category'
+        : pathname === '/admin/products/new'
+          ? 'New Product'
+          : pathname.startsWith('/admin/products/edit/')
+            ? 'Edit Product'
+            : '';
+
+  const detailForPath =
+    breadcrumbDetail?.pathname === pathname ? breadcrumbDetail : null;
+  const parentCrumbName =
+    detailForPath?.parentName ||
+    (locationState?.from === '/admin/inventory' ? 'Inventory' : matchedNavItem?.name || currentPage);
+  const parentCrumbPath =
+    detailForPath?.parentPath ||
+    (locationState?.from === '/admin/inventory' ? '/admin/inventory' : matchedNavItem?.path || '');
+  const activeBranchLabel =
+    detailForPath?.label ||
+    locationState?.breadcrumbLabel ||
+    locationState?.orderNumber ||
+    staticBranchLabel;
 
   const adminName = admin?.name || 'Admin User';
   const adminInitials = adminName
@@ -122,11 +193,11 @@ export default function AdminLayout() {
       <aside className={`admin-sidebar ${isMobileNavOpen ? 'is-open' : ''}`}>
         <div className="sidebar-brand">
           <div className="admin-brand-icon">
-            <img src={mobifysLogo} alt="Mobifys" />
+            <MobifysLogo surface="dark" title="Mobifys" />
           </div>
           <div className="sidebar-brand-copy">
             <div className="sidebar-brand-name">
-              mobifys<span style={{ color: '#ff5521' }}>.</span>
+              mobifys<span style={{ color: '#ff5722' }}>.</span>
             </div>
             <div className="sidebar-brand-tag">ADMIN CONSOLE</div>
           </div>
@@ -140,46 +211,29 @@ export default function AdminLayout() {
           </button>
         </div>
 
-        <nav className="sidebar-nav">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                onClick={() => setIsMobileNavOpen(false)}
-                className={({ isActive }) =>
-                  isActive ? 'sidebar-link active' : 'sidebar-link'
-                }
-              >
-                <Icon size={17} />
-                <span>{item.name}</span>
-              </NavLink>
-            );
-          })}
+        <nav className="sidebar-nav" aria-label="Admin navigation">
+          {navSections.map((section) => (
+            <div key={section.label} className="sidebar-nav-section">
+              <div className="sidebar-section-label">{section.label}</div>
+              {section.items.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink
+                    key={item.path}
+                    to={item.path}
+                    onClick={() => setIsMobileNavOpen(false)}
+                    className={({ isActive }) =>
+                      isActive ? 'sidebar-link active' : 'sidebar-link'
+                    }
+                  >
+                    <Icon size={17} />
+                    <span>{item.name}</span>
+                  </NavLink>
+                );
+              })}
+            </div>
+          ))}
         </nav>
-
-        <div className="sidebar-legal-footer">
-          <NavLink
-            to="/admin/privacy-policy"
-            onClick={() => setIsMobileNavOpen(false)}
-            className={({ isActive }) =>
-              isActive ? 'sidebar-legal-link active' : 'sidebar-legal-link'
-            }
-          >
-            Privacy Policy
-          </NavLink>
-          <span aria-hidden="true">•</span>
-          <NavLink
-            to="/admin/terms"
-            onClick={() => setIsMobileNavOpen(false)}
-            className={({ isActive }) =>
-              isActive ? 'sidebar-legal-link active' : 'sidebar-legal-link'
-            }
-          >
-            Terms
-          </NavLink>
-        </div>
       </aside>
 
       {/* Main Content */}
@@ -200,9 +254,21 @@ export default function AdminLayout() {
               <span>Console</span>
             </NavLink>
             <ChevronRight size={16} aria-hidden="true" />
-            <span className="topbar-current-page" aria-current="page">
-              {currentPage}
-            </span>
+            {activeBranchLabel && parentCrumbPath ? (
+              <>
+                <Link to={parentCrumbPath} className="topbar-console-link">
+                  <span>{parentCrumbName}</span>
+                </Link>
+                <ChevronRight size={16} aria-hidden="true" />
+                <span className="topbar-current-page" aria-current="page">
+                  {activeBranchLabel}
+                </span>
+              </>
+            ) : (
+              <span className="topbar-current-page" aria-current="page">
+                {currentPage}
+              </span>
+            )}
           </nav>
 
           <div className="topbar-actions">
@@ -236,8 +302,12 @@ export default function AdminLayout() {
 
         <main className="admin-content-area">
           <Suspense fallback={<OrbitLoader section delayMs={150} />}>
-            <Outlet />
+            <Outlet context={{ setBreadcrumbDetail }} />
           </Suspense>
+
+          <footer className="admin-console-footer">
+            © 2027 mobifys. All rights reserved.
+          </footer>
         </main>
       </div>
 

@@ -4,6 +4,7 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import { store } from '../redux/store';
 import { logoutAdminState, logoutUserState } from '../redux/slices/authSlice';
+import { notifyLocalCatalogMutation } from '../utils/liveCatalogSync';
 
 // --- Config / Constants ---
 export const API_BASE_URL =
@@ -63,9 +64,31 @@ const forceLogoutBlockedScope = (scope, message) => {
   );
 };
 
+const MUTATION_METHODS = new Set(['post', 'put', 'patch', 'delete']);
+const CATALOG_MUTATION_PREFIXES = [
+  '/admin/inventory',
+  '/admin/products',
+  '/admin/categories',
+  '/admin/deals',
+  '/admin/coupons',
+  '/admin/orders',
+  '/admin/returns',
+  '/user/orders',
+];
+
 // --- Response Interceptor (Blocked Account & Silent Token Refresh) ---
 axiosInstance.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const method = String(response?.config?.method || '').toLowerCase();
+    const url = String(response?.config?.url || '');
+    if (
+      MUTATION_METHODS.has(method) &&
+      CATALOG_MUTATION_PREFIXES.some((prefix) => url.startsWith(prefix))
+    ) {
+      notifyLocalCatalogMutation({ scope: 'mutation' });
+    }
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
     const status = error.response?.status;

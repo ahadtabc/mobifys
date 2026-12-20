@@ -1,7 +1,8 @@
 // AddressFormPage: create and edit user delivery addresses
 
 import { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { Link, useNavigate, useParams,useLocation } from 'react-router-dom';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { ArrowLeft, Save, Search, CheckCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -13,12 +14,14 @@ import {
   ADDRESS_MAX_LENGTH,
   CITY_MAX_LENGTH,
   INDIAN_STATES,
+  NAME_MAX_LENGTH,
   STREET_MAX_LENGTH,
   addressLineRules,
   cityRules,
   extractIndianDigits,
   extractPinDigits,
   indianPhoneRules,
+  nameRules,
   normalizeText,
   pinRules,
   stateRules,
@@ -32,7 +35,13 @@ import './AddressFormPage.css';
 export default function AddressFormPage() {
   const { id } = useParams();
   const isEdit = Boolean(id);
+  const authUser = useSelector((state) => state.auth.user);
   const navigate = useNavigate();
+   const location = useLocation();
+  const returnTo = location.state?.returnTo || '/profile/addresses';
+  const returnState = location.state?.coupon
+    ? { coupon: location.state.coupon }
+    : undefined;
 
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [pendingAddressValues, setPendingAddressValues] = useState(null);
@@ -55,6 +64,7 @@ export default function AddressFormPage() {
   } = useForm({
     defaultValues: {
       label: 'Home',
+      recipientName: authUser?.name || '',
       address: '',
       street: '',
       city: '',
@@ -88,6 +98,7 @@ export default function AddressFormPage() {
           lastResolvedPinRef.current = existingPin;
           reset({
             label: found.label || 'Home',
+            recipientName: found.recipientName || authUser?.name || '',
             address: found.address || '',
             street: found.street || '',
             city: found.city || '',
@@ -101,7 +112,7 @@ export default function AddressFormPage() {
       .catch((err) => {
         if (!err?.isBlockedLogout) toast.error('Failed to load address');
       });
-  }, [id, isEdit, reset]);
+  }, [id, isEdit, reset, authUser?.name]);
 
   // --- Handlers ---
   const lookupPinDetails = async (pinValue) => {
@@ -173,6 +184,7 @@ export default function AddressFormPage() {
     const formValues = values || pendingAddressValues || getValues();
     const payload = {
       label: formValues.label,
+      recipientName: normalizeText(formValues.recipientName),
       address: normalizeText(formValues.address),
       street: normalizeText(formValues.street),
       city: normalizeText(formValues.city),
@@ -193,7 +205,7 @@ export default function AddressFormPage() {
       }
       setShowUpdateModal(false);
       window.dispatchEvent(new Event('addresses-updated'));
-      navigate('/profile/addresses');
+      navigate(returnTo, returnState ? { state: returnState } : undefined);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to save address');
     } finally {
@@ -223,8 +235,13 @@ export default function AddressFormPage() {
           </p>
         </div>
 
-        <Link to="/profile/addresses" className="btn-account-outline">
-          <ArrowLeft size={14} /> Back to Addresses
+        <Link
+          to={returnTo}
+          state={returnState}
+          className="btn-account-outline"
+        >
+          <ArrowLeft size={14} />{' '}
+          {returnTo === '/checkout' ? 'Back to Checkout' : 'Back to Addresses'}
         </Link>
       </div>
 
@@ -234,13 +251,29 @@ export default function AddressFormPage() {
         className="account-card"
         noValidate
       >
+        <div className={`address-field-group ${errors.recipientName ? 'has-error' : ''}`}>
+          <label htmlFor="address-recipient-name">Full Name *</label>
+          <input
+            id="address-recipient-name"
+            type="text"
+            maxLength={NAME_MAX_LENGTH}
+            placeholder="Enter recipient full name"
+            className="address-input"
+            aria-invalid={Boolean(errors.recipientName)}
+            {...register('recipientName', nameRules('Recipient name is required'))}
+          />
+          {errors.recipientName && (
+            <p className="account-field-error">{errors.recipientName.message}</p>
+          )}
+        </div>
+
         <div className={`address-field-group ${errors.address ? 'has-error' : ''}`}>
           <label htmlFor="address-line">Flat, House No., Building, Apartment *</label>
           <input
             id="address-line"
             type="text"
             maxLength={ADDRESS_MAX_LENGTH}
-            placeholder="Plot 42, Cyber Heights"
+            placeholder="Enter flat, house no., or building"
             className="address-input"
             aria-invalid={Boolean(errors.address)}
             {...register('address', addressLineRules())}
@@ -254,7 +287,7 @@ export default function AddressFormPage() {
             id="address-street"
             type="text"
             maxLength={STREET_MAX_LENGTH}
-            placeholder="Nilambur Road, Near Town Hall"
+            placeholder="Enter street address, area, or locality"
             className="address-input"
             aria-invalid={Boolean(errors.street)}
             {...register('street', streetRules())}
@@ -295,7 +328,7 @@ export default function AddressFormPage() {
                     }}
                     onBlur={field.onBlur}
                     ref={field.ref}
-                    placeholder="679338"
+                    placeholder="Enter 6-digit PIN code"
                     className="address-input address-pin-input"
                     aria-invalid={Boolean(errors.pin)}
                   />
@@ -354,7 +387,7 @@ export default function AddressFormPage() {
                     onChange={(e) => field.onChange(extractIndianDigits(e.target.value))}
                     onBlur={field.onBlur}
                     ref={field.ref}
-                    placeholder="9847012345"
+                    placeholder="Enter 10-digit mobile number"
                     className="address-input address-phone-input"
                     aria-invalid={Boolean(errors.phone)}
                   />
@@ -372,7 +405,7 @@ export default function AddressFormPage() {
               id="address-city"
               type="text"
               maxLength={CITY_MAX_LENGTH}
-              placeholder="Malappuram"
+              placeholder="Enter town or city"
               className="address-input"
               aria-invalid={Boolean(errors.city)}
               {...register('city', cityRules())}

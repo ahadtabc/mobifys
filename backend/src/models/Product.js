@@ -28,6 +28,7 @@ const reviewSchema = new mongoose.Schema(
     userName: { type: String, required: true, trim: true },
     rating: { type: Number, min: 1, max: 5, required: true },
     comment: { type: String, trim: true, default: '' },
+    images: { type: [String], default: [] },
   },
   { timestamps: true }
 );
@@ -157,6 +158,11 @@ productSchema.virtual('variants', {
 
 // --- Indexes ---
 productSchema.index({ isDeleted: 1, isListed: 1, createdAt: -1 });
+productSchema.index({ isDeleted: 1, isListed: 1, isFeatured: -1, createdAt: -1 });
+productSchema.index({ isDeleted: 1, isListed: 1, category: 1, isFeatured: -1, createdAt: -1 });
+productSchema.index({ isDeleted: 1, isListed: 1, salePrice: 1, createdAt: -1 });
+productSchema.index({ isDeleted: 1, isListed: 1, brand: 1 });
+productSchema.index({ isDeleted: 1, isListed: 1, name: 1 });
 productSchema.index({ isDeleted: 1, category: 1, salePrice: 1 });
 productSchema.index(
   { slug: 1 },

@@ -1,6 +1,6 @@
 // active, and blocked user counts alongside search, status filtering, sorting,
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useForm, useWatch } from 'react-hook-form';
 import {
@@ -9,7 +9,6 @@ import {
   RotateCw,
   Eye,
   Ban,
-  CheckCircle,
   Users,
   UserCheck,
   ArrowUpDown,
@@ -19,7 +18,10 @@ import axiosInstance from '@/api/axiosInstance';
 import BlockConfirmModal from '@/components/admin/modals/BlockConfirmModal';
 import ImagePreviewModal from '@/components/admin/modals/ImagePreviewModal';
 import MobifysSelect from '@/components/common/MobifysSelect';
+import OrbitLoader from '@/components/common/OrbitLoader';
 import PageLimitInput from '@/components/common/PageLimitInput';
+import useAdminListLoader from '@/hooks/useAdminListLoader';
+import StatusSegmentedToggle from '@/components/common/StatusSegmentedToggle';
 import UserAvatar from './UserAvatar';
 import './UsersListPage.css';
 
@@ -64,7 +66,6 @@ export default function UsersList() {
     active: 0,
     blocked: 0,
   });
-  const [loading, setLoading] = useState(true);
   const [selectedUser, setSelectedUser] = useState(null);
   const [previewUser, setPreviewUser] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -89,37 +90,15 @@ export default function UsersList() {
     if (data.stats) setStats(data.stats);
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    fetchUsers()
-      .then((data) => {
-        if (active) applyUsersResponse(data);
-      })
-      .catch((err) => {
-        if (active) {
-          toast.error(err.response?.data?.message || 'Failed to load users');
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [fetchUsers, applyUsersResponse]);
+  const { loading, reload: reloadUsersList } = useAdminListLoader({
+    fetchPage: fetchUsers,
+    applyData: applyUsersResponse,
+    errorMessage: 'Failed to load users',
+  });
 
   // --- Event Handlers (Clicks / Submits) ---
   const handleRefresh = async () => {
-    try {
-      setLoading(true);
-      const data = await fetchUsers();
-      applyUsersResponse(data);
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to refresh users');
-    } finally {
-      setLoading(false);
-    }
+    await reloadUsersList();
   };
 
   const handleSearchSubmit = handleSearchFormSubmit(({ search }) => {
@@ -135,21 +114,34 @@ export default function UsersList() {
 
   const handleConfirmToggleBlock = async () => {
     if (!selectedUser) return;
+    const target = selectedUser;
+    const becomingBlocked = !target.isBlocked;
+    const applyBlockDelta = (blocked) =>
+      setStats((prev) => ({
+        ...prev,
+        blocked: prev.blocked + (blocked ? 1 : -1),
+        active: prev.active + (blocked ? -1 : 1),
+      }));
+    setActionLoading(true);
+    // Optimistic update: flip the row in place, no refetch/loader flash.
+    setUsers((prev) =>
+      prev.map((u) => (u._id === target._id ? { ...u, isBlocked: becomingBlocked } : u))
+    );
+    applyBlockDelta(becomingBlocked);
     try {
-      setActionLoading(true);
       const { data } = await axiosInstance.patch(
-        `/admin/users/${selectedUser._id}/toggle-block`
+        `/admin/users/${target._id}/toggle-block`
       );
       toast.success(data.message);
       setSelectedUser(null);
-      setLoading(true);
-      const refreshed = await fetchUsers();
-      applyUsersResponse(refreshed);
     } catch (err) {
+      setUsers((prev) =>
+        prev.map((u) => (u._id === target._id ? { ...u, isBlocked: target.isBlocked } : u))
+      );
+      applyBlockDelta(target.isBlocked);
       toast.error(err.response?.data?.message || 'Action failed');
     } finally {
       setActionLoading(false);
-      setLoading(false);
     }
   };
 
@@ -281,7 +273,7 @@ export default function UsersList() {
               {loading ? (
                 <tr>
                   <td colSpan={5} className="table-empty-cell">
-                    Loading users...
+                    <OrbitLoader size="md" label="Loading users..." />
                   </td>
                 </tr>
               ) : users.length === 0 ? (
@@ -318,34 +310,26 @@ export default function UsersList() {
                     </td>
 
                     <td>
-                      {user.isBlocked ? (
-                        <span className="status-pill blocked">
-                          <span className="status-dot" /> Blocked
-                        </span>
-                      ) : (
-                        <span className="status-pill active">
-                          <span className="status-dot" /> Active
-                        </span>
-                      )}
+                      <StatusSegmentedToggle
+                        isOn={!user.isBlocked}
+                        onLabel="Active"
+                        offLabel="Blocked"
+                        disabled={actionLoading}
+                        onToggle={() => setSelectedUser(user)}
+                        ariaLabel={`Account status for ${user.name}`}
+                      />
                     </td>
 
                     <td>
                       <div className="action-buttons">
                         <Link
                           to={`/admin/users/${user._id}`}
+                          state={{ breadcrumbLabel: user.name || user.email }}
                           title="View Details"
                           className="icon-action-btn"
                         >
                           <Eye size={16} />
                         </Link>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedUser(user)}
-                          title={user.isBlocked ? 'Unblock User' : 'Block User'}
-                          className={`icon-action-btn ${user.isBlocked ? 'unblock' : 'block'}`}
-                        >
-                          {user.isBlocked ? <CheckCircle size={16} /> : <Ban size={16} />}
-                        </button>
                       </div>
                     </td>
                   </tr>

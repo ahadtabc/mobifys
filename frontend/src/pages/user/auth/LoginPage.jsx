@@ -172,7 +172,7 @@ export default function UserLogin() {
                   id="login-email"
                   type="email"
                   autoComplete="email"
-                  placeholder="you@mobifys.in"
+                  placeholder="Enter your email"
                   aria-invalid={Boolean(errors.email)}
                   {...emailRegister}
                   onFocus={() => setFocusedField('email')}
@@ -199,7 +199,7 @@ export default function UserLogin() {
                   id="login-password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  placeholder="••••••••••"
+                  placeholder="Enter your password"
                   aria-invalid={Boolean(errors.password)}
                   {...passwordRegister}
                   onFocus={() => setFocusedField('password')}

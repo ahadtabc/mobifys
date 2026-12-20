@@ -29,7 +29,7 @@
 }
 
 .recent-heading-icon {
-  color: var(--primary);
+  color: var(--primary-dark);
   flex-shrink: 0;
 }
 
@@ -96,7 +96,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--primary);
+  color: var(--primary-dark);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
@@ -273,7 +273,7 @@
   height: 46px;
   border-radius: 12px;
   background-color: var(--primary-light);
-  color: var(--primary);
+  color: var(--primary-dark);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -369,6 +369,86 @@
   border-radius: 16px;
 }
 
+/* --- Skeleton Loaders --- */
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+  background-size: 200% 100%;
+  animation: mobifys-skeleton-wave 1.35s ease-in-out infinite;
+  border-radius: 10px;
+}
+
+@keyframes mobifys-skeleton-wave {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.home-skeleton-category-card {
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.home-skeleton-cat-media {
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+}
+
+.home-skeleton-cat-title {
+  width: 65%;
+  height: 16px;
+}
+
+.home-skeleton-product-card {
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.home-skeleton-prod-media {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 0;
+}
+
+.home-skeleton-prod-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.home-skeleton-line {
+  height: 12px;
+  border-radius: 6px;
+}
+
+.home-skeleton-line.sm {
+  width: 45%;
+  height: 10px;
+}
+
+.home-skeleton-line.md {
+  width: 65%;
+}
+
+.home-skeleton-line.lg {
+  width: 90%;
+  height: 14px;
+}
+
 .home-empty {
   min-height: 160px;
   display: flex;
@@ -384,11 +464,11 @@
 }
 
 .home-empty svg {
-  color: var(--primary);
+  color: var(--primary-dark);
 }
 
 .empty-shop-link {
-  color: var(--primary);
+  color: var(--primary-dark);
   font-weight: 600;
 }
 
