@@ -116,7 +116,6 @@ export default function ProductDetailsTabs({
         rating={previewPhoto?.rating || 0}
         date={previewPhoto?.date || ''}
         caption={previewPhoto?.caption || ''}
-        badgeLabel="CUSTOMER PHOTO"
         onClose={() => setPreviewPhoto(null)}
       />
 

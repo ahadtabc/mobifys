@@ -19,7 +19,7 @@ import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import DealOfTheDayModal from '@/components/admin/modals/DealOfTheDayModal';
 import MobifysSelect from '@/components/common/MobifysSelect';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import PageLimitInput from '@/components/common/PageLimitInput';
 import StatusSegmentedToggle from '@/components/common/StatusSegmentedToggle';
 import useAdminListLoader from '@/hooks/useAdminListLoader';
@@ -282,7 +282,7 @@ export default function ProductsList() {
               {loading ? (
                 <tr>
                   <td colSpan={7} className="table-empty-cell">
-                    <OrbitLoader size="md" label="Loading products..." />
+                    <TimelessLoader size="md" label="Loading products..." />
                   </td>
                 </tr>
               ) : products.length === 0 ? (

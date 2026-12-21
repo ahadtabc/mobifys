@@ -7,7 +7,9 @@ import {
   addItemToCart,
   getUserCart,
   removeCartItem,
+  removeSelectedCartItems,
   updateCartItemQuantity,
+  updateCartSelection,
   validateCartForCheckout,
 } from '../../../services/shopping/cartService.js';
 
@@ -41,9 +43,10 @@ export const addToCart = asyncHandler(async (req, res) => {
 
 // --- Update Quantity ---
 export const updateCartQuantity = asyncHandler(async (req, res) => {
-  const { productId, action, quantity } = req.body;
+  const { itemId, productId, action, quantity } = req.body;
   const cart = await updateCartItemQuantity({
     userId: req.user._id,
+    itemId,
     productId,
     action,
     quantity,
@@ -59,7 +62,39 @@ export const updateCartQuantity = asyncHandler(async (req, res) => {
 export const deleteCartItem = asyncHandler(async (req, res) => {
   const cart = await removeCartItem({
     userId: req.user._id,
+    itemId: req.params.itemId || req.query.itemId || req.body?.itemId,
     productId: req.params.productId,
+  });
+
+  res.status(HTTP_STATUS.OK).json({
+    success: true,
+    message: CART_MESSAGES.REMOVED,
+    cart,
+  });
+});
+
+// --- Update Selection ---
+export const updateSelection = asyncHandler(async (req, res) => {
+  const { itemId, itemIds, selected, selectAll } = req.body || {};
+  const cart = await updateCartSelection({
+    userId: req.user._id,
+    itemId,
+    itemIds,
+    selected,
+    selectAll,
+  });
+
+  res.status(HTTP_STATUS.OK).json({
+    success: true,
+    cart,
+  });
+});
+
+// --- Remove Selected Items ---
+export const deleteSelectedItems = asyncHandler(async (req, res) => {
+  const cart = await removeSelectedCartItems({
+    userId: req.user._id,
+    itemIds: req.body?.itemIds,
   });
 
   res.status(HTTP_STATUS.OK).json({
@@ -74,6 +109,7 @@ export const validateCheckout = asyncHandler(async (req, res) => {
   const result = await validateCartForCheckout({
     userId: req.user._id,
     couponCode: req.body?.couponCode || '',
+    selectedItemIds: req.body?.selectedItemIds,
   });
 
   res.status(HTTP_STATUS.OK).json({

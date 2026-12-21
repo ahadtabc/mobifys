@@ -8,7 +8,7 @@ import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import MobifysLogo from '@/components/common/MobifysLogo';
 import OtpInput from '@/components/common/OtpInput';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import {
   EMAIL_MAX_LENGTH,
   PASSWORD_MAX_LENGTH,
@@ -172,7 +172,7 @@ export default function AdminForgotPassword() {
                 className="btn-primary-full"
               >
                 {emailForm.formState.isSubmitting ? (
-                  <OrbitLoader inline size="xs" tone="light" label="Sending..." />
+                  <TimelessLoader inline size="xs" tone="light" label="Sending..." />
                 ) : (
                   <>
                     Send Verification Code
@@ -240,7 +240,7 @@ export default function AdminForgotPassword() {
                 className="btn-primary-full"
               >
                 {otpForm.formState.isSubmitting ? (
-                  <OrbitLoader inline size="xs" tone="light" label="Verifying..." />
+                  <TimelessLoader inline size="xs" tone="light" label="Verifying..." />
                 ) : (
                   <>
                     Verify &amp; Proceed
@@ -345,7 +345,7 @@ export default function AdminForgotPassword() {
                 className="btn-primary-full"
               >
                 {passwordForm.formState.isSubmitting ? (
-                  <OrbitLoader inline size="xs" tone="light" label="Updating..." />
+                  <TimelessLoader inline size="xs" tone="light" label="Updating..." />
                 ) : (
                   <>
                     Update Admin Password

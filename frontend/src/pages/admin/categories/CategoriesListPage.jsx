@@ -20,7 +20,7 @@ import {
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import MobifysSelect from '@/components/common/MobifysSelect';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import PageLimitInput from '@/components/common/PageLimitInput';
 import StatusSegmentedToggle from '@/components/common/StatusSegmentedToggle';
 import useAdminListLoader from '@/hooks/useAdminListLoader';
@@ -269,7 +269,7 @@ export default function CategoriesList() {
               {loading ? (
                 <tr>
                   <td colSpan={5} className="table-empty-cell">
-                    <OrbitLoader size="md" label="Loading categories..." />
+                    <TimelessLoader size="md" label="Loading categories..." />
                   </td>
                 </tr>
               ) : categories.length === 0 ? (

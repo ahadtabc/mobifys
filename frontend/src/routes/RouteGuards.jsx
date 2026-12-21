@@ -5,14 +5,14 @@ import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import axiosInstance from '@/api/axiosInstance';
 import { logoutUserState, setUser } from '@/redux/slices/authSlice';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import MobifysLogo from '@/components/common/MobifysLogo';
 
 // --- Lazy Imports & Loading Fallback ---
 const AdminLayout = lazy(() => import('@/components/admin/layout/AdminLayout'));
 
 export function RouteFallback() {
-  return <OrbitLoader fullPage delayMs={450} />;
+  return <TimelessLoader fullPage delayMs={450} />;
 }
 
 // --- Protected User Route Guard ---
@@ -163,7 +163,7 @@ export function AdminLegalShell() {
       </header>
 
       <main className="admin-legal-public-main">
-        <Suspense fallback={<OrbitLoader section delayMs={150} />}>
+        <Suspense fallback={<TimelessLoader section delayMs={150} />}>
           <Outlet />
         </Suspense>
       </main>

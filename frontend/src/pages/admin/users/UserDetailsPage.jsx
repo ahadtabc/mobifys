@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import BlockConfirmModal from '@/components/admin/modals/BlockConfirmModal';
 import ImagePreviewModal from '@/components/admin/modals/ImagePreviewModal';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import useAdminBreadcrumb from '@/components/admin/layout/useAdminBreadcrumb';
 import UserAvatar from './UserAvatar';
 import './UserDetailsPage.css';
@@ -70,7 +70,7 @@ export default function UserDetails() {
   };
 
   // --- UI Render (JSX) ---
-  if (loading) return <OrbitLoader section label="Loading profile..." />;
+  if (loading) return <TimelessLoader section label="Loading profile..." />;
   if (!user) return <div style={{ fontSize: '12px', color: '#dc2626' }}>User not found.</div>;
 
   return (

@@ -16,7 +16,7 @@ import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import ReviewPhotoModal from '@/components/common/ReviewPhotoModal';
 import MobifysSelect from '@/components/common/MobifysSelect';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import PageLimitInput from '@/components/common/PageLimitInput';
 import useAdminListLoader from '@/hooks/useAdminListLoader';
 import { formatDate } from '@/utils/formatters';
@@ -289,7 +289,7 @@ export default function AdminReviewsPage() {
               {loading ? (
                 <tr>
                   <td colSpan={6} className="table-empty-cell">
-                    <OrbitLoader size="md" label="Loading reviews..." />
+                    <TimelessLoader size="md" label="Loading reviews..." />
                   </td>
                 </tr>
               ) : reviews.length === 0 ? (
@@ -527,7 +527,6 @@ export default function AdminReviewsPage() {
         rating={previewImage?.rating || 0}
         date={previewImage?.date || ''}
         caption={previewImage?.caption || ''}
-        badgeLabel="ADMIN REVIEW"
         onClose={() => setPreviewImage(null)}
       />
     </div>

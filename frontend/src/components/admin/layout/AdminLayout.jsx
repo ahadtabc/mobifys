@@ -8,6 +8,7 @@ import {
   Package,
   Boxes,
   FolderTree,
+  Award,
   ShoppingCart,
   RotateCcw,
   Users,
@@ -24,7 +25,7 @@ import {
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import { logoutAdminState } from '@/redux/slices/authSlice';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import MobifysLogo from '@/components/common/MobifysLogo';
 import './AdminLayout.css';
 
@@ -49,6 +50,7 @@ const navSections = [
       { name: 'Products', path: '/admin/products', icon: Package },
       { name: 'Inventory', path: '/admin/inventory', icon: Boxes },
       { name: 'Categories', path: '/admin/categories', icon: FolderTree },
+      { name: 'Brands', path: '/admin/brands', icon: Award },
       { name: 'Reviews', path: '/admin/reviews', icon: Star },
     ],
   },
@@ -115,11 +117,15 @@ export default function AdminLayout() {
       ? 'New Category'
       : pathname.startsWith('/admin/categories/edit/')
         ? 'Edit Category'
-        : pathname === '/admin/products/new'
-          ? 'New Product'
-          : pathname.startsWith('/admin/products/edit/')
-            ? 'Edit Product'
-            : '';
+        : pathname === '/admin/brands/new'
+          ? 'New Brand'
+          : pathname.startsWith('/admin/brands/edit/')
+            ? 'Edit Brand'
+            : pathname === '/admin/products/new'
+              ? 'New Product'
+              : pathname.startsWith('/admin/products/edit/')
+                ? 'Edit Product'
+                : '';
 
   const detailForPath =
     breadcrumbDetail?.pathname === pathname ? breadcrumbDetail : null;
@@ -301,7 +307,7 @@ export default function AdminLayout() {
         </header>
 
         <main className="admin-content-area">
-          <Suspense fallback={<OrbitLoader section delayMs={150} />}>
+          <Suspense fallback={<TimelessLoader section delayMs={150} />}>
             <Outlet context={{ setBreadcrumbDetail }} />
           </Suspense>
 

@@ -22,7 +22,7 @@ import api from '@/api/axiosInstance';
 import HeroCarousel from '@/components/user/home/HeroCarousel';
 import DealOfTheDayBanner from '@/components/user/home/DealOfTheDayBanner';
 import ProductCard from '@/components/user/catalog/ProductCard';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import {
   clearRecentlyViewedProducts,
   getRecentlyViewedProducts,
@@ -301,7 +301,7 @@ export default function HomePage() {
             aria-label="Loading categories"
             style={{ padding: '42px 16px', display: 'flex', justifyContent: 'center' }}
           >
-            <OrbitLoader size="md" label="Loading categories..." />
+            <TimelessLoader size="md" label="Loading categories..." />
           </div>
         ) : categories.length > 0 ? (
           <div className="categories-grid">
@@ -387,7 +387,7 @@ export default function HomePage() {
             aria-label="Loading featured products"
             style={{ padding: '48px 16px', display: 'flex', justifyContent: 'center' }}
           >
-            <OrbitLoader size="md" label="Loading featured products..." />
+            <TimelessLoader size="md" label="Loading featured products..." />
           </div>
         ) : products.length > 0 ? (
           <div className="products-grid">

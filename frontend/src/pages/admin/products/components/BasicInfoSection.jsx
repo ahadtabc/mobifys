@@ -1,6 +1,7 @@
 // Section 01: Basic Product Information (Name, SKU, Brand, Category, Visibility)
 
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Controller } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
@@ -17,22 +18,32 @@ export default function BasicInfoSection({
   watchedIsFeatured,
   setValue,
 }) {
-  const [brandSuggestions, setBrandSuggestions] = useState([]);
+  const [brandOptionsList, setBrandOptionsList] = useState([]);
+  const [brandsLoaded, setBrandsLoaded] = useState(false);
 
   useEffect(() => {
     let active = true;
-    axiosInstance
-      .get('/admin/brands', { params: { status: 'active', limit: 100 } })
-      .then(({ data }) => {
-        if (active && Array.isArray(data?.brands)) {
-          setBrandSuggestions(data.brands.map((b) => b.name).filter(Boolean));
-        }
-      })
-      .catch(() => {
-        if (active) toast.error('Failed to load brand suggestions');
-      });
+    const loadBrands = () => {
+      axiosInstance
+        .get('/admin/brands', { params: { status: 'active', sort: 'name_asc', limit: 100 } })
+        .then(({ data }) => {
+          if (active && Array.isArray(data?.brands)) {
+            setBrandOptionsList(data.brands.map((b) => b.name).filter(Boolean));
+          }
+        })
+        .catch(() => {
+          if (active) toast.error('Failed to load brands');
+        })
+        .finally(() => {
+          if (active) setBrandsLoaded(true);
+        });
+    };
+
+    loadBrands();
+    window.addEventListener('brands-updated', loadBrands);
     return () => {
       active = false;
+      window.removeEventListener('brands-updated', loadBrands);
     };
   }, []);
 
@@ -97,31 +108,51 @@ export default function BasicInfoSection({
 
           <div className="cat-field">
             <label htmlFor="prod-brand">Brand</label>
-            <input
-              id="prod-brand"
-              type="text"
-              list="mobifys-brand-suggestions"
-              placeholder="Enter or select brand name"
-              className={`cat-input ${errors.brand ? 'has-error' : ''}`}
-              {...register('brand', {
-                validate: (value) => {
-                  const clean = String(value || '').trim().replace(/\s+/g, ' ');
-                  if (!clean) return true;
-                  if (clean.length < 2) return 'Brand must be at least 2 characters';
-                  if (clean.length > 60) return 'Brand must not exceed 60 characters';
-                  if (!hasNoSpecialChars(clean)) {
-                    return 'Brand cannot contain special characters';
-                  }
-                  return true;
-                },
-              })}
+            <Controller
+              name="brand"
+              control={control}
+              render={({ field }) => {
+                const rawValue = String(field.value || '').trim();
+                const matchedOption = brandOptionsList.find(
+                  (name) => name.toLowerCase() === rawValue.toLowerCase()
+                );
+                const selectedValue = matchedOption || rawValue;
+                const options = [
+                  ...(selectedValue ? [{ value: '', label: 'None (No Brand)' }] : []),
+                  ...(rawValue && !matchedOption
+                    ? [{ value: rawValue, label: rawValue }]
+                    : []),
+                  ...brandOptionsList.map((brandName) => ({
+                    value: brandName,
+                    label: brandName,
+                  })),
+                ];
+
+                return (
+                  <MobifysSelect
+                    id="prod-brand"
+                    variant="field"
+                    value={selectedValue}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    hasError={Boolean(errors.brand)}
+                    placeholder="Select Brand"
+                    ariaLabel="Select product brand"
+                    options={options}
+                  />
+                );
+              }}
             />
-            <datalist id="mobifys-brand-suggestions">
-              {brandSuggestions.map((brandName) => (
-                <option key={brandName} value={brandName} />
-              ))}
-            </datalist>
-            {errors.brand && <p className="field-error-text">{errors.brand.message}</p>}
+            {errors.brand ? (
+              <p className="field-error-text">{errors.brand.message}</p>
+            ) : brandsLoaded && brandOptionsList.length === 0 ? (
+              <p className="cat-field-hint">
+                No active brands found.{' '}
+                <Link to="/admin/brands/new" style={{ color: '#ff5722', fontWeight: 600 }}>
+                  Add a brand
+                </Link>
+              </p>
+            ) : null}
           </div>
         </div>
       </div>

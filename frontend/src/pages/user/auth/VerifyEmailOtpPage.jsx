@@ -9,7 +9,7 @@ import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import { setUser } from '@/redux/slices/authSlice';
 import OtpInput from '@/components/common/OtpInput';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import { otpRules, toastAuthError, toastFirstFormError } from '@/utils/formValidation';
 import OtpVerifiedPanel from './OtpVerifiedPanel';
 import './userAuth.css';
@@ -164,7 +164,7 @@ export default function VerifyEmailOtp() {
               className="btn-user-submit"
             >
               {isSubmitting ? (
-                <OrbitLoader inline size="xs" tone="light" label="Verifying..." />
+                <TimelessLoader inline size="xs" tone="light" label="Verifying..." />
               ) : (
                 <>
                   Verify &amp; Continue
