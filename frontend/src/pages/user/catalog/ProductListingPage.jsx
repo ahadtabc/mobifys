@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 import { readCachedApi, swrGet } from '@/utils/apiCache';
 import { useLiveCatalogRefresh } from '@/hooks/useLiveCatalogRefresh';
 import MobifysSelect from '@/components/common/MobifysSelect';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import ProductCard from '@/components/user/catalog/ProductCard';
 import CatalogFilterSidebar from './components/CatalogFilterSidebar';
 import CatalogEmptyState from './components/CatalogEmptyState';
@@ -488,7 +488,7 @@ export default function ProductListingPage() {
 
           {loading ? (
             <div aria-busy="true" aria-label="Loading robotics catalog">
-              <OrbitLoader section label="Loading robotics catalog..." />
+              <TimelessLoader section label="Loading robotics catalog..." />
             </div>
           ) : products.length === 0 ? (
             <CatalogEmptyState

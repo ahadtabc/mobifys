@@ -5,7 +5,7 @@ import Product from '../../models/Product.js';
 import ApiError from '../../utils/ApiError.js';
 import HTTP_STATUS from '../../constants/httpStatus.js';
 import { CATEGORY_MESSAGES } from '../../constants/messages.js';
-import { syncProfileImage } from '../common/r2Service.js';
+import { saveWithSyncedImage } from '../common/r2Service.js';
 import { validateCategoryPayload } from '../../validators/categoryValidator.js';
 import { escapeRegex, parsePagination } from '../../utils/queryHelpers.js';
 import {
@@ -156,16 +156,16 @@ export const createAdminCategory = async ({ body, file }) => {
   const validated = validateCategoryPayload(body, { partial: false });
   await assertUniqueCategory({ name: validated.name, slug: validated.slug });
 
-  const image = await syncProfileImage({
+  const created = await saveWithSyncedImage({
     currentImageUrl: '',
     file,
     removeImage: false,
     folder: 'categories',
-  });
-
-  const created = await Category.create({
-    ...validated,
-    image,
+    onSave: (image) =>
+      Category.create({
+        ...validated,
+        image,
+      }),
   });
   invalidateStorefrontCatalogCache();
   return created;
@@ -185,14 +185,17 @@ export const updateAdminCategory = async ({ categoryId, body, file }) => {
   await assertUniqueCategory({ name: nextName, slug: nextSlug, excludeId: category._id });
 
   Object.assign(category, validated);
-  category.image = await syncProfileImage({
+  await saveWithSyncedImage({
     currentImageUrl: category.image,
     file,
     removeImage: body.removeImage === 'true' || body.removeImage === true,
     folder: 'categories',
+    onSave: async (nextImage) => {
+      category.image = nextImage;
+      await category.save();
+    },
   });
 
-  await category.save();
   invalidateStorefrontCatalogCache();
   return category;
 };

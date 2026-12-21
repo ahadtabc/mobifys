@@ -6,7 +6,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { FolderTree, Upload, Check, ArrowLeft, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import StatusSegmentedToggle from '@/components/common/StatusSegmentedToggle';
 import useAdminBreadcrumb from '@/components/admin/layout/useAdminBreadcrumb';
 import { toastFirstFormError } from '@/utils/formValidation';
@@ -183,7 +183,7 @@ export default function CategoryFormPage() {
 
   // --- Render ---
   if (loadingData) {
-    return <OrbitLoader section label="Loading category..." />;
+    return <TimelessLoader section label="Loading category..." />;
   }
 
   return (
@@ -405,7 +405,7 @@ export default function CategoryFormPage() {
           </Link>
           <button type="submit" disabled={isSubmitting} className="btn-add-category">
             {isSubmitting ? (
-              <OrbitLoader inline size="xs" tone="light" label="Saving..." />
+              <TimelessLoader inline size="xs" tone="light" label="Saving..." />
             ) : (
               <>
                 <Check size={15} />

@@ -6,7 +6,7 @@ import ApiError from '../../utils/ApiError.js';
 import HTTP_STATUS from '../../constants/httpStatus.js';
 import { AUTH_MESSAGES } from '../../constants/messages.js';
 import { createAndSendOtp, verifyOtpCode } from '../common/otpService.js';
-import { syncProfileImage } from '../common/r2Service.js';
+import { saveWithSyncedImage } from '../common/r2Service.js';
 import { revokeAllUserTokens } from '../auth/tokenService.js';
 import {
   normalizeEmail,
@@ -125,13 +125,16 @@ export const updateAdminAccountProfile = async ({
     admin.phone = trimmedPhone ? validateIndianPhone(trimmedPhone) : '';
   }
 
-  admin.profileImage = await syncProfileImage({
+  await saveWithSyncedImage({
     currentImageUrl: admin.profileImage,
     file,
     removeImage: removeProfileImage === 'true' || removeProfileImage === true,
     folder: 'profiles',
+    onSave: async (nextProfileImage) => {
+      admin.profileImage = nextProfileImage;
+      await admin.save();
+    },
   });
 
-  await admin.save();
   return admin;
 };

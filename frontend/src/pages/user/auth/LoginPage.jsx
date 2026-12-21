@@ -8,7 +8,7 @@ import { Mail, Lock, Eye, EyeOff, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance, { API_BASE_URL } from '@/api/axiosInstance';
 import { setUser } from '@/redux/slices/authSlice';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import { emailRules, toastAuthError, toastFirstFormError } from '@/utils/formValidation';
 import { SplitStudioBotPanel } from './LoginMascots';
 import './LoginPage.css';
@@ -248,7 +248,7 @@ export default function UserLogin() {
             {/* Primary Sign In submit button */}
             <button type="submit" disabled={isSubmitting} className="login-submit-pill">
               {isSubmitting ? (
-                <OrbitLoader inline size="xs" tone="light" label="Signing in..." />
+                <TimelessLoader inline size="xs" tone="light" label="Signing in..." />
               ) : (
                 'Sign In'
               )}

@@ -5,7 +5,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Download } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import { formatDateTime } from '@/utils/formatters';
 import { downloadOrderInvoice } from '@/utils/invoiceDownload';
 import {
@@ -25,6 +25,7 @@ export default function OrderDetailsPage() {
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
+  const [downloadingItemId, setDownloadingItemId] = useState('');
 
   const [actionModal, setActionModal] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -59,6 +60,22 @@ export default function OrderDetailsPage() {
       toast.error('Failed to download PDF invoice');
     } finally {
       setDownloading(false);
+    }
+  };
+
+  const handleDownloadItemInvoice = async (item) => {
+    const itemKey = String(item?._id || item?.product || '');
+    if (!order || !itemKey || downloadingItemId) return;
+    const itemLabel = [item.sku || item.name, item.selectedColor, item.selectedTier]
+      .filter(Boolean)
+      .join('-');
+    try {
+      setDownloadingItemId(itemKey);
+      await downloadOrderInvoice(order._id, order.orderNumber, itemKey, itemLabel);
+    } catch {
+      toast.error('Failed to download item PDF invoice');
+    } finally {
+      setDownloadingItemId('');
     }
   };
 
@@ -119,7 +136,7 @@ export default function OrderDetailsPage() {
     return (
       <div className="account-page">
         <div className="account-card">
-          <OrbitLoader section label="Loading order details..." />
+          <TimelessLoader section label="Loading order details..." />
         </div>
       </div>
     );
@@ -175,7 +192,7 @@ export default function OrderDetailsPage() {
             className="btn-account-primary"
           >
             {downloading ? (
-              <OrbitLoader inline size="xs" tone="light" label="Downloading..." />
+              <TimelessLoader inline size="xs" tone="light" label="Downloading..." />
             ) : (
               <>
                 <Download size={14} />
@@ -229,6 +246,8 @@ export default function OrderDetailsPage() {
         isOutForDelivery={isOutForDelivery}
         canReturn={canReturn}
         returnEligibility={returnEligibility}
+        downloadingItemId={downloadingItemId}
+        onDownloadItemInvoice={handleDownloadItemInvoice}
         onOpenModal={openModal}
       />
 

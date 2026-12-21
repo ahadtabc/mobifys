@@ -3,7 +3,7 @@
 import { Controller } from 'react-hook-form';
 import { CheckCircle2, Mail, X } from 'lucide-react';
 import OtpInput from '@/components/common/OtpInput';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import { EMAIL_MAX_LENGTH, emailRules, toastFirstFormError } from '@/utils/formValidation';
 
 export default function EmailChangeModal({
@@ -166,7 +166,7 @@ export default function EmailChangeModal({
                   className="btn-account-dark"
                 >
                   {emailLoading ? (
-                    <OrbitLoader inline size="xs" tone="light" label="Sending..." />
+                    <TimelessLoader inline size="xs" tone="light" label="Sending..." />
                   ) : (
                     'Send Verification OTP'
                   )}
@@ -179,7 +179,7 @@ export default function EmailChangeModal({
                   className="btn-account-primary"
                 >
                   {emailLoading ? (
-                    <OrbitLoader inline size="xs" tone="light" label="Verifying..." />
+                    <TimelessLoader inline size="xs" tone="light" label="Verifying..." />
                   ) : (
                     'Verify Current Email'
                   )}
@@ -277,7 +277,7 @@ export default function EmailChangeModal({
                   className="btn-account-dark"
                 >
                   {emailLoading ? (
-                    <OrbitLoader inline size="xs" tone="light" label="Sending..." />
+                    <TimelessLoader inline size="xs" tone="light" label="Sending..." />
                   ) : (
                     'Send Verification OTP'
                   )}
@@ -290,7 +290,7 @@ export default function EmailChangeModal({
                   className="btn-account-primary"
                 >
                   {emailLoading ? (
-                    <OrbitLoader inline size="xs" tone="light" label="Updating..." />
+                    <TimelessLoader inline size="xs" tone="light" label="Updating..." />
                   ) : (
                     'Verify & Update Email'
                   )}

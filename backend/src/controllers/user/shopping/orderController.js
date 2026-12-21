@@ -22,6 +22,7 @@ export const createOrder = asyncHandler(async (req, res) => {
     addressId: req.body.addressId,
     couponCode: req.body.couponCode,
     paymentMethod: req.body.paymentMethod,
+    selectedItemIds: req.body.selectedItemIds,
   });
 
   res.status(HTTP_STATUS.CREATED).json({
@@ -157,11 +158,16 @@ export const downloadItemInvoice = asyncHandler(async (req, res) => {
   }
 
   const pdfBuffer = await generateOrderInvoicePdf(order, { item: targetItem });
-  const itemToken = String(targetItem.sku || targetItem.name || 'ITEM')
+  const variantSuffix = [targetItem.selectedColor, targetItem.selectedTier]
+    .filter(Boolean)
+    .join('-');
+  const itemToken = [targetItem.sku || targetItem.name || 'ITEM', variantSuffix]
+    .filter(Boolean)
+    .join('-')
     .trim()
     .replace(/[^A-Za-z0-9-]+/g, '-')
     .replace(/^-|-$/g, '')
-    .slice(0, 32);
+    .slice(0, 48);
 
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader(

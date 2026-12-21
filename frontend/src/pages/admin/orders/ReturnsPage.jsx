@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import PageLimitInput from '@/components/common/PageLimitInput';
 import { formatDateTime, formatINR, getOrderStatusBadgeStyle } from '@/utils/formatters';
 import '@/styles/adminList.css';
@@ -253,7 +253,7 @@ export default function ReturnsPage() {
               {loading ? (
                 <tr>
                   <td colSpan={6} className="table-empty-cell">
-                    <OrbitLoader size="md" label="Loading return requests..." />
+                    <TimelessLoader size="md" label="Loading return requests..." />
                   </td>
                 </tr>
               ) : returnsList.length === 0 ? (

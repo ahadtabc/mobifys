@@ -91,3 +91,39 @@ export const syncProfileImage = async ({
 
   return currentImageUrl;
 };
+
+// Upload new image if provided, run DB persistence, and delete the previous image
+// only after persistence succeeds; cleans up newly uploaded file on failure.
+export const saveWithSyncedImage = async ({
+  currentImageUrl = '',
+  file,
+  removeImage = false,
+  folder = 'profiles',
+  onSave,
+}) => {
+  let uploadedUrl = '';
+  let nextImageUrl = currentImageUrl;
+  let shouldDeletePrevious = false;
+
+  if (file) {
+    uploadedUrl = await uploadToR2(file, folder);
+    nextImageUrl = uploadedUrl;
+    shouldDeletePrevious = Boolean(currentImageUrl);
+  } else if (removeImage && currentImageUrl) {
+    nextImageUrl = '';
+    shouldDeletePrevious = true;
+  }
+
+  try {
+    const result = await onSave(nextImageUrl);
+    if (shouldDeletePrevious && currentImageUrl && currentImageUrl !== nextImageUrl) {
+      await deleteFromR2(currentImageUrl).catch(() => {});
+    }
+    return result;
+  } catch (error) {
+    if (uploadedUrl) {
+      await deleteFromR2(uploadedUrl).catch(() => {});
+    }
+    throw error;
+  }
+};
