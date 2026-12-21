@@ -129,6 +129,32 @@ export const adminRouteConfig = [
             ),
           },
 
+          // Brand Management
+          {
+            path: 'brands',
+            Component: lazy(
+              () => import('@/pages/admin/brands/BrandsListPage')
+            ),
+          },
+          {
+            path: 'brands/new',
+            Component: lazy(
+              () => import('@/pages/admin/brands/BrandFormPage')
+            ),
+          },
+          {
+            path: 'brands/edit/:id',
+            Component: lazy(
+              () => import('@/pages/admin/brands/BrandFormPage')
+            ),
+          },
+          {
+            path: 'brands/:id',
+            Component: lazy(
+              () => import('@/pages/admin/brands/BrandDetailsPage')
+            ),
+          },
+
           // Product Management
           {
             path: 'products',

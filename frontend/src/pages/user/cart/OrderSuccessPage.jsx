@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import './cartShared.css';
 
 const formatINR = (val) => `₹${Number(val || 0).toLocaleString('en-IN')}`;
@@ -52,7 +52,7 @@ export default function OrderSuccessPage() {
     return (
       <div className="cart-page">
         <div className="cart-loading-card">
-          <OrbitLoader section label="Loading order confirmation..." />
+          <TimelessLoader section label="Loading order confirmation..." />
         </div>
       </div>
     );

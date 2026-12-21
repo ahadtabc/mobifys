@@ -16,7 +16,7 @@ import {
   Menu,
   X,
 } from 'lucide-react';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import './UserAccountLayout.css';
 
 // --- Config & Helpers ---
@@ -195,7 +195,7 @@ export default function UserAccountLayout() {
 
         {/* Content */}
         <div className="account-content-area">
-          <Suspense fallback={<OrbitLoader section delayMs={150} />}>
+          <Suspense fallback={<TimelessLoader section delayMs={150} />}>
             <Outlet />
           </Suspense>
         </div>

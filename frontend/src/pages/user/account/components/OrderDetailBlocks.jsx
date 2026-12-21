@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChevronDown,
   Clock,
+  Download,
   MapPin,
   Package,
   Phone,
@@ -18,7 +19,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import RateProductModal from '@/components/user/catalog/RateProductModal';
 import { formatINR } from '@/utils/formatters';
 import OrderTimelineSpotlight from './OrderTimelineSpotlight';
@@ -52,6 +53,8 @@ export function OrderItemsSection({
   isOutForDelivery = false,
   canReturn,
   returnEligibility,
+  downloadingItemId = '',
+  onDownloadItemInvoice,
   onOpenModal,
 }) {
   const [rateProductId, setRateProductId] = useState('');
@@ -146,6 +149,10 @@ export function OrderItemsSection({
           // Delivered items can be reviewed from My Orders (links to the
           // product page review section, where the form is gated to buyers).
           const showReviewItem = isItemActive && effectiveItemStatus === 'Delivered';
+          const itemKey = String(item._id || item.product || '');
+          const isDownloadingThisItem = Boolean(
+            downloadingItemId && downloadingItemId === itemKey
+          );
 
           return (
             <OrderTimelineSpotlight
@@ -154,8 +161,23 @@ export function OrderItemsSection({
               order={order}
               item={item}
               actionSlot={
-                showCancelItem || showReturnItem || showReviewItem ? (
+                showCancelItem || showReturnItem || showReviewItem || onDownloadItemInvoice ? (
                   <div className="order-item-action-group">
+                    {onDownloadItemInvoice && (
+                      <button
+                        type="button"
+                        disabled={Boolean(downloadingItemId)}
+                        onClick={() => onDownloadItemInvoice(item)}
+                        className="btn-account-outline"
+                        style={{
+                          padding: '5px 10px',
+                          fontSize: '11.5px',
+                        }}
+                      >
+                        <Download size={12} />
+                        {isDownloadingThisItem ? 'Preparing...' : 'Invoice'}
+                      </button>
+                    )}
                     {showCancelItem ? (
                       <button
                         type="button"
@@ -425,7 +447,12 @@ export function OrderActionModal({
   const renderTargetItemsList = () => (
     <div className="order-modal-items-list">
       {targetItems.map((item, idx) => {
-        const variantMeta = [item.variantColor, item.variantTier].filter(Boolean).join(' • ');
+        const variantMeta = [
+          item.selectedColor || item.variantColor,
+          item.selectedTier || item.variantTier,
+        ]
+          .filter(Boolean)
+          .join(' • ');
         return (
           <div key={item._id || `${item.product}-${idx}`} className="order-modal-item-row">
             <div className="order-modal-item-thumb">
@@ -720,7 +747,7 @@ export function OrderActionModal({
               }`}
             >
               {submitting ? (
-                <OrbitLoader inline size="xs" tone="light" label="Submitting..." />
+                <TimelessLoader inline size="xs" tone="light" label="Submitting..." />
               ) : isReturnModal ? (
                 <>
                   <RotateCcw size={14} />

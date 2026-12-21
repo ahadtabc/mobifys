@@ -19,7 +19,7 @@ import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import ImagePreviewModal from '@/components/admin/modals/ImagePreviewModal';
 import MobifysSelect from '@/components/common/MobifysSelect';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import PageLimitInput from '@/components/common/PageLimitInput';
 import { getOrderStatusBadgeStyle } from '@/utils/formatters';
 import AdminOrderCancelModal from './AdminOrderCancelModal';
@@ -300,7 +300,7 @@ export default function OrdersListPage() {
               {loading ? (
                 <tr>
                   <td colSpan={7} className="table-empty-cell">
-                    <OrbitLoader size="md" label="Loading orders..." />
+                    <TimelessLoader size="md" label="Loading orders..." />
                   </td>
                 </tr>
               ) : orders.length === 0 ? (

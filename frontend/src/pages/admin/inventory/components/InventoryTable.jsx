@@ -3,7 +3,7 @@
 import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { Boxes, ChevronLeft, ChevronRight, Loader2, Pencil, Save } from 'lucide-react';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import PageLimitInput from '@/components/common/PageLimitInput';
 
 const GROUP_TONE_COUNT = 2;
@@ -80,7 +80,7 @@ export default function InventoryTable({
             {loading ? (
               <tr>
                 <td colSpan={5} className="table-empty-cell">
-                  <OrbitLoader size="md" label="Loading inventory..." />
+                  <TimelessLoader size="md" label="Loading inventory..." />
                 </td>
               </tr>
             ) : displayedRows.length === 0 ? (

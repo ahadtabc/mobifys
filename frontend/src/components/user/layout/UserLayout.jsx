@@ -9,7 +9,7 @@ import { invalidateApiCache, readCachedApi, swrGet } from '@/utils/apiCache';
 import { useLiveCatalogRefresh } from '@/hooks/useLiveCatalogRefresh';
 import { logoutUserState } from '@/redux/slices/authSlice';
 import { setCartData } from '@/redux/slices/cartSlice';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import StorefrontHeader from './blocks/StorefrontHeader';
 import MobileNavDrawer from './blocks/MobileNavDrawer';
 import UserLogoutModal from './blocks/UserLogoutModal';
@@ -467,7 +467,7 @@ export default function UserLayout() {
       />
 
       <main className="store-main">
-        <Suspense fallback={<OrbitLoader fullPage delayMs={200} />}>
+        <Suspense fallback={<TimelessLoader fullPage delayMs={200} />}>
           <Outlet />
         </Suspense>
       </main>

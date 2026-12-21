@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { Mail, KeyRound, ArrowRight, ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import {
   EMAIL_MAX_LENGTH,
   emailRules,
@@ -84,7 +84,7 @@ export default function UserForgotPassword() {
 
           <button type="submit" disabled={isSubmitting} className="btn-user-submit">
             {isSubmitting ? (
-              <OrbitLoader inline size="xs" tone="light" label="Sending..." />
+              <TimelessLoader inline size="xs" tone="light" label="Sending..." />
             ) : (
               <>
                 Send Verification Code

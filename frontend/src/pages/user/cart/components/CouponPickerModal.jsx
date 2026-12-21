@@ -10,7 +10,7 @@ import {
   Ticket,
   X,
 } from 'lucide-react';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import { formatDate, formatINR } from '@/utils/formatters';
 
 const evaluateCouponForCart = (coupon, cart = {}) => {
@@ -276,7 +276,7 @@ export default function CouponPickerModal({
               disabled={applyingCoupon || !manualCode.trim()}
               className="mobifys-coupon-manual-submit"
             >
-              {applyingCoupon ? <OrbitLoader inline size="xs" tone="light" /> : 'Apply'}
+              {applyingCoupon ? <TimelessLoader inline size="xs" tone="light" /> : 'Apply'}
             </button>
           </form>
 

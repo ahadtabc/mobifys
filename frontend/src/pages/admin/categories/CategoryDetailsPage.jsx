@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Pencil, Trash2, ArrowLeft, Search, X, Ban, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import useAdminBreadcrumb from '@/components/admin/layout/useAdminBreadcrumb';
 import './CategoryDetailsPage.css';
 
@@ -78,7 +78,7 @@ export default function CategoryDetails() {
   };
 
   // --- Render ---
-  if (loading) return <OrbitLoader section label="Loading category..." />;
+  if (loading) return <TimelessLoader section label="Loading category..." />;
   if (!category) return <div style={{ fontSize: '12px', color: '#dc2626' }}>Category not found.</div>;
 
   return (

@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { Plus, Edit3, Trash2, CheckCircle2, MapPin } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import '../accountShared.css';
 import './ManageAddressesPage.css';
 
@@ -100,7 +100,7 @@ export default function ManageAddresses() {
 
       {loading ? (
         <div className="account-card">
-          <OrbitLoader section label="Loading saved addresses..." />
+          <TimelessLoader section label="Loading saved addresses..." />
         </div>
       ) : addresses.length === 0 ? (
         <div className="addresses-empty-card">

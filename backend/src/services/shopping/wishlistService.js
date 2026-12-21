@@ -40,7 +40,6 @@ export const getUserWishlist = async (userId) => {
 };
 
 // --- Toggle Wishlist ---
-
 export const toggleWishlistItem = async ({ userId, productId }) => {
   if (!mongoose.Types.ObjectId.isValid(productId)) {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, WISHLIST_MESSAGES.INVALID_PRODUCT_ID);

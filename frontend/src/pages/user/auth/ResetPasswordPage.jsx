@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { Lock, Eye, EyeOff, ArrowRight, ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import {
   PASSWORD_MAX_LENGTH,
   confirmPasswordRules,
@@ -154,7 +154,7 @@ export default function UserResetPassword() {
 
           <button type="submit" disabled={isSubmitting} className="btn-user-submit">
             {isSubmitting ? (
-              <OrbitLoader inline size="xs" tone="light" label="Updating..." />
+              <TimelessLoader inline size="xs" tone="light" label="Updating..." />
             ) : (
               <>
                 Update Password &amp; Continue

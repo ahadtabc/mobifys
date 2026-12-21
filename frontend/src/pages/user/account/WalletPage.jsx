@@ -6,7 +6,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Wallet, ShieldCheck, Gift, ShoppingBag } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import { setUser } from '@/redux/slices/authSlice';
 import './accountShared.css';
 
@@ -47,7 +47,7 @@ export default function MyWallet() {
     return (
       <div className="account-page">
         <div className="account-card">
-          <OrbitLoader section label="Loading your wallet..." />
+          <TimelessLoader section label="Loading your wallet..." />
         </div>
       </div>
     );

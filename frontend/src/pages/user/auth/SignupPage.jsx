@@ -6,7 +6,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { User, Mail, Phone, Lock, Eye, EyeOff, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance, { API_BASE_URL } from '@/api/axiosInstance';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import {
   EMAIL_MAX_LENGTH,
   NAME_MAX_LENGTH,
@@ -463,7 +463,7 @@ export default function UserSignup() {
                 className="login-submit-pill signup-submit-pill"
               >
                 {isSubmitting ? (
-                  <OrbitLoader inline size="xs" tone="light" label="Creating Account..." />
+                  <TimelessLoader inline size="xs" tone="light" label="Creating Account..." />
                 ) : (
                   'Create Account'
                 )}

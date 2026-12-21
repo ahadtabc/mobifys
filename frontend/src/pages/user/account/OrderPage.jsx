@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import RateProductModal from '@/components/user/catalog/RateProductModal';
 import { downloadOrderInvoice } from '@/utils/invoiceDownload';
 import { OrderActionModal } from './components/OrderDetailBlocks';
@@ -36,6 +36,7 @@ export default function OrdersPage() {
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
   const [downloadingId, setDownloadingId] = useState('');
+  const [downloadingItemKey, setDownloadingItemKey] = useState('');
   const [actionModal, setActionModal] = useState(null);
   const [submittingCancel, setSubmittingCancel] = useState(false);
   const [rateProductId, setRateProductId] = useState('');
@@ -88,6 +89,23 @@ export default function OrdersPage() {
       toast.error('Could not download invoice PDF');
     } finally {
       setDownloadingId('');
+    }
+  };
+
+  const handleDownloadItemInvoice = async (order, item) => {
+    const itemId = String(item?._id || item?.product || '');
+    if (!order || !itemId || downloadingItemKey) return;
+    const itemKey = `${order._id}:${itemId}`;
+    const itemLabel = [item.sku || item.name, item.selectedColor, item.selectedTier]
+      .filter(Boolean)
+      .join('-');
+    try {
+      setDownloadingItemKey(itemKey);
+      await downloadOrderInvoice(order._id, order.orderNumber, itemId, itemLabel);
+    } catch {
+      toast.error('Could not download item invoice PDF');
+    } finally {
+      setDownloadingItemKey('');
     }
   };
 
@@ -218,7 +236,7 @@ export default function OrdersPage() {
       {/* Orders List */}
       {loading ? (
         <div className="account-coming-soon-card">
-          <OrbitLoader size="md" label="Loading your orders..." />
+          <TimelessLoader size="md" label="Loading your orders..." />
         </div>
       ) : orders.length === 0 ? (
         <div className="account-coming-soon-card">
@@ -348,6 +366,8 @@ export default function OrdersPage() {
                       String(item?.status || 'Active').trim().toLowerCase() === 'active' &&
                       normalizeOrderStatus(item?.fulfillmentStatus || order.status) ===
                         'Delivered';
+                    const showItemInvoice = (order.items || []).length > 1;
+                    const itemKey = `${order._id}:${String(item?._id || item?.product || '')}`;
 
                     return (
                       <OrderTimelineSpotlight
@@ -356,8 +376,26 @@ export default function OrdersPage() {
                         order={order}
                         item={item}
                         actionSlot={
-                          showCancelItem || showReviewItem ? (
+                          showItemInvoice || showCancelItem || showReviewItem ? (
                             <div className="order-item-action-group">
+                              {showItemInvoice && (
+                                <button
+                                  type="button"
+                                  disabled={Boolean(downloadingItemKey)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDownloadItemInvoice(order, item);
+                                  }}
+                                  className="btn-account-outline"
+                                  style={{
+                                    padding: '5px 10px',
+                                    fontSize: '11.5px',
+                                  }}
+                                >
+                                  <Download size={12} />
+                                  {downloadingItemKey === itemKey ? 'Preparing...' : 'Invoice'}
+                                </button>
+                              )}
                               {showCancelItem && (
                                 <button
                                   type="button"

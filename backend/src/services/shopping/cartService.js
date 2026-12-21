@@ -14,31 +14,80 @@ import {
 } from '../catalog/variantService.js';
 
 // --- Helpers ---
+const normalizeToken = (value = '') => String(value || '').trim().toLowerCase();
+
 const findMatchingVariant = (product, selectedColor = '', selectedTier = '') => {
   const variants = Array.isArray(product?.variants) ? product.variants : [];
   if (variants.length === 0) return null;
 
-  const cleanColor = String(selectedColor || '').trim();
-  const cleanTier = String(selectedTier || '').trim();
+  const colorKey = normalizeToken(selectedColor);
+  const tierKey = normalizeToken(selectedTier);
 
-  if (cleanColor && cleanTier) {
+  if (colorKey && tierKey) {
     const exact = variants.find(
-      (v) => v.color === cleanColor && v.tier === cleanTier
+      (v) =>
+        normalizeToken(v.color) === colorKey &&
+        normalizeToken(v.tier) === tierKey
     );
     if (exact) return exact;
   }
 
-  if (cleanTier) {
-    const byTier = variants.find((v) => v.tier === cleanTier);
-    if (byTier) return byTier;
+  if (colorKey) {
+    const colorOnly = variants.find(
+      (v) => normalizeToken(v.color) === colorKey && !normalizeToken(v.tier)
+    );
+    if (colorOnly) return colorOnly;
   }
 
-  if (cleanColor) {
-    const byColor = variants.find((v) => v.color === cleanColor);
+  if (tierKey) {
+    const tierOnly = variants.find(
+      (v) => normalizeToken(v.tier) === tierKey && !normalizeToken(v.color)
+    );
+    if (tierOnly) return tierOnly;
+  }
+
+  if (colorKey) {
+    const byColor = variants.find((v) => normalizeToken(v.color) === colorKey);
     if (byColor) return byColor;
   }
 
+  if (tierKey) {
+    const byTier = variants.find((v) => normalizeToken(v.tier) === tierKey);
+    if (byTier) return byTier;
+  }
+
   return null;
+};
+
+const resolveVariantImage = (product, selectedColor = '') => {
+  const colorKey = normalizeToken(selectedColor);
+  if (colorKey && Array.isArray(product?.colorImages)) {
+    const group = product.colorImages.find(
+      (entry) =>
+        normalizeToken(entry?.color) === colorKey &&
+        Array.isArray(entry?.images) &&
+        entry.images.length > 0
+    );
+    if (group) return group.images[0];
+  }
+  return product?.images?.[0] || '';
+};
+
+const isSameCartVariant = (item, productId, variantId, color, tier) => {
+  if (String(item.product) !== String(productId)) return false;
+  if (variantId && item.variant) {
+    return String(item.variant) === String(variantId);
+  }
+  if (variantId || item.variant) {
+    return (
+      normalizeToken(item.selectedColor) === normalizeToken(color) &&
+      normalizeToken(item.selectedTier) === normalizeToken(tier)
+    );
+  }
+  return (
+    normalizeToken(item.selectedColor) === normalizeToken(color) &&
+    normalizeToken(item.selectedTier) === normalizeToken(tier)
+  );
 };
 
 const resolveItemMetrics = (product, selectedColor = '', selectedTier = '') => {
@@ -109,6 +158,8 @@ const formatCartLineItem = (item, productMap) => {
   return {
     _id: item._id,
     variantId: metrics.variantId,
+    image: resolveVariantImage(p, item.selectedColor),
+    isSelected: item.isSelected !== false,
     product: {
       ...p,
       stock: metrics.stock,
@@ -135,7 +186,7 @@ const buildCartPayload = async (userId) => {
     .populate({
       path: 'items.product',
       select:
-        'name slug sku brand category regularPrice salePrice discountPercentage stock maxOrderQuantity images variants isListed isDeleted',
+        'name slug sku brand category regularPrice salePrice discountPercentage stock maxOrderQuantity images colorImages variants isListed isDeleted',
       populate: {
         path: 'category',
         select: 'name slug isListed isBlocked isDeleted',
@@ -220,27 +271,41 @@ export const addItemToCart = async ({
     cart = new Cart({ userId, items: [] });
   }
 
-  const existingIndex = cart.items.findIndex(
-    (item) => item.product.toString() === product._id.toString()
+  const hasVariants = Array.isArray(product.variants) && product.variants.length > 0;
+  const fallbackVariant = hasVariants
+    ? product.variants.find(
+        (v) => v.isActive !== false && (v.stock ?? product.stock ?? 0) > 0
+      ) ||
+      product.variants.find((v) => v.isActive !== false) ||
+      product.variants[0]
+    : null;
+
+  const cleanRequestedColor = String(selectedColor || '').trim();
+  const cleanRequestedTier = String(selectedTier || '').trim();
+
+  const requestedVariant = findMatchingVariant(
+    product,
+    cleanRequestedColor,
+    cleanRequestedTier
   );
+  const resolvedVariant =
+    requestedVariant ||
+    (!cleanRequestedColor && !cleanRequestedTier ? fallbackVariant : null);
 
-  const existingItem = existingIndex > -1 ? cart.items[existingIndex] : null;
-  const fallbackVariant =
-    Array.isArray(product.variants) && product.variants.length > 0
-      ? product.variants.find((v) => v.isActive !== false && (v.stock ?? product.stock ?? 0) > 0) ||
-        product.variants.find((v) => v.isActive !== false) ||
-        product.variants[0]
-      : null;
-
-  const nextColor =
-    selectedColor || existingItem?.selectedColor || fallbackVariant?.color || '';
+  const nextColor = resolvedVariant?.color || cleanRequestedColor || '';
   const nextTier =
-    selectedTier || existingItem?.selectedTier || fallbackVariant?.tier || '';
+    resolvedVariant?.tier ||
+    cleanRequestedTier ||
+    (hasVariants ? '' : 'Standard');
   const metrics = resolveItemMetrics(product, nextColor, nextTier);
 
   if (metrics.stock <= 0) {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, CART_MESSAGES.OUT_OF_STOCK);
   }
+
+  const existingIndex = cart.items.findIndex((item) =>
+    isSameCartVariant(item, product._id, metrics.variantId, nextColor, nextTier)
+  );
 
   const maxOrderQty = metrics.maxOrderQuantity || 5;
   const maxLimit = Math.min(metrics.stock, maxOrderQty);
@@ -257,8 +322,9 @@ export const addItemToCart = async ({
     }
     cart.items[existingIndex].quantity = Math.min(maxLimit, currentQty + addQty);
     cart.items[existingIndex].variant = metrics.variantId;
-    if (selectedColor) cart.items[existingIndex].selectedColor = selectedColor;
-    if (selectedTier) cart.items[existingIndex].selectedTier = selectedTier;
+    cart.items[existingIndex].selectedColor = nextColor;
+    cart.items[existingIndex].selectedTier = nextTier;
+    cart.items[existingIndex].isSelected = true;
   } else {
     if (addQty > maxLimit) {
       throw new ApiError(HTTP_STATUS.BAD_REQUEST, CART_MESSAGES.maxAddLimit(maxLimit));
@@ -268,7 +334,8 @@ export const addItemToCart = async ({
       variant: metrics.variantId,
       quantity: addQty,
       selectedColor: nextColor,
-      selectedTier: nextTier || 'Standard',
+      selectedTier: nextTier,
+      isSelected: true,
     });
   }
 
@@ -290,28 +357,44 @@ export const addItemToCart = async ({
 };
 
 // --- Update Item ---
-export const updateCartItemQuantity = async ({ userId, productId, action, quantity }) => {
-  validateObjectId(productId, 'Product');
+export const updateCartItemQuantity = async ({
+  userId,
+  itemId,
+  productId,
+  action,
+  quantity,
+}) => {
+  if (itemId) {
+    validateObjectId(itemId, 'Cart item');
+  } else {
+    validateObjectId(productId, 'Product');
+  }
 
   const cart = await Cart.findOne({ userId });
   if (!cart) {
     throw new ApiError(HTTP_STATUS.NOT_FOUND, CART_MESSAGES.NOT_FOUND);
   }
 
-  const itemIndex = cart.items.findIndex(
-    (item) => item.product.toString() === productId.toString()
-  );
+  const itemIndex = itemId
+    ? cart.items.findIndex((item) => String(item._id) === String(itemId))
+    : cart.items.findIndex(
+        (item) =>
+          String(item.product) === String(productId) ||
+          String(item._id) === String(productId)
+      );
   if (itemIndex === -1) {
     throw new ApiError(HTTP_STATUS.NOT_FOUND, CART_MESSAGES.ITEM_NOT_FOUND);
   }
 
-  const rawProduct = await Product.findById(productId)
+  const cartItem = cart.items[itemIndex];
+  const targetProductId = cartItem.product;
+
+  const rawProduct = await Product.findById(targetProductId)
     .populate('category', 'isListed isBlocked isDeleted')
     .lean();
   const product = await attachVariantsToProduct(rawProduct);
   assertProductAvailable(product, CART_MESSAGES.UNAVAILABLE_REMOVE);
 
-  const cartItem = cart.items[itemIndex];
   const metrics = resolveItemMetrics(
     product,
     cartItem.selectedColor,
@@ -352,41 +435,160 @@ export const updateCartItemQuantity = async ({ userId, productId, action, quanti
 };
 
 // --- Delete Item ---
-export const removeCartItem = async ({ userId, productId }) => {
-  validateObjectId(productId, 'Product');
+export const removeCartItem = async ({ userId, itemId, productId }) => {
+  const targetId = itemId || productId;
+  validateObjectId(targetId, itemId ? 'Cart item' : 'Product');
 
-  await Cart.updateOne(
-    { userId },
-    { $pull: { items: { product: productId } } }
+  const cart = await Cart.findOne({ userId }).select('items._id items.product').lean();
+  const matchesSubdocId = Boolean(
+    cart?.items?.some((item) => String(item._id) === String(targetId))
   );
+
+  if (itemId || matchesSubdocId) {
+    await Cart.updateOne(
+      { userId },
+      { $pull: { items: { _id: targetId } } }
+    );
+  } else {
+    await Cart.updateOne(
+      { userId },
+      { $pull: { items: { product: targetId } } }
+    );
+  }
+
+  return buildCartPayload(userId);
+};
+
+// --- Update Selection ---
+export const updateCartSelection = async ({
+  userId,
+  itemId,
+  itemIds,
+  selected,
+  selectAll,
+}) => {
+  const cart = await Cart.findOne({ userId });
+  if (!cart) {
+    return buildCartPayload(userId);
+  }
+
+  if (typeof selectAll === 'boolean') {
+    cart.items.forEach((item) => {
+      item.isSelected = selectAll;
+    });
+  } else if (Array.isArray(itemIds)) {
+    const idSet = new Set(itemIds.map((id) => String(id)));
+    const nextSelected = Boolean(selected);
+    cart.items.forEach((item) => {
+      if (idSet.has(String(item._id))) {
+        item.isSelected = nextSelected;
+      }
+    });
+  } else if (itemId) {
+    validateObjectId(itemId, 'Cart item');
+    const targetItem = cart.items.find((item) => String(item._id) === String(itemId));
+    if (!targetItem) {
+      throw new ApiError(HTTP_STATUS.NOT_FOUND, CART_MESSAGES.ITEM_NOT_FOUND);
+    }
+    targetItem.isSelected =
+      typeof selected === 'boolean' ? selected : targetItem.isSelected === false;
+  }
+
+  await cart.save();
+  return buildCartPayload(userId);
+};
+
+// --- Delete Selected Items ---
+export const removeSelectedCartItems = async ({ userId, itemIds = null }) => {
+  const cart = await Cart.findOne({ userId }).select('items._id items.isSelected').lean();
+  if (!cart || !Array.isArray(cart.items) || cart.items.length === 0) {
+    return buildCartPayload(userId);
+  }
+
+  const targetIds = Array.isArray(itemIds) && itemIds.length > 0
+    ? itemIds.map((id) => String(id))
+    : cart.items
+        .filter((item) => item.isSelected !== false)
+        .map((item) => String(item._id));
+
+  if (targetIds.length > 0) {
+    await Cart.updateOne(
+      { userId },
+      { $pull: { items: { _id: { $in: targetIds } } } }
+    );
+  }
 
   return buildCartPayload(userId);
 };
 
 // --- Checkout Validation ---
-export const validateCartForCheckout = async ({ userId, couponCode = '' }) => {
-  const cart = await buildCartPayload(userId);
+export const validateCartForCheckout = async ({
+  userId,
+  couponCode = '',
+  selectedItemIds = null,
+}) => {
+  const fullCart = await buildCartPayload(userId);
 
-  if (!cart.items.length) {
+  if (!fullCart.items.length) {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, CART_MESSAGES.EMPTY);
   }
 
-  if (cart.hasUnavailableItems || !cart.canCheckout) {
+  const hasExplicitIds = Array.isArray(selectedItemIds);
+  const selectedIdSet = hasExplicitIds
+    ? new Set(selectedItemIds.map((id) => String(id)))
+    : null;
+
+  const selectedItems = hasExplicitIds
+    ? fullCart.items.filter((item) => selectedIdSet.has(String(item._id)))
+    : fullCart.items.filter((item) => item.isSelected !== false);
+
+  if (!selectedItems.length) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, CART_MESSAGES.NO_ITEMS_SELECTED);
+  }
+
+  const hasSelectedUnavailable = selectedItems.some(
+    (item) => item.isOutOfStock || item.exceedsStock || item.exceedsMaxLimit
+  );
+  if (hasSelectedUnavailable) {
     throw new ApiError(
       HTTP_STATUS.BAD_REQUEST,
       CART_MESSAGES.UNAVAILABLE_CHECKOUT
     );
   }
 
+  const selectedTotalItems = selectedItems.reduce(
+    (sum, item) => sum + (Number(item.quantity) || 1),
+    0
+  );
+  const selectedSubtotalMrp = selectedItems.reduce(
+    (sum, item) => sum + (Number(item.lineMrp) || 0),
+    0
+  );
+  const selectedSubtotalSale = selectedItems.reduce(
+    (sum, item) => sum + (Number(item.lineSale) || 0),
+    0
+  );
+  const selectedTotalDiscount = Math.max(0, selectedSubtotalMrp - selectedSubtotalSale);
+
+  const checkoutCart = {
+    items: selectedItems,
+    totalItems: selectedTotalItems,
+    subtotalMrp: selectedSubtotalMrp,
+    subtotalSale: selectedSubtotalSale,
+    totalDiscount: selectedTotalDiscount,
+    hasUnavailableItems: false,
+    canCheckout: true,
+  };
+
   let appliedCoupon = null;
   let couponDiscount = 0;
-  let discountedSubtotal = cart.subtotalSale;
+  let discountedSubtotal = checkoutCart.subtotalSale;
 
   if (couponCode && String(couponCode).trim()) {
     const couponResult = await validateCouponForCartItems({
       code: couponCode,
-      items: cart.items,
-      subtotalSale: cart.subtotalSale,
+      items: checkoutCart.items,
+      subtotalSale: checkoutCart.subtotalSale,
     });
     appliedCoupon = couponResult.coupon;
     couponDiscount = couponResult.discountAmount;
@@ -398,7 +600,8 @@ export const validateCartForCheckout = async ({ userId, couponCode = '' }) => {
   const finalTotal = Math.max(0, discountedSubtotal + taxAmount + shippingFee);
 
   return {
-    cart,
+    cart: checkoutCart,
+    fullCart,
     coupon: appliedCoupon,
     couponDiscount,
     taxAmount,

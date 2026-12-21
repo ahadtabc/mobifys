@@ -1,25 +1,25 @@
 // CartPage: orchestrates cart data loading, quantity updates, coupons, and checkout validation
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   AlertTriangle,
-  Award,
+  Check,
   ChevronRight,
   MapPin,
-  RotateCcw,
-  ShieldCheck,
+  Minus,
   ShoppingBag,
-  Truck,
+  Trash2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import { setCartData } from '@/redux/slices/cartSlice';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import { useLiveCatalogRefresh } from '@/hooks/useLiveCatalogRefresh';
 import CartItemCard from './components/CartItemCard';
 import CartOrderSummary from './components/CartOrderSummary';
+import CartTrustStrip from './components/CartTrustStrip';
 import CouponPickerModal from './components/CouponPickerModal';
 import './cartShared.css';
 
@@ -30,6 +30,7 @@ export default function CartPage() {
   const [defaultAddress, setDefaultAddress] = useState(null);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
+  const [updatingSelection, setUpdatingSelection] = useState(false);
 
   const [availableCoupons, setAvailableCoupons] = useState([]);
   const [appliedCoupon, setAppliedCoupon] = useState(null);
@@ -47,7 +48,14 @@ export default function CartPage() {
 
   const revalidateAppliedCoupon = useCallback(async (activeCode, nextCart) => {
     if (!activeCode) return;
-    if (!nextCart?.items?.length || (nextCart.subtotalSale || 0) <= 0) {
+    const nextSelected = (nextCart?.items || []).filter(
+      (item) => item.isSelected !== false
+    );
+    const nextSelectedSale = nextSelected.reduce(
+      (sum, item) => (item.isOutOfStock ? sum : sum + (Number(item.lineSale) || 0)),
+      0
+    );
+    if (!nextSelected.length || nextSelectedSale <= 0) {
       setAppliedCoupon(null);
       setCouponDiscount(0);
       return;
@@ -55,6 +63,7 @@ export default function CartPage() {
     try {
       const { data } = await axiosInstance.post('/user/coupons/apply', {
         code: activeCode,
+        selectedItemIds: nextSelected.map((item) => item._id).filter(Boolean),
       });
       setAppliedCoupon(data.coupon);
       setCouponDiscount(data.discountAmount || 0);
@@ -105,8 +114,10 @@ export default function CartPage() {
   useLiveCatalogRefresh(() => loadCartState({ silent: true }));
 
   const handleQuantityChange = async (item, action) => {
+    const itemId = item?._id;
     const productId = item?.product?._id;
-    if (!productId) return;
+    const itemKey = itemId || productId;
+    if (!itemKey) return;
 
     if (action === 'increment') {
       const stock = Number(item.product?.stock ?? 0);
@@ -117,12 +128,12 @@ export default function CartPage() {
         if (stock <= item.quantity || stock < maxOrder) {
           toast.error(
             `Stock limit reached! Only ${stock} unit${stock === 1 ? '' : 's'} available in stock.`,
-            { id: `cart-limit-${productId}` }
+            { id: `cart-limit-${itemKey}` }
           );
         } else {
           toast.error(
             `Maximum ${maxOrder} unit${maxOrder === 1 ? '' : 's'} allowed per order.`,
-            { id: `cart-limit-${productId}` }
+            { id: `cart-limit-${itemKey}` }
           );
         }
         return;
@@ -130,8 +141,9 @@ export default function CartPage() {
     }
 
     try {
-      setUpdatingId(productId);
+      setUpdatingId(itemKey);
       const { data } = await axiosInstance.patch('/user/cart/update', {
+        itemId,
         productId,
         action,
       });
@@ -139,8 +151,10 @@ export default function CartPage() {
       await revalidateAppliedCoupon(appliedCoupon?.code, data.cart);
 
       if (action === 'increment') {
-        const updatedItem = data.cart?.items?.find(
-          (entry) => String(entry.product?._id) === String(productId)
+        const updatedItem = data.cart?.items?.find((entry) =>
+          itemId
+            ? String(entry._id) === String(itemId)
+            : String(entry.product?._id) === String(productId)
         );
         const updatedStock = Number(updatedItem?.product?.stock ?? 0);
         const updatedMaxOrder = Number(updatedItem?.product?.maxOrderQuantity || 5);
@@ -149,12 +163,12 @@ export default function CartPage() {
             `You have reached the available stock limit (${updatedStock} unit${
               updatedStock === 1 ? '' : 's'
             }).`,
-            { icon: '⚠️', id: `cart-limit-reached-${productId}` }
+            { icon: '⚠️', id: `cart-limit-reached-${itemKey}` }
           );
         } else if (updatedItem && updatedItem.quantity >= updatedMaxOrder) {
           toast(
             `You have reached the maximum order limit (${updatedMaxOrder} units).`,
-            { icon: '⚠️', id: `cart-limit-reached-${productId}` }
+            { icon: '⚠️', id: `cart-limit-reached-${itemKey}` }
           );
         }
       }
@@ -170,10 +184,18 @@ export default function CartPage() {
     }
   };
 
-  const handleRemoveItem = async (productId) => {
+  const handleRemoveItem = async (itemOrId) => {
+    const itemId = typeof itemOrId === 'object' ? itemOrId?._id : null;
+    const productId = typeof itemOrId === 'object' ? itemOrId?.product?._id : itemOrId;
+    const targetKey = itemId || productId;
+    if (!targetKey) return;
+
     try {
-      setUpdatingId(productId);
-      const { data } = await axiosInstance.delete(`/user/cart/remove/${productId}`);
+      setUpdatingId(targetKey);
+      const endpoint = itemId
+        ? `/user/cart/remove-item/${itemId}`
+        : `/user/cart/remove/${productId}`;
+      const { data } = await axiosInstance.delete(endpoint);
       dispatch(setCartData(data.cart));
       await revalidateAppliedCoupon(appliedCoupon?.code, data.cart);
       toast.success(data.message || 'Item removed');
@@ -184,6 +206,124 @@ export default function CartPage() {
     }
   };
 
+  const selectedSummary = useMemo(() => {
+    const allItems = Array.isArray(cart.items) ? cart.items : [];
+    const selectedItems = allItems.filter((item) => item.isSelected !== false);
+
+    let totalItems = 0;
+    let subtotalMrp = 0;
+    let subtotalSale = 0;
+    let hasUnavailableItems = false;
+
+    for (const item of selectedItems) {
+      if (item.isOutOfStock || item.exceedsStock || item.exceedsMaxLimit) {
+        hasUnavailableItems = true;
+      }
+      totalItems += Number(item.quantity) || 1;
+      if (!item.isOutOfStock) {
+        subtotalMrp += Number(item.lineMrp) || 0;
+        subtotalSale += Number(item.lineSale) || 0;
+      }
+    }
+
+    const totalDiscount = Math.max(0, subtotalMrp - subtotalSale);
+    const canCheckout = selectedItems.length > 0 && !hasUnavailableItems;
+
+    return {
+      items: selectedItems,
+      selectedLineCount: selectedItems.length,
+      totalItems,
+      subtotalMrp,
+      subtotalSale,
+      totalDiscount,
+      hasUnavailableItems,
+      canCheckout,
+    };
+  }, [cart.items]);
+
+  const allSelected =
+    cart.items.length > 0 && selectedSummary.selectedLineCount === cart.items.length;
+  const isPartialSelection =
+    selectedSummary.selectedLineCount > 0 &&
+    selectedSummary.selectedLineCount < cart.items.length;
+
+  const handleToggleSelectItem = async (item) => {
+    if (!item?._id || updatingSelection) return;
+    const nextSelected = item.isSelected === false;
+    const prevItems = cart.items;
+    const optimisticCart = {
+      ...cart,
+      items: prevItems.map((entry) =>
+        String(entry._id) === String(item._id)
+          ? { ...entry, isSelected: nextSelected }
+          : entry
+      ),
+    };
+    dispatch(setCartData(optimisticCart));
+
+    try {
+      setUpdatingSelection(true);
+      const { data } = await axiosInstance.patch('/user/cart/selection', {
+        itemId: item._id,
+        selected: nextSelected,
+      });
+      dispatch(setCartData(data.cart));
+      await revalidateAppliedCoupon(appliedCoupon?.code, data.cart);
+    } catch (err) {
+      dispatch(setCartData({ ...cart, items: prevItems }));
+      toast.error(err.response?.data?.message || 'Could not update item selection');
+    } finally {
+      setUpdatingSelection(false);
+    }
+  };
+
+  const handleToggleSelectAll = async () => {
+    if (!cart.items.length || updatingSelection) return;
+    const nextSelectAll = !allSelected;
+    const prevItems = cart.items;
+    const optimisticCart = {
+      ...cart,
+      items: prevItems.map((entry) => ({ ...entry, isSelected: nextSelectAll })),
+    };
+    dispatch(setCartData(optimisticCart));
+
+    try {
+      setUpdatingSelection(true);
+      const { data } = await axiosInstance.patch('/user/cart/selection', {
+        selectAll: nextSelectAll,
+      });
+      dispatch(setCartData(data.cart));
+      await revalidateAppliedCoupon(appliedCoupon?.code, data.cart);
+    } catch (err) {
+      dispatch(setCartData({ ...cart, items: prevItems }));
+      toast.error(err.response?.data?.message || 'Could not update cart selection');
+    } finally {
+      setUpdatingSelection(false);
+    }
+  };
+
+  const handleRemoveSelected = async () => {
+    if (selectedSummary.selectedLineCount === 0 || updatingSelection) return;
+    const targetIds = selectedSummary.items.map((item) => item._id).filter(Boolean);
+    if (!targetIds.length) return;
+
+    try {
+      setUpdatingSelection(true);
+      const { data } = await axiosInstance.delete('/user/cart/remove-selected', {
+        data: { itemIds: targetIds },
+      });
+      dispatch(setCartData(data.cart));
+      await revalidateAppliedCoupon(appliedCoupon?.code, data.cart);
+      toast.success(
+        `Removed ${targetIds.length} selected ${targetIds.length === 1 ? 'item' : 'items'}`
+      );
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not remove selected items');
+    } finally {
+      setUpdatingSelection(false);
+    }
+  };
+
   const handleApplyCoupon = async (code) => {
     const codeToApply = String(code || '').trim().toUpperCase();
     if (!codeToApply) return toast.error('Enter a coupon code');
@@ -191,6 +331,7 @@ export default function CartPage() {
       setApplyingCoupon(true);
       const { data } = await axiosInstance.post('/user/coupons/apply', {
         code: codeToApply,
+        selectedItemIds: selectedSummary.items.map((item) => item._id).filter(Boolean),
       });
       setAppliedCoupon(data.coupon);
       setCouponDiscount(data.discountAmount || 0);
@@ -210,18 +351,23 @@ export default function CartPage() {
   };
 
   const handleProceedToCheckout = async () => {
-    if (!cart.canCheckout || checkingOut) return;
+    if (!selectedSummary.canCheckout || checkingOut) return;
+    const selectedItemIds = selectedSummary.items
+      .map((item) => item._id)
+      .filter(Boolean);
     try {
       setCheckingOut(true);
       const { data } = await axiosInstance.post('/user/cart/validate-checkout', {
         couponCode: appliedCoupon?.code || '',
+        selectedItemIds,
       });
-      dispatch(setCartData(data.cart));
+      dispatch(setCartData(data.fullCart || data.cart));
       navigate('/checkout', {
         state: {
           coupon: data.coupon || null,
           couponDiscount: data.couponDiscount || 0,
           finalTotal: data.finalTotal ?? data.cart.subtotalSale,
+          selectedItemIds,
         },
       });
     } catch (err) {
@@ -236,13 +382,13 @@ export default function CartPage() {
     }
   };
 
-  const grandTotal = Math.max(0, (cart.subtotalSale || 0) - couponDiscount);
+  const grandTotal = Math.max(0, (selectedSummary.subtotalSale || 0) - couponDiscount);
 
   if (loading) {
     return (
       <div className="cart-page">
         <div className="cart-loading-card">
-          <OrbitLoader section label="Loading your shopping cart..." />
+          <TimelessLoader section label="Loading your shopping cart..." />
         </div>
       </div>
     );
@@ -259,32 +405,7 @@ export default function CartPage() {
       <div className="cart-header-row">
         <div className="cart-title-stack">
           <h1>Shopping Cart</h1>
-          <div className="cart-trust-strip" aria-label="Order guarantees">
-            <div className="cart-trust-item">
-              <span className="cart-trust-icon" aria-hidden="true">
-                <ShieldCheck size={13} />
-              </span>
-              <span className="cart-trust-label">100% OEM</span>
-            </div>
-            <div className="cart-trust-item">
-              <span className="cart-trust-icon" aria-hidden="true">
-                <Truck size={13} />
-              </span>
-              <span className="cart-trust-label">Insured Cargo</span>
-            </div>
-            <div className="cart-trust-item">
-              <span className="cart-trust-icon" aria-hidden="true">
-                <RotateCcw size={13} />
-              </span>
-              <span className="cart-trust-label">7-Day Swap</span>
-            </div>
-            <div className="cart-trust-item">
-              <span className="cart-trust-icon" aria-hidden="true">
-                <Award size={13} />
-              </span>
-              <span className="cart-trust-label">1-Yr Warranty</span>
-            </div>
-          </div>
+          <CartTrustStrip />
         </div>
         <div className="cart-stepper">
           <span className="cart-step-active">
@@ -341,12 +462,60 @@ export default function CartPage() {
               </Link>
             </div>
 
-            {cart.hasUnavailableItems && (
+            <div className="cart-selection-bar">
+              <label className="cart-select-all-label">
+                <span className="cart-checkbox-wrap">
+                  <input
+                    type="checkbox"
+                    className="cart-checkbox-native"
+                    checked={allSelected}
+                    ref={(el) => {
+                      if (el) el.indeterminate = isPartialSelection;
+                    }}
+                    disabled={updatingSelection}
+                    onChange={handleToggleSelectAll}
+                    aria-label="Select all cart items"
+                  />
+                  <span
+                    className={`cart-checkbox-box ${
+                      allSelected
+                        ? 'is-checked'
+                        : isPartialSelection
+                          ? 'is-indeterminate'
+                          : ''
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {allSelected ? (
+                      <Check size={12} strokeWidth={3} />
+                    ) : isPartialSelection ? (
+                      <Minus size={12} strokeWidth={3} />
+                    ) : null}
+                  </span>
+                </span>
+                <span className="cart-select-all-text">
+                  Select All ({selectedSummary.selectedLineCount}/{cart.items.length})
+                </span>
+              </label>
+
+              {selectedSummary.selectedLineCount > 0 && (
+                <button
+                  type="button"
+                  disabled={updatingSelection}
+                  onClick={handleRemoveSelected}
+                  className="cart-remove-selected-btn"
+                >
+                  <Trash2 size={13} /> Remove Selected
+                </button>
+              )}
+            </div>
+
+            {selectedSummary.hasUnavailableItems && (
               <div className="cart-warning-banner">
                 <AlertTriangle size={18} />
                 <span>
-                  One or more items in your cart are out of stock, exceed available stock, or are
-                  no longer available. Remove or adjust them to proceed to checkout.
+                  One or more selected items are out of stock, exceed available stock, or are no
+                  longer available. Unselect or remove them to proceed to checkout.
                 </span>
               </div>
             )}
@@ -356,6 +525,8 @@ export default function CartPage() {
                 key={item._id || item.product?._id}
                 item={item}
                 updatingId={updatingId}
+                selectionDisabled={updatingSelection}
+                onToggleSelect={handleToggleSelectItem}
                 onQuantityChange={handleQuantityChange}
                 onRemoveItem={handleRemoveItem}
               />
@@ -363,7 +534,7 @@ export default function CartPage() {
           </div>
 
           <CartOrderSummary
-            cart={cart}
+            cart={selectedSummary}
             availableCoupons={availableCoupons}
             appliedCoupon={appliedCoupon}
             couponDiscount={couponDiscount}
@@ -380,7 +551,7 @@ export default function CartPage() {
       <CouponPickerModal
         key={couponModalOpen ? 'cart-coupon-open' : 'cart-coupon-closed'}
         isOpen={couponModalOpen}
-        cart={cart}
+        cart={selectedSummary}
         availableCoupons={availableCoupons}
         appliedCoupon={appliedCoupon}
         applyingCoupon={applyingCoupon}
