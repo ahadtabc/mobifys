@@ -6,7 +6,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Gift, Copy, Check, Wallet, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import { setUser } from '@/redux/slices/authSlice';
 import copyTextToClipboard from '@/utils/copyTextToClipboard';
 import './accountShared.css';
@@ -62,7 +62,7 @@ export default function ReferAndEarn() {
     return (
       <div className="account-page">
         <div className="account-card">
-          <OrbitLoader section label="Loading referral details..." />
+          <TimelessLoader section label="Loading referral details..." />
         </div>
       </div>
     );

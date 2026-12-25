@@ -6,7 +6,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Heart, ShoppingBag, Trash2, ArrowRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import { setUser } from '@/redux/slices/authSlice';
 import { setCartData } from '@/redux/slices/cartSlice';
 import { getAvailableProductStock } from '@/utils/productHelpers';
@@ -105,7 +105,7 @@ export default function WishlistPage() {
       {/* Wishlist Items */}
       {loading ? (
         <div className="account-coming-soon-card">
-          <OrbitLoader size="md" label="Loading your saved hardware..." />
+          <TimelessLoader size="md" label="Loading your saved hardware..." />
         </div>
       ) : items.length === 0 ? (
         <div className="account-coming-soon-card">

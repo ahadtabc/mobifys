@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import useAdminBreadcrumb from '@/components/admin/layout/useAdminBreadcrumb';
 import { formatDateTime, formatINR, getOrderStatusBadgeStyle } from '@/utils/formatters';
 import {
@@ -151,7 +151,7 @@ export default function ReturnDetailsPage() {
   if (loading) {
     return (
       <div className="categories-page">
-        <OrbitLoader section label="Loading return details..." />
+        <TimelessLoader section label="Loading return details..." />
       </div>
     );
   }

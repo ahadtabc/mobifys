@@ -1,8 +1,7 @@
-// Shared Component: Review Photo Modal (Archival Specimen UI with Full-Area Zoom, Pan & 3D Tilt)
+// Shared Component: Review Photo Modal (Archival Specimen UI with Full-Area Zoom & Pan)
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Camera,
   ChevronLeft,
   ChevronRight,
   RotateCcw,
@@ -46,14 +45,12 @@ function ReviewPhotoModalBody({
   rating = 0,
   date = '',
   caption = '',
-  badgeLabel = 'CUSTOMER PHOTO',
   onClose,
 }) {
   const total = photoList.length;
   const [activeIdx, setActiveIdx] = useState(
     Math.min(Math.max(initialIndex, 0), Math.max(total - 1, 0))
   );
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
   const [zoom, setZoom] = useState(MIN_ZOOM);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -262,22 +259,6 @@ function ReviewPhotoModalBody({
         role="dialog"
         aria-modal="true"
         aria-label={headline}
-        style={{
-          transform: isZoomed
-            ? undefined
-            : `perspective(1100px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-        }}
-        onMouseMove={(event) => {
-          if (isZoomed) return;
-          const rect = event.currentTarget.getBoundingClientRect();
-          const nx = (event.clientX - rect.left) / rect.width - 0.5;
-          const ny = (event.clientY - rect.top) / rect.height - 0.5;
-          setTilt({
-            rx: Number((-ny * 4).toFixed(2)),
-            ry: Number((nx * 5).toFixed(2)),
-          });
-        }}
-        onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
       >
         <button
           type="button"
@@ -289,12 +270,6 @@ function ReviewPhotoModalBody({
         </button>
 
         <div className="rp-specimen-frame">
-          {badgeLabel && (
-            <span className="rp-specimen-stamp">
-              <Camera size={12} /> {badgeLabel}
-            </span>
-          )}
-
           <div
             ref={canvasRef}
             className={`rp-specimen-canvas${isZoomed ? ' is-zoomed' : ''}${isDragging ? ' is-dragging' : ''}`}
@@ -404,7 +379,6 @@ export default function ReviewPhotoModal({
   rating = 0,
   date = '',
   caption = '',
-  badgeLabel = 'CUSTOMER PHOTO',
   onClose,
 }) {
   const normalizedList = images?.length
@@ -426,7 +400,6 @@ export default function ReviewPhotoModal({
       rating={rating}
       date={date}
       caption={caption}
-      badgeLabel={badgeLabel}
       onClose={onClose}
     />
   );

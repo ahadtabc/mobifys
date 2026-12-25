@@ -31,6 +31,10 @@ const cartItemSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    isSelected: {
+      type: Boolean,
+      default: true,
+    },
   },
   { _id: true }
 );

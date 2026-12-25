@@ -8,7 +8,7 @@ import { Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import { setAdmin } from '@/redux/slices/authSlice';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import MobifysLogo from '@/components/common/MobifysLogo';
 import { EMAIL_MAX_LENGTH, emailRules, toastFirstFormError } from '@/utils/formValidation';
 import './adminAuth.css';
@@ -129,7 +129,7 @@ export default function AdminLogin() {
 
             <button type="submit" disabled={isSubmitting} className="btn-primary-full">
               {isSubmitting ? (
-                <OrbitLoader inline size="xs" tone="light" label="Signing in..." />
+                <TimelessLoader inline size="xs" tone="light" label="Signing in..." />
               ) : (
                 <>
                   Sign In

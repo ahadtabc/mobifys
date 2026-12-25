@@ -94,7 +94,7 @@ const drawInvoiceHeader = (doc, order, scopeLabel = 'INVOICE') => {
     .stroke();
 };
 
-const drawInvoiceMetadata = (doc, order) => {
+const drawInvoiceMetadata = (doc, order, { item = null } = {}) => {
   const { pageLeft, pageRight } = PAGE_LAYOUT;
   const startY = 114;
 
@@ -139,6 +139,15 @@ const drawInvoiceMetadata = (doc, order) => {
   const metaRows = [
     ['Date', formatDate(order.createdAt)],
     ['Payment', order.paymentMethod || 'COD'],
+    ...(item
+      ? [
+          [
+            'Variant',
+            [item.selectedColor, item.selectedTier].filter(Boolean).join(' • ') ||
+              'Standard',
+          ],
+        ]
+      : []),
   ];
 
   for (const [label, val] of metaRows) {
@@ -231,9 +240,11 @@ const drawInvoiceItemsTable = (doc, items, startY) => {
     const variantLine = [item.selectedColor, item.selectedTier]
       .filter(Boolean)
       .join('  •  ');
+    const itemStatusTag =
+      item.status && item.status !== 'Active' ? item.status : '';
     const skuLine = [
       item.sku ? `SKU: ${item.sku}` : '',
-      item.status === 'Cancelled' ? 'Cancelled' : '',
+      itemStatusTag,
     ]
       .filter(Boolean)
       .join('  •  ');
@@ -457,7 +468,7 @@ export const generateOrderInvoicePdf = async (order, { item = null } = {}) => {
     doc.on('error', reject);
 
     drawInvoiceHeader(doc, scopedOrder, headerLabel);
-    const tableStartY = drawInvoiceMetadata(doc, scopedOrder);
+    const tableStartY = drawInvoiceMetadata(doc, scopedOrder, { item });
     const afterTableY = drawInvoiceItemsTable(doc, scopedOrder.items, tableStartY);
     drawInvoiceTotals(doc, scopedOrder, afterTableY);
     drawInvoiceFooter(doc);

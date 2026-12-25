@@ -43,7 +43,7 @@ const buildOrderItemsFromCart = (cartItems = []) =>
     variantId: item.variantId || null,
     name: item.product.name,
     sku: item.product.sku || '',
-    image: item.product.images?.[0] || '',
+    image: item.image || item.product.images?.[0] || '',
     selectedColor: item.selectedColor || '',
     selectedTier: item.selectedTier || '',
     quantity: item.quantity,
@@ -128,6 +128,7 @@ export const placeUserOrder = async ({
   addressId,
   couponCode = '',
   paymentMethod = 'COD',
+  selectedItemIds = null,
 }) => {
   validateObjectId(addressId, 'Address');
 
@@ -145,7 +146,11 @@ export const placeUserOrder = async ({
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.UNSUPPORTED_PAYMENT);
   }
 
-  const verified = await validateCartForCheckout({ userId, couponCode });
+  const verified = await validateCartForCheckout({
+    userId,
+    couponCode,
+    selectedItemIds,
+  });
   const {
     cart,
     coupon,
@@ -203,7 +208,16 @@ export const placeUserOrder = async ({
       }
 
       await deductStockForCartItems(cart.items, session);
-      await Cart.updateOne({ userId }, { $set: { items: [] } }, options);
+      const orderedItemIds = (cart.items || []).map((item) => item._id).filter(Boolean);
+      if (orderedItemIds.length > 0) {
+        await Cart.updateOne(
+          { userId },
+          { $pull: { items: { _id: { $in: orderedItemIds } } } },
+          options
+        );
+      } else {
+        await Cart.updateOne({ userId }, { $set: { items: [] } }, options);
+      }
       return createdOrder;
     } catch (err) {
       if (!session) {

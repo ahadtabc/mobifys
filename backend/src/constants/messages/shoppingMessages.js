@@ -56,6 +56,7 @@ export const CART_MESSAGES = Object.freeze({
     'This product is no longer available. Please remove it from your cart.',
   MIN_QUANTITY: 'Quantity cannot be less than 1',
   EMPTY: 'Your cart is empty',
+  NO_ITEMS_SELECTED: 'Please select at least one item to proceed to checkout',
   UNAVAILABLE_CHECKOUT:
     'Some items in your cart are out of stock, unavailable, or exceed stock limits. Please update your cart before checkout.',
   maxAddLimit: (maxLimit) => `You can add up to ${maxLimit} unit(s) of this product`,

@@ -1,7 +1,7 @@
 // Coupon Table & Pagination Footer
 
 import { ChevronLeft, ChevronRight, Layers, Package, Pencil, Ticket, Trash2 } from 'lucide-react';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import PageLimitInput from '@/components/common/PageLimitInput';
 import StatusSegmentedToggle from '@/components/common/StatusSegmentedToggle';
 
@@ -36,7 +36,7 @@ export default function CouponsTable({
             {loading ? (
               <tr>
                 <td colSpan={6} className="table-empty-cell">
-                  <OrbitLoader size="md" label="Loading coupons..." />
+                  <TimelessLoader size="md" label="Loading coupons..." />
                 </td>
               </tr>
             ) : coupons.length === 0 ? (

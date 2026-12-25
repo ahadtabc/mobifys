@@ -19,7 +19,6 @@
   background: #fafaf9;
   border: 1px solid #e7e5e4;
   box-shadow: 0 28px 70px rgba(15, 23, 42, 0.42);
-  transition: transform 0.14s ease-out;
   animation: rp-specimen-enter 0.16s ease-out;
 }
 
@@ -79,25 +78,6 @@
 
 .rp-specimen-canvas.is-dragging {
   cursor: grabbing;
-}
-
-.rp-specimen-stamp {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  z-index: 4;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(17, 24, 39, 0.88);
-  backdrop-filter: blur(4px);
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  pointer-events: none;
 }
 
 .rp-specimen-img {

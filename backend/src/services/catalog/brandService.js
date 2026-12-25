@@ -7,7 +7,7 @@ import Product from '../../models/Product.js';
 import ApiError from '../../utils/ApiError.js';
 import HTTP_STATUS from '../../constants/httpStatus.js';
 import { BRAND_MESSAGES } from '../../constants/messages.js';
-import { syncProfileImage } from '../common/r2Service.js';
+import { saveWithSyncedImage } from '../common/r2Service.js';
 import { toSlug } from '../../validators/categoryValidator.js';
 import { validateBrandPayload } from '../../validators/brandValidator.js';
 import { escapeRegex, parsePagination } from '../../utils/queryHelpers.js';
@@ -259,15 +259,15 @@ export const createAdminBrand = async ({ body, file }) => {
   const cleaned = validateBrandPayload(body);
   await ensureUniqueBrand({ name: cleaned.name, slug: cleaned.slug });
 
-  const logo = await syncProfileImage({
+  const brand = await saveWithSyncedImage({
     currentImageUrl: '',
     file,
     folder: 'brands',
-  });
-
-  const brand = await Brand.create({
-    ...cleaned,
-    logo,
+    onSave: (logo) =>
+      Brand.create({
+        ...cleaned,
+        logo,
+      }),
   });
 
   invalidateStorefrontCatalogCache();
@@ -291,16 +291,17 @@ export const updateAdminBrand = async ({ brandId, body, file }) => {
   });
 
   const removeLogo = body.removeLogo === 'true' || body.removeLogo === true;
-  const nextLogo = await syncProfileImage({
+  Object.assign(brand, cleaned);
+  await saveWithSyncedImage({
     currentImageUrl: brand.logo,
     file,
     removeImage: removeLogo,
     folder: 'brands',
+    onSave: async (nextLogo) => {
+      brand.logo = nextLogo;
+      await brand.save();
+    },
   });
-
-  Object.assign(brand, cleaned);
-  brand.logo = nextLogo;
-  await brand.save();
 
   if (cleaned.name && cleaned.name !== previousName) {
     await Product.updateMany(

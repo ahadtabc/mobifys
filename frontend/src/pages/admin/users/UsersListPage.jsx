@@ -18,7 +18,7 @@ import axiosInstance from '@/api/axiosInstance';
 import BlockConfirmModal from '@/components/admin/modals/BlockConfirmModal';
 import ImagePreviewModal from '@/components/admin/modals/ImagePreviewModal';
 import MobifysSelect from '@/components/common/MobifysSelect';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import PageLimitInput from '@/components/common/PageLimitInput';
 import useAdminListLoader from '@/hooks/useAdminListLoader';
 import StatusSegmentedToggle from '@/components/common/StatusSegmentedToggle';
@@ -273,7 +273,7 @@ export default function UsersList() {
               {loading ? (
                 <tr>
                   <td colSpan={5} className="table-empty-cell">
-                    <OrbitLoader size="md" label="Loading users..." />
+                    <TimelessLoader size="md" label="Loading users..." />
                   </td>
                 </tr>
               ) : users.length === 0 ? (

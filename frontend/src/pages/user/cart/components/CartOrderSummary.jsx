@@ -19,7 +19,11 @@ export default function CartOrderSummary({
     <aside className="cart-summary-card">
       <div className="cart-summary-header">
         <h2>Order Summary</h2>
-        <span className="cart-items-count-pill">{cart.totalItems} Items</span>
+        <span className="cart-items-count-pill">
+          {cart.selectedLineCount !== undefined
+            ? `${cart.selectedLineCount} Selected`
+            : `${cart.totalItems} Items`}
+        </span>
       </div>
 
       <CouponSummaryTrigger
@@ -86,7 +90,11 @@ export default function CartOrderSummary({
         onClick={onProceedToCheckout}
         className="btn-checkout-primary"
       >
-        {checkingOut ? 'Verifying Stock...' : 'Proceed to Checkout'}{' '}
+        {checkingOut
+          ? 'Verifying Stock...'
+          : cart.selectedLineCount === 0
+            ? 'Select Items to Checkout'
+            : 'Proceed to Checkout'}{' '}
         <ArrowRight size={16} />
       </button>
     </aside>

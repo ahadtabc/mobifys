@@ -15,7 +15,7 @@ import {
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import ReviewPhotoModal from '@/components/common/ReviewPhotoModal';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import { invalidateApiCache } from '@/utils/apiCache';
 import { getSentimentMeta } from '@/pages/user/catalog/components/rateVariants';
 import './RateProductModal.css';
@@ -242,7 +242,7 @@ function RateProductModalBody({
           <X size={18} />
         </button>
       )}
-      <OrbitLoader section label="Loading product..." />
+      <TimelessLoader section label="Loading product..." />
     </div>
   ) : !product ? (
     <div className="rate-modal-card rate-modal-card--centered">
@@ -458,7 +458,7 @@ function RateProductModalBody({
 
             <button type="submit" disabled={publishing} className="rate-publish-btn">
               {publishing ? (
-                <OrbitLoader inline size="xs" tone="light" label="Publishing..." />
+                <TimelessLoader inline size="xs" tone="light" label="Publishing..." />
               ) : reviewAccess.hasReviewed ? (
                 'Update Review'
               ) : (
@@ -507,7 +507,6 @@ function RateProductModalBody({
         productName={product?.name || ''}
         reviewerName={user?.name || 'Your Review'}
         rating={displayRating || 0}
-        badgeLabel="REVIEW PHOTO"
         onClose={() => setPreviewPhotoUrl('')}
       />
     </>

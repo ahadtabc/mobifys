@@ -8,7 +8,7 @@ import ApiError from '../../utils/ApiError.js';
 import HTTP_STATUS from '../../constants/httpStatus.js';
 import { USER_MESSAGES } from '../../constants/messages.js';
 import { isGoogleOnlyUser, stripSensitiveUserFields } from '../../utils/serializers.js';
-import { syncProfileImage } from '../common/r2Service.js';
+import { saveWithSyncedImage } from '../common/r2Service.js';
 import { createAndSendOtp, verifyOtpCode } from '../common/otpService.js';
 import { getScopeForRole, revokeAllUserTokens } from '../auth/tokenService.js';
 import {
@@ -59,14 +59,17 @@ export const updateProfileDetails = async ({ userId, name, phone, file, removePr
     user.phone = cleanPhone ? validateIndianPhone(cleanPhone) : '';
   }
 
-  user.profileImage = await syncProfileImage({
+  await saveWithSyncedImage({
     currentImageUrl: user.profileImage,
     file,
     removeImage: removeProfileImage === 'true' || removeProfileImage === true,
     folder: 'profiles',
+    onSave: async (nextProfileImage) => {
+      user.profileImage = nextProfileImage;
+      await user.save();
+    },
   });
 
-  await user.save();
   return user;
 };
 

@@ -18,7 +18,7 @@ import {
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import { setCartData } from '@/redux/slices/cartSlice';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import { useLiveCatalogRefresh } from '@/hooks/useLiveCatalogRefresh';
 import CouponPickerModal, { CouponSummaryTrigger } from './components/CouponPickerModal';
 import './cartShared.css';
@@ -28,6 +28,9 @@ export default function CheckoutPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const initialCouponCode = location.state?.coupon?.code || '';
+  const initialSelectedItemIds = Array.isArray(location.state?.selectedItemIds)
+    ? location.state.selectedItemIds
+    : null;
 
   const [loading, setLoading] = useState(true);
   const [verifiedData, setVerifiedData] = useState(null);
@@ -41,6 +44,7 @@ export default function CheckoutPage() {
 
   const activeRef = useRef(true);
   const currentCouponCodeRef = useRef(initialCouponCode);
+  const selectedItemIdsRef = useRef(initialSelectedItemIds);
 
   useEffect(() => {
     if (verifiedData?.coupon?.code !== undefined) {
@@ -50,16 +54,20 @@ export default function CheckoutPage() {
 
   const revalidateCheckout = useCallback(
     ({ silent = false } = {}) => {
+      const selectedPayload = Array.isArray(selectedItemIdsRef.current)
+        ? { selectedItemIds: selectedItemIdsRef.current }
+        : {};
       Promise.all([
         axiosInstance.post('/user/cart/validate-checkout', {
           couponCode: currentCouponCodeRef.current || '',
+          ...selectedPayload,
         }),
         axiosInstance.get('/user/addresses'),
         axiosInstance.get('/user/coupons/available').catch(() => ({ data: { coupons: [] } })),
       ])
         .then(([checkoutRes, addrRes, couponRes]) => {
           if (!activeRef.current) return;
-          dispatch(setCartData(checkoutRes.data.cart));
+          dispatch(setCartData(checkoutRes.data.fullCart || checkoutRes.data.cart));
           setVerifiedData(checkoutRes.data);
           setAvailableCoupons(couponRes?.data?.coupons || []);
           const list = addrRes.data.addresses || [];
@@ -87,12 +95,13 @@ export default function CheckoutPage() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     activeRef.current = true;
     currentCouponCodeRef.current = initialCouponCode;
+    selectedItemIdsRef.current = initialSelectedItemIds;
     revalidateCheckout({ silent: false });
 
     return () => {
       activeRef.current = false;
     };
-  }, [revalidateCheckout, initialCouponCode]);
+  }, [revalidateCheckout, initialCouponCode, initialSelectedItemIds]);
 
   useLiveCatalogRefresh(() => revalidateCheckout({ silent: true }));
 
@@ -100,15 +109,21 @@ export default function CheckoutPage() {
     const cleanCode = String(code || '').trim().toUpperCase();
     if (!cleanCode) return toast.error('Enter a coupon code');
 
+    const selectedPayload = Array.isArray(selectedItemIdsRef.current)
+      ? { selectedItemIds: selectedItemIdsRef.current }
+      : {};
+
     try {
       setApplyingCoupon(true);
       const { data: couponRes } = await axiosInstance.post('/user/coupons/apply', {
         code: cleanCode,
+        ...selectedPayload,
       });
       const { data: validated } = await axiosInstance.post('/user/cart/validate-checkout', {
         couponCode: couponRes.coupon?.code || cleanCode,
+        ...selectedPayload,
       });
-      dispatch(setCartData(validated.cart));
+      dispatch(setCartData(validated.fullCart || validated.cart));
       setVerifiedData(validated);
       setCouponModalOpen(false);
       toast.success(couponRes.message || 'Coupon applied');
@@ -120,12 +135,16 @@ export default function CheckoutPage() {
   };
 
   const handleRemoveCoupon = async () => {
+    const selectedPayload = Array.isArray(selectedItemIdsRef.current)
+      ? { selectedItemIds: selectedItemIdsRef.current }
+      : {};
     try {
       setApplyingCoupon(true);
       const { data: validated } = await axiosInstance.post('/user/cart/validate-checkout', {
         couponCode: '',
+        ...selectedPayload,
       });
-      dispatch(setCartData(validated.cart));
+      dispatch(setCartData(validated.fullCart || validated.cart));
       setVerifiedData(validated);
       toast.success('Coupon removed');
     } catch (err) {
@@ -158,12 +177,16 @@ export default function CheckoutPage() {
 
   const handlePlaceOrder = async () => {
     if (!selectedAddressId || placingOrder) return;
+    const selectedPayload = Array.isArray(selectedItemIdsRef.current)
+      ? { selectedItemIds: selectedItemIdsRef.current }
+      : {};
     try {
       setPlacingOrder(true);
       const { data } = await axiosInstance.post('/user/orders', {
         addressId: selectedAddressId,
         couponCode: verifiedData?.coupon?.code || '',
         paymentMethod: 'COD',
+        ...selectedPayload,
       });
       if (data.cart) {
         dispatch(setCartData(data.cart));
@@ -190,7 +213,7 @@ export default function CheckoutPage() {
     return (
       <div className="cart-page">
         <div className="cart-loading-card">
-          <OrbitLoader section label="Verifying cart inventory and pricing..." />
+          <TimelessLoader section label="Verifying cart inventory and pricing..." />
         </div>
       </div>
     );
@@ -208,6 +231,7 @@ export default function CheckoutPage() {
   const returnState = {
     returnTo: '/checkout',
     coupon: coupon ? { code: coupon.code } : undefined,
+    selectedItemIds: initialSelectedItemIds || undefined,
   };
 
   return (
@@ -437,7 +461,7 @@ export default function CheckoutPage() {
           {cart.items.map((item) => (
             <div key={item._id || item.product._id} className="cart-item-card">
               <img
-                src={item.product.images?.[0]}
+                src={item.image || item.product.images?.[0]}
                 alt={item.product.name}
                 className="cart-item-thumb"
               />
@@ -455,10 +479,26 @@ export default function CheckoutPage() {
                   </span>
                 </div>
                 <div className="cart-item-title">{item.product.name}</div>
-                {(item.selectedColor || item.selectedTier) && (
+                {(item.selectedColor || item.selectedTier || item.product.sku) && (
                   <div className="cart-item-variant">
-                    {item.selectedColor && <span>Color: {item.selectedColor}</span>}
-                    {item.selectedTier && <span>• Tier: {item.selectedTier}</span>}
+                    {item.selectedColor && (
+                      <div className="cart-item-variant-line">
+                        <span className="cart-item-variant-label">Color:</span>{' '}
+                        <span>{item.selectedColor}</span>
+                      </div>
+                    )}
+                    {item.selectedTier && (
+                      <div className="cart-item-variant-line">
+                        <span className="cart-item-variant-label">Variant:</span>{' '}
+                        <span>{item.selectedTier}</span>
+                      </div>
+                    )}
+                    {item.product.sku && (
+                      <div className="cart-item-variant-line">
+                        <span className="cart-item-variant-label">SKU:</span>{' '}
+                        <span>{item.product.sku}</span>
+                      </div>
+                    )}
                   </div>
                 )}
                 <div className="cart-item-price" style={{ display: 'flex', gap: '10px', alignItems: 'baseline' }}>

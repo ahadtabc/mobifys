@@ -7,7 +7,7 @@ import { User, Phone, Save, Upload, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import GoogleBadge from '@/components/common/GoogleBadge';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import VerifiedBadge from '@/components/common/VerifiedBadge';
 import ImagePreviewModal from '@/components/admin/modals/ImagePreviewModal';
 import { setUser } from '@/redux/slices/authSlice';
@@ -214,7 +214,7 @@ export default function UserProfile() {
     return (
       <div className="account-page">
         <div className="account-card">
-          <OrbitLoader section label="Loading your profile..." />
+          <TimelessLoader section label="Loading your profile..." />
         </div>
       </div>
     );

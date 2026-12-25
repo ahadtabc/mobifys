@@ -21,10 +21,21 @@ export const getAvailableCoupons = asyncHandler(async (req, res) => {
 // --- Apply Coupon ---
 export const applyCoupon = asyncHandler(async (req, res) => {
   const cart = await getUserCart(req.user._id);
+  const requestedIds = Array.isArray(req.body?.selectedItemIds)
+    ? new Set(req.body.selectedItemIds.map((id) => String(id)))
+    : null;
+  const selectedItems = requestedIds
+    ? cart.items.filter((item) => requestedIds.has(String(item._id)))
+    : cart.items.filter((item) => item.isSelected !== false);
+  const selectedSubtotalSale = selectedItems.reduce(
+    (sum, item) => (item.isOutOfStock ? sum : sum + (Number(item.lineSale) || 0)),
+    0
+  );
+
   const result = await validateCouponForCartItems({
     code: req.body.code,
-    items: cart.items,
-    subtotalSale: cart.subtotalSale,
+    items: selectedItems,
+    subtotalSale: selectedSubtotalSale,
   });
 
   res.status(HTTP_STATUS.OK).json({

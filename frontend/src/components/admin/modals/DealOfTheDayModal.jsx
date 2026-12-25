@@ -5,7 +5,7 @@ import { Flame, Plus, Save, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import DealOfTheDayBanner from '@/components/user/home/DealOfTheDayBanner';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import { getColorGroupImage } from '@/utils/productHelpers';
 import DealTargetModule from './dealOfTheDay/DealTargetModule';
 import DealPricingModule from './dealOfTheDay/DealPricingModule';
@@ -456,7 +456,7 @@ export default function DealOfTheDayModal({ isOpen, onClose }) {
 
         {loading && products.length === 0 ? (
           <div style={{ padding: '60px 24px', display: 'flex', justifyContent: 'center' }}>
-            <OrbitLoader size="md" label="Loading products and deals..." />
+            <TimelessLoader size="md" label="Loading products and deals..." />
           </div>
         ) : (
           <>

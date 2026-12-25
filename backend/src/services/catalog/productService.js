@@ -173,6 +173,7 @@ const resolveProductMedia = async ({ body, files = [], currentImages = [] }) => 
   return {
     finalImages,
     colorImages: Array.from(colorGroupMap.values()),
+    newUploadedUrls,
   };
 };
 
@@ -193,19 +194,20 @@ export const createAdminProduct = async ({ body, files = [] }) => {
 
   const { variants: validatedVariants = [], ...productFields } = validated;
 
-  const { finalImages, colorImages } = await resolveProductMedia({
+  const { finalImages, colorImages, newUploadedUrls } = await resolveProductMedia({
     body,
     files,
     currentImages: [],
   });
 
-  const product = await Product.create({
-    ...productFields,
-    images: finalImages,
-    colorImages,
-  });
-
+  let product = null;
   try {
+    product = await Product.create({
+      ...productFields,
+      images: finalImages,
+      colorImages,
+    });
+
     const savedVariants = await syncProductVariants({
       productId: product._id,
       baseSku: product.sku,
@@ -219,13 +221,18 @@ export const createAdminProduct = async ({ body, files = [] }) => {
       variants: savedVariants,
     };
   } catch (error) {
-    await Product.deleteOne({ _id: product._id }).catch(() => {});
+    if (product?._id) {
+      await Product.deleteOne({ _id: product._id }).catch(() => {});
+    }
+    await Promise.all(newUploadedUrls.map((url) => deleteFromR2(url).catch(() => {})));
     throw error;
   } finally {
-    invalidateStorefrontCatalogCache({
-      scope: 'product',
-      productIds: [String(product._id)],
-    });
+    if (product?._id) {
+      invalidateStorefrontCatalogCache({
+        scope: 'product',
+        productIds: [String(product._id)],
+      });
+    }
   }
 };
 
@@ -256,50 +263,68 @@ export const updateAdminProduct = async ({ productId, body, files = [] }) => {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, PRODUCT_MESSAGES.SALE_EXCEEDS_MRP);
   }
 
-  const { finalImages, colorImages } = await resolveProductMedia({
+  const previousImages = [...(product.images || [])];
+  const previousColorImages = [...(product.colorImages || [])];
+
+  const { finalImages, colorImages, newUploadedUrls } = await resolveProductMedia({
     body,
     files,
-    currentImages: product.images || [],
+    currentImages: previousImages,
   });
 
-  const removedUrls = product.images.filter((url) => !finalImages.includes(url));
-  await Promise.all(removedUrls.map((url) => deleteFromR2(url).catch(() => {})));
-
   const { variants: validatedVariants, ...productFields } = validated;
+  let productSaved = false;
 
-  Object.assign(product, productFields);
-  product.images = finalImages;
-  product.colorImages = colorImages;
-  await product.save();
+  try {
+    Object.assign(product, productFields);
+    product.images = finalImages;
+    product.colorImages = colorImages;
+    await product.save();
+    productSaved = true;
 
-  if (validatedVariants !== undefined) {
-    const savedVariants = await syncProductVariants({
-      productId: product._id,
-      baseSku: product.sku,
-      variants: validatedVariants,
-      colorImages,
-    });
-    await Product.collection.updateOne(
-      { _id: product._id },
-      { $unset: { variants: '' } }
-    );
-    await syncProductSummaryFromVariants(product._id);
-    const refreshedProduct = await Product.findById(product._id).lean();
+    let savedVariants;
+    if (validatedVariants !== undefined) {
+      savedVariants = await syncProductVariants({
+        productId: product._id,
+        baseSku: product.sku,
+        variants: validatedVariants,
+        colorImages,
+      });
+      await Product.collection.updateOne(
+        { _id: product._id },
+        { $unset: { variants: '' } }
+      );
+      await syncProductSummaryFromVariants(product._id);
+    }
+
+    // Delete replaced/removed images only after all DB updates succeed.
+    const removedUrls = previousImages.filter((url) => !finalImages.includes(url));
+    await Promise.all(removedUrls.map((url) => deleteFromR2(url).catch(() => {})));
+
     invalidateStorefrontCatalogCache({
       scope: 'product',
       productIds: [String(product._id)],
     });
-    return {
-      ...(refreshedProduct || product.toObject()),
-      variants: savedVariants,
-    };
-  }
 
-  invalidateStorefrontCatalogCache({
-    scope: 'product',
-    productIds: [String(product._id)],
-  });
-  return attachVariantsToProduct(product.toObject());
+    if (validatedVariants !== undefined) {
+      const refreshedProduct = await Product.findById(product._id).lean();
+      return {
+        ...(refreshedProduct || product.toObject()),
+        variants: savedVariants,
+      };
+    }
+
+    return attachVariantsToProduct(product.toObject());
+  } catch (error) {
+    if (productSaved) {
+      await Product.updateOne(
+        { _id: product._id },
+        { $set: { images: previousImages, colorImages: previousColorImages } }
+      ).catch(() => {});
+    }
+    await Promise.all(newUploadedUrls.map((url) => deleteFromR2(url).catch(() => {})));
+    throw error;
+  }
 };
 
 export const toggleAdminProductStatus = async (productId) => {

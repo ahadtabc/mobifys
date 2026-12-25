@@ -1,5 +1,6 @@
 // TimelessLoader: 20 logo-free, timeless geometric loop loader variants
 
+import { useEffect, useState } from 'react';
 import { getTimelessVariant } from './timelessLoader/timelessLoaderVariants';
 import './TimelessLoader.css';
 
@@ -284,8 +285,35 @@ export default function TimelessLoader({
   fullPage = false,
   section = false,
   inline = false,
+  delayMs = 0,
   className = '',
 }) {
+  // Default anti-flash delay for block loaders so fast navigations don't
+  // flash a loader and then immediately replace it with content.
+  const resolvedDelayMs = delayMs > 0 ? delayMs : fullPage || section ? 500 : 0;
+  const [visible, setVisible] = useState(resolvedDelayMs <= 0);
+
+  useEffect(() => {
+    if (resolvedDelayMs <= 0) return undefined;
+    const timer = setTimeout(() => setVisible(true), resolvedDelayMs);
+    return () => clearTimeout(timer);
+  }, [resolvedDelayMs]);
+
+  if (!visible) {
+    if (fullPage || section) {
+      const placeholderClass = [
+        'timeless-loader',
+        fullPage ? 'is-full-page' : '',
+        section ? 'is-section' : '',
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ');
+      return <span className={placeholderClass} aria-hidden="true" />;
+    }
+    return null;
+  }
+
   const config = getTimelessVariant(variant);
   const px = typeof size === 'number' ? size : SIZE_MAP[size] || SIZE_MAP.md;
 

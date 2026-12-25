@@ -12,7 +12,7 @@ import { useLiveCatalogRefresh } from '@/hooks/useLiveCatalogRefresh';
 import { setUser } from '@/redux/slices/authSlice';
 import { setCartData } from '@/redux/slices/cartSlice';
 import ProductCard from '@/components/user/catalog/ProductCard';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import copyTextToClipboard from '@/utils/copyTextToClipboard';
 import { recordRecentlyViewedProduct } from '@/utils/recentlyViewed';
 import ProductGalleryPanel from './components/ProductGalleryPanel';
@@ -312,7 +312,7 @@ export default function ProductDetailsPage() {
   if (loading) {
     return (
       <div className="pdp-page" aria-busy="true" aria-label="Loading product details">
-        <OrbitLoader fullPage label="Loading product details..." />
+        <TimelessLoader fullPage label="Loading product details..." />
       </div>
     );
   }

@@ -7,7 +7,7 @@ import { ArrowLeft, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import ImageCropperModal from '@/components/admin/modals/ImageCropperModal';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import useAdminBreadcrumb from '@/components/admin/layout/useAdminBreadcrumb';
 import { toastFirstFormError } from '@/utils/formValidation';
 import BasicInfoSection from './components/BasicInfoSection';
@@ -677,7 +677,7 @@ export default function ProductFormPage() {
   };
 
   if (loadingData) {
-    return <OrbitLoader section label="Loading product..." />;
+    return <TimelessLoader section label="Loading product..." />;
   }
 
   return (
@@ -810,7 +810,7 @@ export default function ProductFormPage() {
             </Link>
             <button type="submit" disabled={isSubmitting} className="btn-add-category">
               {isSubmitting ? (
-                <OrbitLoader inline size="xs" tone="light" label="Saving..." />
+                <TimelessLoader inline size="xs" tone="light" label="Saving..." />
               ) : (
                 <>
                   <Check size={15} />

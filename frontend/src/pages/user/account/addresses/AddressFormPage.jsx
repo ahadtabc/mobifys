@@ -8,7 +8,7 @@ import { ArrowLeft, Save, Search, CheckCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import MobifysSelect from '@/components/common/MobifysSelect';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import {
   ADDRESS_LABELS,
   ADDRESS_MAX_LENGTH,
@@ -346,7 +346,7 @@ export default function AddressFormPage() {
                 aria-label="Lookup PIN code"
               >
                 {pinLookupLoading ? (
-                  <OrbitLoader inline size="xs" />
+                  <TimelessLoader inline size="xs" />
                 ) : (
                   <Search size={15} />
                 )}
@@ -468,7 +468,7 @@ export default function AddressFormPage() {
           </Link>
           <button type="submit" disabled={loading} className="btn-account-primary">
             {loading ? (
-              <OrbitLoader inline size="xs" tone="light" label="Saving..." />
+              <TimelessLoader inline size="xs" tone="light" label="Saving..." />
             ) : (
               <>
                 <Save size={14} /> {isEdit ? 'Update Address' : 'Save Address'}
@@ -518,7 +518,7 @@ export default function AddressFormPage() {
                 disabled={loading}
               >
                 {loading ? (
-                  <OrbitLoader inline size="xs" tone="light" label="Updating..." />
+                  <TimelessLoader inline size="xs" tone="light" label="Updating..." />
                 ) : (
                   'Update'
                 )}

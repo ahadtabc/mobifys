@@ -21,7 +21,7 @@ import {
 } from '@/pages/user/account/components/orderTimelineVariants';
 import { formatDateTime, formatINR, getOrderStatusBadgeStyle } from '@/utils/formatters';
 import AdminOrderCancelModal from './AdminOrderCancelModal';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import useAdminBreadcrumb from '@/components/admin/layout/useAdminBreadcrumb';
 import ProductStatusSpineDropdown from './ProductStatusSpineDropdown';
 import OrderMetaTrio from './OrderMetaTrio';
@@ -198,7 +198,7 @@ export default function OrderDetailsPage() {
   if (loading) {
     return (
       <div className="categories-page">
-        <OrbitLoader section label="Loading order details..." />
+        <TimelessLoader section label="Loading order details..." />
       </div>
     );
   }

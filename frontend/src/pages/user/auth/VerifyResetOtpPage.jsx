@@ -6,7 +6,7 @@ import { ShieldCheck, ArrowRight, ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import OtpInput from '@/components/common/OtpInput';
-import OrbitLoader from '@/components/common/OrbitLoader';
+import TimelessLoader from '@/components/common/TimelessLoader';
 import { otpRules, toastAuthError, toastFirstFormError } from '@/utils/formValidation';
 import OtpVerifiedPanel from './OtpVerifiedPanel';
 import './userAuth.css';
@@ -159,7 +159,7 @@ export default function UserVerifyResetOtp() {
             className="btn-user-submit"
           >
             {isSubmitting ? (
-              <OrbitLoader inline size="xs" tone="light" label="Verifying..." />
+              <TimelessLoader inline size="xs" tone="light" label="Verifying..." />
             ) : (
               <>
                 Verify &amp; Proceed

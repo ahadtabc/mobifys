@@ -1,7 +1,7 @@
 // Cart Item Card: display line item details, availability status, pricing, and quantity controls
 
 import { Link } from 'react-router-dom';
-import { Trash2 } from 'lucide-react';
+import { Check, Trash2 } from 'lucide-react';
 
 const renderStockLabel = (item, product) => {
   if (!item.isAvailable) {
@@ -49,24 +49,63 @@ const renderStockLabel = (item, product) => {
 export default function CartItemCard({
   item,
   updatingId,
+  selectionDisabled = false,
+  onToggleSelect,
   onQuantityChange,
   onRemoveItem,
 }) {
   const p = item.product;
+  const itemKey = item._id || p._id;
+  const isUpdating = updatingId === itemKey;
+  const isSelected = item.isSelected !== false;
   const disabledItem = item.isOutOfStock || !item.isAvailable;
+  const itemThumb = item.image || p.images?.[0];
   const discountPct =
     p.regularPrice > p.salePrice
       ? Math.round(((p.regularPrice - p.salePrice) / p.regularPrice) * 100)
       : 0;
 
+  const variantParams = new URLSearchParams();
+  if (item.selectedColor) variantParams.set('color', item.selectedColor);
+  if (item.selectedTier) variantParams.set('tier', item.selectedTier);
+  const variantQuery = variantParams.toString();
+  const productUrl = `/products/${p.slug || p._id}${variantQuery ? `?${variantQuery}` : ''}`;
+
+  const variantLines = [
+    item.selectedColor ? { label: 'Color', value: item.selectedColor } : null,
+    item.selectedTier ? { label: 'Variant', value: item.selectedTier } : null,
+    p.sku ? { label: 'SKU', value: p.sku } : null,
+  ].filter(Boolean);
+
   return (
     <div
       className={`cart-item-card ${
         disabledItem || item.exceedsStock || item.exceedsMaxLimit ? 'is-unavailable' : ''
-      }`}
+      } ${!isSelected ? 'is-unselected' : ''}`}
     >
-      <Link to={`/products/${p.slug || p._id}`}>
-        <img src={p.images?.[0]} alt={p.name} className="cart-item-thumb" />
+      {onToggleSelect && (
+        <label className="cart-item-checkbox-label">
+          <span className="cart-checkbox-wrap">
+            <input
+              type="checkbox"
+              className="cart-checkbox-native"
+              checked={isSelected}
+              disabled={selectionDisabled}
+              onChange={() => onToggleSelect(item)}
+              aria-label={`Select ${p.name}${item.selectedColor ? ` (${item.selectedColor})` : ''}`}
+            />
+            <span
+              className={`cart-checkbox-box ${isSelected ? 'is-checked' : ''}`}
+              aria-hidden="true"
+            >
+              {isSelected && <Check size={12} strokeWidth={3} />}
+            </span>
+          </span>
+        </label>
+      )}
+
+      <Link to={productUrl} className="cart-item-thumb-link">
+        <img src={itemThumb} alt={p.name} className="cart-item-thumb" />
       </Link>
 
       <div className="cart-item-info">
@@ -85,14 +124,18 @@ export default function CartItemCard({
           {renderStockLabel(item, p)}
         </div>
 
-        <Link to={`/products/${p.slug || p._id}`} className="cart-item-title">
+        <Link to={productUrl} className="cart-item-title">
           {p.name}
         </Link>
 
-        {(item.selectedColor || item.selectedTier) && (
-          <div style={{ fontSize: '11px', color: '#6b7280' }}>
-            {item.selectedColor && `Color: ${item.selectedColor} `}
-            {item.selectedTier && `• Tier: ${item.selectedTier}`}
+        {variantLines.length > 0 && (
+          <div className="cart-item-variant">
+            {variantLines.map((entry) => (
+              <div key={entry.label} className="cart-item-variant-line">
+                <span className="cart-item-variant-label">{entry.label}:</span>{' '}
+                <span>{entry.value}</span>
+              </div>
+            ))}
           </div>
         )}
 
@@ -126,7 +169,7 @@ export default function CartItemCard({
             <div className="cart-qty-stepper">
               <button
                 type="button"
-                disabled={disabledItem || updatingId === p._id || item.quantity <= 1}
+                disabled={disabledItem || isUpdating || item.quantity <= 1}
                 onClick={() => onQuantityChange(item, 'decrement')}
                 aria-label="Decrease quantity"
               >
@@ -135,7 +178,7 @@ export default function CartItemCard({
               <span>{item.quantity}</span>
               <button
                 type="button"
-                disabled={disabledItem || updatingId === p._id}
+                disabled={disabledItem || isUpdating}
                 onClick={() => onQuantityChange(item, 'increment')}
                 aria-label="Increase quantity"
                 style={item.quantity >= item.maxAllowed ? { opacity: 0.55 } : undefined}
@@ -146,8 +189,8 @@ export default function CartItemCard({
 
             <button
               type="button"
-              disabled={updatingId === p._id}
-              onClick={() => onRemoveItem(p._id)}
+              disabled={isUpdating}
+              onClick={() => onRemoveItem(item)}
               className="cart-remove-btn"
               title="Remove from cart"
               aria-label="Remove from cart"
