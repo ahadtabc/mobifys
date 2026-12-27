@@ -11,6 +11,7 @@ import inventoryRoutes from './catalog/inventoryRoutes.js';
 import reviewRoutes from './catalog/reviewRoutes.js';
 import couponRoutes from './marketing/couponRoutes.js';
 import dealRoutes from './marketing/dealRoutes.js';
+import offerRoutes from './marketing/offerRoutes.js';
 import orderRoutes from './orders/orderRoutes.js';
 import returnRoutes from './orders/returnRoutes.js';
 
@@ -26,6 +27,7 @@ router.use('/products', productRoutes);
 router.use('/inventory', inventoryRoutes);
 router.use('/reviews', reviewRoutes);
 router.use('/coupons', couponRoutes);
+router.use('/offers', offerRoutes);
 router.use('/deals', dealRoutes);
 router.use('/orders', orderRoutes);
 router.use('/returns', returnRoutes);

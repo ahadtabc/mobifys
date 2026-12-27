@@ -1,3 +1,4 @@
+
 // Storefront Product Service: browse, filter, inspect and review products
 
 import mongoose from 'mongoose';
@@ -23,9 +24,18 @@ import {
   invalidateStorefrontCatalogCache,
 } from '../../utils/memoryCache.js';
 
-const STOREFRONT_PRODUCT_CARD_PROJECTION = '-reviews -tierDescriptions -description';
+// Offer Service
+import {
+  applyOfferDiscountToPrice,
+  getActiveOffersMap,
+  resolveBestOfferForProduct,
+} from '../marketing/offerService.js';
+
+const STOREFRONT_PRODUCT_CARD_PROJECTION =
+  '-reviews -tierDescriptions -description';
 
 // --- Helpers ---
+
 const SORT_MAP = {
   featured: { isFeatured: -1, createdAt: -1 },
   latest: { createdAt: -1 },
@@ -34,6 +44,42 @@ const SORT_MAP = {
   name_asc: { name: 1, createdAt: -1 },
   name_desc: { name: -1, createdAt: -1 },
 };
+
+// --- Attach Best Offer to Product ---
+
+const attachBestOfferToProduct = (product, offersMap) => {
+  if (!product) return product;
+
+  const bestOffer = resolveBestOfferForProduct(product, offersMap);
+
+  if (!bestOffer) return product;
+
+  const { effectivePrice, offerDiscount, appliedOffer } =
+    applyOfferDiscountToPrice(product.salePrice, bestOffer);
+
+  const regularPrice = Number(product.regularPrice || 0);
+
+  const effectiveDiscountPct =
+    regularPrice > 0
+      ? Math.max(
+          0,
+          Math.round(
+            ((regularPrice - effectivePrice) / regularPrice) * 100
+          )
+        )
+      : product.discountPercentage;
+
+  return {
+    ...product,
+    originalSalePrice: product.salePrice,
+    salePrice: effectivePrice,
+    offerDiscount,
+    appliedOffer,
+    discountPercentage: effectiveDiscountPct,
+  };
+};
+
+// --- Active Categories ---
 
 const getActiveCategoryIds = () =>
   getOrSetCache('storefront:active-categories', 60000, () =>
@@ -47,10 +93,13 @@ const getActiveCategoryIds = () =>
       .lean()
   );
 
+// --- Resolve Category Filter IDs ---
+
 const resolveCategoryFilterIds = (category, activeCategories) => {
   const activeCategoryMap = new Map(
     activeCategories.map((c) => [c._id.toString(), c])
   );
+
   const activeSlugMap = new Map(
     activeCategories.map((c) => [c.slug.toLowerCase(), c._id])
   );
@@ -68,27 +117,38 @@ const resolveCategoryFilterIds = (category, activeCategories) => {
       ) {
         return new mongoose.Types.ObjectId(token);
       }
+
       return activeSlugMap.get(token) || null;
     })
     .filter(Boolean);
 };
 
+// --- Build Price Range Filter ---
+
 const buildPriceRangeFilter = (minPrice, maxPrice) => {
   const parsedMin =
     minPrice !== undefined && minPrice !== '' ? Number(minPrice) : null;
+
   const parsedMax =
     maxPrice !== undefined && maxPrice !== '' ? Number(maxPrice) : null;
 
-  const hasMin = parsedMin !== null && Number.isFinite(parsedMin) && parsedMin >= 0;
-  const hasMax = parsedMax !== null && Number.isFinite(parsedMax) && parsedMax >= 0;
+  const hasMin =
+    parsedMin !== null && Number.isFinite(parsedMin) && parsedMin >= 0;
+
+  const hasMax =
+    parsedMax !== null && Number.isFinite(parsedMax) && parsedMax >= 0;
 
   if (!hasMin && !hasMax) return null;
 
   const range = {};
+
   if (hasMin) range.$gte = parsedMin;
   if (hasMax) range.$lte = parsedMax;
+
   return range;
 };
+
+// --- Build Storefront Product Query ---
 
 const buildStorefrontProductQuery = async (
   {
@@ -104,6 +164,7 @@ const buildStorefrontProductQuery = async (
   activeCategories
 ) => {
   const activeIds = activeCategories.map((c) => c._id);
+
   const query = {
     isDeleted: false,
     isListed: true,
@@ -116,15 +177,19 @@ const buildStorefrontProductQuery = async (
 
   if (ids !== undefined && ids !== '') {
     const rawIds = Array.isArray(ids) ? ids : String(ids).split(',');
+
     const validIds = [...new Set(rawIds.map((id) => String(id).trim()))]
       .filter((id) => mongoose.Types.ObjectId.isValid(id))
       .slice(0, 24)
       .map((id) => new mongoose.Types.ObjectId(id));
+
     query._id = { $in: validIds };
   }
 
   if (category && category !== 'all') {
-    query.category = { $in: resolveCategoryFilterIds(category, activeCategories) };
+    query.category = {
+      $in: resolveCategoryFilterIds(category, activeCategories),
+    };
   }
 
   if (brand && brand !== 'all') {
@@ -132,19 +197,24 @@ const buildStorefrontProductQuery = async (
       .split(',')
       .map((b) => b.trim())
       .filter(Boolean);
+
     if (brandList.length > 0) {
       query.brand = {
-        $in: brandList.map((b) => new RegExp(`^${escapeRegex(b)}$`, 'i')),
+        $in: brandList.map(
+          (b) => new RegExp(`^${escapeRegex(b)}$`, 'i')
+        ),
       };
     }
   }
 
   if (tier && tier !== 'all') {
     const matchingProductIds = await findProductIdsByTier(tier);
+
     const tierRegex = {
       $regex: `^${escapeRegex(String(tier).trim())}$`,
       $options: 'i',
     };
+
     query.$and = [
       ...(query.$and || []),
       {
@@ -157,13 +227,20 @@ const buildStorefrontProductQuery = async (
   }
 
   const priceRange = buildPriceRangeFilter(minPrice, maxPrice);
+
   if (priceRange) {
     query.salePrice = priceRange;
   }
 
-  const cleanSearch = typeof search === 'string' ? search.trim() : '';
+  const cleanSearch =
+    typeof search === 'string' ? search.trim() : '';
+
   if (cleanSearch) {
-    const regex = { $regex: escapeRegex(cleanSearch), $options: 'i' };
+    const regex = {
+      $regex: escapeRegex(cleanSearch),
+      $options: 'i',
+    };
+
     query.$or = [
       { name: regex },
       { brand: regex },
@@ -177,6 +254,7 @@ const buildStorefrontProductQuery = async (
 };
 
 // --- List Products ---
+
 export const listStorefrontProducts = async ({
   page = 1,
   limit = 9,
@@ -190,14 +268,22 @@ export const listStorefrontProducts = async ({
   featuredOnly = false,
   ids = '',
 }) => {
-  const { page: parsedPage, limit: parsedLimit, skip } = parsePagination(page, limit, 48);
-  const cleanSort = typeof sort === 'string' ? sort.toLowerCase() : 'featured';
+  const {
+    page: parsedPage,
+    limit: parsedLimit,
+    skip,
+  } = parsePagination(page, limit, 48);
+
+  const cleanSort =
+    typeof sort === 'string' ? sort.toLowerCase() : 'featured';
+
   const sortOrder = SORT_MAP[cleanSort] || SORT_MAP.featured;
 
   const cacheKey = `storefront:products:${JSON.stringify({
     page: parsedPage,
     limit: parsedLimit,
-    search: typeof search === 'string' ? search.trim().toLowerCase() : '',
+    search:
+      typeof search === 'string' ? search.trim().toLowerCase() : '',
     category: String(category || '').toLowerCase(),
     brand: String(brand || '').toLowerCase(),
     tier: String(tier || '').toLowerCase(),
@@ -210,8 +296,18 @@ export const listStorefrontProducts = async ({
 
   return getOrSetCache(cacheKey, 30000, async () => {
     const activeCategories = await getActiveCategoryIds();
+
     const query = await buildStorefrontProductQuery(
-      { search, category, brand, tier, minPrice, maxPrice, featuredOnly, ids },
+      {
+        search,
+        category,
+        brand,
+        tier,
+        minPrice,
+        maxPrice,
+        featuredOnly,
+        ids,
+      },
       activeCategories
     );
 
@@ -224,7 +320,10 @@ export const listStorefrontProducts = async ({
       .lean();
 
     if (cleanSort === 'name_asc' || cleanSort === 'name_desc') {
-      productsQuery.collation({ locale: 'en', strength: 2 });
+      productsQuery.collation({
+        locale: 'en',
+        strength: 2,
+      });
     }
 
     const [totalProducts, products] = await Promise.all([
@@ -232,27 +331,43 @@ export const listStorefrontProducts = async ({
       productsQuery,
     ]);
 
-    const productsWithVariants = await attachVariantsToProducts(products);
-    const totalPages = Math.ceil(totalProducts / parsedLimit) || 1;
+    // Attach variants
+    const productsWithVariants =
+      await attachVariantsToProducts(products);
+
+    // Apply active offers
+    const offersMap = await getActiveOffersMap();
+
+    const productsWithOffers = productsWithVariants.map((p) =>
+      attachBestOfferToProduct(p, offersMap)
+    );
+
+    const totalPages =
+      Math.ceil(totalProducts / parsedLimit) || 1;
 
     return {
-      products: productsWithVariants,
+      products: productsWithOffers,
       pagination: {
         currentPage: parsedPage,
         totalPages,
         totalProducts,
         limit: parsedLimit,
         showingFrom: totalProducts === 0 ? 0 : skip + 1,
-        showingTo: Math.min(skip + parsedLimit, totalProducts),
+        showingTo: Math.min(
+          skip + parsedLimit,
+          totalProducts
+        ),
       },
     };
   });
 };
 
 // --- Filter Metadata ---
+
 export const getStorefrontFilterMetadata = () =>
   getOrSetCache('storefront:filters', 60000, async () => {
     const activeCategories = await getActiveCategoryIds();
+
     const activeIds = activeCategories.map((c) => c._id);
 
     const [facetResult] = await Product.aggregate([
@@ -266,13 +381,34 @@ export const getStorefrontFilterMetadata = () =>
       {
         $facet: {
           categoryCounts: [
-            { $group: { _id: '$category', count: { $sum: 1 } } },
+            {
+              $group: {
+                _id: '$category',
+                count: { $sum: 1 },
+              },
+            },
           ],
+
           brands: [
-            { $match: { brand: { $nin: ['', null] } } },
-            { $group: { _id: '$brand', count: { $sum: 1 } } },
-            { $sort: { count: -1, _id: 1 } },
+            {
+              $match: {
+                brand: { $nin: ['', null] },
+              },
+            },
+            {
+              $group: {
+                _id: '$brand',
+                count: { $sum: 1 },
+              },
+            },
+            {
+              $sort: {
+                count: -1,
+                _id: 1,
+              },
+            },
           ],
+
           priceRange: [
             {
               $group: {
@@ -291,13 +427,17 @@ export const getStorefrontFilterMetadata = () =>
     const priceAgg = facetResult?.priceRange || [];
 
     const catCountMap = new Map(
-      categoryCounts.map((item) => [item._id.toString(), item.count])
+      categoryCounts.map((item) => [
+        item._id.toString(),
+        item.count,
+      ])
     );
 
     return {
       categories: activeCategories.map((cat) => ({
         ...cat,
-        productCount: catCountMap.get(cat._id.toString()) || 0,
+        productCount:
+          catCountMap.get(cat._id.toString()) || 0,
       })),
 
       brands: brandAgg.map((b) => ({
@@ -313,8 +453,13 @@ export const getStorefrontFilterMetadata = () =>
   });
 
 // --- Product Details ---
-export const getStorefrontProductDetails = async (idOrSlug, viewerUserId = null) => {
+
+export const getStorefrontProductDetails = async (
+  idOrSlug,
+  viewerUserId = null
+) => {
   const normalizedKey = String(idOrSlug).toLowerCase().trim();
+
   const filter = { isDeleted: false };
 
   if (mongoose.Types.ObjectId.isValid(idOrSlug)) {
@@ -323,67 +468,103 @@ export const getStorefrontProductDetails = async (idOrSlug, viewerUserId = null)
     filter.slug = normalizedKey;
   }
 
-  const cachedResult = await getOrSetCache(`storefront:product:${normalizedKey}`, 20000, async () => {
-    const product = await Product.findOne(filter)
-      .populate('category', 'name slug isListed isBlocked isDeleted')
-      .lean();
+  const cachedResult = await getOrSetCache(
+    `storefront:product:${normalizedKey}`,
+    20000,
+    async () => {
+      const product = await Product.findOne(filter)
+        .populate(
+          'category',
+          'name slug isListed isBlocked isDeleted'
+        )
+        .lean();
 
-    if (
-      !product ||
-      !product.isListed ||
-      !product.category ||
-      product.category.isDeleted ||
-      !product.category.isListed ||
-      product.category.isBlocked
-    ) {
-      throw new ApiError(
-        HTTP_STATUS.GONE,
-        PRODUCT_MESSAGES.UNAVAILABLE,
-        { code: 'PRODUCT_UNAVAILABLE' }
+      if (
+        !product ||
+        !product.isListed ||
+        !product.category ||
+        product.category.isDeleted ||
+        !product.category.isListed ||
+        product.category.isBlocked
+      ) {
+        throw new ApiError(
+          HTTP_STATUS.GONE,
+          PRODUCT_MESSAGES.UNAVAILABLE,
+          { code: 'PRODUCT_UNAVAILABLE' }
+        );
+      }
+
+      const [
+        relatedWithVariants,
+        coupons,
+        productWithVariants,
+      ] = await Promise.all([
+        Product.find({
+          _id: { $ne: product._id },
+          category: product.category._id,
+          isDeleted: false,
+          isListed: true,
+        })
+          .select(STOREFRONT_PRODUCT_CARD_PROJECTION)
+          .populate('category', 'name slug')
+          .sort({
+            isFeatured: -1,
+            createdAt: -1,
+          })
+          .limit(5)
+          .lean()
+          .then((items) => attachVariantsToProducts(items)),
+
+        getAvailableCouponsForProduct(product),
+
+        attachVariantsToProduct(product),
+      ]);
+
+      // Apply active offer to product details
+      const offersMap = await getActiveOffersMap();
+
+      const productWithOffers = attachBestOfferToProduct(
+        productWithVariants,
+        offersMap
       );
+
+      return {
+        product: productWithOffers,
+        relatedProducts: relatedWithVariants,
+        coupons,
+      };
     }
-
-    const [relatedWithVariants, coupons, productWithVariants] = await Promise.all([
-      Product.find({
-        _id: { $ne: product._id },
-        category: product.category._id,
-        isDeleted: false,
-        isListed: true,
-      })
-        .select(STOREFRONT_PRODUCT_CARD_PROJECTION)
-        .populate('category', 'name slug')
-        .sort({ isFeatured: -1, createdAt: -1 })
-        .limit(5)
-        .lean()
-        .then((items) => attachVariantsToProducts(items)),
-      getAvailableCouponsForProduct(product),
-      attachVariantsToProduct(product),
-    ]);
-
-    return {
-      product: productWithVariants,
-      relatedProducts: relatedWithVariants,
-      coupons,
-    };
-  });
+  );
 
   // Review eligibility is per-viewer and intentionally outside the shared
   // cache: only buyers with a delivered order item for this product may post.
-  const reviewAccess = { canReview: false, hasReviewed: false };
+  const reviewAccess = {
+    canReview: false,
+    hasReviewed: false,
+  };
+
   if (viewerUserId && cachedResult?.product) {
-    reviewAccess.hasReviewed = (cachedResult.product.reviews || []).some(
-      (review) => String(review.userId) === String(viewerUserId)
+    reviewAccess.hasReviewed = (
+      cachedResult.product.reviews || []
+    ).some(
+      (review) =>
+        String(review.userId) === String(viewerUserId)
     );
+
     reviewAccess.canReview = await hasDeliveredOrderItem(
       viewerUserId,
       cachedResult.product._id
     );
   }
 
-  return { ...cachedResult, reviewAccess };
+  return {
+    ...cachedResult,
+    reviewAccess,
+  };
 };
 
 // --- Add Review ---
+
 export const addStorefrontProductReview = async ({
   idOrSlug,
   user,
@@ -433,27 +614,39 @@ export const addStorefrontProductReview = async ({
     );
   }
 
-  const canReview = await hasDeliveredOrderItem(user._id, product._id);
+  const canReview = await hasDeliveredOrderItem(
+    user._id,
+    product._id
+  );
+
   if (!canReview) {
-    throw new ApiError(HTTP_STATUS.FORBIDDEN, REVIEW_MESSAGES.DELIVERED_ONLY);
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      REVIEW_MESSAGES.DELIVERED_ONLY
+    );
   }
 
   const existingIdx = product.reviews.findIndex(
     (r) => r.userId.toString() === user._id.toString()
   );
 
-  // Upload review photos only after eligibility passes (magic-byte verified
-  // inside uploadToR2).
+  // Upload review photos only after eligibility passes
+  // (magic-byte verified inside uploadToR2).
   const uploadedImages = [];
+
   for (const file of files || []) {
-    uploadedImages.push(await uploadToR2(file, 'reviews'));
+    uploadedImages.push(
+      await uploadToR2(file, 'reviews')
+    );
   }
 
   if (existingIdx > -1) {
     const existingReview = product.reviews[existingIdx];
+
     existingReview.rating = numericRating;
     existingReview.comment = String(comment).trim();
     existingReview.userName = user.name;
+
     existingReview.images =
       keepImages !== null
         ? [...keepImages, ...uploadedImages]
@@ -473,6 +666,7 @@ export const addStorefrontProductReview = async ({
   recalculateProductRatingStats(product);
 
   await product.save();
+
   invalidateStorefrontCatalogCache();
 
   return product;

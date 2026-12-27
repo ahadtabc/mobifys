@@ -1,9 +1,15 @@
-// React Page: Refer & Earn (`ReferAndEarnPage.jsx`)
 
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { Gift, Copy, Check, Wallet, Users } from 'lucide-react';
+import {
+  Gift,
+  Copy,
+  Check,
+  Wallet,
+  Users,
+  Link as LinkIcon,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import TimelessLoader from '@/components/common/TimelessLoader';
@@ -14,12 +20,21 @@ import './accountShared.css';
 export default function ReferAndEarn() {
   // --- Component State & Hooks ---
   const authUser = useSelector((state) => state.auth.user);
+
   const [profile, setProfile] = useState(authUser || null);
   const [loading, setLoading] = useState(!authUser);
-  const [copied, setCopied] = useState(false);
+
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
   const dispatch = useDispatch();
 
-  // --- Load Data on Mount (useEffect) ---
+  // --- Referral Link ---
+  const referralLink = `${window.location.origin}/signup?ref=${encodeURIComponent(
+    profile?.referralCode || ''
+  )}`;
+
+  // --- Load Data on Mount ---
   useEffect(() => {
     let active = true;
 
@@ -27,12 +42,16 @@ export default function ReferAndEarn() {
       .get('/user/profile')
       .then(({ data }) => {
         if (!active || !data?.user) return;
+
         setProfile(data.user);
         dispatch(setUser(data.user));
       })
       .catch((err) => {
         if (active && !err?.isBlockedLogout) {
-          toast.error(err.response?.data?.message || 'Failed to load referral details');
+          toast.error(
+            err.response?.data?.message ||
+              'Failed to load referral details'
+          );
         }
       })
       .finally(() => {
@@ -44,53 +63,85 @@ export default function ReferAndEarn() {
     };
   }, [dispatch]);
 
-  // --- Event Handlers (Clicks / Submits) ---
+  // --- Copy Referral Code ---
   const handleCopyReferralCode = async () => {
     if (!profile?.referralCode) return;
+
     try {
       await copyTextToClipboard(profile.referralCode);
-      setCopied(true);
+
+      setCopiedCode(true);
       toast.success('Referral code copied');
-      setTimeout(() => setCopied(false), 2000);
+
+      setTimeout(() => setCopiedCode(false), 2000);
     } catch {
       toast.error('Could not copy the referral code');
     }
   };
 
-  // --- UI Render (JSX) ---
+  // --- Copy Referral Link ---
+  const handleCopyReferralLink = async () => {
+    if (!profile?.referralCode) return;
+
+    try {
+      await copyTextToClipboard(referralLink);
+
+      setCopiedLink(true);
+      toast.success('Referral link copied');
+
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      toast.error('Could not copy the referral link');
+    }
+  };
+
+  // --- Loading UI ---
   if (loading) {
     return (
       <div className="account-page">
         <div className="account-card">
-          <TimelessLoader section label="Loading referral details..." />
+          <TimelessLoader
+            section
+            label="Loading referral details..."
+          />
         </div>
       </div>
     );
   }
 
+  // --- Main UI ---
   return (
     <div className="account-page">
       {/* Page Header & Wallet Shortcut */}
       <div className="account-page-header">
         <div>
           <h1>Refer &amp; Earn</h1>
-          <p>Share your unique referral code with friends and earn Mobifys wallet rewards.</p>
-        </div>
-
-        <Link to="/profile/wallet" className="btn-account-outline">
-          <Wallet size={14} /> View Wallet
-        </Link>
-      </div>
-
-      {/* Referral Code Card */}
-      <div className="account-card">
-        <div>
-          <h2>Your Referral Code</h2>
-          <p className="account-card-sub">
-            Friends can enter your code when signing up for a new Mobifys account.
+          <p>
+            Share your unique referral code with friends and earn
+            Mobifys wallet rewards.
           </p>
         </div>
 
+        <Link
+          to="/profile/wallet"
+          className="btn-account-outline"
+        >
+          <Wallet size={14} />
+          View Wallet
+        </Link>
+      </div>
+
+      {/* Referral Details Card */}
+      <div className="account-card">
+        <div>
+          <h2>Your Referral Details</h2>
+          <p className="account-card-sub">
+            Invite your friends to Mobifys using your referral
+            code or referral link.
+          </p>
+        </div>
+
+        {/* Referral Code */}
         <div className="account-summary-box">
           <div className="account-summary-head">
             <span className="account-summary-label">
@@ -105,10 +156,14 @@ export default function ReferAndEarn() {
                 type="button"
                 className="btn-account-primary"
                 onClick={handleCopyReferralCode}
-                aria-label={`Copy referral code ${profile.referralCode}`}
+                aria-label="Copy referral code"
               >
-                {copied ? <Check size={14} /> : <Copy size={14} />}
-                {copied ? 'Copied' : 'Copy Code'}
+                {copiedCode ? (
+                  <Check size={14} />
+                ) : (
+                  <Copy size={14} />
+                )}
+                {copiedCode ? 'Copied' : 'Copy Code'}
               </button>
             )}
           </div>
@@ -120,7 +175,52 @@ export default function ReferAndEarn() {
           </div>
 
           <p className="account-summary-note">
-            Share this code via message or email so friends get started with your invite.
+            Share this code via message or email so friends can
+            enter it while creating their Mobifys account.
+          </p>
+        </div>
+
+        {/* Referral Link */}
+        <div className="account-summary-box">
+          <div className="account-summary-head">
+            <span className="account-summary-label">
+              <span className="account-summary-icon">
+                <LinkIcon size={16} />
+              </span>
+              Referral Link (Token URL)
+            </span>
+
+            {profile?.referralCode && (
+              <button
+                type="button"
+                className="btn-account-primary"
+                onClick={handleCopyReferralLink}
+                aria-label="Copy referral link"
+              >
+                {copiedLink ? (
+                  <Check size={14} />
+                ) : (
+                  <Copy size={14} />
+                )}
+                {copiedLink ? 'Copied' : 'Copy Link'}
+              </button>
+            )}
+          </div>
+
+          <div className="account-referral-row">
+            <span
+              className="account-referral-code"
+              title={referralLink}
+            >
+              {profile?.referralCode
+                ? referralLink
+                : 'Unavailable'}
+            </span>
+          </div>
+
+          <p className="account-summary-note">
+            Send this link directly to your friends. Your referral
+            code will be automatically filled in on the signup page.
           </p>
         </div>
 
@@ -133,8 +233,10 @@ export default function ReferAndEarn() {
               </span>
               1. Share With Friends
             </div>
+
             <p className="account-summary-note">
-              Copy your referral code and send it to fellow robotics enthusiasts.
+              Share your referral code or unique signup link
+              with fellow robotics enthusiasts.
             </p>
           </div>
 
@@ -145,13 +247,13 @@ export default function ReferAndEarn() {
               </span>
               2. Earn Wallet Rewards
             </div>
+
             <p className="account-summary-note">
-              Rewards are added directly to your Mobifys wallet balance for future orders.
+              Rewards are added directly to your Mobifys wallet
+              balance for future orders.
             </p>
           </div>
         </div>
-
-        
       </div>
     </div>
   );
