@@ -12,8 +12,12 @@ import {
   placeUserOrder,
   returnUserOrder,
   returnUserOrderItem,
+  verifyRazorpayOrderPayment, 
+  markRazorpayPaymentFailed, 
+  retryRazorpayOrderPayment
 } from '../../../services/shopping/orderService.js';
 import { generateOrderInvoicePdf } from '../../../services/shopping/invoiceService.js';
+
 
 // --- Place Order ---
 export const createOrder = asyncHandler(async (req, res) => {
@@ -175,4 +179,48 @@ export const downloadItemInvoice = asyncHandler(async (req, res) => {
     `attachment; filename="Mobifys-Invoice-${order.orderNumber}-${itemToken || 'ITEM'}.pdf"`
   );
   res.send(pdfBuffer);
+});
+
+// --- Verify Razorpay Payment ---
+export const verifyRazorpayPayment = asyncHandler(async (req, res) => {
+  const order = await verifyRazorpayOrderPayment({
+    userId: req.user._id,
+    orderId: req.body.orderId,
+    razorpayOrderId: req.body.razorpay_order_id,
+    razorpayPaymentId: req.body.razorpay_payment_id,
+    razorpaySignature: req.body.razorpay_signature,
+  });
+
+  res.status(HTTP_STATUS.OK).json({
+    success: true,
+    message: 'Payment verified successfully',
+    order,
+  });
+});
+
+// --- Mark Razorpay Payment Failed ---
+export const failRazorpayPayment = asyncHandler(async (req, res) => {
+  const order = await markRazorpayPaymentFailed({
+    userId: req.user._id,
+    orderId: req.body.orderId,
+  });
+
+  res.status(HTTP_STATUS.OK).json({
+    success: true,
+    message: 'Payment marked as failed',
+    order,
+  });
+});
+
+// --- Retry Razorpay Payment ---
+export const retryRazorpayPayment = asyncHandler(async (req, res) => {
+  const result = await retryRazorpayOrderPayment({
+    userId: req.user._id,
+    orderId: req.params.id,
+  });
+
+  res.status(HTTP_STATUS.OK).json({
+    success: true,
+    ...result,
+  });
 });

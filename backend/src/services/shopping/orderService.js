@@ -1,3 +1,4 @@
+
 // Order Service: validate checkout inventory, create orders, and deduct stock after placement
 
 import crypto from 'crypto';
@@ -8,6 +9,7 @@ import Order from '../../models/Order.js';
 import User from '../../models/User.js';
 import ApiError from '../../utils/ApiError.js';
 import HTTP_STATUS from '../../constants/httpStatus.js';
+import { creditWallet, debitWallet } from '../account/walletService.js';
 import { ORDER_MESSAGES } from '../../constants/messages.js';
 import { validateObjectId } from '../../validators/authValidator.js';
 import { getUserCart, validateCartForCheckout } from './cartService.js';
@@ -17,10 +19,21 @@ import {
   parsePagination,
 } from '../../utils/queryHelpers.js';
 import { invalidateStorefrontCatalogCache } from '../../utils/memoryCache.js';
-import { deductStockForCartItems, restoreStockForOrderItems } from './orderStockService.js';
+import {
+  deductStockForCartItems,
+  restoreStockForOrderItems,
+} from './orderStockService.js';
 
-export { deductStockForCartItems, restoreStockForOrderItems } from './orderStockService.js';
+export {
+  deductStockForCartItems,
+  restoreStockForOrderItems,
+} from './orderStockService.js';
+
 import { runInTransaction } from '../../utils/transaction.js';
+import {
+  createRazorpayOrder,
+  verifyRazorpaySignature,
+} from './razorpayService.js';
 
 const CANCELLABLE_STATUSES = new Set([
   'Pending',
@@ -31,6 +44,7 @@ const CANCELLABLE_STATUSES = new Set([
 ]);
 
 // --- Order & Stock Block Helpers ---
+
 const generateOrderNumber = () => {
   const stamp = Date.now().toString(36).toUpperCase();
   const suffix = crypto.randomBytes(2).toString('hex').toUpperCase();
@@ -68,15 +82,25 @@ const buildUserOrderFilter = ({ userId, status = '', search = '' }) => {
   const andConditions = [{ user: userId }];
 
   const cleanStatus = String(status || '').trim();
+
   if (cleanStatus && cleanStatus !== 'All') {
     if (cleanStatus === 'Returned') {
       andConditions.push({
         $or: [
           { status: 'Returned' },
-          { returnStatus: { $in: ['Requested', 'Approved', 'Rejected', 'Completed'] } },
+          {
+            returnStatus: {
+              $in: ['Requested', 'Approved', 'Rejected', 'Completed'],
+            },
+          },
           {
             'items.status': {
-              $in: ['Return Requested', 'Return Approved', 'Return Rejected', 'Returned'],
+              $in: [
+                'Return Requested',
+                'Return Approved',
+                'Return Rejected',
+                'Returned',
+              ],
             },
           },
         ],
@@ -87,6 +111,7 @@ const buildUserOrderFilter = ({ userId, status = '', search = '' }) => {
   }
 
   const searchRegex = buildSearchRegex(search);
+
   if (searchRegex) {
     andConditions.push({
       $or: [
@@ -97,32 +122,50 @@ const buildUserOrderFilter = ({ userId, status = '', search = '' }) => {
     });
   }
 
-  return andConditions.length === 1 ? andConditions[0] : { $and: andConditions };
+  return andConditions.length === 1
+    ? andConditions[0]
+    : { $and: andConditions };
 };
 
-export const recalculateOrderTotalsAfterItemCancel = (order, remainingActive = []) => {
+export const recalculateOrderTotalsAfterItemCancel = (
+  order,
+  remainingActive = []
+) => {
   const subtotalMrp = remainingActive.reduce(
-    (sum, item) => sum + (Number(item.regularPrice) || 0) * item.quantity,
+    (sum, item) =>
+      sum + (Number(item.regularPrice) || 0) * item.quantity,
     0
   );
+
   const subtotalSale = remainingActive.reduce(
     (sum, item) => sum + (Number(item.lineTotal) || 0),
     0
   );
+
   const totalDiscount = Math.max(0, subtotalMrp - subtotalSale);
-  const couponDiscount = Math.min(Number(order.couponDiscount) || 0, subtotalSale);
+  const couponDiscount = Math.min(
+    Number(order.couponDiscount) || 0,
+    subtotalSale
+  );
 
   order.subtotalMrp = subtotalMrp;
   order.subtotalSale = subtotalSale;
   order.totalDiscount = totalDiscount;
   order.couponDiscount = couponDiscount;
+
   order.finalTotal = Math.max(
     0,
-    subtotalSale - couponDiscount + (order.taxAmount || 0) + (order.shippingFee || 0)
+    subtotalSale -
+      couponDiscount +
+      (order.taxAmount || 0) +
+      (order.shippingFee || 0)
   );
 };
 
-// --- Place Order ---
+// ======================================================
+// PLACE USER ORDER
+// ======================================================
+
 export const placeUserOrder = async ({
   userId,
   addressId,
@@ -134,23 +177,32 @@ export const placeUserOrder = async ({
 
   const [user, address] = await Promise.all([
     User.findById(userId).select('name').lean(),
-    Address.findOne({ _id: addressId, userId, status: 'active' }).lean(),
+    Address.findOne({
+      _id: addressId,
+      userId,
+      status: 'active',
+    }).lean(),
   ]);
 
   if (!address) {
-    throw new ApiError(HTTP_STATUS.NOT_FOUND, ORDER_MESSAGES.ADDRESS_NOT_FOUND);
+    throw new ApiError(
+      HTTP_STATUS.NOT_FOUND,
+      ORDER_MESSAGES.ADDRESS_NOT_FOUND
+    );
   }
 
   const normalizedMethod = String(paymentMethod || 'COD').toUpperCase();
-  if (normalizedMethod !== 'COD') {
-    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.UNSUPPORTED_PAYMENT);
-  }
+
+  if (!['COD', 'RAZORPAY', 'WALLET'].includes(normalizedMethod)) {
+  throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.UNSUPPORTED_PAYMENT);
+}
 
   const verified = await validateCartForCheckout({
     userId,
     couponCode,
     selectedItemIds,
   });
+
   const {
     cart,
     coupon,
@@ -169,13 +221,19 @@ export const placeUserOrder = async ({
     user: userId,
     items: orderItems,
     shippingAddress: buildShippingSnapshot(address, user),
+
     coupon: coupon
       ? {
           code: coupon.code,
           title: coupon.title || '',
           discountAmount: couponDiscount,
         }
-      : { code: '', title: '', discountAmount: 0 },
+      : {
+          code: '',
+          title: '',
+          discountAmount: 0,
+        },
+
     subtotalMrp: cart.subtotalMrp,
     subtotalSale: cart.subtotalSale,
     totalDiscount: cart.totalDiscount,
@@ -183,47 +241,82 @@ export const placeUserOrder = async ({
     taxAmount,
     shippingFee,
     finalTotal,
+
     paymentMethod: normalizedMethod,
+    paymentStatus: normalizedMethod === 'WALLET' ? 'Paid' : 'Pending',
+status: normalizedMethod === 'WALLET' ? 'Placed' : 'Pending',
+walletAmountUsed: normalizedMethod === 'WALLET' ? finalTotal : 0,
     paymentStatus: 'Pending',
     status: 'Pending',
+    razorpayOrderId: '',
   };
 
-  // Order + stock deduction + coupon usage + cart clear commit atomically
-  // where transactions are supported; on standalone Mongo the catch block
-  // below applies the previous manual compensation.
+  // Order + stock deduction + coupon usage + cart clear
+  // commit atomically where MongoDB transactions are supported.
+
   const order = await runInTransaction(async (session) => {
     const options = session ? { session } : undefined;
+
     let createdOrder = null;
     let couponCounted = false;
+
     try {
       [createdOrder] = await Order.create([orderDoc], options);
-
+      if (normalizedMethod === 'WALLET') {
+  await debitWallet({
+    userId,
+    amount: finalTotal,
+    source: 'ORDER_PAYMENT',
+    description: `Payment for order ${orderNumber}`,
+    orderId: createdOrder._id,
+    session,
+  });
+}
       if (coupon?._id) {
         await Coupon.updateOne(
           { _id: coupon._id },
           { $inc: { usageCount: 1 } },
           options
         );
+
         couponCounted = true;
       }
 
       await deductStockForCartItems(cart.items, session);
-      const orderedItemIds = (cart.items || []).map((item) => item._id).filter(Boolean);
+
+      const orderedItemIds = (cart.items || [])
+        .map((item) => item._id)
+        .filter(Boolean);
+
       if (orderedItemIds.length > 0) {
         await Cart.updateOne(
           { userId },
-          { $pull: { items: { _id: { $in: orderedItemIds } } } },
+          {
+            $pull: {
+              items: {
+                _id: { $in: orderedItemIds },
+              },
+            },
+          },
           options
         );
       } else {
-        await Cart.updateOne({ userId }, { $set: { items: [] } }, options);
+        await Cart.updateOne(
+          { userId },
+          { $set: { items: [] } },
+          options
+        );
       }
+
       return createdOrder;
     } catch (err) {
       if (!session) {
         if (createdOrder) {
-          await Order.deleteOne({ _id: createdOrder._id }).catch(() => {});
+          await Order.deleteOne({
+            _id: createdOrder._id,
+          }).catch(() => {});
         }
+
         if (couponCounted && coupon?._id) {
           await Coupon.updateOne(
             { _id: coupon._id },
@@ -231,24 +324,204 @@ export const placeUserOrder = async ({
           ).catch(() => {});
         }
       }
+
       throw err;
     }
   });
 
   invalidateStorefrontCatalogCache({
     scope: 'order',
-    productIds: cart.items.map((item) => String(item.product._id)),
+    productIds: cart.items.map((item) =>
+      String(item.product._id)
+    ),
   });
 
   const emptyCart = await getUserCart(userId);
 
+  let razorpayOrder = null;
+
+  if (normalizedMethod === 'RAZORPAY') {
+    razorpayOrder = await createRazorpayOrder({
+      amountInInr: order.finalTotal,
+      receipt: order.orderNumber,
+    });
+
+    order.razorpayOrderId = razorpayOrder.id;
+    await order.save();
+  }
+
   return {
     order,
     cart: emptyCart,
+    razorpayOrder,
   };
 };
 
-// --- List User Orders ---
+// ======================================================
+// VERIFY RAZORPAY PAYMENT
+// ======================================================
+
+export const verifyRazorpayOrderPayment = async ({
+  userId,
+  orderId,
+  razorpayOrderId,
+  razorpayPaymentId,
+  razorpaySignature,
+}) => {
+  validateObjectId(orderId, 'Order');
+
+  const order = await Order.findOne({
+    _id: orderId,
+    user: userId,
+  });
+
+  if (!order) {
+    throw new ApiError(
+      HTTP_STATUS.NOT_FOUND,
+      ORDER_MESSAGES.NOT_FOUND
+    );
+  }
+
+  // Prevent duplicate payment verification.
+  if (order.paymentStatus === 'Paid') {
+    return order;
+  }
+
+  // Verify Razorpay order ID belongs to this Mobifys order.
+  const expectedRazorpayOrderId = order.razorpayOrderId;
+
+  const receivedRazorpayOrderId =
+    razorpayOrderId || expectedRazorpayOrderId;
+
+  if (
+    !expectedRazorpayOrderId ||
+    receivedRazorpayOrderId !== expectedRazorpayOrderId
+  ) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      'Razorpay order ID does not match this order'
+    );
+  }
+
+  const isValid = verifyRazorpaySignature({
+    razorpayOrderId: receivedRazorpayOrderId,
+    razorpayPaymentId,
+    razorpaySignature,
+  });
+
+  if (!isValid) {
+    order.paymentStatus = 'Failed';
+    await order.save();
+
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      'Payment signature verification failed'
+    );
+  }
+
+  order.paymentStatus = 'Paid';
+  order.status = 'Placed';
+  order.razorpayOrderId = receivedRazorpayOrderId;
+  order.razorpayPaymentId = razorpayPaymentId;
+
+  await order.save();
+
+  return order;
+};
+
+// ======================================================
+// MARK RAZORPAY PAYMENT AS FAILED
+// ======================================================
+
+export const markRazorpayPaymentFailed = async ({
+  userId,
+  orderId,
+}) => {
+  validateObjectId(orderId, 'Order');
+
+  const order = await Order.findOne({
+    _id: orderId,
+    user: userId,
+  });
+
+  if (!order) {
+    throw new ApiError(
+      HTTP_STATUS.NOT_FOUND,
+      ORDER_MESSAGES.NOT_FOUND
+    );
+  }
+
+  if (order.paymentStatus !== 'Paid') {
+    order.paymentStatus = 'Failed';
+    await order.save();
+  }
+
+  return order;
+};
+
+// ======================================================
+// RETRY RAZORPAY PAYMENT
+// ======================================================
+
+export const retryRazorpayOrderPayment = async ({
+  userId,
+  orderId,
+}) => {
+  validateObjectId(orderId, 'Order');
+
+  const order = await Order.findOne({
+    _id: orderId,
+    user: userId,
+  });
+
+  if (!order) {
+    throw new ApiError(
+      HTTP_STATUS.NOT_FOUND,
+      ORDER_MESSAGES.NOT_FOUND
+    );
+  }
+
+  if (order.paymentMethod !== 'RAZORPAY') {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      'This order is not a Razorpay order'
+    );
+  }
+
+  if (order.paymentStatus === 'Paid') {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      'Order is already paid'
+    );
+  }
+
+  if (order.status === 'Cancelled') {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      'Cancelled order cannot be paid'
+    );
+  }
+
+  const razorpayOrder = await createRazorpayOrder({
+    amountInInr: order.finalTotal,
+    receipt: `${order.orderNumber}-R`,
+  });
+
+  order.razorpayOrderId = razorpayOrder.id;
+  order.paymentStatus = 'Pending';
+
+  await order.save();
+
+  return {
+    order,
+    razorpayOrder,
+  };
+};
+
+// ======================================================
+// LIST USER ORDERS
+// ======================================================
+
 export const listUserOrders = async ({
   userId,
   search = '',
@@ -256,8 +529,17 @@ export const listUserOrders = async ({
   page = 1,
   limit = 10,
 }) => {
-  const filter = buildUserOrderFilter({ userId, status, search });
-  const { page: currentPage, limit: perPage, skip } = parsePagination(page, limit, 50);
+  const filter = buildUserOrderFilter({
+    userId,
+    status,
+    search,
+  });
+
+  const {
+    page: currentPage,
+    limit: perPage,
+    skip,
+  } = parsePagination(page, limit, 50);
 
   const [orders, total] = await Promise.all([
     Order.find(filter)
@@ -265,43 +547,90 @@ export const listUserOrders = async ({
       .skip(skip)
       .limit(perPage)
       .lean(),
+
     Order.countDocuments(filter),
   ]);
 
   return {
     orders,
-    pagination: buildPaginationMeta(total, currentPage, perPage),
+    pagination: buildPaginationMeta(
+      total,
+      currentPage,
+      perPage
+    ),
   };
 };
 
-// --- Get Order Detail ---
-export const getUserOrderById = async ({ userId, orderId }) => {
+// ======================================================
+// GET ORDER DETAIL
+// ======================================================
+
+export const getUserOrderById = async ({
+  userId,
+  orderId,
+}) => {
   validateObjectId(orderId, 'Order');
-  const order = await Order.findOne({ _id: orderId, user: userId }).lean();
+
+  const order = await Order.findOne({
+    _id: orderId,
+    user: userId,
+  }).lean();
+
   if (!order) {
-    throw new ApiError(HTTP_STATUS.NOT_FOUND, ORDER_MESSAGES.NOT_FOUND);
+    throw new ApiError(
+      HTTP_STATUS.NOT_FOUND,
+      ORDER_MESSAGES.NOT_FOUND
+    );
   }
+
   return order;
 };
 
-// --- Cancel Entire Order ---
-export const cancelUserOrder = async ({ userId, orderId, reason = '' }) => {
+// ======================================================
+// CANCEL ENTIRE ORDER
+// ======================================================
+
+export const cancelUserOrder = async ({
+  userId,
+  orderId,
+  reason = '',
+}) => {
   validateObjectId(orderId, 'Order');
-  const order = await Order.findOne({ _id: orderId, user: userId });
+
+  const order = await Order.findOne({
+    _id: orderId,
+    user: userId,
+  });
 
   if (!order) {
-    throw new ApiError(HTTP_STATUS.NOT_FOUND, ORDER_MESSAGES.NOT_FOUND);
-  }
-  if (!CANCELLABLE_STATUSES.has(order.status)) {
-    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.CANNOT_CANCEL);
+    throw new ApiError(
+      HTTP_STATUS.NOT_FOUND,
+      ORDER_MESSAGES.NOT_FOUND
+    );
   }
 
-  const activeItems = order.items.filter((item) => item.status !== 'Cancelled');
-  const hasNonCancellableActiveItem = activeItems.some(
-    (item) => item.fulfillmentStatus && !CANCELLABLE_STATUSES.has(item.fulfillmentStatus)
+  if (!CANCELLABLE_STATUSES.has(order.status)) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      ORDER_MESSAGES.CANNOT_CANCEL
+    );
+  }
+
+  const activeItems = order.items.filter(
+    (item) => item.status !== 'Cancelled'
   );
+
+  const hasNonCancellableActiveItem = activeItems.some(
+    (item) =>
+      item.fulfillmentStatus &&
+      !CANCELLABLE_STATUSES.has(item.fulfillmentStatus)
+  );
+
   if (hasNonCancellableActiveItem) {
-    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.CANNOT_CANCEL);
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      ORDER_MESSAGES.CANNOT_CANCEL
+    );
   }
 
   const cleanReason = String(reason || '').trim();
@@ -320,12 +649,36 @@ export const cancelUserOrder = async ({ userId, orderId, reason = '' }) => {
   order.status = 'Cancelled';
   order.cancellationReason = cleanReason;
   order.cancelledAt = now;
+
+    // Direct refund to wallet if the order was already Paid (Razorpay or Wallet)
+  if (order.paymentStatus === 'Paid') {
+    const refundNow = Math.max(
+      0,
+      Number(order.finalTotal || 0) - Number(order.refundAmount || 0)
+    );
+    if (refundNow > 0) {
+      await creditWallet({
+        userId: order.user,
+        amount: refundNow,
+        source: 'ORDER_CANCEL',
+        description: `Refund for cancelled order ${order.orderNumber}`,
+        orderId: order._id,
+      });
+      order.refundAmount = Number(order.refundAmount || 0) + refundNow;
+      order.refundCredited = true;
+      order.paymentStatus = 'Refunded';
+    }
+  }
+
   await order.save();
 
   return order.toObject();
 };
 
-// --- Cancel Single Order Item ---
+// ======================================================
+// CANCEL SINGLE ORDER ITEM
+// ======================================================
+
 export const cancelUserOrderItem = async ({
   userId,
   orderId,
@@ -333,13 +686,24 @@ export const cancelUserOrderItem = async ({
   reason = '',
 }) => {
   validateObjectId(orderId, 'Order');
-  const order = await Order.findOne({ _id: orderId, user: userId });
+
+  const order = await Order.findOne({
+    _id: orderId,
+    user: userId,
+  });
 
   if (!order) {
-    throw new ApiError(HTTP_STATUS.NOT_FOUND, ORDER_MESSAGES.NOT_FOUND);
+    throw new ApiError(
+      HTTP_STATUS.NOT_FOUND,
+      ORDER_MESSAGES.NOT_FOUND
+    );
   }
+
   if (!CANCELLABLE_STATUSES.has(order.status)) {
-    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.CANNOT_CANCEL);
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      ORDER_MESSAGES.CANNOT_CANCEL
+    );
   }
 
   const targetItem = order.items.find(
@@ -347,15 +711,29 @@ export const cancelUserOrderItem = async ({
       String(item._id) === String(itemId) ||
       String(item.product) === String(itemId)
   );
+
   if (!targetItem) {
-    throw new ApiError(HTTP_STATUS.NOT_FOUND, ORDER_MESSAGES.ITEM_NOT_FOUND);
+    throw new ApiError(
+      HTTP_STATUS.NOT_FOUND,
+      ORDER_MESSAGES.ITEM_NOT_FOUND
+    );
   }
+
   if (targetItem.status === 'Cancelled') {
-    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.ITEM_ALREADY_CANCELLED);
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      ORDER_MESSAGES.ITEM_ALREADY_CANCELLED
+    );
   }
-  const effectiveItemStatus = targetItem.fulfillmentStatus || order.status;
+
+  const effectiveItemStatus =
+    targetItem.fulfillmentStatus || order.status;
+
   if (!CANCELLABLE_STATUSES.has(effectiveItemStatus)) {
-    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.CANNOT_CANCEL);
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      ORDER_MESSAGES.CANNOT_CANCEL
+    );
   }
 
   const cleanReason = String(reason || '').trim();
@@ -367,68 +745,168 @@ export const cancelUserOrderItem = async ({
   targetItem.cancellationReason = cleanReason;
   targetItem.cancelledAt = now;
 
-  const remainingActive = order.items.filter((item) => item.status !== 'Cancelled');
+  const remainingActive = order.items.filter(
+    (item) => item.status !== 'Cancelled'
+  );
+    if (order.paymentStatus === 'Paid') {
+    const refundNow =
+      remainingActive.length === 0
+        ? Math.max(0, prevFinalTotal - Number(order.refundAmount || 0))
+        : Math.max(0, prevFinalTotal - Number(order.finalTotal || 0));
+
+    if (refundNow > 0) {
+      await creditWallet({
+        userId: order.user,
+        amount: refundNow,
+        source: 'ORDER_CANCEL',
+        description: `Refund for cancelled item (${targetItem.name}) in ${order.orderNumber}`,
+        orderId: order._id,
+      });
+      order.refundAmount = Number(order.refundAmount || 0) + refundNow;
+      order.refundCredited = true;
+      if (remainingActive.length === 0) {
+        order.paymentStatus = 'Refunded';
+      }
+    }
+  }
   if (remainingActive.length === 0) {
     order.status = 'Cancelled';
     order.cancellationReason = cleanReason;
     order.cancelledAt = now;
   } else {
-    recalculateOrderTotalsAfterItemCancel(order, remainingActive);
+    recalculateOrderTotalsAfterItemCancel(
+      order,
+      remainingActive
+    );
   }
-
+  const prevFinalTotal = Number(order.finalTotal || 0);
   await order.save();
+
   return order.toObject();
 };
 
 const RETURN_WINDOW_DAYS = 7;
 
-const validateReturnSubmission = (order, reason = '', item = null) => {
-  const cleanReason = String(reason || '').trim().replace(/\s+/g, ' ');
+// ======================================================
+// VALIDATE RETURN SUBMISSION
+// ======================================================
+
+const validateReturnSubmission = (
+  order,
+  reason = '',
+  item = null
+) => {
+  const cleanReason = String(reason || '')
+    .trim()
+    .replace(/\s+/g, ' ');
+
   if (!cleanReason) {
-    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.RETURN_REASON_REQUIRED);
-  }
-  if (cleanReason.length < 5) {
-    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.RETURN_REASON_TOO_SHORT);
-  }
-  if (cleanReason.length > 500) {
-    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.RETURN_REASON_TOO_LONG);
-  }
-  const effectiveStatus = item?.fulfillmentStatus || order.status;
-  if (effectiveStatus !== 'Delivered') {
-    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.RETURN_ONLY_DELIVERED);
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      ORDER_MESSAGES.RETURN_REASON_REQUIRED
+    );
   }
 
-  const deliveredAtRef = order.deliveredAt || order.updatedAt || order.createdAt;
+  if (cleanReason.length < 5) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      ORDER_MESSAGES.RETURN_REASON_TOO_SHORT
+    );
+  }
+
+  if (cleanReason.length > 500) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      ORDER_MESSAGES.RETURN_REASON_TOO_LONG
+    );
+  }
+
+  const effectiveStatus =
+    item?.fulfillmentStatus || order.status;
+
+  if (effectiveStatus !== 'Delivered') {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      ORDER_MESSAGES.RETURN_ONLY_DELIVERED
+    );
+  }
+
+  const deliveredAtRef =
+    order.deliveredAt ||
+    order.updatedAt ||
+    order.createdAt;
+
   if (deliveredAtRef) {
-    const windowMs = RETURN_WINDOW_DAYS * 24 * 60 * 60 * 1000;
-    if (Date.now() - new Date(deliveredAtRef).getTime() > windowMs) {
-      throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.RETURN_WINDOW_EXPIRED);
+    const windowMs =
+      RETURN_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+
+    if (
+      Date.now() - new Date(deliveredAtRef).getTime() >
+      windowMs
+    ) {
+      throw new ApiError(
+        HTTP_STATUS.BAD_REQUEST,
+        ORDER_MESSAGES.RETURN_WINDOW_EXPIRED
+      );
     }
   }
 
   return cleanReason;
 };
 
-// --- Return Delivered Order (All Active Items) ---
-export const returnUserOrder = async ({ userId, orderId, reason = '' }) => {
+// ======================================================
+// RETURN DELIVERED ORDER (ALL ACTIVE ITEMS)
+// ======================================================
+
+export const returnUserOrder = async ({
+  userId,
+  orderId,
+  reason = '',
+}) => {
   validateObjectId(orderId, 'Order');
 
-  const order = await Order.findOne({ _id: orderId, user: userId });
+  const order = await Order.findOne({
+    _id: orderId,
+    user: userId,
+  });
+
   if (!order) {
-    throw new ApiError(HTTP_STATUS.NOT_FOUND, ORDER_MESSAGES.NOT_FOUND);
-  }
-  if (order.status === 'Returned' || ['Requested', 'Approved', 'Completed'].includes(order.returnStatus)) {
-    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.RETURN_ALREADY_REQUESTED);
+    throw new ApiError(
+      HTTP_STATUS.NOT_FOUND,
+      ORDER_MESSAGES.NOT_FOUND
+    );
   }
 
-  const cleanReason = validateReturnSubmission(order, reason);
+  if (
+    order.status === 'Returned' ||
+    ['Requested', 'Approved', 'Completed'].includes(
+      order.returnStatus
+    )
+  ) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      ORDER_MESSAGES.RETURN_ALREADY_REQUESTED
+    );
+  }
 
-  const activeItems = order.items.filter((item) => item.status === 'Active');
+  const cleanReason = validateReturnSubmission(
+    order,
+    reason
+  );
+
+  const activeItems = order.items.filter(
+    (item) => item.status === 'Active'
+  );
+
   if (activeItems.length === 0) {
-    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.RETURN_ALREADY_REQUESTED);
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      ORDER_MESSAGES.RETURN_ALREADY_REQUESTED
+    );
   }
 
   const now = new Date();
+
   activeItems.forEach((item) => {
     item.status = 'Return Requested';
     item.returnReason = cleanReason;
@@ -438,12 +916,16 @@ export const returnUserOrder = async ({ userId, orderId, reason = '' }) => {
   order.returnStatus = 'Requested';
   order.returnReason = cleanReason;
   order.returnRequestedAt = now;
+
   await order.save();
 
   return order.toObject();
 };
 
-// --- Return Specific Delivered Order Item ---
+// ======================================================
+// RETURN SPECIFIC DELIVERED ORDER ITEM
+// ======================================================
+
 export const returnUserOrderItem = async ({
   userId,
   orderId,
@@ -452,9 +934,16 @@ export const returnUserOrderItem = async ({
 }) => {
   validateObjectId(orderId, 'Order');
 
-  const order = await Order.findOne({ _id: orderId, user: userId });
+  const order = await Order.findOne({
+    _id: orderId,
+    user: userId,
+  });
+
   if (!order) {
-    throw new ApiError(HTTP_STATUS.NOT_FOUND, ORDER_MESSAGES.NOT_FOUND);
+    throw new ApiError(
+      HTTP_STATUS.NOT_FOUND,
+      ORDER_MESSAGES.NOT_FOUND
+    );
   }
 
   const targetItem = order.items.find(
@@ -462,28 +951,55 @@ export const returnUserOrderItem = async ({
       String(item._id) === String(itemId) ||
       String(item.product) === String(itemId)
   );
+
   if (!targetItem) {
-    throw new ApiError(HTTP_STATUS.NOT_FOUND, ORDER_MESSAGES.ITEM_NOT_FOUND);
-  }
-  if (['Return Requested', 'Return Approved', 'Returned'].includes(targetItem.status)) {
-    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.ITEM_RETURN_ALREADY_REQUESTED);
-  }
-  if (targetItem.status !== 'Active') {
-    throw new ApiError(HTTP_STATUS.BAD_REQUEST, ORDER_MESSAGES.ITEM_NOT_RETURNABLE);
+    throw new ApiError(
+      HTTP_STATUS.NOT_FOUND,
+      ORDER_MESSAGES.ITEM_NOT_FOUND
+    );
   }
 
-  const cleanReason = validateReturnSubmission(order, reason, targetItem);
+  if (
+    [
+      'Return Requested',
+      'Return Approved',
+      'Returned',
+    ].includes(targetItem.status)
+  ) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      ORDER_MESSAGES.ITEM_RETURN_ALREADY_REQUESTED
+    );
+  }
+
+  if (targetItem.status !== 'Active') {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      ORDER_MESSAGES.ITEM_NOT_RETURNABLE
+    );
+  }
+
+  const cleanReason = validateReturnSubmission(
+    order,
+    reason,
+    targetItem
+  );
 
   const now = new Date();
+
   targetItem.status = 'Return Requested';
   targetItem.returnReason = cleanReason;
   targetItem.returnRequestedAt = now;
 
   order.returnStatus = 'Requested';
+
   if (!order.returnReason) {
     order.returnReason = cleanReason;
   }
-  order.returnRequestedAt = order.returnRequestedAt || now;
+
+  order.returnRequestedAt =
+    order.returnRequestedAt || now;
+
   await order.save();
 
   return order.toObject();

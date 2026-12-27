@@ -4,6 +4,7 @@ import express from 'express';
 import authRoutes from './auth/authRoutes.js';
 import profileRoutes from './account/profileRoutes.js';
 import addressRoutes from './account/addressRoutes.js';
+import walletRoutes from './account/walletRoutes.js';
 import categoryRoutes from './catalog/categoryRoutes.js';
 import productRoutes from './catalog/productRoutes.js';
 import cartRoutes from './shopping/cartRoutes.js';
@@ -18,6 +19,7 @@ const router = express.Router();
 router.use('/auth', authRoutes);
 router.use('/profile', profileRoutes);
 router.use('/addresses', addressRoutes);
+router.use('/wallet', walletRoutes);
 
 // --- Catalog ---
 router.use('/categories', categoryRoutes);

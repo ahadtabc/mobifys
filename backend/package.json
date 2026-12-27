@@ -31,7 +31,8 @@
     "nodemailer": "^10.6.1",
     "passport": "^0.7.0",
     "passport-google-oauth20": "^2.0.0",
-    "pdfkit": "^0.21.0"
+    "pdfkit": "^0.21.0",
+    "razorpay": "^2.9.9"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

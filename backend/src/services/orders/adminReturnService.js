@@ -6,6 +6,7 @@ import ApiError from '../../utils/ApiError.js';
 import HTTP_STATUS from '../../constants/httpStatus.js';
 import { ORDER_MESSAGES } from '../../constants/messages.js';
 import { validateObjectId } from '../../validators/authValidator.js';
+import { creditWallet } from '../account/walletService.js';
 import { restoreStockForOrderItems } from '../shopping/orderService.js';
 import { removeUserReviewForProduct } from '../catalog/reviewService.js';
 import {
@@ -271,10 +272,17 @@ export const processAdminReturnAction = async ({
   order.returnReviewedAt = order.returnReviewedAt || now;
 
   if (refundNow > 0) {
-    await User.updateOne(
-      { _id: order.user },
-      { $inc: { walletBalance: refundNow } }
-    );
+  await creditWallet({
+    userId: order.user,
+    amount: refundNow,
+    source: 'ORDER_RETURN',
+    description: `Refund for returned order ${order.orderNumber}`,
+    orderId: order._id,
+  });
+  order.refundAmount = Number(order.refundAmount || 0) + refundNow;
+  order.refundCredited = true;
+  order.paymentStatus = 'Refunded';
+}
     order.refundAmount = Number(order.refundAmount || 0) + refundNow;
     order.refundCredited = true;
   }

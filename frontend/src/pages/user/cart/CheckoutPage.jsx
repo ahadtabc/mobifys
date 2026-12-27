@@ -14,6 +14,8 @@ import {
   Plus,
   ShieldCheck,
   Star,
+  CreditCard,
+  Wallet
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
@@ -41,7 +43,8 @@ export default function CheckoutPage() {
   const [selectedAddressId, setSelectedAddressId] = useState('');
   const [settingDefaultId, setSettingDefaultId] = useState('');
   const [placingOrder, setPlacingOrder] = useState(false);
-
+  const [paymentMethod, setPaymentMethod] = useState('COD');
+  const [walletBalance, setWalletBalance] = useState(0);
   const activeRef = useRef(true);
   const currentCouponCodeRef = useRef(initialCouponCode);
   const selectedItemIdsRef = useRef(initialSelectedItemIds);
@@ -64,12 +67,14 @@ export default function CheckoutPage() {
         }),
         axiosInstance.get('/user/addresses'),
         axiosInstance.get('/user/coupons/available').catch(() => ({ data: { coupons: [] } })),
+        axiosInstance.get('/user/wallet').catch(() => ({ data: { balance: 0 } })),
       ])
-        .then(([checkoutRes, addrRes, couponRes]) => {
+        .then(([checkoutRes, addrRes, couponRes, walletRes]) => {
           if (!activeRef.current) return;
           dispatch(setCartData(checkoutRes.data.fullCart || checkoutRes.data.cart));
           setVerifiedData(checkoutRes.data);
           setAvailableCoupons(couponRes?.data?.coupons || []);
+          setWalletBalance(Number(walletRes?.data?.balance || 0));
           const list = addrRes.data.addresses || [];
           setAddresses(list);
           setSelectedAddressId((prev) => {
@@ -175,6 +180,78 @@ export default function CheckoutPage() {
     }
   };
 
+    const openRazorpayCheckout = (order, razorpayOrder) => {
+    if (!window.Razorpay) {
+      toast.error('Razorpay SDK failed to load. Refresh and try again.');
+      return;
+    }
+
+    let handled = false;
+    const options = {
+      key: import.meta.env.VITE_RAZORPAY_KEY_ID,
+      amount: razorpayOrder.amount,
+      currency: razorpayOrder.currency || 'INR',
+      name: 'Mobifys',
+      description: `Order ${order.orderNumber}`,
+      order_id: razorpayOrder.id,
+      prefill: {
+        name: order.shippingAddress?.recipientName || '',
+        contact: order.shippingAddress?.phone || '',
+      },
+      theme: { color: '#ff5722' },
+      handler: async (response) => {
+        handled = true;
+        try {
+          const { data } = await axiosInstance.post('/user/orders/razorpay/verify', {
+            orderId: order._id,
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_signature: response.razorpay_signature,
+          });
+          toast.success('Payment successful!');
+          navigate(`/order-success/${order._id}`, {
+            replace: true,
+            state: { order: data.order || order },
+          });
+        } catch (err) {
+          toast.error(err.response?.data?.message || 'Payment verification failed');
+          navigate(`/payment-failed/${order._id}`, {
+            replace: true,
+            state: { order, reason: 'Verification failed' },
+          });
+        }
+      },
+      modal: {
+        ondismiss: async () => {
+          if (handled) return;
+          await axiosInstance
+            .post('/user/orders/razorpay/fail', { orderId: order._id })
+            .catch(() => {});
+          navigate(`/payment-failed/${order._id}`, {
+            replace: true,
+            state: { order, reason: 'Payment cancelled by user' },
+          });
+        },
+      },
+    };
+
+    const rzp = new window.Razorpay(options);
+    rzp.on('payment.failed', async (resp) => {
+      handled = true;
+      await axiosInstance
+        .post('/user/orders/razorpay/fail', { orderId: order._id })
+        .catch(() => {});
+      navigate(`/payment-failed/${order._id}`, {
+        replace: true,
+        state: {
+          order,
+          reason: resp?.error?.description || 'Payment failed',
+        },
+      });
+    });
+    rzp.open();
+  };
+
   const handlePlaceOrder = async () => {
     if (!selectedAddressId || placingOrder) return;
     const selectedPayload = Array.isArray(selectedItemIdsRef.current)
@@ -185,12 +262,18 @@ export default function CheckoutPage() {
       const { data } = await axiosInstance.post('/user/orders', {
         addressId: selectedAddressId,
         couponCode: verifiedData?.coupon?.code || '',
-        paymentMethod: 'COD',
+        paymentMethod,
         ...selectedPayload,
       });
       if (data.cart) {
         dispatch(setCartData(data.cart));
       }
+
+      if (paymentMethod === 'RAZORPAY' && data.razorpayOrder) {
+        openRazorpayCheckout(data.order, data.razorpayOrder);
+        return;
+      }
+
       toast.success(data.message || 'Order placed successfully');
       navigate(`/order-success/${data.order._id}`, {
         replace: true,
@@ -420,7 +503,7 @@ export default function CheckoutPage() {
             )}
           </div>
 
-          {/* Payment Method (COD) */}
+                    {/* Payment Method Selection */}
           <div
             className="cart-address-banner"
             style={{ flexDirection: 'column', alignItems: 'stretch', gap: '8px' }}
@@ -429,6 +512,7 @@ export default function CheckoutPage() {
               <Banknote size={16} color="#ff5722" />
               <strong style={{ fontSize: '14px' }}>Payment Method</strong>
             </div>
+
             <label
               style={{
                 display: 'flex',
@@ -436,22 +520,87 @@ export default function CheckoutPage() {
                 gap: '10px',
                 padding: '10px 12px',
                 borderRadius: '10px',
-                border: '1px solid #ff5722',
-                backgroundColor: '#fff7f2',
+                border: paymentMethod === 'COD' ? '1px solid #ff5722' : '1px solid #e5e7eb',
+                backgroundColor: paymentMethod === 'COD' ? '#fff7f2' : '#ffffff',
                 fontSize: '12.5px',
+                cursor: 'pointer',
               }}
             >
               <input
                 type="radio"
                 name="payment-method"
-                checked
-                readOnly
+                checked={paymentMethod === 'COD'}
+                onChange={() => setPaymentMethod('COD')}
                 style={{ accentColor: '#ff5722' }}
               />
               <div>
                 <strong>Cash on Delivery (COD)</strong>
                 <div style={{ color: '#6b7280', fontSize: '11.5px', marginTop: '2px' }}>
                   Pay in cash or UPI upon delivery of your order.
+                </div>
+              </div>
+            </label>
+
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '10px 12px',
+                borderRadius: '10px',
+                border: paymentMethod === 'RAZORPAY' ? '1px solid #ff5722' : '1px solid #e5e7eb',
+                backgroundColor: paymentMethod === 'RAZORPAY' ? '#fff7f2' : '#ffffff',
+                fontSize: '12.5px',
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="radio"
+                name="payment-method"
+                checked={paymentMethod === 'RAZORPAY'}
+                onChange={() => setPaymentMethod('RAZORPAY')}
+                style={{ accentColor: '#ff5722' }}
+              />
+              <CreditCard size={16} color="#ff5722" />
+              <div>
+                <strong>Online Payment (Razorpay)</strong>
+                <div style={{ color: '#6b7280', fontSize: '11.5px', marginTop: '2px' }}>
+                  Pay securely via UPI, Cards, or Netbanking (Test Mode).
+                </div>
+              </div>
+            </label>
+
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '10px 12px',
+                borderRadius: '10px',
+                border: paymentMethod === 'WALLET' ? '1px solid #ff5722' : '1px solid #e5e7eb',
+                backgroundColor: paymentMethod === 'WALLET' ? '#fff7f2' : '#ffffff',
+                fontSize: '12.5px',
+                cursor: walletBalance >= Number(finalTotal || 0) ? 'pointer' : 'not-allowed',
+                opacity: walletBalance >= Number(finalTotal || 0) ? 1 : 0.6,
+              }}
+            >
+              <input
+                type="radio"
+                name="payment-method"
+                checked={paymentMethod === 'WALLET'}
+                disabled={walletBalance < Number(finalTotal || 0)}
+                onChange={() => setPaymentMethod('WALLET')}
+                style={{ accentColor: '#ff5722' }}
+              />
+              <Wallet size={16} color="#ff5722" />
+              <div>
+                <strong>
+                  Mobifys Wallet (Available: ₹{walletBalance.toLocaleString('en-IN')})
+                </strong>
+                <div style={{ color: '#6b7280', fontSize: '11.5px', marginTop: '2px' }}>
+                  {walletBalance >= Number(finalTotal || 0)
+                    ? 'Pay instantly using your wallet balance.'
+                    : 'Insufficient wallet balance for this order.'}
                 </div>
               </div>
             </label>

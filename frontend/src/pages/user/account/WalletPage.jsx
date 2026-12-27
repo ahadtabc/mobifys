@@ -15,6 +15,7 @@ export default function MyWallet() {
   const authUser = useSelector((state) => state.auth.user);
   const [profile, setProfile] = useState(authUser || null);
   const [loading, setLoading] = useState(!authUser);
+  const [transactions, setTransactions] = useState([]);
   const dispatch = useDispatch();
 
   // --- Load Data on Mount (useEffect) ---
@@ -22,20 +23,15 @@ export default function MyWallet() {
     let active = true;
 
     axiosInstance
-      .get('/user/profile')
-      .then(({ data }) => {
-        if (!active || !data?.user) return;
-        setProfile(data.user);
-        dispatch(setUser(data.user));
-      })
-      .catch((err) => {
-        if (active && !err?.isBlockedLogout) {
-          toast.error(err.response?.data?.message || 'Failed to load wallet details');
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+  .get('/user/wallet')
+  .then(({ data }) => {
+    if (!active) return;
+    setTransactions(data.transactions || []);
+    setProfile((prev) => ({ ...(prev || {}), walletBalance: data.balance ?? 0 }));
+    if (authUser) {
+      dispatch(setUser({ ...authUser, walletBalance: data.balance ?? 0 }));
+    }
+  })
 
     return () => {
       active = false;
@@ -124,7 +120,57 @@ export default function MyWallet() {
             </p>
           </div>
         </div>
-
+              {/* Wallet Transaction History */}
+        <div style={{ marginTop: '22px' }}>
+          <h3 style={{ fontSize: '15px', fontWeight: 700, marginBottom: '10px' }}>
+            Transaction History
+          </h3>
+          {transactions.length === 0 ? (
+            <p className="account-summary-note">No wallet transactions yet.</p>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {transactions.map((tx) => {
+                const isCredit = tx.type === 'CREDIT';
+                return (
+                  <div
+                    key={tx._id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '10px 14px',
+                      borderRadius: '10px',
+                      border: '1px solid #e5e7eb',
+                      backgroundColor: '#fafafa',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontSize: '13px', fontWeight: 600, color: '#111827' }}>
+                        {tx.description}
+                      </div>
+                      <div style={{ fontSize: '11.5px', color: '#6b7280', marginTop: '2px' }}>
+                        {tx.source?.replace('_', ' ')} •{' '}
+                        {new Date(tx.createdAt).toLocaleDateString('en-IN', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </div>
+                    </div>
+                    <strong
+                      style={{
+                        fontSize: '14px',
+                        color: isCredit ? '#16a34a' : '#dc2626',
+                      }}
+                    >
+                      {isCredit ? '+' : '−'}₹{Number(tx.amount || 0).toLocaleString('en-IN')}
+                    </strong>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
         
       </div>
     </div>
