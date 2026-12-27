@@ -272,19 +272,16 @@ export const processAdminReturnAction = async ({
   order.returnReviewedAt = order.returnReviewedAt || now;
 
   if (refundNow > 0) {
-  await creditWallet({
-    userId: order.user,
-    amount: refundNow,
-    source: 'ORDER_RETURN',
-    description: `Refund for returned order ${order.orderNumber}`,
-    orderId: order._id,
-  });
-  order.refundAmount = Number(order.refundAmount || 0) + refundNow;
-  order.refundCredited = true;
-  order.paymentStatus = 'Refunded';
-}
+    await creditWallet({
+      userId: order.user,
+      amount: refundNow,
+      source: 'ORDER_RETURN',
+      description: `Refund for returned order ${order.orderNumber}`,
+      orderId: order._id,
+    });
     order.refundAmount = Number(order.refundAmount || 0) + refundNow;
     order.refundCredited = true;
+    order.paymentStatus = 'Refunded';
   }
 
   const hasRemainingActive = order.items.some((item) =>

@@ -244,10 +244,8 @@ export const placeUserOrder = async ({
 
     paymentMethod: normalizedMethod,
     paymentStatus: normalizedMethod === 'WALLET' ? 'Paid' : 'Pending',
-status: normalizedMethod === 'WALLET' ? 'Placed' : 'Pending',
-walletAmountUsed: normalizedMethod === 'WALLET' ? finalTotal : 0,
-    paymentStatus: 'Pending',
-    status: 'Pending',
+    status: normalizedMethod === 'WALLET' ? 'Placed' : 'Pending',
+    walletAmountUsed: normalizedMethod === 'WALLET' ? finalTotal : 0,
     razorpayOrderId: '',
   };
 
@@ -748,7 +746,20 @@ export const cancelUserOrderItem = async ({
   const remainingActive = order.items.filter(
     (item) => item.status !== 'Cancelled'
   );
-    if (order.paymentStatus === 'Paid') {
+  const prevFinalTotal = Number(order.finalTotal || 0);
+
+  if (remainingActive.length === 0) {
+    order.status = 'Cancelled';
+    order.cancellationReason = cleanReason;
+    order.cancelledAt = now;
+  } else {
+    recalculateOrderTotalsAfterItemCancel(
+      order,
+      remainingActive
+    );
+  }
+
+  if (order.paymentStatus === 'Paid') {
     const refundNow =
       remainingActive.length === 0
         ? Math.max(0, prevFinalTotal - Number(order.refundAmount || 0))
@@ -769,17 +780,7 @@ export const cancelUserOrderItem = async ({
       }
     }
   }
-  if (remainingActive.length === 0) {
-    order.status = 'Cancelled';
-    order.cancellationReason = cleanReason;
-    order.cancelledAt = now;
-  } else {
-    recalculateOrderTotalsAfterItemCancel(
-      order,
-      remainingActive
-    );
-  }
-  const prevFinalTotal = Number(order.finalTotal || 0);
+
   await order.save();
 
   return order.toObject();

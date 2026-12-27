@@ -29,8 +29,7 @@ import {
 
 // --- Signup & Verification ---
 export const signupUser = asyncHandler(async (req, res) => {
-  const { name, email, phone, password, confirmPassword } = req.body;
-  signupUserAccount({ ..., referralCode })
+  const { name, email, phone, password, confirmPassword, referralCode } = req.body;
   requireFields([name, email, phone, password, confirmPassword]);
 
   const cleanName = validateFullName(name);
@@ -43,6 +42,7 @@ export const signupUser = asyncHandler(async (req, res) => {
     email: cleanEmail,
     phone: formattedPhone,
     password,
+    referralCode,
   });
 
   res.status(HTTP_STATUS.OK).json({
