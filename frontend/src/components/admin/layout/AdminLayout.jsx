@@ -13,6 +13,7 @@ import {
   RotateCcw,
   Users,
   Ticket,
+  Tag,
   Gift,
   BarChart3,
   Star,
@@ -59,6 +60,7 @@ const navSections = [
     items: [
       { name: 'Users', path: '/admin/users', icon: Users },
       { name: 'Coupons & Deals', path: '/admin/coupons', icon: Ticket },
+      { name: 'Offers', path: '/admin/offers', icon: Tag },
       { name: 'Referrals', path: '/admin/referrals', icon: Gift },
       { name: 'Reports', path: '/admin/reports', icon: BarChart3 },
     ],

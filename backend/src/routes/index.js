@@ -6,6 +6,8 @@ import adminRoutes from './admin/index.js';
 import userRoutes from './user/index.js';
 import userProductRoutes from './user/catalog/productRoutes.js';
 import { SYSTEM_MESSAGES } from '../constants/messages.js';
+import reportRoutes from './orders/reportRoutes.js';
+import dashboardRoutes from './orders/dashboardRoutes.js';
 
 const router = express.Router();
 
@@ -24,5 +26,7 @@ router.get('/health', (req, res) => {
 router.use('/admin', adminRoutes);
 router.use('/user', userRoutes);
 router.use('/products', userProductRoutes);
+router.use('/reports', reportRoutes);
+router.use('/dashboard', dashboardRoutes);
 
 export default router;
