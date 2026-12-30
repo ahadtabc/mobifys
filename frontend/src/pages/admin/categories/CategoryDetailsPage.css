@@ -127,3 +127,29 @@
   font-weight: 700;
   color: var(--text-dark);
 }
+
+
+@media (max-width: 640px) {
+  .cat-details-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cat-details-title-group h1 {
+    font-size: 21px;
+  }
+
+  .cat-details-actions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .cat-details-actions > * {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .cat-meta-card {
+    padding: 18px 16px;
+  }
+}

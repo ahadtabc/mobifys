@@ -2,6 +2,7 @@
 
 import express from 'express';
 import {
+  getMyReferrals,
   getUserProfile,
   updateUserProfile,
   changeUserPassword,
@@ -19,6 +20,7 @@ router.use(protectUser);
 
 // --- Profile ---
 router.get('/', getUserProfile);
+router.get('/referrals', getMyReferrals);
 router.put('/', upload.single('profileImage'), updateUserProfile);
 
 // --- Email OTP ---

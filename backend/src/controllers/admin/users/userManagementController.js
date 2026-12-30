@@ -5,6 +5,7 @@ import HTTP_STATUS from '../../../constants/httpStatus.js';
 import { USER_MESSAGES } from '../../../constants/messages.js';
 import { validateObjectId } from '../../../validators/authValidator.js';
 import {
+  getAdminReferralOverview,
   getUserDetails,
   listUsers,
   toggleUserBlockStatus,
@@ -26,6 +27,14 @@ export const getAllUsers = asyncHandler(async (req, res) => {
     users,
     pagination,
     stats,
+  });
+});
+
+export const getReferralsOverview = asyncHandler(async (req, res) => {
+  const data = await getAdminReferralOverview();
+  res.status(HTTP_STATUS.OK).json({
+    success: true,
+    ...data,
   });
 });
 

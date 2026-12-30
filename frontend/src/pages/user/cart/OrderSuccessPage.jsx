@@ -1,12 +1,10 @@
-// OrderSuccessPage: full-width Floating Ribbon Banner confirmation screen with 3D ribbon seal and 2-column manifest
+// OrderSuccessPage: inverse PaymentFailedPage ribbon layout — simple, clean Mobifys confirmation
 
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   ArrowRight,
-  ChevronRight,
   FileText,
-  MapPin,
   Package,
   Receipt,
   ShoppingBag,
@@ -15,8 +13,7 @@ import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import TimelessLoader from '@/components/common/TimelessLoader';
 import './cartShared.css';
-
-const formatINR = (val) => `₹${Number(val || 0).toLocaleString('en-IN')}`;
+import './OrderSuccessPage.css';
 
 export default function OrderSuccessPage() {
   const { id } = useParams();
@@ -85,71 +82,39 @@ export default function OrderSuccessPage() {
     );
   }
 
-  const addr = order.shippingAddress || {};
-  const shippingLine = [
-    addr.address,
-    addr.street,
-    addr.city,
-    addr.state,
-    addr.pin,
-  ]
-    .filter(Boolean)
-    .join(', ');
-
   const items = order.items || [];
-  const subtotalSale = Number(order.subtotalSale || 0);
-  const couponDiscount = Number(order.couponDiscount || order.coupon?.discountAmount || 0);
-  const taxAmount = Number(order.taxAmount || 0);
-  const shippingFee = Number(order.shippingFee || 0);
-  const finalTotal = Number(order.finalTotal || 0);
+  const orderTotal = Number(order.finalTotal || 0);
+  const paymentLabel = order.paymentStatus === 'Paid' ? 'Paid' : 'Confirmed';
 
   return (
-    <div className="cart-page">
-      <nav className="cart-breadcrumb" aria-label="Breadcrumb">
-        <Link to="/">Home</Link>
-        <ChevronRight size={13} />
-        <strong>Order Confirmed</strong>
-      </nav>
-
-      <div className="cart-header-row">
-        <h1>Order Confirmed</h1>
-        <div className="cart-stepper">
-          <span>1 Cart</span>
-          <span>—</span>
-          <span>2 Delivery &amp; Payment</span>
-          <span>—</span>
-          <span className="cart-step-active">
-            <span className="cart-step-num">3</span> Confirmation
-          </span>
-        </div>
-      </div>
-
-      <section className="order-ribbon-shell">
-        <div className="order-ribbon-banner">
-          <div className="order-ribbon-banner-left">
-            {/* 3D Folded Ribbon Seal Logo */}
-            <svg
-              width="74"
-              height="74"
-              viewBox="0 0 88 88"
-              style={{ display: 'block', flexShrink: 0 }}
-              aria-hidden="true"
-            >
-              <path d="M26 52L18 76L34 68L44 76L54 68L70 76L62 52" fill="#047857" />
-              <circle cx="44" cy="38" r="26" fill="#10B981" stroke="#FFFFFF" strokeWidth="3" />
-              <circle cx="44" cy="38" r="19" fill="#059669" />
-              <path
-                d="M35 38.5L41.5 45L54 32"
-                fill="none"
-                stroke="#FFFFFF"
-                strokeWidth="3.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+    <div className="cart-page os-page">
+      <section className="os-ribbon-shell">
+        <div className="os-ribbon-banner">
+          <div className="os-ribbon-banner-left">
+            <div className="cs-logo" aria-hidden="true">
+              <svg viewBox="0 0 64 64" className="cs-svg">
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="24"
+                  fill="rgba(255,255,255,0.2)"
+                  stroke="#ffffff"
+                  strokeWidth="2.5"
+                />
+                <circle cx="32" cy="32" r="17" fill="rgba(255,255,255,0.25)" />
+                <path
+                  d="M23.5 32.5 L29.5 38.5 L41.5 26"
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
 
             <div>
-              <span className="order-ribbon-eyebrow">ORDER CONFIRMED</span>
+              <span className="os-ribbon-eyebrow">ORDER CONFIRMED</span>
               <h2>Thank you! Your order has been placed.</h2>
               <p>
                 Order ID: <strong>{order.orderNumber}</strong> • We have begun preparing
@@ -159,142 +124,148 @@ export default function OrderSuccessPage() {
           </div>
         </div>
 
-        <div className="order-ribbon-card">
-          <div className="order-ribbon-main-col">
-            <div className="order-success-section-head">
-              <span className="order-ribbon-label">
-                <Package size={13} /> Ordered Items ({items.length})
-              </span>
+        <div className="os-ribbon-card">
+          <div className="os-ribbon-main-col">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div className="os-section-header">
+                <Package size={16} color="#059669" />
+                <strong style={{ fontSize: '14px' }}>
+                  Ordered {items.length === 1 ? 'Product' : `Products (${items.length})`}
+                </strong>
+              </div>
+
+              <div className="os-items-list">
+                {items.map((item, idx) => {
+                  const qty = Number(item.quantity || 1);
+                  const unitPrice = Number(item.salePrice || 0);
+                  const lineTotal =
+                    item.lineTotal != null ? Number(item.lineTotal) : unitPrice * qty;
+                  const variantLabel = [
+                    `Qty ${qty}`,
+                    item.selectedColor,
+                    item.selectedTier,
+                  ]
+                    .filter(Boolean)
+                    .join(' • ');
+
+                  return (
+                    <div
+                      key={item._id || `${item.product || item.name}-${idx}`}
+                      className="os-item-card"
+                    >
+                      <div className="os-item-left">
+                        {item.image ? (
+                          <img
+                            src={item.image}
+                            alt={item.name}
+                            className="os-item-thumb"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <span className="os-item-thumb" aria-hidden="true">
+                            <Package size={18} />
+                          </span>
+                        )}
+                        <div style={{ minWidth: 0 }}>
+                          <div className="os-item-name">{item.name}</div>
+                          <div className="os-item-meta">{variantLabel}</div>
+                        </div>
+                      </div>
+                      <div className="os-item-price">
+                        {lineTotal > 0 ? `₹${lineTotal.toLocaleString('en-IN')}` : '—'}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="order-success-items-list">
-              {items.map((item, idx) => {
-                const qty = Number(item.quantity || 1);
-                const unitPrice = Number(item.salePrice || 0);
-                const lineTotal =
-                  item.lineTotal != null ? Number(item.lineTotal) : unitPrice * qty;
-                const variantLabel = [item.selectedColor, item.selectedTier]
-                  .filter(Boolean)
-                  .join(' • ');
-
-                return (
-                  <div
-                    key={item._id || `${item.product || item.name}-${idx}`}
-                    className="order-success-item-row"
-                  >
-                    <span className="order-success-item-index">
-                      {String(idx + 1).padStart(2, '0')}
-                    </span>
-                    {item.image ? (
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        className="order-success-item-thumb"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="order-success-item-thumb" aria-hidden="true">
-                        <Package size={18} />
-                      </div>
-                    )}
-                    <div className="order-success-item-info">
-                      <div className="order-success-item-name">{item.name}</div>
-                      {(variantLabel || unitPrice > 0) && (
-                        <div className="order-success-item-meta">
-                          {variantLabel && <span>{variantLabel}</span>}
-                          {variantLabel && unitPrice > 0 && <span>•</span>}
-                          {unitPrice > 0 && <span>{formatINR(unitPrice)} each</span>}
-                        </div>
-                      )}
-                    </div>
-                    <div className="order-success-item-qty" aria-label={`Quantity ${qty}`}>
-                      <span className="order-success-qty-label">QTY</span>
-                      <strong className="order-success-qty-val">{qty}</strong>
-                    </div>
-                    <span className="order-success-item-price">
-                      {lineTotal > 0 ? formatINR(lineTotal) : '—'}
-                    </span>
-                  </div>
-                );
-              })}
+            <div className="os-tracker-box">
+              <div className="os-tracker-head">
+                
+              </div>
+              <div className="os-tracker-steps">
+                <div className="os-tracker-step">
+                  <div className="os-tracker-bar is-active" />
+                  <span className="os-tracker-label is-active">Confirmed</span>
+                </div>
+                <div className="os-tracker-step">
+                  <div className="os-tracker-bar" />
+                  <span className="os-tracker-label">Packed</span>
+                </div>
+                <div className="os-tracker-step">
+                  <div className="os-tracker-bar" />
+                  <span className="os-tracker-label">Shipped</span>
+                </div>
+                <div className="os-tracker-step">
+                  <div className="os-tracker-bar" />
+                  <span className="os-tracker-label">Delivered</span>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="order-ribbon-side-col">
-            <div className="order-ribbon-panel">
-              <div className="order-ribbon-label-row">
-                <span className="order-ribbon-label">
-                  <MapPin size={13} /> Delivering To
-                </span>
-                {addr.label && <span className="order-success-pill">{addr.label}</span>}
+          <div className="os-ribbon-side-col">
+            <div className="os-summary-panel">
+              <div className="os-section-header" style={{ marginBottom: 0 }}>
+                <Receipt size={14} color="#059669" />
+                <strong
+                  style={{
+                    fontSize: '12px',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.06em',
+                    color: '#6b7280',
+                  }}
+                >
+                  Order Summary
+                </strong>
               </div>
-              {(addr.recipientName || addr.phone) && (
-                <div className="order-success-recipient">
-                  {addr.recipientName}
-                  {addr.recipientName && addr.phone ? ' ' : ''}
-                  {addr.phone && <span>• {addr.phone}</span>}
-                </div>
-              )}
-              <div className="order-success-address-line">
-                {shippingLine || 'Saved delivery address'}
+              <div className="os-summary-row">
+                <span>Order Reference</span>
+                <strong>{order.orderNumber}</strong>
               </div>
-            </div>
-
-            <div className="order-ribbon-panel">
-              <span className="order-ribbon-label">
-                <Receipt size={13} /> Payment Summary
-              </span>
-              <div className="order-ribbon-breakdown">
-                <div className="order-ribbon-breakdown-row">
-                  <span>Order ID</span>
-                  <strong>{order.orderNumber}</strong>
-                </div>
-                {subtotalSale > 0 && (
-                  <div className="order-ribbon-breakdown-row">
-                    <span>Items Subtotal</span>
-                    <span>{formatINR(subtotalSale)}</span>
-                  </div>
-                )}
-                {couponDiscount > 0 && (
-                  <div className="order-ribbon-breakdown-row is-discount">
-                    <span>Coupon Discount</span>
-                    <span>−{formatINR(couponDiscount)}</span>
-                  </div>
-                )}
-                <div className="order-ribbon-breakdown-row">
-                  <span>Taxes (18% GST)</span>
-                  <span style={{ color: taxAmount > 0 ? undefined : '#059669', fontWeight: 600 }}>
-                    {taxAmount > 0 ? formatINR(taxAmount) : 'Included'}
-                  </span>
-                </div>
-                <div className="order-ribbon-breakdown-row">
-                  <span>Shipping</span>
-                  <span style={{ color: shippingFee > 0 ? undefined : '#059669', fontWeight: 600 }}>
-                    {shippingFee > 0 ? formatINR(shippingFee) : 'FREE'}
-                  </span>
-                </div>
-                <div className="order-ribbon-breakdown-row is-total">
-                  <span>Total ({order.paymentMethod || 'COD'})</span>
-                  <span>{formatINR(finalTotal)}</span>
-                </div>
+              <div className="os-summary-row">
+                <span>Order Total</span>
+                <strong>
+                  {orderTotal > 0 ? `₹${orderTotal.toLocaleString('en-IN')}` : '—'}
+                </strong>
+              </div>
+              <div className="os-summary-row">
+                <span>Payment Method</span>
+                <strong>{order.paymentMethod || 'COD'}</strong>
+              </div>
+              <div className="os-summary-row">
+                <span>Status</span>
+                <span className="os-status-pill">{paymentLabel}</span>
               </div>
             </div>
 
-            <div className="order-ribbon-actions">
-              <Link to={`/profile/orders/${order._id}`} className="btn-cart-browse">
-                <FileText size={15} /> View Order Details <ArrowRight size={14} />
-              </Link>
+            <div className="os-actions-stack">
               <Link
-                to="/products"
+                to={`/profile/orders/${order._id}`}
                 className="btn-cart-browse"
-                style={{
-                  backgroundColor: '#ffffff',
-                  color: '#111827',
-                  border: '1px solid #e5e7eb',
-                }}
+                style={{ width: '100%' }}
               >
-                <ShoppingBag size={15} /> Continue Shopping
+                <FileText size={15} />
+                View Order Details <ArrowRight size={14} />
               </Link>
+
+              <div className="os-actions-secondary-row">
+                <Link
+                  to="/profile/orders"
+                  className="btn-cart-secondary"
+                  style={{ width: '100%' }}
+                >
+                  <Package size={14} /> My Orders
+                </Link>
+                <Link
+                  to="/products"
+                  className="btn-cart-secondary"
+                  style={{ width: '100%' }}
+                >
+                  <ShoppingBag size={14} /> Shop More
+                </Link>
+              </div>
             </div>
           </div>
         </div>

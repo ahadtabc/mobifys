@@ -1,7 +1,7 @@
 // Admin ReportsPage: filter sales by Daily/Weekly/Monthly/Yearly/Custom and download PDF/Excel
 
 import { useCallback, useEffect, useState } from 'react';
-import { BarChart3, Download, FileSpreadsheet, FileText } from 'lucide-react';
+import { BarChart3, Download, FileSpreadsheet, FileText, ShoppingBag, Tag, Ticket } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import TimelessLoader from '@/components/common/TimelessLoader';
@@ -40,9 +40,11 @@ export default function ReportsPage() {
   );
 
   useEffect(() => {
-    if (range !== 'custom') {
+    if (range === 'custom') return undefined;
+    const timer = setTimeout(() => {
       fetchReport(range);
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [range, fetchReport]);
 
   const handleDownload = async (format) => {
@@ -81,7 +83,7 @@ export default function ReportsPage() {
   const orders = report?.orders || [];
 
   return (
-    <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+    <div style={{ padding: '0 0 20px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
       {/* Header & Download Buttons */}
       <div
         style={{
@@ -223,34 +225,85 @@ export default function ReportsPage() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-              gap: '12px',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+              gap: '16px',
             }}
           >
-            <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '14px' }}>
-              <div style={{ fontSize: '12px', color: '#6b7280' }}>Overall Sales Count</div>
-              <div style={{ fontSize: '22px', fontWeight: 800, marginTop: '4px' }}>
-                {summary.overallSalesCount || 0}
-              </div>
-            </div>
-            <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '14px' }}>
-              <div style={{ fontSize: '12px', color: '#6b7280' }}>Total Order Amount</div>
-              <div style={{ fontSize: '22px', fontWeight: 800, marginTop: '4px', color: '#111827' }}>
-                {formatINR(summary.totalOrderAmount)}
-              </div>
-            </div>
-            <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '14px' }}>
-              <div style={{ fontSize: '12px', color: '#6b7280' }}>Overall Discount</div>
-              <div style={{ fontSize: '22px', fontWeight: 800, marginTop: '4px', color: '#16a34a' }}>
-                {formatINR(summary.totalDiscount)}
-              </div>
-            </div>
-            <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '14px' }}>
-              <div style={{ fontSize: '12px', color: '#6b7280' }}>Coupon Deductions</div>
-              <div style={{ fontSize: '22px', fontWeight: 800, marginTop: '4px', color: '#ff5722' }}>
-                {formatINR(summary.totalCouponDeduction)}
-              </div>
-            </div>
+            {[
+              {
+                label: 'Overall Sales Count',
+                value: summary.overallSalesCount || 0,
+                icon: ShoppingBag,
+                bg: '#fff7ed',
+                border: '#fed7aa',
+                color: '#ff5722',
+              },
+              {
+                label: 'Total Order Amount',
+                value: formatINR(summary.totalOrderAmount),
+                icon: BarChart3,
+                bg: '#ecfdf5',
+                border: '#a7f3d0',
+                color: '#059669',
+              },
+              {
+                label: 'Overall Discount',
+                value: formatINR(summary.totalDiscount),
+                icon: Tag,
+                bg: '#eff6ff',
+                border: '#bfdbfe',
+                color: '#2563eb',
+              },
+              {
+                label: 'Coupon Deductions',
+                value: formatINR(summary.totalCouponDeduction),
+                icon: Ticket,
+                bg: '#f5f3ff',
+                border: '#ddd6fe',
+                color: '#7c3aed',
+              },
+            ].map((card) => {
+              const Icon = card.icon;
+              return (
+                <div
+                  key={card.label}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '14px',
+                    padding: '16px 18px',
+                    background: '#fff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '16px',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: '42px',
+                      height: '42px',
+                      borderRadius: '12px',
+                      background: card.bg,
+                      border: `1px solid ${card.border}`,
+                      color: card.color,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Icon size={20} />
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 600, color: '#64748b' }}>
+                      {card.label}
+                    </span>
+                    <span style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', lineHeight: 1.2 }}>
+                      {card.value}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           {/* Orders Table */}

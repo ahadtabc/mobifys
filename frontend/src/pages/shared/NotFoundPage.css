@@ -1,4 +1,4 @@
-/* 404 Not Found Page: Mobifys Empty Parcel theme */
+/* 404 Not Found Page: Mobifys Sleeping + Droopy Ears Pod */
 
 .not-found-page {
   position: relative;
@@ -24,21 +24,86 @@
   gap: 12px;
 }
 
-.not-found-parcel-svg {
-  width: 220px;
-  max-width: 100%;
-  height: auto;
-  display: block;
-  animation: not-found-parcel-bob 2.8s ease-in-out infinite;
+.mf-art {
+  position: relative;
+  width: 170px;
+  height: 145px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-@keyframes not-found-parcel-bob {
+.mf-svg {
+  width: 170px;
+  height: 145px;
+  overflow: visible;
+}
+
+.mf-breathe {
+  transform-origin: 24px 27px;
+  animation: mfBreathe 3s ease-in-out infinite;
+}
+
+@keyframes mfBreathe {
   0%,
   100% {
-    transform: translateY(0px) rotate(0deg);
+    transform: scale(1);
   }
   50% {
-    transform: translateY(-6px) rotate(-1.2deg);
+    transform: scale(1.04);
+  }
+}
+
+.mf-v5-sleep .mf-ear-l {
+  transform-origin: 9px 24px;
+  animation: mfDroopL 2.6s ease-in-out infinite;
+}
+
+.mf-v5-sleep .mf-ear-r {
+  transform-origin: 39px 24px;
+  animation: mfDroopR 2.6s ease-in-out infinite;
+}
+
+@keyframes mfDroopL {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-14deg) translateY(2px);
+  }
+}
+
+@keyframes mfDroopR {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(14deg) translateY(2px);
+  }
+}
+
+.mf-z1 {
+  animation: mfZzz 2.4s ease-in-out infinite;
+}
+.mf-z2 {
+  animation: mfZzz 2.4s ease-in-out 0.4s infinite;
+}
+.mf-z3 {
+  animation: mfZzz 2.4s ease-in-out 0.8s infinite;
+}
+
+@keyframes mfZzz {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(-7px);
+    opacity: 1;
   }
 }
 
@@ -93,6 +158,7 @@
   justify-content: center;
   gap: 7px;
   text-decoration: none;
+  cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 
@@ -104,8 +170,8 @@
 }
 
 .not-found-btn-primary:hover {
-  background-color: var(--primary-dark);
-  border-color: var(--primary-dark);
+  background-color: var(--primary-hover);
+  border-color: var(--primary-hover);
   transform: translateY(-1px);
 }
 
@@ -119,4 +185,22 @@
   background-color: #f3f4f6;
   border-color: #cbd5e1;
   transform: translateY(-1px);
+}
+
+
+@media (max-width: 480px) {
+  .not-found-page {
+    padding: 36px 16px 48px;
+    min-height: calc(100vh - 96px);
+  }
+
+  .not-found-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .not-found-btn-primary,
+  .not-found-btn-secondary {
+    width: 100%;
+  }
 }

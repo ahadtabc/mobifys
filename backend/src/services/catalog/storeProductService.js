@@ -630,6 +630,17 @@ export const addStorefrontProductReview = async ({
     (r) => r.userId.toString() === user._id.toString()
   );
 
+  const totalImagesCount =
+    (Array.isArray(keepImages) ? keepImages.length : 0) +
+    (Array.isArray(files) ? files.length : 0);
+
+  if (totalImagesCount > 4) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      'You can upload up to 4 review images'
+    );
+  }
+
   // Upload review photos only after eligibility passes
   // (magic-byte verified inside uploadToR2).
   const uploadedImages = [];

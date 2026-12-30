@@ -7,6 +7,7 @@ import { Toaster } from 'react-hot-toast';
 import { store } from './redux/store';
 import App from './App.jsx';
 import './index.css';
+import './styles/bgParticles.css';
 
 // --- Mount React App to the DOM ---
 ReactDOM.createRoot(document.getElementById('root')).render(

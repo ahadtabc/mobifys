@@ -2,6 +2,7 @@
 // Cart Service: manage user cart items and checkout validation
 
 import Cart from '../../models/Cart.js';
+import Order from '../../models/Order.js';
 import Product from '../../models/Product.js';
 import User from '../../models/User.js';
 import ApiError from '../../utils/ApiError.js';
@@ -553,7 +554,7 @@ export const addItemToCart = async ({
   const updatedUser = await User.findByIdAndUpdate(
     userId,
     { $pull: { wishlist: product._id } },
-    { new: true }
+    { returnDocument: 'after' }
   )
     .select('wishlist')
     .lean();
@@ -923,6 +924,24 @@ export const validateCartForCheckout = async ({
     discountedSubtotal = couponResult.finalTotal;
   }
 
+  // --- Referral Welcome Gift (₹100 on First Order Only) ---
+  let referralDiscount = 0;
+  const userDoc = await User.findById(userId)
+    .select('referredBy referralWelcomeGiftUsed')
+    .lean();
+
+  if (userDoc?.referredBy && !userDoc.referralWelcomeGiftUsed && discountedSubtotal > 0) {
+    const existingValidOrders = await Order.countDocuments({
+      user: userId,
+      status: { $ne: 'Cancelled' },
+      paymentStatus: { $ne: 'Failed' },
+    });
+    if (existingValidOrders === 0) {
+      referralDiscount = Math.min(100, discountedSubtotal);
+      discountedSubtotal = Math.max(0, discountedSubtotal - referralDiscount);
+    }
+  }
+
   // --- Final Checkout Amount ---
 
   const taxAmount = 0;
@@ -940,6 +959,7 @@ export const validateCartForCheckout = async ({
     fullCart,
     coupon: appliedCoupon,
     couponDiscount,
+    referralDiscount,
     taxAmount,
     shippingFee,
     finalTotal,

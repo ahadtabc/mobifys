@@ -25,12 +25,17 @@ const walletTransactionSchema = new mongoose.Schema(
         'ORDER_PAYMENT',
         'REFERRAL_BONUS',
         'ADMIN_ADJUSTMENT',
+        'WALLET_RECHARGE',
       ],
       required: true,
     },
     orderId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Order',
+      default: null,
+    },
+    razorpayPaymentId: {
+      type: String,
       default: null,
     },
   },

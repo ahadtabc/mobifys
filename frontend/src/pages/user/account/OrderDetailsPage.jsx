@@ -1,13 +1,15 @@
 // OrderDetailsPage: inspect order details, cancel order/items, return delivered order, download PDF invoice
 
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Download } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { ArrowLeft, Download, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import TimelessLoader from '@/components/common/TimelessLoader';
 import { formatDateTime } from '@/utils/formatters';
 import { downloadOrderInvoice } from '@/utils/invoiceDownload';
+import { canUserRetryPayment, openRazorpayPayment } from '@/utils/razorpayCheckout';
 import {
   OrderActionModal,
   OrderAddressAndSummary,
@@ -22,9 +24,12 @@ import './accountShared.css';
 
 export default function OrderDetailsPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { user } = useSelector((state) => state.auth);
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [downloadingItemId, setDownloadingItemId] = useState('');
 
   const [actionModal, setActionModal] = useState(null);
@@ -60,6 +65,45 @@ export default function OrderDetailsPage() {
       toast.error('Failed to download PDF invoice');
     } finally {
       setDownloading(false);
+    }
+  };
+
+  const handleRetryPayment = async () => {
+    if (!order?._id || retrying) return;
+    try {
+      setRetrying(true);
+      const { data } = await axiosInstance.post(`/user/orders/${order._id}/razorpay/retry`);
+      const { order: refreshedOrder, razorpayOrder } = data;
+
+      openRazorpayPayment({
+        order: refreshedOrder,
+        razorpayOrder,
+        userEmail: user?.email || '',
+        description: `Retry Order ${refreshedOrder.orderNumber}`,
+        onSdkMissing: (msg) => toast.error(msg),
+        onVerified: (verifiedOrder) => {
+          toast.success('Payment successful!');
+          setOrder(verifiedOrder);
+          navigate(`/order-success/${refreshedOrder._id}`, {
+            state: { order: verifiedOrder },
+          });
+        },
+        onFailed: (reason) => {
+          toast.error(reason);
+          navigate(`/payment-failed/${refreshedOrder._id}`, {
+            state: { order: refreshedOrder, reason },
+          });
+        },
+        onDismiss: (reason) => {
+          navigate(`/payment-failed/${refreshedOrder._id}`, {
+            state: { order: refreshedOrder, reason },
+          });
+        },
+      });
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Unable to retry payment');
+    } finally {
+      setRetrying(false);
     }
   };
 
@@ -161,6 +205,7 @@ export default function OrderDetailsPage() {
     (item) => String(item?.status || 'Active').trim().toLowerCase() === 'active'
   );
   const canCancel = canUserCancelOrder(order);
+  const canRetry = canUserRetryPayment(order);
   const isOutForDelivery = normalizedOrderStatus === 'Out for Delivery' && hasActiveItems;
   const canReturn =
     normalizedOrderStatus === 'Delivered' &&
@@ -185,6 +230,17 @@ export default function OrderDetailsPage() {
           <Link to="/profile/orders" className="btn-account-outline">
             <ArrowLeft size={14} /> My Orders
           </Link>
+          {canRetry && (
+            <button
+              type="button"
+              disabled={retrying}
+              onClick={handleRetryPayment}
+              className="btn-account-primary"
+            >
+              <RefreshCw size={14} />
+              {retrying ? 'Opening Razorpay...' : 'Retry Payment'}
+            </button>
+          )}
           <button
             type="button"
             disabled={downloading}

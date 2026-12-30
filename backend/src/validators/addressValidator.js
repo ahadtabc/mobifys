@@ -55,6 +55,7 @@ export const CITY_MAX_LENGTH = 50;
 const ADDRESS_LINE_REGEX = /^[A-Za-z0-9\s,./#&()-]+$/;
 const CITY_REGEX = /^[A-Za-z]+(?:[ .'-][A-Za-z]+)*$/;
 const INDIAN_PIN_REGEX = /^[1-9]\d{5}$/;
+const REPEATED_CHAR_REGEX = /(.)\1{4,}/;
 
 // --- Field Validators ---
 export const validateAddressLine = (value, label = 'Address', min = ADDRESS_MIN_LENGTH, max = ADDRESS_MAX_LENGTH) => {
@@ -68,7 +69,7 @@ export const validateAddressLine = (value, label = 'Address', min = ADDRESS_MIN_
   if (clean.length > max) {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.fieldMax(label, max));
   }
-  if (!/[A-Za-z0-9]/.test(clean) || !ADDRESS_LINE_REGEX.test(clean)) {
+  if (!/[A-Za-z]/.test(clean) || !ADDRESS_LINE_REGEX.test(clean) || REPEATED_CHAR_REGEX.test(clean)) {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.fieldInvalidChars(label));
   }
   return clean;
@@ -85,7 +86,7 @@ export const validateCityName = (city) => {
   if (clean.length > CITY_MAX_LENGTH) {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.cityMax(CITY_MAX_LENGTH));
   }
-  if (!CITY_REGEX.test(clean)) {
+  if (!CITY_REGEX.test(clean) || REPEATED_CHAR_REGEX.test(clean)) {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.CITY_INVALID);
   }
   return clean;
@@ -108,7 +109,7 @@ export const validateIndianPin = (pin) => {
   if (!clean) {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.PIN_REQUIRED);
   }
-  if (!INDIAN_PIN_REGEX.test(clean)) {
+  if (!INDIAN_PIN_REGEX.test(clean) || /^(\d)\1{5}$/.test(clean)) {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.PIN_INVALID);
   }
   return clean;

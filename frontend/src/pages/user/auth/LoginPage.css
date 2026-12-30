@@ -11,10 +11,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background:
-    radial-gradient(circle at 18% 20%, rgba(255, 237, 224, 0.55) 0%, transparent 45%),
-    radial-gradient(circle at 84% 82%, rgba(226, 232, 240, 0.45) 0%, transparent 48%),
-    #f8fafc;
+  background-color: var(--bg-page);
 }
 
 .auth-split-card {

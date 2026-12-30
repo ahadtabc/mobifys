@@ -1,6 +1,6 @@
-// Admin Coupons Management Page: orchestrates coupon CRUD, filters, and modal workflows
+// Admin Coupons & Deals Page: modal-based coupon creation/editing + table management
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Plus, Search, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
@@ -13,26 +13,15 @@ import '@/styles/adminForm.css';
 import './CouponsPage.css';
 
 const EMPTY_FORM = {
-  code: '',
   title: '',
-  description: '',
-  discountType: 'percentage',
-  discountValue: '10',
-  minOrderAmount: '0',
-  maxDiscountAmount: '0',
-  applicableCategories: [],
-  applicableProducts: [],
+  code: '',
   expiresAt: '',
-  isActive: true,
+  usageLimit: '',
+  minOrderAmount: '',
+  discountType: 'percentage',
+  discountValue: '',
+  maxDiscountAmount: '',
 };
-
-const extractScopeIds = (list = []) =>
-  Array.isArray(list)
-    ? list
-        .map((item) => (typeof item === 'object' && item !== null ? item._id : item))
-        .filter(Boolean)
-        .map(String)
-    : [];
 
 export default function AdminCoupons() {
   const [coupons, setCoupons] = useState([]);
@@ -56,14 +45,6 @@ export default function AdminCoupons() {
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
-
-  const [categories, setCategories] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [extraProductMap, setExtraProductMap] = useState({});
-  const [totalCatalogProducts, setTotalCatalogProducts] = useState(0);
-  const [scopeTab, setScopeTab] = useState('all');
-  const [categorySearch, setCategorySearch] = useState('');
-  const [productSearch, setProductSearch] = useState('');
 
   const fetchCoupons = useCallback(async () => {
     const { data } = await axiosInstance.get('/admin/coupons', {
@@ -92,95 +73,6 @@ export default function AdminCoupons() {
     };
   }, [fetchCoupons]);
 
-  useEffect(() => {
-    let active = true;
-    Promise.all([
-      axiosInstance.get('/admin/categories', { params: { page: 1, limit: 100 } }),
-      axiosInstance.get('/admin/products', { params: { page: 1, limit: 100 } }),
-    ])
-      .then(([catRes, prodRes]) => {
-        if (!active) return;
-        setCategories(catRes.data?.categories || []);
-        const loadedProducts = prodRes.data?.products || [];
-        setProducts(loadedProducts);
-        setTotalCatalogProducts(
-          prodRes.data?.pagination?.totalProducts ?? loadedProducts.length
-        );
-      })
-      .catch(() => {
-        if (active) toast.error('Failed to load catalog data');
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    const cleanQuery = productSearch.trim();
-    if (!showModal || !cleanQuery || totalCatalogProducts <= products.length) {
-      return undefined;
-    }
-
-    let active = true;
-    const timer = setTimeout(() => {
-      axiosInstance
-        .get('/admin/products', { params: { search: cleanQuery, page: 1, limit: 50 } })
-        .then(({ data }) => {
-          if (!active) return;
-          const fetched = data?.products || [];
-          if (fetched.length > 0) {
-            setExtraProductMap((prev) => {
-              const next = { ...prev };
-              fetched.forEach((p) => {
-                next[String(p._id)] = p;
-              });
-              return next;
-            });
-          }
-        })
-        .catch(() => {});
-    }, 250);
-
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [showModal, productSearch, totalCatalogProducts, products.length]);
-
-  const categoryLookup = useMemo(() => {
-    const map = new Map();
-    categories.forEach((cat) => map.set(String(cat._id), cat));
-    return map;
-  }, [categories]);
-
-  const allKnownProducts = useMemo(() => {
-    const map = new Map();
-    products.forEach((prod) => map.set(String(prod._id), prod));
-    Object.values(extraProductMap).forEach((prod) => {
-      if (prod?._id) map.set(String(prod._id), prod);
-    });
-    return map;
-  }, [products, extraProductMap]);
-
-  const filteredCategories = useMemo(() => {
-    const q = categorySearch.trim().toLowerCase();
-    if (!q) return categories;
-    return categories.filter((c) => c.name?.toLowerCase().includes(q));
-  }, [categories, categorySearch]);
-
-  const filteredProducts = useMemo(() => {
-    const q = productSearch.trim().toLowerCase();
-    const list = Array.from(allKnownProducts.values());
-    if (!q) return list;
-    return list.filter(
-      (p) =>
-        p.name?.toLowerCase().includes(q) ||
-        p.sku?.toLowerCase().includes(q) ||
-        p.category?.name?.toLowerCase().includes(q)
-    );
-  }, [allKnownProducts, productSearch]);
-
   const reloadCoupons = async () => {
     const data = await fetchCoupons();
     setCoupons(data.coupons || []);
@@ -190,78 +82,80 @@ export default function AdminCoupons() {
   const openCreateModal = () => {
     setEditingCoupon(null);
     setForm(EMPTY_FORM);
-    setScopeTab('all');
-    setCategorySearch('');
-    setProductSearch('');
     setShowModal(true);
   };
 
   const openEditModal = (coupon) => {
     setEditingCoupon(coupon);
-    if (Array.isArray(coupon.applicableProducts) && coupon.applicableProducts.length > 0) {
-      setExtraProductMap((prev) => {
-        const next = { ...prev };
-        coupon.applicableProducts.forEach((prod) => {
-          if (prod && typeof prod === 'object' && prod._id) {
-            next[String(prod._id)] = prod;
-          }
-        });
-        return next;
-      });
-    }
-
     setForm({
-      code: coupon.code || '',
       title: coupon.title || '',
-      description: coupon.description || '',
-      discountType: coupon.discountType || 'percentage',
-      discountValue: String(coupon.discountValue ?? ''),
-      minOrderAmount: String(coupon.minOrderAmount ?? 0),
-      maxDiscountAmount: String(coupon.maxDiscountAmount ?? 0),
-      applicableCategories: extractScopeIds(coupon.applicableCategories),
-      applicableProducts: extractScopeIds(coupon.applicableProducts),
+      code: coupon.code || '',
       expiresAt: coupon.expiresAt ? new Date(coupon.expiresAt).toISOString().slice(0, 10) : '',
-      isActive: Boolean(coupon.isActive),
+      usageLimit: coupon.usageLimit > 0 ? String(coupon.usageLimit) : '',
+      minOrderAmount: coupon.minOrderAmount > 0 ? String(coupon.minOrderAmount) : '',
+      discountType: coupon.discountType || 'percentage',
+      discountValue: coupon.discountValue != null ? String(coupon.discountValue) : '',
+      maxDiscountAmount: coupon.maxDiscountAmount > 0 ? String(coupon.maxDiscountAmount) : '',
     });
-    setScopeTab(
-      coupon.applicableProducts?.length && !coupon.applicableCategories?.length
-        ? 'products'
-        : coupon.applicableCategories?.length || coupon.applicableProducts?.length
-          ? 'categories'
-          : 'all'
-    );
-    setCategorySearch('');
-    setProductSearch('');
     setShowModal(true);
-  };
-
-  const toggleScopeId = (field, id) => {
-    setForm((prev) => {
-      const current = prev[field] || [];
-      const exists = current.includes(id);
-      return {
-        ...prev,
-        [field]: exists ? current.filter((item) => item !== id) : [...current, id],
-      };
-    });
   };
 
   const handleSaveCoupon = async (e) => {
     e.preventDefault();
+
+    const cleanTitle = form.title.trim();
+    const cleanCode = form.code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    const discountVal = Number(form.discountValue);
+    const usageLimitVal = form.usageLimit === '' ? 0 : Number(form.usageLimit);
+    const minOrderVal = form.minOrderAmount === '' ? 0 : Number(form.minOrderAmount);
+    const maxDiscountVal =
+      form.discountType === 'flat' || form.maxDiscountAmount === ''
+        ? 0
+        : Number(form.maxDiscountAmount);
+
+    if (cleanTitle.length < 2 || cleanTitle.length > 80) {
+      toast.error('Coupon name must be between 2 and 80 characters');
+      return;
+    }
+    if (cleanCode.length < 3 || cleanCode.length > 24) {
+      toast.error('Coupon code must be 3–24 alphanumeric characters');
+      return;
+    }
+    if (!Number.isFinite(discountVal) || discountVal <= 0) {
+      toast.error('Discount value must be greater than 0');
+      return;
+    }
+    if (form.discountType === 'percentage' && discountVal > 90) {
+      toast.error('Percentage discount cannot exceed 90%');
+      return;
+    }
+    if (!Number.isFinite(usageLimitVal) || usageLimitVal < 0) {
+      toast.error('Usage count cannot be negative');
+      return;
+    }
+    if (!Number.isFinite(minOrderVal) || minOrderVal < 0) {
+      toast.error('Min cart value cannot be negative');
+      return;
+    }
+    if (!Number.isFinite(maxDiscountVal) || maxDiscountVal < 0) {
+      toast.error('Maximum discount amount cannot be negative');
+      return;
+    }
+
     try {
       setSaving(true);
       const payload = {
-        ...form,
-        code: form.code.trim().toUpperCase(),
-        title: form.title.trim(),
-        description: form.description.trim(),
-        discountValue: Number(form.discountValue),
-        minOrderAmount: Number(form.minOrderAmount || 0),
-        maxDiscountAmount: Number(form.maxDiscountAmount || 0),
-        applicableCategories: form.applicableCategories,
-        applicableProducts: form.applicableProducts,
+        title: cleanTitle,
+        code: cleanCode,
         expiresAt: form.expiresAt || null,
+        usageLimit: Math.floor(usageLimitVal),
+        minOrderAmount: minOrderVal,
+        discountType: form.discountType,
+        discountValue: discountVal,
+        maxDiscountAmount: maxDiscountVal,
+        isActive: editingCoupon ? editingCoupon.isActive : true,
       };
+
       if (editingCoupon) {
         const { data } = await axiosInstance.put(`/admin/coupons/${editingCoupon._id}`, payload);
         toast.success(data.message);
@@ -269,7 +163,10 @@ export default function AdminCoupons() {
         const { data } = await axiosInstance.post('/admin/coupons', payload);
         toast.success(data.message);
       }
+
       setShowModal(false);
+      setEditingCoupon(null);
+      setForm(EMPTY_FORM);
       await reloadCoupons();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to save coupon');
@@ -283,7 +180,6 @@ export default function AdminCoupons() {
     const previous = coupon.isActive;
     const next = !previous;
     setTogglingId(coupon._id);
-    // Optimistic update: flip in place, no refetch/loader flash.
     setCoupons((prev) =>
       prev.map((c) => (c._id === coupon._id ? { ...c, isActive: next } : c))
     );
@@ -315,9 +211,6 @@ export default function AdminCoupons() {
     }
   };
 
-  const totalSelectedScope =
-    form.applicableCategories.length + form.applicableProducts.length;
-
   return (
     <div className="categories-page">
       <div className="categories-header-row">
@@ -345,7 +238,7 @@ export default function AdminCoupons() {
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search coupons by code or title..."
+              placeholder="Search coupons by code or name..."
               className="categories-search-input"
             />
             {(searchInput || appliedSearch) && (
@@ -396,18 +289,7 @@ export default function AdminCoupons() {
         form={form}
         setForm={setForm}
         saving={saving}
-        scopeTab={scopeTab}
-        setScopeTab={setScopeTab}
-        totalSelectedScope={totalSelectedScope}
-        filteredCategories={filteredCategories}
-        categoryLookup={categoryLookup}
-        categorySearch={categorySearch}
-        setCategorySearch={setCategorySearch}
-        filteredProducts={filteredProducts}
-        allKnownProducts={allKnownProducts}
-        productSearch={productSearch}
-        setProductSearch={setProductSearch}
-        toggleScopeId={toggleScopeId}
+        onClear={() => setForm(EMPTY_FORM)}
         onClose={() => setShowModal(false)}
         onSubmit={handleSaveCoupon}
       />

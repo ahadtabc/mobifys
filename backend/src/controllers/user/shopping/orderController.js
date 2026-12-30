@@ -14,7 +14,8 @@ import {
   returnUserOrderItem,
   verifyRazorpayOrderPayment, 
   markRazorpayPaymentFailed, 
-  retryRazorpayOrderPayment
+  retryRazorpayOrderPayment,
+  retryOrderWithPaymentMethod,
 } from '../../../services/shopping/orderService.js';
 import { generateOrderInvoicePdf } from '../../../services/shopping/invoiceService.js';
 
@@ -217,6 +218,20 @@ export const retryRazorpayPayment = asyncHandler(async (req, res) => {
   const result = await retryRazorpayOrderPayment({
     userId: req.user._id,
     orderId: req.params.id,
+  });
+
+  res.status(HTTP_STATUS.OK).json({
+    success: true,
+    ...result,
+  });
+});
+
+// --- Switch / Retry Order Payment Method (COD / RAZORPAY / WALLET) ---
+export const retryOrderPaymentMethod = asyncHandler(async (req, res) => {
+  const result = await retryOrderWithPaymentMethod({
+    userId: req.user._id,
+    orderId: req.params.id,
+    paymentMethod: req.body.paymentMethod,
   });
 
   res.status(HTTP_STATUS.OK).json({

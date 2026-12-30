@@ -108,27 +108,20 @@ const stopEventStream = () => {
   }
 };
 
-const handleVisibilityOrFocus = () => {
-  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
-    return;
-  }
-  dispatchSync({ scope: 'focus' });
+const handleOnlineReconnect = () => {
+  dispatchSync({ scope: 'online' });
 };
 
 const attachLifecycleListeners = () => {
   if (typeof window === 'undefined' || lifecycleListenersAttached) return;
   lifecycleListenersAttached = true;
-  window.addEventListener('focus', handleVisibilityOrFocus);
-  window.addEventListener('online', handleVisibilityOrFocus);
-  document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+  window.addEventListener('online', handleOnlineReconnect);
 };
 
 const detachLifecycleListeners = () => {
   if (typeof window === 'undefined' || !lifecycleListenersAttached) return;
   lifecycleListenersAttached = false;
-  window.removeEventListener('focus', handleVisibilityOrFocus);
-  window.removeEventListener('online', handleVisibilityOrFocus);
-  document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+  window.removeEventListener('online', handleOnlineReconnect);
 };
 
 export const notifyLocalCatalogMutation = (payload = {}) => {

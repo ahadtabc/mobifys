@@ -87,6 +87,10 @@ const userSchema = new mongoose.Schema(
       ref: 'User',
       default: userOnlyDefault(null),
     },
+    referralWelcomeGiftUsed: {
+      type: Boolean,
+      default: userOnlyDefault(false),
+    },
     googleId: {
       type: String,
       default: userOnlyDefault(null),
@@ -110,6 +114,7 @@ userSchema.pre('save', async function () {
 
   this.referralCode = undefined;
   this.referredBy = undefined;
+  this.referralWelcomeGiftUsed = undefined;
   this.emailVerified = undefined;
   this.isBlocked = undefined;
   this.walletBalance = undefined;

@@ -1,6 +1,6 @@
 // Coupon Table & Pagination Footer
 
-import { ChevronLeft, ChevronRight, Layers, Package, Pencil, Ticket, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, Ticket, Trash2 } from 'lucide-react';
 import TimelessLoader from '@/components/common/TimelessLoader';
 import PageLimitInput from '@/components/common/PageLimitInput';
 import StatusSegmentedToggle from '@/components/common/StatusSegmentedToggle';
@@ -24,10 +24,11 @@ export default function CouponsTable({
         <table className="categories-table">
           <thead>
             <tr>
-              <th>Code &amp; Offer</th>
+              <th>Code &amp; Name</th>
               <th>Discount</th>
-              <th>Applies To</th>
-              <th>Min Order</th>
+              <th>Usage</th>
+              <th>Min Cart</th>
+              <th>Expiry</th>
               <th>Status</th>
               <th style={{ textAlign: 'right' }}>Actions</th>
             </tr>
@@ -35,25 +36,29 @@ export default function CouponsTable({
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={6} className="table-empty-cell">
+                <td colSpan={7} className="table-empty-cell">
                   <TimelessLoader size="md" label="Loading coupons..." />
                 </td>
               </tr>
             ) : coupons.length === 0 ? (
               <tr>
-                <td colSpan={6} className="table-empty-cell">
+                <td colSpan={7} className="table-empty-cell">
                   No coupons created yet.
                 </td>
               </tr>
             ) : (
               coupons.map((c) => {
-                const catList = Array.isArray(c.applicableCategories)
-                  ? c.applicableCategories
-                  : [];
-                const prodList = Array.isArray(c.applicableProducts)
-                  ? c.applicableProducts
-                  : [];
-                const isSitewide = catList.length === 0 && prodList.length === 0;
+                const usageText =
+                  c.usageLimit > 0
+                    ? `${c.usageCount || 0} / ${c.usageLimit}`
+                    : `${c.usageCount || 0} / ∞`;
+                const expiryText = c.expiresAt
+                  ? new Date(c.expiresAt).toLocaleDateString('en-IN', {
+                      day: '2-digit',
+                      month: 'short',
+                      year: 'numeric',
+                    })
+                  : 'No expiry';
 
                 return (
                   <tr key={c._id}>
@@ -75,43 +80,13 @@ export default function CouponsTable({
                           : `${c.discountValue}% OFF`}
                       </span>
                     </td>
-                    <td>
-                      <div className="coupon-scope-badges">
-                        {isSitewide ? (
-                          <span className="coupon-scope-pill">All Products</span>
-                        ) : (
-                          <>
-                            {catList.length > 0 && (
-                              <span
-                                className="coupon-scope-pill is-category"
-                                title={catList.map((cat) => cat?.name || cat).join(', ')}
-                              >
-                                <Layers size={11} />
-                                {catList.length === 1
-                                  ? catList[0]?.name || '1 Category'
-                                  : `${catList.length} Categories`}
-                              </span>
-                            )}
-                            {prodList.length > 0 && (
-                              <span
-                                className="coupon-scope-pill is-product"
-                                title={prodList.map((prod) => prod?.name || prod).join(', ')}
-                              >
-                                <Package size={11} />
-                                {prodList.length === 1
-                                  ? prodList[0]?.name || '1 Product'
-                                  : `${prodList.length} Products`}
-                              </span>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    </td>
+                    <td>{usageText}</td>
                     <td>
                       {c.minOrderAmount > 0
                         ? `₹${Number(c.minOrderAmount).toLocaleString('en-IN')}`
                         : 'No minimum'}
                     </td>
+                    <td>{expiryText}</td>
                     <td>
                       <StatusSegmentedToggle
                         isOn={c.isActive}

@@ -58,12 +58,15 @@ export const INDIAN_STATES = [
 
 // --- Validation Regex Patterns ---
 const NAME_REGEX = /^[A-Za-z]+(?:[ .'-][A-Za-z]+)*$/;
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const EMAIL_REGEX =
+  /^[A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
 const INDIAN_PHONE_REGEX = /^[6-9]\d{9}$/;
 const FLEXIBLE_INDIAN_PHONE_REGEX = /^(?:\+91|91|0)?([6-9]\d{9})$/;
 const ADDRESS_LINE_REGEX = /^[A-Za-z0-9\s,./#&()-]+$/;
 const CITY_REGEX = /^[A-Za-z]+(?:[ .'-][A-Za-z]+)*$/;
 const INDIAN_PIN_REGEX = /^[1-9]\d{5}$/;
+const REFERRAL_CODE_REGEX = /^[A-Za-z0-9-]{4,24}$/;
+const REPEATED_CHAR_REGEX = /(.)\1{4,}/;
 
 // --- Input Sanitizers & Password Strength Helpers ---
 export function normalizeText(value) {
@@ -140,8 +143,11 @@ export const nameRules = (requiredMessage = 'Full name is required') => ({
     if (clean.length > NAME_MAX_LENGTH) {
       return `Full name must not exceed ${NAME_MAX_LENGTH} characters`;
     }
-    if (!NAME_REGEX.test(clean)) {
+    if (!NAME_REGEX.test(clean) || REPEATED_CHAR_REGEX.test(clean)) {
       return 'Use letters only (spaces, dots, hyphens, or apostrophes allowed)';
+    }
+    if ((clean.match(/[A-Za-z]/g) || []).length < 2) {
+      return 'Enter a valid full name';
     }
     return true;
   },
@@ -151,7 +157,7 @@ export const emailRules = (requiredMessage = 'Email address is required') => ({
   validate: (value) => {
     const clean = typeof value === 'string' ? value.trim().toLowerCase() : '';
     if (!clean) return requiredMessage;
-    if (clean.length > EMAIL_MAX_LENGTH || !EMAIL_REGEX.test(clean)) {
+    if (clean.length > EMAIL_MAX_LENGTH || clean.includes('..') || !EMAIL_REGEX.test(clean)) {
       return 'Enter a valid email address';
     }
     return true;
@@ -167,7 +173,7 @@ export const indianPhoneRules = ({
     if (!clean) {
       return required ? requiredMessage : true;
     }
-    if (!INDIAN_PHONE_REGEX.test(clean)) {
+    if (!INDIAN_PHONE_REGEX.test(clean) || /^(\d)\1{9}$/.test(clean)) {
       return 'Enter a valid 10-digit Indian mobile number (starts with 6–9)';
     }
     return true;
@@ -179,7 +185,8 @@ export const optionalProfilePhoneRules = () => ({
     const clean = typeof value === 'string' ? value.trim() : '';
     if (!clean) return true;
     const compact = clean.replace(/[\s()-]/g, '');
-    if (!FLEXIBLE_INDIAN_PHONE_REGEX.test(compact)) {
+    const match = compact.match(FLEXIBLE_INDIAN_PHONE_REGEX);
+    if (!match || /^(\d)\1{9}$/.test(match[1])) {
       return 'Enter a valid 10-digit Indian mobile number (e.g. +91 98470 12345)';
     }
     return true;
@@ -242,6 +249,17 @@ export const otpRules = (requiredMessage = 'Enter the 6-digit verification code'
   },
 });
 
+export const referralCodeRules = () => ({
+  validate: (value) => {
+    const clean = typeof value === 'string' ? value.trim() : '';
+    if (!clean) return true;
+    if (!REFERRAL_CODE_REGEX.test(clean)) {
+      return 'Referral code must be 4–24 letters or numbers';
+    }
+    return true;
+  },
+});
+
 export const addressLineRules = () => ({
   validate: (value) => {
     const clean = normalizeText(value);
@@ -252,8 +270,12 @@ export const addressLineRules = () => ({
     if (clean.length > ADDRESS_MAX_LENGTH) {
       return `Must not exceed ${ADDRESS_MAX_LENGTH} characters`;
     }
-    if (!/[A-Za-z0-9]/.test(clean) || !ADDRESS_LINE_REGEX.test(clean)) {
-      return 'Contains invalid characters';
+    if (
+      !/[A-Za-z]/.test(clean) ||
+      !ADDRESS_LINE_REGEX.test(clean) ||
+      REPEATED_CHAR_REGEX.test(clean)
+    ) {
+      return 'Enter a valid building, house, or flat name/number';
     }
     return true;
   },
@@ -269,8 +291,12 @@ export const streetRules = () => ({
     if (clean.length > STREET_MAX_LENGTH) {
       return `Street address must not exceed ${STREET_MAX_LENGTH} characters`;
     }
-    if (!/[A-Za-z0-9]/.test(clean) || !ADDRESS_LINE_REGEX.test(clean)) {
-      return 'Street address contains invalid characters';
+    if (
+      !/[A-Za-z]/.test(clean) ||
+      !ADDRESS_LINE_REGEX.test(clean) ||
+      REPEATED_CHAR_REGEX.test(clean)
+    ) {
+      return 'Enter a valid street or locality name';
     }
     return true;
   },
@@ -286,7 +312,7 @@ export const cityRules = () => ({
     if (clean.length > CITY_MAX_LENGTH) {
       return `Town / City must not exceed ${CITY_MAX_LENGTH} characters`;
     }
-    if (!CITY_REGEX.test(clean)) {
+    if (!CITY_REGEX.test(clean) || REPEATED_CHAR_REGEX.test(clean)) {
       return 'Use letters only (spaces, dots, hyphens, or apostrophes allowed)';
     }
     return true;
@@ -306,7 +332,7 @@ export const pinRules = () => ({
   validate: (value) => {
     const clean = typeof value === 'string' ? value.trim() : '';
     if (!clean) return 'PIN code is required';
-    if (!INDIAN_PIN_REGEX.test(clean)) {
+    if (!INDIAN_PIN_REGEX.test(clean) || /^(\d)\1{5}$/.test(clean)) {
       return 'Enter a valid 6-digit Indian PIN code (cannot start with 0)';
     }
     return true;

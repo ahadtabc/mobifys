@@ -19,11 +19,13 @@ import {
   indianPhoneRules,
   nameRules,
   normalizeText,
+  referralCodeRules,
   strongPasswordRules,
   toastAuthError,
   toastFirstFormError,
 } from '@/utils/formValidation';
 import { SplitStudioBotPanel } from './LoginMascots';
+import { useBgParticles } from '@/utils/useBgParticles';
 import './LoginPage.css';
 import './SignupPage.css';
 
@@ -34,6 +36,7 @@ export default function UserSignup() {
   const [focusedField, setFocusedField] = useState(null);
   const stageRef = useRef(null);
   const rafRef = useRef(0);
+  const { particleHandlers } = useBgParticles(stageRef);
 
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -201,15 +204,21 @@ export default function UserSignup() {
     confirmPasswordRules(() => getValues('password'))
   );
 
-  const referralCodeRegister = register('referralCode');
+  const referralCodeRegister = register('referralCode', referralCodeRules());
 
   // --- Render ---
   return (
     <section
       ref={stageRef}
-      className="auth-split-stage signup-split-stage"
-      onMouseMove={handleStageMouseMove}
-      onMouseLeave={handleStageMouseLeave}
+      className="auth-split-stage signup-split-stage bg-particle-surface"
+      onPointerMove={(event) => {
+        particleHandlers.onPointerMove(event);
+        handleStageMouseMove(event);
+      }}
+      onPointerLeave={() => {
+        particleHandlers.onPointerLeave();
+        handleStageMouseLeave();
+      }}
     >
       <div
         className="auth-split-card signup-split-card"

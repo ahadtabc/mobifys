@@ -20,20 +20,38 @@ const getRazorpayClient = () => {
   });
 };
 
+export const RAZORPAY_MAX_AMOUNT_INR = 1500000;
+
 // Create a Razorpay order (amount must be in paise: INR * 100)
 export const createRazorpayOrder = async ({ amountInInr, receipt }) => {
   const client = getRazorpayClient();
-  const amountInPaise = Math.round(Number(amountInInr) * 100);
+  const numericAmount = Number(amountInInr);
+  const amountInPaise = Math.round(numericAmount * 100);
 
   if (!Number.isFinite(amountInPaise) || amountInPaise < 100) {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, 'Invalid Razorpay payment amount');
   }
 
-  return client.orders.create({
-    amount: amountInPaise,
-    currency: 'INR',
-    receipt: String(receipt),
-  });
+  if (numericAmount > RAZORPAY_MAX_AMOUNT_INR) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      `Online payment via Razorpay is limited to ₹${RAZORPAY_MAX_AMOUNT_INR.toLocaleString('en-IN')} per order. Please use Cash on Delivery (COD) or Wallet.`
+    );
+  }
+
+  try {
+    return await client.orders.create({
+      amount: amountInPaise,
+      currency: 'INR',
+      receipt: String(receipt),
+    });
+  } catch (err) {
+    const description =
+      err?.error?.description ||
+      err?.message ||
+      'Razorpay order creation failed';
+    throw new ApiError(err?.statusCode || HTTP_STATUS.BAD_REQUEST, description);
+  }
 };
 
 // Verify HMAC SHA256 signature returned by Razorpay Checkout
@@ -53,4 +71,10 @@ export const verifyRazorpaySignature = ({
     .digest('hex');
 
   return expectedSignature === razorpaySignature;
+};
+
+// Fetch an existing Razorpay order by ID to verify authoritative amount
+export const fetchRazorpayOrder = async (razorpayOrderId) => {
+  const client = getRazorpayClient();
+  return client.orders.fetch(String(razorpayOrderId));
 };

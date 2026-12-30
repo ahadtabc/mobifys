@@ -1,0 +1,50 @@
+/* CSS Houdini @property declarations & surface styling for BG particles */
+
+@property --pointer-x {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: -9999;
+}
+
+@property --pointer-y {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: -9999;
+}
+
+@property --pointer-active {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --particle-time {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+.bg-particle-surface {
+  --pointer-x: -9999;
+  --pointer-y: -9999;
+  --pointer-active: 0;
+  --particle-time: 0;
+  --particle-muted: rgba(148, 163, 184, 0.28);
+  --particle-spacing: 22;
+  --particle-radius: 290;
+  transition: --pointer-active 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@supports (background: paint(bg-particles)) {
+  .bg-particle-surface.bg-particle-surface {
+    background-color: var(--bg-page);
+    background-image: paint(bg-particles);
+  }
+}
+
+@supports not (background: paint(bg-particles)) {
+  .bg-particle-surface.bg-particle-surface {
+    background-color: var(--bg-page);
+    background-image: none;
+  }
+}

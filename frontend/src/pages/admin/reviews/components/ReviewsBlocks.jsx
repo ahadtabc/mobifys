@@ -2,6 +2,7 @@
 
 import { AlertTriangle, MessageSquareText, Star, ThumbsUp, Trash2, X } from 'lucide-react';
 import { formatDate } from '@/utils/formatters';
+import '@/styles/adminConfirmModal.css';
 
 export function ReviewStars({ rating = 0 }) {
   return (

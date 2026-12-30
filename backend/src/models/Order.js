@@ -221,6 +221,10 @@ const orderSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    stockDeducted: {
+      type: Boolean,
+      default: true,
+    },
     status: {
       type: String,
       enum: [

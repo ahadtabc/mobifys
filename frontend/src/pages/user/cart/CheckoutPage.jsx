@@ -2,17 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   ArrowLeft,
   Banknote,
-  CheckCircle2,
   ChevronRight,
   Edit3,
-  Lock,
   MapPin,
   Plus,
   ShieldCheck,
+  ShoppingBag,
   Star,
   CreditCard,
   Wallet
@@ -22,11 +21,13 @@ import axiosInstance from '@/api/axiosInstance';
 import { setCartData } from '@/redux/slices/cartSlice';
 import TimelessLoader from '@/components/common/TimelessLoader';
 import { useLiveCatalogRefresh } from '@/hooks/useLiveCatalogRefresh';
+import { openRazorpayPayment, RAZORPAY_MAX_AMOUNT_INR } from '@/utils/razorpayCheckout';
 import CouponPickerModal, { CouponSummaryTrigger } from './components/CouponPickerModal';
 import './cartShared.css';
 
 export default function CheckoutPage() {
   const dispatch = useDispatch();
+  const { user } = useSelector((state) => state.auth);
   const navigate = useNavigate();
   const location = useLocation();
   const initialCouponCode = location.state?.coupon?.code || '';
@@ -43,7 +44,7 @@ export default function CheckoutPage() {
   const [selectedAddressId, setSelectedAddressId] = useState('');
   const [settingDefaultId, setSettingDefaultId] = useState('');
   const [placingOrder, setPlacingOrder] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState('COD');
+  const [paymentMethod, setPaymentMethod] = useState('');
   const [walletBalance, setWalletBalance] = useState(0);
   const activeRef = useRef(true);
   const currentCouponCodeRef = useRef(initialCouponCode);
@@ -180,80 +181,46 @@ export default function CheckoutPage() {
     }
   };
 
-    const openRazorpayCheckout = (order, razorpayOrder) => {
-    if (!window.Razorpay) {
-      toast.error('Razorpay SDK failed to load. Refresh and try again.');
-      return;
-    }
-
-    let handled = false;
-    const options = {
-      key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-      amount: razorpayOrder.amount,
-      currency: razorpayOrder.currency || 'INR',
-      name: 'Mobifys',
+  const openRazorpayCheckout = (order, razorpayOrder) => {
+    openRazorpayPayment({
+      order,
+      razorpayOrder,
+      userEmail: user?.email || '',
       description: `Order ${order.orderNumber}`,
-      order_id: razorpayOrder.id,
-      prefill: {
-        name: order.shippingAddress?.recipientName || '',
-        contact: order.shippingAddress?.phone || '',
+      onSdkMissing: (msg) => toast.error(msg),
+      onVerified: (verifiedOrder) => {
+        toast.success('Payment successful!');
+        navigate(`/order-success/${order._id}`, {
+          replace: true,
+          state: { order: verifiedOrder },
+        });
       },
-      theme: { color: '#ff5722' },
-      handler: async (response) => {
-        handled = true;
-        try {
-          const { data } = await axiosInstance.post('/user/orders/razorpay/verify', {
-            orderId: order._id,
-            razorpay_order_id: response.razorpay_order_id,
-            razorpay_payment_id: response.razorpay_payment_id,
-            razorpay_signature: response.razorpay_signature,
-          });
-          toast.success('Payment successful!');
-          navigate(`/order-success/${order._id}`, {
-            replace: true,
-            state: { order: data.order || order },
-          });
-        } catch (err) {
-          toast.error(err.response?.data?.message || 'Payment verification failed');
-          navigate(`/payment-failed/${order._id}`, {
-            replace: true,
-            state: { order, reason: 'Verification failed' },
-          });
-        }
+      onFailed: (reason) => {
+        toast.error(reason);
+        navigate(`/payment-failed/${order._id}`, {
+          replace: true,
+          state: { order, reason },
+        });
       },
-      modal: {
-        ondismiss: async () => {
-          if (handled) return;
-          await axiosInstance
-            .post('/user/orders/razorpay/fail', { orderId: order._id })
-            .catch(() => {});
-          navigate(`/payment-failed/${order._id}`, {
-            replace: true,
-            state: { order, reason: 'Payment cancelled by user' },
-          });
-        },
+      onDismiss: (reason) => {
+        navigate(`/payment-failed/${order._id}`, {
+          replace: true,
+          state: { order, reason },
+        });
       },
-    };
-
-    const rzp = new window.Razorpay(options);
-    rzp.on('payment.failed', async (resp) => {
-      handled = true;
-      await axiosInstance
-        .post('/user/orders/razorpay/fail', { orderId: order._id })
-        .catch(() => {});
-      navigate(`/payment-failed/${order._id}`, {
-        replace: true,
-        state: {
-          order,
-          reason: resp?.error?.description || 'Payment failed',
-        },
-      });
     });
-    rzp.open();
   };
 
   const handlePlaceOrder = async () => {
-    if (!selectedAddressId || placingOrder) return;
+    if (placingOrder) return;
+    if (!selectedAddressId) {
+      toast.error('Please select a delivery address');
+      return;
+    }
+    if (!paymentMethod) {
+      toast.error('Please select a payment method to continue');
+      return;
+    }
     const selectedPayload = Array.isArray(selectedItemIdsRef.current)
       ? { selectedItemIds: selectedItemIdsRef.current }
       : {};
@@ -306,6 +273,7 @@ export default function CheckoutPage() {
     cart,
     coupon,
     couponDiscount = 0,
+    referralDiscount = 0,
     taxAmount = 0,
     shippingFee = 0,
     finalTotal,
@@ -551,13 +519,15 @@ export default function CheckoutPage() {
                 border: paymentMethod === 'RAZORPAY' ? '1px solid #ff5722' : '1px solid #e5e7eb',
                 backgroundColor: paymentMethod === 'RAZORPAY' ? '#fff7f2' : '#ffffff',
                 fontSize: '12.5px',
-                cursor: 'pointer',
+                cursor: Number(finalTotal || 0) > RAZORPAY_MAX_AMOUNT_INR ? 'not-allowed' : 'pointer',
+                opacity: Number(finalTotal || 0) > RAZORPAY_MAX_AMOUNT_INR ? 0.6 : 1,
               }}
             >
               <input
                 type="radio"
                 name="payment-method"
                 checked={paymentMethod === 'RAZORPAY'}
+                disabled={Number(finalTotal || 0) > RAZORPAY_MAX_AMOUNT_INR}
                 onChange={() => setPaymentMethod('RAZORPAY')}
                 style={{ accentColor: '#ff5722' }}
               />
@@ -565,7 +535,9 @@ export default function CheckoutPage() {
               <div>
                 <strong>Online Payment (Razorpay)</strong>
                 <div style={{ color: '#6b7280', fontSize: '11.5px', marginTop: '2px' }}>
-                  Pay securely via UPI, Cards, or Netbanking (Test Mode).
+                  {Number(finalTotal || 0) > RAZORPAY_MAX_AMOUNT_INR
+                    ? `Razorpay online payments are limited to ₹${RAZORPAY_MAX_AMOUNT_INR.toLocaleString('en-IN')} per order.`
+                    : 'Pay securely via UPI, Cards, or Netbanking (Test Mode).'}
                 </div>
               </div>
             </label>
@@ -620,11 +592,8 @@ export default function CheckoutPage() {
                     {item.product.category?.name || item.product.brand || 'ROBOTICS'}
                   </span>
                   <span className="cart-stock-badge success">
-                    <CheckCircle2
-                      size={11}
-                      style={{ verticalAlign: '-1px', marginRight: '3px' }}
-                    />
-                    Qty: {item.quantity} • Stock Verified
+                    
+                    Qty: {item.quantity}
                   </span>
                 </div>
                 <div className="cart-item-title">{item.product.name}</div>
@@ -696,6 +665,14 @@ export default function CheckoutPage() {
                 </strong>
               </div>
             )}
+            {referralDiscount > 0 && (
+              <div className="cart-summary-row">
+                <span>Referral Welcome Gift (First Order)</span>
+                <strong className="cart-text-success">
+                  −₹{referralDiscount.toLocaleString('en-IN')}
+                </strong>
+              </div>
+            )}
             <div className="cart-summary-row">
               <span>Taxes (18% GST)</span>
               <strong className={taxAmount === 0 ? 'cart-text-success' : ''}>
@@ -713,7 +690,16 @@ export default function CheckoutPage() {
           <div className="cart-grand-total-row">
             <div>
               <strong className="cart-grand-total-label">Payable Total</strong>
-              <div className="cart-grand-total-note">Cash on Delivery • Incl. 18% GST</div>
+              <div className="cart-grand-total-note">
+                {paymentMethod === 'COD'
+                  ? 'Cash on Delivery'
+                  : paymentMethod === 'RAZORPAY'
+                    ? 'Online Payment'
+                    : paymentMethod === 'WALLET'
+                      ? 'Mobifys Wallet'
+                      : 'Select Payment Method'}{' '}
+                • Incl. 18% GST
+              </div>
             </div>
             <span className="cart-grand-total-value">
               ₹{Number(finalTotal ?? cart.subtotalSale).toLocaleString('en-IN')}
@@ -722,12 +708,12 @@ export default function CheckoutPage() {
 
           <button
             type="button"
-            disabled={!selectedAddressId || placingOrder}
+            disabled={placingOrder}
             onClick={handlePlaceOrder}
             className="btn-checkout-primary"
           >
-            <Lock size={14} />{' '}
-            {placingOrder ? 'Placing Order...' : 'Place Order (Cash on Delivery)'}
+            <ShoppingBag size={15} />{' '}
+            {placingOrder ? 'Placing Order...' : 'Place Order'}
           </button>
 
           <Link

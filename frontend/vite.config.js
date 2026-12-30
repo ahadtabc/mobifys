@@ -11,6 +11,13 @@ export default defineConfig(({ mode }) => {
   const proxyTarget = env.VITE_PROXY_TARGET || 'http://localhost:3001';
 
   const proxyConfig = {
+    '/api/products/events': {
+      target: proxyTarget,
+      changeOrigin: true,
+      xfwd: true,
+      timeout: 0,
+      proxyTimeout: 0,
+    },
     '/api': {
       target: proxyTarget,
       changeOrigin: true,
@@ -31,6 +38,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
+      chunkSizeWarningLimit: 600,
       rollupOptions: {
         output: {
           manualChunks(id) {

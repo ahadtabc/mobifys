@@ -21,6 +21,7 @@ import {
 import { invalidateStorefrontCatalogCache } from '../../utils/memoryCache.js';
 import {
   deductStockForCartItems,
+  deductStockForOrderItems,
   restoreStockForOrderItems,
 } from './orderStockService.js';
 
@@ -32,6 +33,7 @@ export {
 import { runInTransaction } from '../../utils/transaction.js';
 import {
   createRazorpayOrder,
+  RAZORPAY_MAX_AMOUNT_INR,
   verifyRazorpaySignature,
 } from './razorpayService.js';
 
@@ -42,6 +44,54 @@ const CANCELLABLE_STATUSES = new Set([
   'Packed',
   'Shipped',
 ]);
+
+const UNPAID_RAZORPAY_EXPIRY_MS = 12 * 60 * 60 * 1000;
+const AUTO_CANCEL_UNPAID_REASON =
+  'Automatically cancelled: payment not completed within 12 hours';
+
+export const cancelExpiredUnpaidRazorpayOrders = async (userId = null) => {
+  const cutoff = new Date(Date.now() - UNPAID_RAZORPAY_EXPIRY_MS);
+  const filter = {
+    paymentMethod: 'RAZORPAY',
+    paymentStatus: { $in: ['Pending', 'Failed'] },
+    status: 'Pending',
+    createdAt: { $lte: cutoff },
+  };
+  if (userId) {
+    filter.user = userId;
+  }
+
+  const expiredOrders = await Order.find(filter);
+  if (!expiredOrders.length) return 0;
+
+  const now = new Date();
+  let cancelledCount = 0;
+
+  for (const order of expiredOrders) {
+    const activeItems = (order.items || []).filter(
+      (item) => item.status !== 'Cancelled'
+    );
+    if (order.stockDeducted !== false && activeItems.length > 0) {
+      await restoreStockForOrderItems(activeItems);
+    }
+
+    order.items.forEach((item) => {
+      if (item.status !== 'Cancelled') {
+        item.status = 'Cancelled';
+        item.cancellationReason = AUTO_CANCEL_UNPAID_REASON;
+        item.cancelledAt = now;
+      }
+    });
+
+    order.status = 'Cancelled';
+    order.cancellationReason = AUTO_CANCEL_UNPAID_REASON;
+    order.cancelledAt = now;
+    await order.save();
+    cancelledCount += 1;
+  }
+
+  return cancelledCount;
+};
 
 // --- Order & Stock Block Helpers ---
 
@@ -207,6 +257,7 @@ export const placeUserOrder = async ({
     cart,
     coupon,
     couponDiscount = 0,
+    referralDiscount = 0,
     taxAmount = 0,
     shippingFee = 0,
     finalTotal,
@@ -236,7 +287,7 @@ export const placeUserOrder = async ({
 
     subtotalMrp: cart.subtotalMrp,
     subtotalSale: cart.subtotalSale,
-    totalDiscount: cart.totalDiscount,
+    totalDiscount: cart.totalDiscount + referralDiscount,
     couponDiscount,
     taxAmount,
     shippingFee,
@@ -246,8 +297,16 @@ export const placeUserOrder = async ({
     paymentStatus: normalizedMethod === 'WALLET' ? 'Paid' : 'Pending',
     status: normalizedMethod === 'WALLET' ? 'Placed' : 'Pending',
     walletAmountUsed: normalizedMethod === 'WALLET' ? finalTotal : 0,
+    stockDeducted: normalizedMethod !== 'RAZORPAY',
     razorpayOrderId: '',
   };
+
+  if (normalizedMethod === 'RAZORPAY' && finalTotal > RAZORPAY_MAX_AMOUNT_INR) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      `Online payment via Razorpay is limited to ₹${RAZORPAY_MAX_AMOUNT_INR.toLocaleString('en-IN')} per order. Please use Cash on Delivery (COD) or Wallet.`
+    );
+  }
 
   // Order + stock deduction + coupon usage + cart clear
   // commit atomically where MongoDB transactions are supported.
@@ -280,7 +339,17 @@ export const placeUserOrder = async ({
         couponCounted = true;
       }
 
-      await deductStockForCartItems(cart.items, session);
+      if (referralDiscount > 0) {
+        await User.updateOne(
+          { _id: userId },
+          { $set: { referralWelcomeGiftUsed: true } },
+          options
+        );
+      }
+
+      if (normalizedMethod !== 'RAZORPAY') {
+        await deductStockForCartItems(cart.items, session);
+      }
 
       const orderedItemIds = (cart.items || [])
         .map((item) => item._id)
@@ -417,12 +486,20 @@ export const verifyRazorpayOrderPayment = async ({
     );
   }
 
-  order.paymentStatus = 'Paid';
-  order.status = 'Placed';
-  order.razorpayOrderId = receivedRazorpayOrderId;
-  order.razorpayPaymentId = razorpayPaymentId;
+  await runInTransaction(async (session) => {
+    const options = session ? { session } : undefined;
+    if (order.stockDeducted === false) {
+      await deductStockForOrderItems(order.items, session);
+      order.stockDeducted = true;
+    }
 
-  await order.save();
+    order.paymentStatus = 'Paid';
+    order.status = 'Placed';
+    order.razorpayOrderId = receivedRazorpayOrderId;
+    order.razorpayPaymentId = razorpayPaymentId;
+
+    await order.save(options);
+  });
 
   return order;
 };
@@ -466,6 +543,7 @@ export const retryRazorpayOrderPayment = async ({
   orderId,
 }) => {
   validateObjectId(orderId, 'Order');
+  await cancelExpiredUnpaidRazorpayOrders(userId);
 
   const order = await Order.findOne({
     _id: orderId,
@@ -517,6 +595,100 @@ export const retryRazorpayOrderPayment = async ({
 };
 
 // ======================================================
+// SWITCH / RETRY PAYMENT METHOD ON FAILED ORDER
+// ======================================================
+
+export const retryOrderWithPaymentMethod = async ({
+  userId,
+  orderId,
+  paymentMethod,
+}) => {
+  validateObjectId(orderId, 'Order');
+  await cancelExpiredUnpaidRazorpayOrders(userId);
+  const normalizedMethod = String(paymentMethod || '').toUpperCase();
+
+  if (!['COD', 'RAZORPAY', 'WALLET'].includes(normalizedMethod)) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      'Invalid payment method. Choose COD, RAZORPAY, or WALLET.'
+    );
+  }
+
+  if (normalizedMethod === 'RAZORPAY') {
+    const order = await Order.findOne({ _id: orderId, user: userId });
+    if (!order) {
+      throw new ApiError(HTTP_STATUS.NOT_FOUND, ORDER_MESSAGES.NOT_FOUND);
+    }
+    if (order.paymentMethod !== 'RAZORPAY') {
+      order.paymentMethod = 'RAZORPAY';
+      await order.save();
+    }
+    return retryRazorpayOrderPayment({ userId, orderId });
+  }
+
+  const order = await Order.findOne({ _id: orderId, user: userId });
+  if (!order) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, ORDER_MESSAGES.NOT_FOUND);
+  }
+  if (order.paymentStatus === 'Paid') {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, 'Order is already paid');
+  }
+  if (order.status === 'Cancelled') {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, 'Cancelled order cannot be paid');
+  }
+
+  if (normalizedMethod === 'COD') {
+    const updatedOrder = await runInTransaction(async (session) => {
+      const options = session ? { session } : undefined;
+      if (order.stockDeducted === false) {
+        await deductStockForOrderItems(order.items, session);
+        order.stockDeducted = true;
+      }
+      order.paymentMethod = 'COD';
+      order.paymentStatus = 'Pending';
+      order.status = 'Pending';
+      order.razorpayOrderId = '';
+      await order.save(options);
+      return order;
+    });
+    return {
+      order: updatedOrder,
+      message: 'Order confirmed with Cash on Delivery',
+    };
+  }
+
+  // WALLET payment
+  const updatedOrder = await runInTransaction(async (session) => {
+    const options = session ? { session } : undefined;
+    if (order.stockDeducted === false) {
+      await deductStockForOrderItems(order.items, session);
+      order.stockDeducted = true;
+    }
+    await debitWallet({
+      userId,
+      amount: order.finalTotal,
+      source: 'ORDER_PAYMENT',
+      description: `Payment for order ${order.orderNumber}`,
+      orderId: order._id,
+      session,
+    });
+
+    order.paymentMethod = 'WALLET';
+    order.paymentStatus = 'Paid';
+    order.status = 'Placed';
+    order.walletAmountUsed = order.finalTotal;
+    order.razorpayOrderId = '';
+    await order.save(options);
+    return order;
+  });
+
+  return {
+    order: updatedOrder,
+    message: 'Order paid successfully via Mobifys Wallet',
+  };
+};
+
+// ======================================================
 // LIST USER ORDERS
 // ======================================================
 
@@ -527,6 +699,7 @@ export const listUserOrders = async ({
   page = 1,
   limit = 10,
 }) => {
+  await cancelExpiredUnpaidRazorpayOrders(userId);
   const filter = buildUserOrderFilter({
     userId,
     status,
@@ -568,6 +741,7 @@ export const getUserOrderById = async ({
   orderId,
 }) => {
   validateObjectId(orderId, 'Order');
+  await cancelExpiredUnpaidRazorpayOrders(userId);
 
   const order = await Order.findOne({
     _id: orderId,
@@ -634,7 +808,9 @@ export const cancelUserOrder = async ({
   const cleanReason = String(reason || '').trim();
   const now = new Date();
 
-  await restoreStockForOrderItems(activeItems);
+  if (order.stockDeducted !== false) {
+    await restoreStockForOrderItems(activeItems);
+  }
 
   order.items.forEach((item) => {
     if (item.status !== 'Cancelled') {
@@ -737,7 +913,9 @@ export const cancelUserOrderItem = async ({
   const cleanReason = String(reason || '').trim();
   const now = new Date();
 
-  await restoreStockForOrderItems([targetItem]);
+  if (order.stockDeducted !== false) {
+    await restoreStockForOrderItems([targetItem]);
+  }
 
   targetItem.status = 'Cancelled';
   targetItem.cancellationReason = cleanReason;

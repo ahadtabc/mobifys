@@ -1,5 +1,5 @@
 .coupon-modal-card {
-  max-width: 640px !important;
+  max-width: 740px !important;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
@@ -459,6 +459,73 @@
 
 @media (max-width: 560px) {
   .coupon-scope-segmented {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Modal 3-Column Coupon Fields Grid (Mobifys UI) */
+.coupon-modal-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 18px;
+}
+
+.coupon-modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.coupon-modal-field label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #374151;
+  text-transform: uppercase;
+}
+
+.coupon-modal-field input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: #f9fafb;
+  font-size: 13px;
+  color: var(--text-dark);
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.coupon-modal-field input::placeholder {
+  color: #9ca3af;
+}
+
+.coupon-modal-field input:focus {
+  outline: none;
+  border-color: var(--primary-dark);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(255, 87, 34, 0.1);
+}
+
+.coupon-modal-submit {
+  background: var(--primary) !important;
+  border-color: var(--primary) !important;
+  color: #ffffff !important;
+}
+
+.coupon-modal-submit:hover:not(:disabled) {
+  background: var(--primary-hover) !important;
+  border-color: var(--primary-hover) !important;
+}
+
+@media (max-width: 720px) {
+  .coupon-modal-fields-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 500px) {
+  .coupon-modal-fields-grid {
     grid-template-columns: 1fr;
   }
 }

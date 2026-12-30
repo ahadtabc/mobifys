@@ -1,6 +1,7 @@
 // Coupon Delete Confirmation Modal
 
 import { Trash2 } from 'lucide-react';
+import '@/styles/adminConfirmModal.css';
 
 export default function CouponDeleteModal({
   deleteTarget,

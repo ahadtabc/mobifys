@@ -136,22 +136,14 @@ export const verifyUserSignupOtp = async ({ email, otp }) => {
   await existingUser.save();
 
   // --- Referral Rewards ---
+  // Referrer receives ₹200 in wallet; new user gets ₹100 welcome gift on their first order only.
   if (wasUnverified && existingUser.referredBy) {
-    await Promise.all([
-      creditWallet({
-        userId: existingUser.referredBy,
-        amount: 200,
-        source: 'REFERRAL_BONUS',
-        description: `Referral reward for inviting ${existingUser.name}`,
-      }),
-
-      creditWallet({
-        userId: existingUser._id,
-        amount: 100,
-        source: 'REFERRAL_BONUS',
-        description: 'Welcome referral bonus on signup',
-      }),
-    ]);
+    await creditWallet({
+      userId: existingUser.referredBy,
+      amount: 200,
+      source: 'REFERRAL_BONUS',
+      description: `Referral reward for inviting ${existingUser.name}`,
+    });
   }
 
   return existingUser;

@@ -1,101 +1,49 @@
 # Mobifys.store
 
-A full-stack e-commerce web application built with a React (Vite) frontend and an Express + MongoDB backend following an MVC + service-layer architecture.
+> A full-stack robotics and smart hardware e-commerce platform built with a **React 19 (Vite)** frontend and an **Express 5 + MongoDB** backend following a modular **MVC + Service Layer** architecture.
+
+---
+
+## Table of Contents
+
+- [Tech Stack](#tech-stack)
+- [Quick Start](#quick-start)
+  - [Prerequisites](#prerequisites)
+  - [1. Backend Setup](#1-backend-setup)
+  - [2. Frontend Setup](#2-frontend-setup)
+- [Environment Variables](#environment-variables)
+  - [Backend (`backend/.env`)](#backend-backendenv)
+  - [Frontend (`frontend/.env.local`)](#frontend-frontendenvlocal)
+- [Repository Layout](#repository-layout)
+- [Features Overview](#features-overview)
+  - [User Storefront & Account](#user-storefront--account)
+  - [Catalog, Offers & Checkout](#catalog-offers--checkout)
+  - [Admin Console & Analytics](#admin-console--analytics)
+- [Security & Session Architecture](#security--session-architecture)
+- [API Reference](#api-reference)
+- [Available Scripts](#available-scripts)
+- [Branching Model & CI](#branching-model--ci)
+
+---
 
 ## Tech Stack
 
-| Layer        | Stack                                                                 |
-| ------------ | --------------------------------------------------------------------- |
-| Frontend     | React (Vite), React Router, Redux Toolkit, Axios, Lucide React, React Hot Toast, Three.js (hero scenes, lazy-loaded), modular CSS |
-| Backend      | Node.js (ES Modules), Express 5, MongoDB (Mongoose), Multer           |
-| Auth         | Scoped JWT (access + rotating refresh HttpOnly cookies), OTP email, Passport Google OAuth 2.0, `bcryptjs` |
-| Storage/Mail | Cloudflare R2 with local `/uploads` fallback, Nodemailer |
+| Layer | Technologies |
+| --- | --- |
+| **Frontend** | React 19, Vite 8, React Router 7, Redux Toolkit, React Hook Form, Axios, Lucide React, React Hot Toast, Three.js (lazy-loaded hero scenes), CSS Houdini PaintWorklet (`bg-particles`), Modular CSS |
+| **Backend** | Node.js (>= 22, ES Modules), Express 5, MongoDB (Mongoose 9), Multer, Razorpay, PDFKit, ExcelJS, `india-pincode` |
+| **Authentication** | Scoped JWT (access + rotating refresh `HttpOnly` cookies), 6-digit Email OTP, Passport Google OAuth 2.0, `bcryptjs` |
+| **Storage & Mail** | Cloudflare R2 (with automatic local `/uploads` fallback), Nodemailer |
 
-## Repository Layout
-
-```text
-mobifys/
-├── frontend/                     # React client (Vite)
-│   └── src/
-│       ├── api/                  # Axios instance & token refresh interceptor
-│       ├── assets/               # Static assets
-│       ├── components/           # Shared, admin, and user layout/modal components
-│       ├── pages/
-│       │   ├── admin/            # Admin auth, dashboard, UsersList, UserDetails
-│       │   └── user/             # Storefront, auth/OTP, profile, addresses
-│       ├── redux/                # Store and auth slice
-│       └── utils/                # Client helpers
-├── backend/                      # Express API (MVC + service layer)
-│   ├── server.js                 # Entry point
-│   ├── seedAdmin.js              # Default admin seeder
-│   ├── .env.example              # Environment variable template
-│   ├── README.md                 # Backend architecture notes
-│   └── src/
-│       ├── app.js                # Express app & middleware wiring
-│       ├── config/               # DB, env, Passport, and Cloudflare R2 configuration
-│       ├── controllers/          # admin/ and user/ HTTP handlers
-│       ├── middlewares/          # Auth guards, error handler, Multer upload
-│       ├── models/               # Address, Brand, Cart, Category, Coupon, DealOfTheDay, Order, Otp, Product, RefreshToken, User, Variant schemas
-│       ├── routes/               # /api route definitions (admin/ & user/)
-│       ├── services/             # Business logic layer
-│       ├── templates/            # HTML email templates
-│       ├── utils/                # ApiError, asyncHandler, tokens, serializers
-│       └── validators/           # Request validation helpers
-├── .github/workflows/ci.yml      # CI: backend lint/syntax + frontend lint/build, npm audit (prod deps)
-└── .gitignore
-```
-
-## Implemented Features (Modules 16–18)
-
-### User Storefront & Account
-- **Authentication**: Email/password signup with validation and 6-digit email OTP verification, login with Remember Me support, Google OAuth 2.0 SSO, and OTP-based forgot/reset password.
-- **Profile Management**: View and edit account details, upload profile avatar (Cloudflare R2 or local `/uploads` fallback), change password with visibility toggles, and perform a 2-step OTP email update.
-- **Address Management**: Create, update, and delete Indian delivery addresses with confirmation dialogs and field validation.
-
-### Catalog & Shopping (Modules 17–18)
-- **Storefront Catalog**: Category/brand browsing, product listing with filters/search/sort/pagination, product details with variants (color/tier), image gallery + zoom, reviews.
-- **Cart, Wishlist & Coupons**: Quantity/stock-aware cart, wishlist toggle, coupon validation scoped to products/categories with min-order and discount caps.
-- **Deals**: Deal of the Day promotions managed in admin and surfaced on the storefront.
-- **Checkout & Orders**: Address-based COD checkout, order placement with atomic stock deduction and coupon-usage counting, order history/details, item/full cancel and return flows (7-day window), PDF invoice download.
-
-### Admin Console
-- **Admin Auth**: Dedicated admin login and OTP password reset flow isolated from storefront user cookies.
-- **User Management**: Searchable and filterable users table (`UsersList`) with status counts, account detail inspection (`UserDetails`), and block/unblock toggle with confirmation modal.
-- **Catalog Management**: Categories, brands (with logos), products with variants/gallery/pricing, stock inventory view and updates, and review moderation.
-- **Orders & Marketing**: Order list/details with per-item fulfillment status, cancel/return review queues, coupons, and Deal of the Day.
-
-### Security & Session Architecture
-- Separate user and admin JWT access/refresh secret pairs (`mobifys_user_*` and `mobifys_admin_*`) delivered via `HttpOnly` cookies.
-- Mongo-backed rotating refresh tokens with password-change invalidation.
-- Frontend Axios interceptor handles single-flight token refresh on expired access tokens.
-- Rate limiting on credential endpoints (login/signup/reset), OTP send/verify, a global API ceiling, and a checkout limiter; 30-second OTP resend cooldown per email+purpose.
-- Helmet-style security headers (CSP `default-src 'none'` for the API, `X-Content-Type-Options`, frame/referrer policies).
-- Image uploads accept raster formats only (JPG/PNG/WebP/GIF — SVG excluded because it can carry scripts) and are verified by magic-byte sniffing; the stored extension/content-type come from the verified type, never the client filename/mimetype.
-- Order placement (order + stock + coupon usage + cart clear) runs in a MongoDB transaction when the deployment is a replica set/Atlas, with manual compensation fallback on standalone Mongo.
-- Unknown server errors return a generic message; details are logged server-side only.
-
-## API Route Groups
-
-All routes are mounted under `/api` (see [backend/src/routes/index.js](./backend/src/routes/index.js)):
-
-| Base Path             | Purpose                                      |
-| --------------------- | -------------------------------------------- |
-| `/api/health`         | API health check                             |
-| `/api/user/auth`      | User signup, OTP verification, login, Google OAuth, password reset, refresh/logout |
-| `/api/user/profile`   | User profile retrieval, update, avatar upload, email OTP change |
-| `/api/user/addresses` | User delivery address CRUD                   |
-| `/api/user/categories`, `/api/user/products` | Storefront catalog (also mounted at `/api/products`) |
-| `/api/user/cart`, `/api/user/wishlist`, `/api/user/coupons` | Cart, wishlist, coupon validation |
-| `/api/user/orders`    | Checkout, order history/details, cancel/return, PDF invoices |
-| `/api/user/deals`     | Deal of the Day                              |
-| `/api/admin/auth`     | Admin login, OTP reset, refresh, logout      |
-| `/api/admin/profile`  | Admin profile/password                       |
-| `/api/admin/users`    | Admin user listing, details, block/unblock   |
-| `/api/admin/categories`, `/api/admin/brands`, `/api/admin/products`, `/api/admin/inventory`, `/api/admin/reviews` | Catalog & stock management |
-| `/api/admin/coupons`, `/api/admin/deals` | Marketing management              |
-| `/api/admin/orders`, `/api/admin/returns` | Order fulfillment & return reviews |
+---
 
 ## Quick Start
+
+### Prerequisites
+
+- **Node.js** `>= 22.0.0` and `npm`
+- **MongoDB** (local instance or MongoDB Atlas URI)
+- *(Optional)* Gmail App Password / SMTP credentials for OTP emails, Google OAuth 2.0 credentials, Cloudflare R2 bucket, and Razorpay test/live keys
 
 ### 1. Backend Setup
 
@@ -105,26 +53,24 @@ npm install
 Copy-Item .env.example .env
 ```
 
-Update `backend/.env` with your MongoDB URI, email/OAuth/Cloudflare R2 credentials (if used), and strong random hex secrets (for example via `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"`).
+Generate strong 64-byte hex secrets for JWTs and cookies:
 
-Key environment variables defined in [backend/.env.example](./backend/.env.example):
-- `PORT` (default `3001`), `NODE_ENV`, `MONGO_URI`, `CLIENT_URL` (default `http://localhost:5173`)
-- `JWT_USER_ACCESS_SECRET`, `JWT_USER_REFRESH_SECRET`, `JWT_ADMIN_ACCESS_SECRET`, `JWT_ADMIN_REFRESH_SECRET`
-- `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN`, `JWT_REMEMBER_REFRESH_EXPIRES_IN`, `COOKIE_SECRET`
-- `EMAIL_USER`, `EMAIL_PASS`
-- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`
-- `R2_ENDPOINT`, `R2_REGION`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`
+```powershell
+node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
+```
 
-Seed the default super admin account (`admin@mobifys.in`) and start the backend server:
+Fill in `backend/.env` (see [Environment Variables](#environment-variables)), then seed the default super admin account (`admin@mobifys.in`) and start the API server:
 
 ```powershell
 npm run seed
 npm run dev
 ```
 
-Backend runs on `http://localhost:3001`. Available scripts in `backend/package.json`: `npm run start`, `npm run dev`, `npm run seed`, `npm run lint`. Both packages require Node >= 22.
+The backend API will run at **`http://localhost:3001`** (`GET /api/health` to verify DB connectivity).
 
 ### 2. Frontend Setup
+
+In a new terminal:
 
 ```powershell
 cd frontend
@@ -132,16 +78,200 @@ npm install
 npm run dev
 ```
 
-Frontend runs on `http://localhost:5173`. Optional env overrides are documented in `frontend/.env.example` (`VITE_API_URL`, `VITE_R2_PUBLIC_URL`, `VITE_PROXY_TARGET`). Available scripts in `frontend/package.json`: `npm run dev`, `npm run build`, `npm run lint`, `npm run preview`.
+The storefront and admin console will run at **`http://localhost:5173`** (with `/api` and `/uploads` proxied to `http://localhost:3001` via Vite).
 
-## Branching Model
+- **Storefront**: `http://localhost:5173/`
+- **Admin Console**: `http://localhost:5173/admin/login`
 
-| Branch      | Purpose                                           |
-| ----------- | ------------------------------------------------- |
-| `main`      | Stable, working code. Only merged from `develop`. |
-| `develop`   | Integration branch. All features land here first. |
-| `feature/*` | One branch per task, created from `develop`.      |
+---
 
-Current module: **Module 18 — Orders & Inventory**.
+## Environment Variables
 
-See [backend/README.md](./backend/README.md) for backend layer details and [frontend/README.md](./frontend/README.md) for frontend setup. CI (`.github/workflows/ci.yml`) runs backend lint + syntax check and frontend lint + build on pushes/PRs.
+### Backend (`backend/.env`)
+
+Reference template: [backend/.env.example](./backend/.env.example)
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `PORT` | No | API port (default: `3001`) |
+| `NODE_ENV` | No | `development` or `production` |
+| `MONGO_URI` | **Yes** | MongoDB connection string (e.g. `mongodb://127.0.0.1:27017/mobifys`) |
+| `JWT_USER_ACCESS_SECRET` | **Yes** | Secret for signing customer access JWTs |
+| `JWT_USER_REFRESH_SECRET` | **Yes** | Secret for signing customer refresh JWTs |
+| `JWT_ADMIN_ACCESS_SECRET` | **Yes** | Separate secret for signing admin access JWTs |
+| `JWT_ADMIN_REFRESH_SECRET` | **Yes** | Separate secret for signing admin refresh JWTs |
+| `JWT_ACCESS_EXPIRES_IN` | No | Access token TTL (default: `15m`) |
+| `JWT_REFRESH_EXPIRES_IN` | No | Refresh token TTL (default: `7d`) |
+| `JWT_REMEMBER_REFRESH_EXPIRES_IN` | No | Extended refresh TTL for "Remember Me" (default: `30d`) |
+| `COOKIE_SECRET` | **Yes** | Secret for signed cookies |
+| `EMAIL_USER` / `EMAIL_PASS` | For OTP | Email account / app password for OTP & password reset emails |
+| `EMAIL_FROM_NAME`, `EMAIL_FROM`, `EMAIL_REPLY_TO` | No | Custom sender metadata |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE` | No | Optional custom SMTP relay settings |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` | For SSO | Google OAuth 2.0 credentials (`http://localhost:3001/api/user/auth/google/callback`) |
+| `R2_ENDPOINT`, `R2_REGION`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL` | No | Cloudflare R2 object storage; falls back to local `/uploads` if unset |
+| `CLIENT_URL` | Prod | Explicit frontend origin for redirects (optional in dev) |
+| `CORS_ALLOWED_HOSTS` | No | Comma-separated allowed hostnames / domain suffixes |
+
+### Frontend (`frontend/.env.local`)
+
+Reference template: [frontend/.env.example](./frontend/.env.example)
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `VITE_API_URL` | No | API base URL; leave unset in dev to use Vite proxy (`/api` -> `localhost:3001`) |
+| `VITE_R2_PUBLIC_URL` | No | Public base URL for Cloudflare R2 asset fallbacks |
+| `VITE_PROXY_TARGET` | No | Dev-server proxy target for `/api` and `/uploads` (default: `http://localhost:3001`) |
+
+---
+
+## Repository Layout
+
+```text
+mobifys/
+├── frontend/                         # React client (Vite)
+│   ├── public/
+│   │   ├── mobifys-logo.svg          # Brand icon
+│   │   └── worklets/
+│   │       └── bg-particles.js       # CSS Houdini PaintWorklet interactive dot grid
+│   └── src/
+│       ├── api/                      # Axios instance & single-flight token refresh interceptor
+│       ├── assets/                   # Static assets
+│       ├── components/               # Shared, admin, and user UI/layout/modal components
+│       ├── pages/
+│       │   ├── admin/                # Admin auth, dashboard & Top 10 leaderboards, reports, catalog, offers, orders, users
+│       │   └── user/                 # Storefront, auth/OTP, profile, addresses, wallet, cart, checkout, orders
+│       ├── redux/                    # Redux store and auth slice
+│       ├── styles/                   # Global Houdini surface styling (bgParticles.css)
+│       └── utils/                    # Hooks & helpers (useBgParticles.js, formValidation.js)
+├── backend/                          # Express API (MVC + Service Layer)
+│   ├── server.js                     # Entry point
+│   ├── seedAdmin.js                  # Default super-admin seeder
+│   ├── .env.example                  # Environment variable template
+│   ├── README.md                     # Backend architecture notes
+│   └── src/
+│       ├── app.js                    # Express app & middleware wiring
+│       ├── config/                   # DB, env, Passport, and Cloudflare R2 setup
+│       ├── controllers/              # admin/ and user/ HTTP handlers
+│       ├── middlewares/              # Auth guards, error handler, Multer upload
+│       ├── models/                   # Mongoose schemas (User, Product, Variant, Order, Wallet, Offer, Coupon, DealOfTheDay, etc.)
+│       ├── routes/                   # /api route definitions (admin/ & user/)
+│       ├── services/                 # Business logic layer
+│       ├── templates/                # HTML email templates
+│       ├── utils/                    # ApiError, asyncHandler, tokens, serializers
+│       └── validators/               # Request validation helpers
+├── .github/workflows/ci.yml          # CI: backend lint/syntax + frontend lint/build + npm audit
+└── .gitignore
+```
+
+---
+
+## Features Overview
+
+### User Storefront & Account
+- **Authentication & Interactive UI**:
+  - Email/password signup with real-time validation and 6-digit email OTP verification.
+  - Login with **Remember Me** support, **Google OAuth 2.0** single sign-on, and OTP-based forgot/reset password.
+  - Interactive CSS Houdini PaintWorklet (`bg-particles`) dot-grid hover effect on auth stages paired with a pointer-tracking studio mascot.
+- **Profile, Wallet & Referrals**:
+  - View and edit profile details, upload/crop avatar (Cloudflare R2 or local `/uploads` fallback), change password, and perform a 2-step OTP email update.
+  - Wallet balance tracking, transaction history, and referral code rewards.
+- **Address Book**: Create, edit, and delete Indian delivery addresses with `india-pincode` validation and confirmation dialogs.
+
+### Catalog, Offers & Checkout
+- **Storefront Catalog**: Browse by category or brand, search/filter/sort/paginate products, view multi-variant product details (color/tier), interactive image zoom, and customer reviews.
+- **Cart, Wishlist, Coupons & Offers**: Stock-aware cart management, wishlist toggling, product/category-scoped coupons (with min-order & discount caps), category/product offers, and **Deal of the Day** promotions.
+- **Checkout & Orders**: Address-based **Cash on Delivery (COD)** and **Razorpay** online checkout with atomic stock deduction and coupon-usage tracking, order history/details, item/full cancellation and 7-day return flows, and downloadable **PDF invoices**.
+
+### Admin Console & Analytics
+- **Admin Auth**: Dedicated admin login (with the `bg-particles` interactive background) and OTP password reset flow isolated from customer sessions.
+- **Analytics Dashboard & Reports**:
+  - Animated revenue/order charts and category share breakdown.
+  - Colored **Top 10 Leaderboards** for Best Selling Products, Categories, and Brands with relative revenue bars.
+  - Downloadable sales reports in **PDF** and **Excel** formats.
+- **User Management**: Searchable, filterable users table with status counts, detailed account inspection, and block/unblock actions.
+- **Catalog, Inventory & Marketing**: Manage categories, brands (with logos), products with variants/gallery/pricing, inventory stock levels, review moderation, coupons, offers, and Deal of the Day.
+- **Orders & Returns**: Full order fulfillment lifecycle with per-item status updates and cancel/return review queues.
+
+---
+
+## Security & Session Architecture
+
+- **Session Isolation**: Separate user and admin JWT secret pairs (`mobifys_user_*` and `mobifys_admin_*`) stored in `HttpOnly` cookies so customer and admin sessions never collide.
+- **Token Rotation**: MongoDB-backed rotating refresh tokens with automatic invalidation on password change.
+- **Single-Flight Refresh**: Frontend Axios interceptor queues concurrent requests during token refresh to avoid race conditions.
+- **Rate Limiting**: Dedicated limiters on credential endpoints (login/signup/reset), OTP send/verify (with a 30-second resend cooldown per email + purpose), checkout, and a global API ceiling.
+- **Security Headers & Upload Safety**:
+  - Helmet security headers (`default-src 'none'` CSP for API responses, frame/referrer policies, `X-Content-Type-Options`).
+  - Image uploads accept raster formats only (`JPG`, `PNG`, `WebP`, `GIF`; SVG excluded) and verify file signatures via magic-byte sniffing.
+- **Transactional Integrity**: Order placement (order creation, stock deduction, coupon usage, and cart clearing) runs inside a MongoDB transaction on replica sets/Atlas, with automatic compensation fallback on standalone MongoDB.
+- **Safe Error Handling**: Unexpected server errors return a generic message to clients while logging full diagnostics server-side.
+
+---
+
+## API Reference
+
+All routes are mounted under `/api` (see [backend/src/routes/index.js](./backend/src/routes/index.js)).
+
+### Public & Customer Routes (`/api/user/*`)
+
+| Base Path | Description |
+| --- | --- |
+| `/api/health` | API and MongoDB connection health check |
+| `/api/user/auth` | Signup, OTP verification, login, Google OAuth, password reset, refresh, logout |
+| `/api/user/profile` | Profile retrieval/update, avatar upload, password change, 2-step email OTP change |
+| `/api/user/addresses` | Delivery address CRUD & pincode lookup |
+| `/api/user/wallet` | Wallet balance, transaction history, and referral rewards |
+| `/api/user/categories`, `/api/user/products` | Storefront catalog & reviews (also mounted at `/api/products`) |
+| `/api/user/cart`, `/api/user/wishlist`, `/api/user/coupons` | Cart, wishlist, and coupon validation |
+| `/api/user/orders` | Checkout (COD & Razorpay), order history/details, cancel/return, PDF invoices |
+| `/api/user/deals` | Active Deal of the Day promotions |
+
+### Admin Routes (`/api/admin/*`)
+
+| Base Path | Description |
+| --- | --- |
+| `/api/admin/auth` | Admin login, OTP reset, refresh, logout |
+| `/api/admin/profile` | Admin profile & password management |
+| `/api/admin/dashboard` | Dashboard KPIs, charts & Top 10 leaderboards |
+| `/api/admin/reports` | Sales reports & PDF/Excel exports |
+| `/api/admin/users` | User listing, details, block/unblock |
+| `/api/admin/categories`, `/api/admin/brands`, `/api/admin/products` | Catalog CRUD & variant management |
+| `/api/admin/inventory`, `/api/admin/reviews` | Stock updates & review moderation |
+| `/api/admin/coupons`, `/api/admin/offers`, `/api/admin/deals` | Coupons, offers & Deal of the Day management |
+| `/api/admin/orders`, `/api/admin/returns` | Order fulfillment & return review queues |
+
+---
+
+## Available Scripts
+
+### Backend (`cd backend`)
+
+| Command | Action |
+| --- | --- |
+| `npm run dev` | Start API with `node --watch` |
+| `npm run start` | Start API in production mode |
+| `npm run seed` | Seed default super admin (`admin@mobifys.in`) |
+| `npm run lint` | Run ESLint across backend source |
+
+### Frontend (`cd frontend`)
+
+| Command | Action |
+| --- | --- |
+| `npm run dev` | Start Vite dev server (`http://localhost:5173`) |
+| `npm run build` | Build production bundle to `frontend/dist` |
+| `npm run preview` | Preview production build locally |
+| `npm run lint` | Run ESLint across frontend source |
+
+---
+
+## Branching Model & CI
+
+| Branch | Purpose |
+| --- | --- |
+| `main` | Stable, production-ready code. Merged only from `develop`. |
+| `develop` | Integration branch where all completed features land first. |
+| `feature/*` | Task-scoped branches created from `develop`. |
+
+- **Current Module**: **Module 19 — Payments, Wallet, Offers & Analytics**
+- **CI Pipeline** (`.github/workflows/ci.yml`): Runs backend lint + syntax checks, frontend lint + production build, and `npm audit` on production dependencies on pushes and pull requests.
+- **Sub-Package Docs**: See [backend/README.md](./backend/README.md) for backend architecture details and [frontend/README.md](./frontend/README.md) for frontend setup notes.

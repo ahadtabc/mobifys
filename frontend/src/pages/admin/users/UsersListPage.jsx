@@ -150,7 +150,7 @@ export default function UsersList() {
     <div className="users-page">
       {/* Page title and subtitle */}
       <div className="page-header">
-        <h1>Users</h1>
+        <h1>Users Management</h1>
         <p>
           Manage registered users, search accounts, and control access.
         </p>

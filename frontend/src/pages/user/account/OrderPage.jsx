@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
   Download,
   Package,
+  RefreshCw,
   Search,
   Star,
   X,
@@ -18,6 +20,7 @@ import axiosInstance from '@/api/axiosInstance';
 import TimelessLoader from '@/components/common/TimelessLoader';
 import RateProductModal from '@/components/user/catalog/RateProductModal';
 import { downloadOrderInvoice } from '@/utils/invoiceDownload';
+import { canUserRetryPayment, openRazorpayPayment } from '@/utils/razorpayCheckout';
 import { OrderActionModal } from './components/OrderDetailBlocks';
 import {
   canUserCancelItem,
@@ -29,6 +32,7 @@ import './accountShared.css';
 
 export default function OrdersPage() {
   const navigate = useNavigate();
+  const { user } = useSelector((state) => state.auth);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchInput, setSearchInput] = useState('');
@@ -36,6 +40,7 @@ export default function OrdersPage() {
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
   const [downloadingId, setDownloadingId] = useState('');
+  const [retryingOrderId, setRetryingOrderId] = useState('');
   const [downloadingItemKey, setDownloadingItemKey] = useState('');
   const [actionModal, setActionModal] = useState(null);
   const [submittingCancel, setSubmittingCancel] = useState(false);
@@ -89,6 +94,47 @@ export default function OrdersPage() {
       toast.error('Could not download invoice PDF');
     } finally {
       setDownloadingId('');
+    }
+  };
+
+  const handleRetryPayment = async (order) => {
+    if (!order?._id || retryingOrderId) return;
+    try {
+      setRetryingOrderId(order._id);
+      const { data } = await axiosInstance.post(`/user/orders/${order._id}/razorpay/retry`);
+      const { order: refreshedOrder, razorpayOrder } = data;
+
+      openRazorpayPayment({
+        order: refreshedOrder,
+        razorpayOrder,
+        userEmail: user?.email || '',
+        description: `Retry Order ${refreshedOrder.orderNumber}`,
+        onSdkMissing: (msg) => toast.error(msg),
+        onVerified: (verifiedOrder) => {
+          toast.success('Payment successful!');
+          setOrders((prev) =>
+            prev.map((entry) => (entry._id === verifiedOrder._id ? verifiedOrder : entry))
+          );
+          navigate(`/order-success/${refreshedOrder._id}`, {
+            state: { order: verifiedOrder },
+          });
+        },
+        onFailed: (reason) => {
+          toast.error(reason);
+          navigate(`/payment-failed/${refreshedOrder._id}`, {
+            state: { order: refreshedOrder, reason },
+          });
+        },
+        onDismiss: (reason) => {
+          navigate(`/payment-failed/${refreshedOrder._id}`, {
+            state: { order: refreshedOrder, reason },
+          });
+        },
+      });
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Unable to retry payment');
+    } finally {
+      setRetryingOrderId('');
     }
   };
 
@@ -254,19 +300,29 @@ export default function OrdersPage() {
           </Link>
         </div>
       ) : (
-        <div style={{ display: 'grid', gap: '12px' }}>
+        <div style={{ display: 'grid', gap: '18px' }}>
           {orders.map((order) => {
             const canCancel = canUserCancelOrder(order);
-            const orderDate = new Date(order.createdAt).toLocaleDateString('en-IN', {
+            const canRetry = canUserRetryPayment(order);
+            const orderTimestamp = new Date(order.createdAt).toLocaleString('en-IN', {
               day: '2-digit',
               month: 'short',
               year: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: true,
             });
+            const paymentLabel = [
+              order.paymentMethod || 'Online',
+              order.paymentStatus || 'Pending',
+            ]
+              .filter(Boolean)
+              .join(' • ');
 
             return (
               <div
                 key={order._id}
-                className="account-card account-order-card"
+                className="account-order-v2-card"
                 tabIndex={0}
                 onClick={(e) => handleOpenOrderDetails(e, order._id)}
                 onKeyDown={(e) => {
@@ -275,167 +331,175 @@ export default function OrdersPage() {
                     navigate(`/profile/orders/${order._id}`);
                   }
                 }}
-                style={{ padding: '16px 18px', gap: '12px' }}
               >
-                <div
-                  style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: '10px',
-                    paddingBottom: '10px',
-                    borderBottom: '1px solid #f3f4f6',
-                  }}
-                >
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', alignItems: 'center' }}>
+                {/* Variant 2 Header Band */}
+                <div className="account-order-v2-header">
+                  <div className="account-order-v2-meta-group">
                     <div>
-                      <div style={{ fontSize: '11px', color: '#9ca3af', fontWeight: 600 }}>
-                        ORDER ID
-                      </div>
-                      <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#111827' }}>
-                        {order.orderNumber}
-                      </div>
+                      <span className="account-order-v2-meta-label">Order Placed</span>
+                      <span className="account-order-v2-meta-value">{orderTimestamp}</span>
                     </div>
                     <div>
-                      <div style={{ fontSize: '11px', color: '#9ca3af', fontWeight: 600 }}>
-                        PLACED ON
-                      </div>
-                      <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#374151' }}>
-                        {orderDate}
-                      </div>
-                    </div>
-                    <div>
-                      <div style={{ fontSize: '11px', color: '#9ca3af', fontWeight: 600 }}>
-                        TOTAL
-                      </div>
-                      <div style={{ fontSize: '13px', fontWeight: 700, color: '#111827' }}>
+                      <span className="account-order-v2-meta-label">Total</span>
+                      <span className="account-order-v2-meta-value">
                         ₹{Number(order.finalTotal || 0).toLocaleString('en-IN')}
-                      </div>
+                      </span>
+                    </div>
+                    <div>
+                      <span className="account-order-v2-meta-label">Payment</span>
+                      <span className="account-order-v2-meta-value">{paymentLabel}</span>
                     </div>
                   </div>
+                  <div className="account-order-v2-id">ID: {order.orderNumber}</div>
+                </div>
 
-                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                    {canCancel && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setActionModal({ order, type: 'order', item: null });
-                        }}
-                        className="btn-account-outline"
-                        style={{
-                          padding: '6px 11px',
-                          fontSize: '12px',
-                          color: '#dc2626',
-                          borderColor: '#fecaca',
-                        }}
-                      >
-                        <XCircle size={13} /> Cancel Order
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      disabled={downloadingId === order._id}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDownloadInvoice(order);
-                      }}
-                      className="btn-account-outline"
-                      style={{ padding: '6px 11px', fontSize: '12px' }}
-                    >
-                      <Download size={13} />
-                      {downloadingId === order._id ? 'Preparing...' : 'Invoice'}
-                    </button>
-                    <Link
-                      to={`/profile/orders/${order._id}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="btn-account-primary"
-                      style={{ padding: '6px 13px', fontSize: '12px' }}
-                    >
-                      View Details <ArrowRight size={13} />
-                    </Link>
+                {/* Variant 2 White Body */}
+                <div className="account-order-v2-body">
+                  <div
+                    className="account-order-v2-status-row"
+                    style={{ justifyContent: 'flex-end' }}
+                  >
+                   
+                  </div>
+
+                  {/* Product-level Kinetic Laser Telemetry Timelines */}
+                  <div style={{ display: 'grid', gap: '10px' }}>
+                    {(order.items || []).map((item, idx) => {
+                      const showCancelItem = canUserCancelItem(order, item);
+                      const showReviewItem =
+                        String(item?.status || 'Active').trim().toLowerCase() === 'active' &&
+                        normalizeOrderStatus(item?.fulfillmentStatus || order.status) ===
+                          'Delivered';
+                      const showItemInvoice = (order.items || []).length > 1;
+                      const itemKey = `${order._id}:${String(item?._id || item?.product || '')}`;
+
+                      return (
+                        <OrderTimelineSpotlight
+                          key={item._id || `${item.product}-${idx}`}
+                          variant="kinetic-laser-rail"
+                          order={order}
+                          item={item}
+                          actionSlot={
+                            showItemInvoice || showCancelItem || showReviewItem ? (
+                              <div className="order-item-action-group">
+                                {showItemInvoice && (
+                                  <button
+                                    type="button"
+                                    disabled={Boolean(downloadingItemKey)}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleDownloadItemInvoice(order, item);
+                                    }}
+                                    className="btn-account-outline"
+                                    style={{
+                                      padding: '5px 10px',
+                                      fontSize: '11.5px',
+                                    }}
+                                  >
+                                    <Download size={12} />
+                                    {downloadingItemKey === itemKey ? 'Preparing...' : 'Invoice'}
+                                  </button>
+                                )}
+                                {showCancelItem && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setActionModal({ order, type: 'item', item });
+                                    }}
+                                    className="btn-account-outline"
+                                    style={{
+                                      padding: '5px 10px',
+                                      fontSize: '11.5px',
+                                      color: '#dc2626',
+                                      borderColor: '#fecaca',
+                                    }}
+                                  >
+                                    <XCircle size={12} /> Cancel Item
+                                  </button>
+                                )}
+                                {showReviewItem && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      const pid =
+                                        typeof item.product === 'object'
+                                          ? item.product?._id
+                                          : item.product;
+                                      if (pid) setRateProductId(String(pid));
+                                    }}
+                                    className="rate-this-product-btn"
+                                  >
+                                    Rate this product{' '}
+                                    <Star size={14} fill="currentColor" strokeWidth={0} />
+                                  </button>
+                                )}
+                              </div>
+                            ) : null
+                          }
+                        />
+                      );
+                    })}
                   </div>
                 </div>
 
-                {/* Product-level Kinetic Laser Telemetry Timelines */}
-                <div style={{ display: 'grid', gap: '10px' }}>
-                  {(order.items || []).map((item, idx) => {
-                    const showCancelItem = canUserCancelItem(order, item);
-                    const showReviewItem =
-                      String(item?.status || 'Active').trim().toLowerCase() === 'active' &&
-                      normalizeOrderStatus(item?.fulfillmentStatus || order.status) ===
-                        'Delivered';
-                    const showItemInvoice = (order.items || []).length > 1;
-                    const itemKey = `${order._id}:${String(item?._id || item?.product || '')}`;
-
-                    return (
-                      <OrderTimelineSpotlight
-                        key={item._id || `${item.product}-${idx}`}
-                        variant="kinetic-laser-rail"
-                        order={order}
-                        item={item}
-                        actionSlot={
-                          showItemInvoice || showCancelItem || showReviewItem ? (
-                            <div className="order-item-action-group">
-                              {showItemInvoice && (
-                                <button
-                                  type="button"
-                                  disabled={Boolean(downloadingItemKey)}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleDownloadItemInvoice(order, item);
-                                  }}
-                                  className="btn-account-outline"
-                                  style={{
-                                    padding: '5px 10px',
-                                    fontSize: '11.5px',
-                                  }}
-                                >
-                                  <Download size={12} />
-                                  {downloadingItemKey === itemKey ? 'Preparing...' : 'Invoice'}
-                                </button>
-                              )}
-                              {showCancelItem && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setActionModal({ order, type: 'item', item });
-                                  }}
-                                  className="btn-account-outline"
-                                  style={{
-                                    padding: '5px 10px',
-                                    fontSize: '11.5px',
-                                    color: '#dc2626',
-                                    borderColor: '#fecaca',
-                                  }}
-                                >
-                                  <XCircle size={12} /> Cancel Item
-                                </button>
-                              )}
-                              {showReviewItem && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    const pid =
-                                      typeof item.product === 'object'
-                                        ? item.product?._id
-                                        : item.product;
-                                    if (pid) setRateProductId(String(pid));
-                                  }}
-                                  className="rate-this-product-btn"
-                                >
-                                  Rate this product <Star size={14} fill="currentColor" strokeWidth={0} />
-                                </button>
-                              )}
-                            </div>
-                          ) : null
-                        }
-                      />
-                    );
-                  })}
+                {/* Variant 2 Footer Action Bar */}
+                <div className="account-order-v2-footer">
+                  {canRetry && (
+                    <button
+                      type="button"
+                      disabled={retryingOrderId === order._id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRetryPayment(order);
+                      }}
+                      className="btn-account-primary"
+                      style={{ padding: '6px 12px', fontSize: '12px' }}
+                    >
+                      <RefreshCw size={13} />
+                      {retryingOrderId === order._id ? 'Opening...' : 'Retry Payment'}
+                    </button>
+                  )}
+                  {canCancel && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActionModal({ order, type: 'order', item: null });
+                      }}
+                      className="btn-account-outline"
+                      style={{
+                        padding: '6px 11px',
+                        fontSize: '12px',
+                        color: '#dc2626',
+                        borderColor: '#fecaca',
+                      }}
+                    >
+                      <XCircle size={13} /> Cancel Order
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={downloadingId === order._id}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDownloadInvoice(order);
+                    }}
+                    className="btn-account-outline"
+                    style={{ padding: '6px 11px', fontSize: '12px' }}
+                  >
+                    <Download size={13} />
+                    {downloadingId === order._id ? 'Preparing...' : 'Invoice'}
+                  </button>
+                  <Link
+                    to={`/profile/orders/${order._id}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="btn-account-primary"
+                    style={{ padding: '6px 13px', fontSize: '12px' }}
+                  >
+                    View Details <ArrowRight size={13} />
+                  </Link>
                 </div>
               </div>
             );
