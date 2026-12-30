@@ -141,6 +141,9 @@ export const getAdminDashboardStats = async ({ filter = 'monthly', categoryFilte
     topCategories,
     categoryShare,
     topBrands,
+    recentOrders,
+    lowStockProducts,
+    statusCounts,
   ] = await Promise.all([
     buildChartSeries(filter),
     Order.aggregate([
@@ -278,7 +281,31 @@ export const getAdminDashboardStats = async ({ filter = 'monthly', categoryFilte
       { $sort: { totalSold: -1, revenue: -1 } },
       { $limit: 10 },
     ]),
+    Order.find({})
+      .sort({ createdAt: -1 })
+      .limit(6)
+      .populate('user', 'name email')
+      .select('orderNumber user shippingAddress items finalTotal paymentMethod paymentStatus status createdAt')
+      .lean(),
+    Product.find({ isDeleted: { $ne: true }, isListed: true, stock: { $lte: 5 } })
+      .sort({ stock: 1, updatedAt: -1 })
+      .limit(5)
+      .select('name sku stock salePrice images')
+      .lean(),
+    Order.aggregate([
+      {
+        $group: {
+          _id: '$status',
+          count: { $sum: 1 },
+        },
+      },
+    ]),
   ]);
+
+  const orderStatusSummary = statusCounts.reduce((acc, row) => {
+    if (row._id) acc[row._id] = row.count;
+    return acc;
+  }, {});
 
   return {
     filter,
@@ -293,5 +320,8 @@ export const getAdminDashboardStats = async ({ filter = 'monthly', categoryFilte
     topCategories,
     categoryShare,
     topBrands,
+    recentOrders,
+    lowStockProducts,
+    orderStatusSummary,
   };
 };

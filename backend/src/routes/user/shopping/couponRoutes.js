@@ -10,7 +10,7 @@ import { protectUser } from '../../../middlewares/authMiddleware.js';
 const router = express.Router();
 
 // --- Coupon Endpoints ---
-router.get('/available', getAvailableCoupons);
+router.get('/available', protectUser, getAvailableCoupons);
 router.post('/apply', protectUser, applyCoupon);
 
 export default router;

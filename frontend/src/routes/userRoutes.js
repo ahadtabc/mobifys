@@ -4,6 +4,7 @@ import { createElement, lazy } from 'react';
 import { Navigate } from 'react-router-dom';
 import UserLayout from '@/components/user/layout/UserLayout';
 import HomePage from '@/pages/user/catalog/HomePage';
+import ServerErrorPage from '@/pages/shared/ServerErrorPage';
 import { GuestUserRoute, ProtectedUserRoute } from './RouteGuards';
 
 // --- Lazy-Loaded Shared Pages ---
@@ -154,6 +155,9 @@ export const userRouteConfig = {
         },
       ],
     },
+
+    // 500 Internal Server Error Page
+    { path: '/500', Component: ServerErrorPage },
 
     // 404 Page for Unmatched URLs
     { path: '*', Component: NotFoundPage },

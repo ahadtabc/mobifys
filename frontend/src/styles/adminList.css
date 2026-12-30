@@ -32,15 +32,20 @@
   height: 38px;
   padding: 0 18px;
   border-radius: 10px;
-  background-color: var(--primary-dark);
+  background-color: var(--primary);
   color: #ffffff;
   font-size: 12px;
   font-weight: 600;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
 .btn-add-category:hover {
-  background-color: var(--primary-dark);
+  background-color: var(--primary-hover);
+  transform: translateY(-1px);
+}
+
+.btn-add-category:active {
+  transform: translateY(0);
 }
 
 .categories-toolbar {
@@ -115,7 +120,7 @@
 .btn-search-submit {
   height: 38px;
   padding: 0 18px;
-  background-color: var(--primary-dark);
+  background-color: var(--primary);
   color: #ffffff;
   border: none;
   border-radius: 10px;
@@ -125,11 +130,16 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
 .btn-search-submit:hover {
-  background-color: var(--primary-dark);
+  background-color: var(--primary-hover);
+  transform: translateY(-1px);
+}
+
+.btn-search-submit:active {
+  transform: translateY(0);
 }
 
 .categories-filter-group {
@@ -502,7 +512,7 @@
 }
 
 .page-btn.active {
-  background-color: var(--primary-dark);
+  background-color: var(--primary);
   color: #ffffff;
 }
 

@@ -41,8 +41,8 @@ const STATUS_FILTER_OPTIONS = [
 
 const ORDER_TYPE_FILTER_OPTIONS = [
   { value: 'All', label: 'All Types' },
-  { value: 'single', label: 'Single Order' },
-  { value: 'multi', label: 'Multi Order' },
+  { value: 'single', label: 'Single Product' },
+  { value: 'multi', label: 'Multiple Products' },
 ];
 
 const SORT_OPTIONS = [
@@ -237,7 +237,7 @@ export default function OrdersListPage() {
             options={ORDER_TYPE_FILTER_OPTIONS}
             prefix="Order:"
             leadingIcon={Layers}
-            ariaLabel="Filter orders by single or multi order"
+            ariaLabel="Filter orders by single product or multiple products"
           />
 
           <MobifysSelect
@@ -390,7 +390,7 @@ export default function OrdersListPage() {
                             }`}
                           >
                             {isMultiOrder ? <Layers size={11} /> : <Package size={11} />}
-                            {isMultiOrder ? 'Multi Order' : 'Single Order'}
+                            {isMultiOrder ? 'Multiple Products' : 'Single Product'}
                           </span>
                           <span className="orders-type-sub">
                             {itemCount} {itemCount === 1 ? 'product' : 'products'}

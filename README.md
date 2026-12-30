@@ -141,25 +141,26 @@ mobifys/
 │       │   ├── admin/                # Admin auth, dashboard & Top 10 leaderboards, reports, catalog, offers, orders, users
 │       │   └── user/                 # Storefront, auth/OTP, profile, addresses, wallet, cart, checkout, orders
 │       ├── redux/                    # Redux store and auth slice
-│       ├── styles/                   # Global Houdini surface styling (bgParticles.css)
-│       └── utils/                    # Hooks & helpers (useBgParticles.js, formValidation.js)
+│       ├── styles/                   # Global Houdini surface & modal styling
+│       └── utils/                    # Hooks, API cache, live SSE sync, Razorpay, formatters
+│   └── tests/                        # Node --test unit tests (formatters.test.js)
 ├── backend/                          # Express API (MVC + Service Layer)
 │   ├── server.js                     # Entry point
 │   ├── seedAdmin.js                  # Default super-admin seeder
 │   ├── .env.example                  # Environment variable template
 │   ├── README.md                     # Backend architecture notes
+│   ├── tests/                        # Node --test unit tests (coreUtils.test.js)
 │   └── src/
 │       ├── app.js                    # Express app & middleware wiring
-│       ├── config/                   # DB, env, Passport, and Cloudflare R2 setup
+│       ├── config/                   # Persistent DB, env, Passport, and Cloudflare R2 setup
 │       ├── controllers/              # admin/ and user/ HTTP handlers
 │       ├── middlewares/              # Auth guards, error handler, Multer upload
 │       ├── models/                   # Mongoose schemas (User, Product, Variant, Order, Wallet, Offer, Coupon, DealOfTheDay, etc.)
 │       ├── routes/                   # /api route definitions (admin/ & user/)
 │       ├── services/                 # Business logic layer
 │       ├── templates/                # HTML email templates
-│       ├── utils/                    # ApiError, asyncHandler, tokens, serializers
+│       ├── utils/                    # ApiError, asyncHandler, memoryCache, catalogEvents, serializers
 │       └── validators/               # Request validation helpers
-├── .github/workflows/ci.yml          # CI: backend lint/syntax + frontend lint/build + npm audit
 └── .gitignore
 ```
 
@@ -178,9 +179,10 @@ mobifys/
 - **Address Book**: Create, edit, and delete Indian delivery addresses with `india-pincode` validation and confirmation dialogs.
 
 ### Catalog, Offers & Checkout
-- **Storefront Catalog**: Browse by category or brand, search/filter/sort/paginate products, view multi-variant product details (color/tier), interactive image zoom, and customer reviews.
-- **Cart, Wishlist, Coupons & Offers**: Stock-aware cart management, wishlist toggling, product/category-scoped coupons (with min-order & discount caps), category/product offers, and **Deal of the Day** promotions.
-- **Checkout & Orders**: Address-based **Cash on Delivery (COD)** and **Razorpay** online checkout with atomic stock deduction and coupon-usage tracking, order history/details, item/full cancellation and 7-day return flows, and downloadable **PDF invoices**.
+- **Storefront Catalog & Reviews**: Browse by category or brand, search/filter/sort/paginate products, view multi-variant product details (color/tier), interactive image zoom, and verified customer reviews (up to **4 review images** per review). Real-time catalog updates stream via SSE (`/api/products/events`).
+- **Cart, Wishlist, Coupons & Offers**: Stock-aware cart management, wishlist toggling, product/category-scoped coupons (with min-order, discount caps, and automatic **MongoDB TTL expiry deletion** + `purgeExpiredCoupons`), category/product offers, and **Deal of the Day** promotions.
+- **Checkout, Payment Failed Recovery & Orders**: Address-based **Cash on Delivery (COD)**, **Razorpay** online checkout, and **Mobifys Wallet** payments with atomic stock deduction and coupon-usage tracking. Failed Razorpay payments land on a responsive single-viewport **Payment Failed** screen where users can retry Razorpay or switch directly to **COD** or **Wallet** (`POST /api/user/orders/:id/payment-method`), alongside order history/details, item/full cancellation, 7-day returns, and downloadable **PDF invoices**.
+- **Responsive UI & Brand Polish**: Fully responsive across mobile, tablet, and desktop viewports; Mobifys-styled confirmation modals (including unsaved-changes guards), `TimelessLoader` (`mono` tone default), and an animated sleeping Mobifys Squircle Pod **404** page.
 
 ### Admin Console & Analytics
 - **Admin Auth**: Dedicated admin login (with the `bg-particles` interactive background) and OTP password reset flow isolated from customer sessions.
@@ -203,7 +205,7 @@ mobifys/
 - **Security Headers & Upload Safety**:
   - Helmet security headers (`default-src 'none'` CSP for API responses, frame/referrer policies, `X-Content-Type-Options`).
   - Image uploads accept raster formats only (`JPG`, `PNG`, `WebP`, `GIF`; SVG excluded) and verify file signatures via magic-byte sniffing.
-- **Transactional Integrity**: Order placement (order creation, stock deduction, coupon usage, and cart clearing) runs inside a MongoDB transaction on replica sets/Atlas, with automatic compensation fallback on standalone MongoDB.
+- **Transactional & Connection Integrity**: Order placement (order creation, stock deduction, coupon usage, and cart clearing) runs inside a MongoDB transaction on replica sets/Atlas with automatic compensation fallback on standalone MongoDB; `db.js` maintains a persistent connection (`maxIdleTimeMS: 0`, 45s keepalive ping, and exponential-backoff auto-reconnect).
 - **Safe Error Handling**: Unexpected server errors return a generic message to clients while logging full diagnostics server-side.
 
 ---
@@ -252,6 +254,7 @@ All routes are mounted under `/api` (see [backend/src/routes/index.js](./backend
 | `npm run start` | Start API in production mode |
 | `npm run seed` | Seed default super admin (`admin@mobifys.in`) |
 | `npm run lint` | Run ESLint across backend source |
+| `npm test` | Run backend unit tests (`node --test tests/*.test.js`) |
 
 ### Frontend (`cd frontend`)
 
@@ -261,6 +264,7 @@ All routes are mounted under `/api` (see [backend/src/routes/index.js](./backend
 | `npm run build` | Build production bundle to `frontend/dist` |
 | `npm run preview` | Preview production build locally |
 | `npm run lint` | Run ESLint across frontend source |
+| `npm test` | Run frontend unit tests (`node --test tests/*.test.js`) |
 
 ---
 
@@ -273,5 +277,5 @@ All routes are mounted under `/api` (see [backend/src/routes/index.js](./backend
 | `feature/*` | Task-scoped branches created from `develop`. |
 
 - **Current Module**: **Module 19 — Payments, Wallet, Offers & Analytics**
-- **CI Pipeline** (`.github/workflows/ci.yml`): Runs backend lint + syntax checks, frontend lint + production build, and `npm audit` on production dependencies on pushes and pull requests.
+- **Quality Checks**: Run `npm test` and `npm run lint` in both `backend/` and `frontend/`, plus `npm run build` in `frontend/`.
 - **Sub-Package Docs**: See [backend/README.md](./backend/README.md) for backend architecture details and [frontend/README.md](./frontend/README.md) for frontend setup notes.

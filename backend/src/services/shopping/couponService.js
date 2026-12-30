@@ -3,7 +3,9 @@
 import mongoose from 'mongoose';
 import Coupon from '../../models/Coupon.js';
 import Category from '../../models/Category.js';
+import Order from '../../models/Order.js';
 import Product from '../../models/Product.js';
+import User from '../../models/User.js';
 import ApiError from '../../utils/ApiError.js';
 import HTTP_STATUS from '../../constants/httpStatus.js';
 import { COUPON_MESSAGES } from '../../constants/messages.js';
@@ -62,6 +64,66 @@ export const calculateCouponDiscount = (coupon, eligibleSubtotal) => {
   return Math.max(0, Math.min(discount, subtotal));
 };
 
+const WELCOME_COUPON_CODE = 'WEL05';
+const WELCOME_COUPON_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+const ensureWelcomeCouponExists = async () => {
+  const existing = await Coupon.findOne({
+    code: WELCOME_COUPON_CODE,
+    isDeleted: false,
+  })
+    .select('_id createdAt')
+    .lean();
+
+  if (existing) return existing;
+
+  try {
+    const created = await Coupon.create({
+      code: WELCOME_COUPON_CODE,
+      title: 'Welcome Offer — 5% Off First Order',
+      description: 'Exclusive 5% discount for new users on their first order.',
+      discountType: 'percentage',
+      discountValue: 5,
+      minOrderAmount: 0,
+      maxDiscountAmount: 0,
+      applicableCategories: [],
+      applicableProducts: [],
+      expiresAt: null,
+      usageLimit: 0,
+      firstOrderOnly: true,
+      isActive: true,
+      isDeleted: false,
+    });
+    return created.toObject();
+  } catch (err) {
+    if (err?.code !== 11000) throw err;
+    return Coupon.findOne({
+      code: WELCOME_COUPON_CODE,
+      isDeleted: false,
+    })
+      .select('_id createdAt')
+      .lean();
+  }
+};
+
+const isUserEligibleForWelcomeCoupon = async (userId, welcomeCreatedAt = null) => {
+  if (!userId) return false;
+  const [existingOrder, user] = await Promise.all([
+    Order.exists({ user: userId, paymentStatus: { $ne: 'Failed' } }),
+    User.findById(userId).select('createdAt').lean(),
+  ]);
+  if (existingOrder) return false;
+  if (!user?.createdAt) return false;
+  const userCreatedMs = new Date(user.createdAt).getTime();
+  if (welcomeCreatedAt && userCreatedMs < new Date(welcomeCreatedAt).getTime()) {
+    return false;
+  }
+  if (Date.now() - userCreatedMs > WELCOME_COUPON_TTL_MS) {
+    return false;
+  }
+  return true;
+};
+
 // --- Storefront & Cart Validation ---
 export const getAvailableCouponsForProduct = async (product) => {
   if (!product?._id) return [];
@@ -71,23 +133,62 @@ export const getAvailableCouponsForProduct = async (product) => {
     .sort({ createdAt: -1 })
     .lean();
 
-  return activeCoupons.filter((coupon) =>
-    doesCouponMatchScope(coupon, product._id, categoryId)
+  return activeCoupons.filter(
+    (coupon) =>
+      !coupon.firstOrderOnly &&
+      coupon.code !== WELCOME_COUPON_CODE &&
+      doesCouponMatchScope(coupon, product._id, categoryId)
   );
 };
 
-export const listStorefrontCoupons = async () =>
-  Coupon.find(buildActiveCouponFilter())
+export const listStorefrontCoupons = async (userId = null) => {
+  const welcomeCoupon = await ensureWelcomeCouponExists();
+
+  const coupons = await Coupon.find(buildActiveCouponFilter())
     .select(
-      'code title description discountType discountValue minOrderAmount maxDiscountAmount expiresAt applicableCategories applicableProducts'
+      'code title description discountType discountValue minOrderAmount maxDiscountAmount expiresAt applicableCategories applicableProducts firstOrderOnly createdAt'
     )
     .sort({ createdAt: -1 })
     .lean();
 
-export const validateCouponForCartItems = async ({ code, items = [], subtotalSale = 0 }) => {
-  const cleanCode = String(code || '').trim().toUpperCase();
-  if (!cleanCode) {
-    throw new ApiError(HTTP_STATUS.BAD_REQUEST, COUPON_MESSAGES.CODE_REQUIRED);
+  if (!userId) {
+    return coupons.filter(
+      (coupon) => !coupon.firstOrderOnly && coupon.code !== WELCOME_COUPON_CODE
+    );
+  }
+
+  const isEligible = await isUserEligibleForWelcomeCoupon(userId, welcomeCoupon?.createdAt);
+  if (isEligible) return coupons;
+
+  return coupons.filter(
+    (coupon) => !coupon.firstOrderOnly && coupon.code !== WELCOME_COUPON_CODE
+  );
+};
+
+const MAX_STACKED_COUPON_PERCENT = 25;
+
+const parseCouponCodes = (codeInput) => {
+  const rawList = Array.isArray(codeInput)
+    ? codeInput
+    : String(codeInput || '').split(/[,+]/);
+  const unique = [];
+  for (const entry of rawList) {
+    const clean = String(entry || '').trim().toUpperCase();
+    if (clean && !unique.includes(clean)) {
+      unique.push(clean);
+    }
+  }
+  return unique;
+};
+
+const validateSingleCouponForCart = async ({
+  cleanCode,
+  availableItems,
+  subtotalSale,
+  userId,
+}) => {
+  if (cleanCode === WELCOME_COUPON_CODE) {
+    await ensureWelcomeCouponExists();
   }
 
   const coupon = await Coupon.findOne({
@@ -99,6 +200,15 @@ export const validateCouponForCartItems = async ({ code, items = [], subtotalSal
     throw new ApiError(HTTP_STATUS.NOT_FOUND, COUPON_MESSAGES.INVALID_OR_INACTIVE);
   }
 
+  if (coupon.firstOrderOnly || coupon.code === WELCOME_COUPON_CODE) {
+    if (!userId || !(await isUserEligibleForWelcomeCoupon(userId, coupon.createdAt))) {
+      throw new ApiError(
+        HTTP_STATUS.BAD_REQUEST,
+        `${coupon.code} is valid only for new users on their first order`
+      );
+    }
+  }
+
   if (coupon.expiresAt && new Date(coupon.expiresAt) <= new Date()) {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, COUPON_MESSAGES.EXPIRED);
   }
@@ -107,13 +217,10 @@ export const validateCouponForCartItems = async ({ code, items = [], subtotalSal
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, 'This coupon has reached its usage limit');
   }
 
-  const availableItems = items.filter((item) => !item.isOutOfStock && item.isAvailable);
-  if (availableItems.length === 0 || subtotalSale <= 0) {
-    throw new ApiError(HTTP_STATUS.BAD_REQUEST, COUPON_MESSAGES.ADD_ITEMS_FIRST);
-  }
-
-  const hasProductScope = Array.isArray(coupon.applicableProducts) && coupon.applicableProducts.length > 0;
-  const hasCategoryScope = Array.isArray(coupon.applicableCategories) && coupon.applicableCategories.length > 0;
+  const hasProductScope =
+    Array.isArray(coupon.applicableProducts) && coupon.applicableProducts.length > 0;
+  const hasCategoryScope =
+    Array.isArray(coupon.applicableCategories) && coupon.applicableCategories.length > 0;
 
   let eligibleSubtotal = subtotalSale;
   if (hasProductScope || hasCategoryScope) {
@@ -141,7 +248,8 @@ export const validateCouponForCartItems = async ({ code, items = [], subtotalSal
   const discountAmount = calculateCouponDiscount(coupon, eligibleSubtotal);
 
   return {
-    coupon: {
+    coupon,
+    couponSummary: {
       _id: coupon._id,
       code: coupon.code,
       title: coupon.title,
@@ -152,7 +260,94 @@ export const validateCouponForCartItems = async ({ code, items = [], subtotalSal
       maxDiscountAmount: coupon.maxDiscountAmount,
     },
     discountAmount,
-    finalTotal: Math.max(0, subtotalSale - discountAmount),
+  };
+};
+
+export const validateCouponForCartItems = async ({
+  code,
+  items = [],
+  subtotalSale = 0,
+  userId = null,
+}) => {
+  const codes = parseCouponCodes(code);
+  if (codes.length === 0) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, COUPON_MESSAGES.CODE_REQUIRED);
+  }
+
+  if (codes.length > 2) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      'You can combine at most 2 coupons (WEL05 + 1 promo coupon)'
+    );
+  }
+
+  if (codes.length === 2 && !codes.includes(WELCOME_COUPON_CODE)) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      'Only WEL05 can be combined with another promo coupon'
+    );
+  }
+
+  const availableItems = items.filter((item) => !item.isOutOfStock && item.isAvailable);
+  if (availableItems.length === 0 || subtotalSale <= 0) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, COUPON_MESSAGES.ADD_ITEMS_FIRST);
+  }
+
+  const results = [];
+  for (const cleanCode of codes) {
+    const res = await validateSingleCouponForCart({
+      cleanCode,
+      availableItems,
+      subtotalSale,
+      userId,
+    });
+    results.push(res);
+  }
+
+  if (results.length === 1) {
+    const single = results[0];
+    return {
+      coupon: {
+        ...single.couponSummary,
+        codes: [single.coupon.code],
+        _ids: [single.coupon._id],
+      },
+      coupons: [single.couponSummary],
+      discountAmount: single.discountAmount,
+      finalTotal: Math.max(0, subtotalSale - single.discountAmount),
+    };
+  }
+
+  const welcomeRes =
+    results.find((r) => r.coupon.code === WELCOME_COUPON_CODE) || results[0];
+  const otherRes = results.find((r) => r !== welcomeRes) || results[1];
+
+  const rawCombinedDiscount = welcomeRes.discountAmount + otherRes.discountAmount;
+  const maxCombinedCap = Math.round((subtotalSale * MAX_STACKED_COUPON_PERCENT) / 100);
+  const combinedDiscount = Math.max(
+    0,
+    Math.min(rawCombinedDiscount, maxCombinedCap, subtotalSale)
+  );
+
+  return {
+    coupon: {
+      _id: otherRes.coupon._id,
+      _ids: [welcomeRes.coupon._id, otherRes.coupon._id],
+      code: `${welcomeRes.coupon.code} + ${otherRes.coupon.code}`,
+      codes: [welcomeRes.coupon.code, otherRes.coupon.code],
+      title: `${welcomeRes.coupon.code} + ${otherRes.coupon.code} (Max 25% cap)`,
+      description: otherRes.coupon.description || welcomeRes.coupon.description,
+      discountType: otherRes.coupon.discountType,
+      discountValue: otherRes.coupon.discountValue,
+      minOrderAmount: otherRes.coupon.minOrderAmount,
+      maxDiscountAmount: otherRes.coupon.maxDiscountAmount,
+      isStackedWithWelcome: true,
+      isCappedAt25Percent: rawCombinedDiscount > maxCombinedCap,
+    },
+    coupons: [welcomeRes.couponSummary, otherRes.couponSummary],
+    discountAmount: combinedDiscount,
+    finalTotal: Math.max(0, subtotalSale - combinedDiscount),
+    isCappedAt25Percent: rawCombinedDiscount > maxCombinedCap,
   };
 };
 
@@ -294,8 +489,20 @@ const validateCouponPayload = (body = {}, { partial = false } = {}) => {
   return cleaned;
 };
 
+// --- Expired Coupon Cleanup ---
+export const purgeExpiredCoupons = async () => {
+  const result = await Coupon.deleteMany({
+    expiresAt: { $ne: null, $lte: new Date() },
+  });
+  if (result.deletedCount > 0) {
+    invalidateStorefrontCatalogCache();
+  }
+  return result.deletedCount;
+};
+
 // --- Admin List ---
 export const listAdminCoupons = async ({ page = 1, limit = 10, search = '' }) => {
+  await purgeExpiredCoupons();
   const { page: parsedPage, limit: parsedLimit, skip } = parsePagination(page, limit, 100);
   const cleanSearch = typeof search === 'string' ? search.trim() : '';
 
@@ -331,6 +538,7 @@ export const listAdminCoupons = async ({ page = 1, limit = 10, search = '' }) =>
 
 // --- Admin Create & Update ---
 export const createAdminCoupon = async (body) => {
+  await purgeExpiredCoupons();
   const validated = validateCouponPayload(body, { partial: false });
   await ensureValidScopeRefs(validated);
   const exists = await Coupon.findOne({ code: validated.code, isDeleted: false }).lean();

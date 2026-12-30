@@ -348,16 +348,21 @@
   padding: 0 18px;
   border: none;
   border-radius: 10px;
-  background-color: var(--primary-dark);
+  background-color: var(--primary);
   color: #ffffff;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
 .btn-add-category:hover:not(:disabled) {
-  background-color: var(--primary-dark);
+  background-color: var(--primary-hover);
+  transform: translateY(-1px);
+}
+
+.btn-add-category:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .btn-add-category:disabled {

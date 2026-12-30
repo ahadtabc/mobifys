@@ -34,6 +34,11 @@ const configurePassport = () => {
             if (user.role !== 'user') {
               return done(null, false, { message: AUTH_MESSAGES.GOOGLE_USE_ADMIN_PORTAL });
             }
+            if (user.isDeleted) {
+              return done(null, false, {
+                message: 'This account has been deleted and is in the 30-day recovery bin. Contact support to restore it.',
+              });
+            }
             if (user.isBlocked || user.status === 'blocked') {
               return done(null, false, { message: AUTH_MESSAGES.GOOGLE_ACCOUNT_BLOCKED });
             }

@@ -145,6 +145,24 @@
   color: var(--success-text);
 }
 
+.btn-delete-user {
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid #fecaca;
+  background-color: #ffffff;
+  color: var(--danger-text);
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.btn-delete-user:hover {
+  background-color: #fef2f2;
+}
+
 .details-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));

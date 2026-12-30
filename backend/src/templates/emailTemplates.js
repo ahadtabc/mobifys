@@ -16,6 +16,11 @@ const OTP_CONTENT = {
     subject: 'Verify Your Mobifys Account',
     subtitle: 'Enter this 6-digit verification code to finish creating your Mobifys account.',
   },
+  unblock_verify: {
+    subject: 'Verify Your Unblocked Mobifys Account',
+    subtitle:
+      'Your account was recently unblocked by an administrator. Enter this 6-digit verification code to unlock your account and sign in.',
+  },
   forgot_password: {
     subject: 'Reset Your Mobifys Password',
     subtitle: 'Use the security code below to reset your password and regain access.',
@@ -27,6 +32,10 @@ const OTP_CONTENT = {
   current_email_verify: {
     subject: 'Verify Your Current Mobifys Email',
     subtitle: 'Confirm your current email address before switching to a new one.',
+  },
+  account_delete: {
+    subject: 'Confirm Your Account Deletion',
+    subtitle: 'Enter this verification code to move your Mobifys account to the 30-day Recycle Bin.',
   },
   admin_reset: {
     subject: 'Mobifys Admin Password Recovery Code',

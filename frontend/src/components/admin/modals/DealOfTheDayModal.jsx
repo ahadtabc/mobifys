@@ -308,10 +308,12 @@ export default function DealOfTheDayModal({ isOpen, onClose }) {
         toast.success(data.message || 'Deal created');
       }
 
-      const fresh = await fetchModalData();
-      applyModalData(fresh);
+      const fresh = await fetchModalData().catch(() => null);
+      if (fresh) {
+        applyModalData(fresh);
+        setForm(createDefaultDealForm(fresh.loadedProducts));
+      }
       setEditingDealId(null);
-      setForm(createDefaultDealForm(fresh.loadedProducts));
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to save deal');
     } finally {

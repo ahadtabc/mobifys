@@ -22,7 +22,15 @@ const otpSchema = new mongoose.Schema(
     },
     purpose: {
       type: String,
-      enum: ['signup', 'forgot_password', 'email_change', 'current_email_verify', 'admin_reset'],
+      enum: [
+        'signup',
+        'unblock_verify',
+        'forgot_password',
+        'email_change',
+        'current_email_verify',
+        'admin_reset',
+        'account_delete',
+      ],
       required: true,
     },
     attempts: {

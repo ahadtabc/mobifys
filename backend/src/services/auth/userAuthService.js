@@ -10,7 +10,6 @@ import { AUTH_MESSAGES, USER_MESSAGES } from '../../constants/messages.js';
 import { createAndSendOtp, verifyOtpCode } from '../common/otpService.js';
 import { revokeAllUserTokens } from '../auth/tokenService.js';
 import { normalizeEmail } from '../../validators/authValidator.js';
-import { creditWallet } from '../account/walletService.js';
 
 // --- Config ---
 const FORGOT_PASSWORD_RESET_WINDOW_MS = 15 * 60 * 1000;
@@ -107,7 +106,18 @@ export const signupUserAccount = async ({
   return { email: cleanEmail, expiresAt };
 };
 
-export const verifyUserSignupOtp = async ({ email, otp }) => {
+export const sendLoginVerificationOtp = async ({ email, purpose, userId }) => {
+  try {
+    await createAndSendOtp({ email, purpose, userId });
+  } catch (err) {
+    // Allow user to proceed to the OTP screen if a code was already sent within cooldown.
+    if (err.statusCode !== HTTP_STATUS.TOO_MANY_REQUESTS) {
+      throw err;
+    }
+  }
+};
+
+export const verifyUserSignupOtp = async ({ email, otp, purpose = 'signup' }) => {
   const cleanEmail = normalizeEmail(email);
 
   const existingUser = await User.findOne({ email: cleanEmail });
@@ -116,35 +126,33 @@ export const verifyUserSignupOtp = async ({ email, otp }) => {
     throw new ApiError(HTTP_STATUS.NOT_FOUND, USER_MESSAGES.NOT_FOUND);
   }
 
-  assertPasswordBasedAccount(existingUser, {
-    statusCode: HTTP_STATUS.CONFLICT,
-    message: AUTH_MESSAGES.GOOGLE_SIGNUP_BLOCKED,
-  });
+  if (existingUser.isBlocked || existingUser.status === 'blocked') {
+    throw new ApiError(HTTP_STATUS.FORBIDDEN, AUTH_MESSAGES.ACCOUNT_BLOCKED_BY_ADMIN);
+  }
+
+  const effectivePurpose =
+    purpose === 'unblock_verify' || existingUser.requiresUnblockOtp
+      ? 'unblock_verify'
+      : 'signup';
+
+  if (effectivePurpose === 'signup') {
+    assertPasswordBasedAccount(existingUser, {
+      statusCode: HTTP_STATUS.CONFLICT,
+      message: AUTH_MESSAGES.GOOGLE_SIGNUP_BLOCKED,
+    });
+  }
 
   await verifyOtpCode({
     email: cleanEmail,
     otp: otp.trim(),
-    purpose: 'signup',
+    purpose: effectivePurpose,
   });
-
-  // Check whether this account was previously unverified
-  const wasUnverified = existingUser.status === 'unverified';
 
   existingUser.status = 'active';
   existingUser.emailVerified = true;
+  existingUser.requiresUnblockOtp = false;
 
   await existingUser.save();
-
-  // --- Referral Rewards ---
-  // Referrer receives ₹200 in wallet; new user gets ₹100 welcome gift on their first order only.
-  if (wasUnverified && existingUser.referredBy) {
-    await creditWallet({
-      userId: existingUser.referredBy,
-      amount: 200,
-      source: 'REFERRAL_BONUS',
-      description: `Referral reward for inviting ${existingUser.name}`,
-    });
-  }
 
   return existingUser;
 };
@@ -160,17 +168,26 @@ export const resendUserOtpCode = async ({ email, purpose }) => {
     throw new ApiError(HTTP_STATUS.NOT_FOUND, AUTH_MESSAGES.ACCOUNT_NOT_FOUND);
   }
 
+  if (user.isDeleted) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'This account has been deleted and is in the 30-day recovery bin. Contact support to restore it.'
+    );
+  }
+
   if (user.isBlocked || user.status === 'blocked') {
     throw new ApiError(HTTP_STATUS.FORBIDDEN, AUTH_MESSAGES.ACCOUNT_BLOCKED_BY_ADMIN);
   }
 
-  assertPasswordBasedAccount(user, {
-    statusCode: HTTP_STATUS.BAD_REQUEST,
-    message:
-      purpose === 'signup'
-        ? AUTH_MESSAGES.GOOGLE_SIGNUP_BLOCKED
-        : AUTH_MESSAGES.GOOGLE_FORGOT_PASSWORD,
-  });
+  if (purpose !== 'unblock_verify') {
+    assertPasswordBasedAccount(user, {
+      statusCode: HTTP_STATUS.BAD_REQUEST,
+      message:
+        purpose === 'signup'
+          ? AUTH_MESSAGES.GOOGLE_SIGNUP_BLOCKED
+          : AUTH_MESSAGES.GOOGLE_FORGOT_PASSWORD,
+    });
+  }
 
   if (purpose === 'forgot_password') {
     await Otp.deleteMany({
@@ -199,14 +216,15 @@ export const authenticateUser = async ({ email, password }) => {
     throw new ApiError(HTTP_STATUS.UNAUTHORIZED, AUTH_MESSAGES.INVALID_CREDENTIALS);
   }
 
-  if (user.isBlocked || user.status === 'blocked') {
-    throw new ApiError(HTTP_STATUS.FORBIDDEN, AUTH_MESSAGES.ACCOUNT_BLOCKED_BY_ADMIN);
+  if (user.isDeleted) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'This account has been deleted and is in the 30-day recovery bin. Contact support to restore it.'
+    );
   }
 
-  if (user.status === 'unverified') {
-    throw new ApiError(HTTP_STATUS.FORBIDDEN, AUTH_MESSAGES.VERIFY_EMAIL_BEFORE_LOGIN, {
-      needsVerification: true,
-    });
+  if (user.isBlocked || user.status === 'blocked') {
+    throw new ApiError(HTTP_STATUS.FORBIDDEN, AUTH_MESSAGES.ACCOUNT_BLOCKED_BY_ADMIN);
   }
 
   assertPasswordBasedAccount(user, {
@@ -218,6 +236,30 @@ export const authenticateUser = async ({ email, password }) => {
 
   if (!isMatch) {
     throw new ApiError(HTTP_STATUS.UNAUTHORIZED, AUTH_MESSAGES.INVALID_CREDENTIALS);
+  }
+
+  if (user.requiresUnblockOtp) {
+    await sendLoginVerificationOtp({
+      email: cleanEmail,
+      purpose: 'unblock_verify',
+      userId: user._id,
+    });
+    throw new ApiError(HTTP_STATUS.FORBIDDEN, AUTH_MESSAGES.UNBLOCK_OTP_REQUIRED, {
+      needsVerification: true,
+      purpose: 'unblock_verify',
+    });
+  }
+
+  if (user.status === 'unverified') {
+    await sendLoginVerificationOtp({
+      email: cleanEmail,
+      purpose: 'signup',
+      userId: user._id,
+    });
+    throw new ApiError(HTTP_STATUS.FORBIDDEN, AUTH_MESSAGES.VERIFY_EMAIL_BEFORE_LOGIN, {
+      needsVerification: true,
+      purpose: 'signup',
+    });
   }
 
   return user;
@@ -233,6 +275,13 @@ export const sendUserForgotPasswordOtp = async ({ email }) => {
 
   if (!user) {
     throw new ApiError(HTTP_STATUS.NOT_FOUND, AUTH_MESSAGES.ACCOUNT_NOT_FOUND_EMAIL);
+  }
+
+  if (user.isDeleted) {
+    throw new ApiError(
+      HTTP_STATUS.FORBIDDEN,
+      'This account has been deleted and is in the 30-day recovery bin. Contact support to restore it.'
+    );
   }
 
   if (user.isBlocked || user.status === 'blocked') {

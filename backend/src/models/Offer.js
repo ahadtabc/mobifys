@@ -38,6 +38,16 @@ const offerSchema = new mongoose.Schema(
       type: Date,
       required: true,
     },
+    usageCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    usageLimit: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     isActive: {
       type: Boolean,
       default: true,

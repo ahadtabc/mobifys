@@ -63,6 +63,10 @@ const couponSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    firstOrderOnly: {
+      type: Boolean,
+      default: false,
+    },
     isActive: {
       type: Boolean,
       default: true,
@@ -82,6 +86,7 @@ couponSchema.index(
   { unique: true, partialFilterExpression: { isDeleted: false } }
 );
 couponSchema.index({ isDeleted: 1, isActive: 1, createdAt: -1 });
+couponSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 const Coupon = mongoose.model('Coupon', couponSchema);
 export default Coupon;

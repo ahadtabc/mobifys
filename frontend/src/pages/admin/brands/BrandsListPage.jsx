@@ -199,8 +199,8 @@ export default function BrandsListPage() {
       const { data } = await axiosInstance.delete(`/admin/brands/${deleteTarget._id}`);
       toast.success(data.message);
       setDeleteTarget(null);
-      await reload();
       window.dispatchEvent(new Event('brands-updated'));
+      await reload().catch(() => {});
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to delete brand');
     } finally {

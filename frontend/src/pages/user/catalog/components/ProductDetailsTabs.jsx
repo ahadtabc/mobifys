@@ -67,9 +67,33 @@ export default function ProductDetailsTabs({
                 <div className="pdp-review-item-head">
                   <div className="pdp-reviewer-meta">
                     <span className="pdp-reviewer-avatar">
-                      {(rev.userName || 'M').charAt(0).toUpperCase()}
+                      {rev.isDeletedUser || rev.userName === 'Deleted User'
+                        ? 'D'
+                        : (rev.userName || 'M').charAt(0).toUpperCase()}
                     </span>
-                    <strong>{rev.userName}</strong>
+                    <strong
+                      style={
+                        rev.isDeletedUser || rev.userName === 'Deleted User'
+                          ? { color: '#6b7280', fontStyle: 'italic' }
+                          : undefined
+                      }
+                    >
+                      {rev.isDeletedUser ? 'Deleted User' : rev.userName}
+                    </strong>
+                    {rev.isEdited && (
+                      <span
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: 600,
+                          color: '#6b7280',
+                          background: '#f3f4f6',
+                          padding: '2px 7px',
+                          borderRadius: '999px',
+                        }}
+                      >
+                        Edited
+                      </span>
+                    )}
                   </div>
                   <span className="pdp-review-stars">
                     {'★'.repeat(rev.rating)}

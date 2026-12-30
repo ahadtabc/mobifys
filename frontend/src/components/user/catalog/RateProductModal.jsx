@@ -213,7 +213,7 @@ function RateProductModalBody({
       await axiosInstance.post(`/products/${product._id}/reviews`, formData);
       invalidateApiCache('/products');
       toast.success(reviewAccess.hasReviewed ? 'Review updated!' : 'Review published!');
-      await onPublished?.();
+      await Promise.resolve(onPublished?.()).catch(() => {});
       onClose?.();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Could not publish your review');

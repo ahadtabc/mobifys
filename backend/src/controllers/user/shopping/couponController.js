@@ -11,7 +11,7 @@ import {
 
 // --- Get Available Coupons ---
 export const getAvailableCoupons = asyncHandler(async (req, res) => {
-  const coupons = await listStorefrontCoupons();
+  const coupons = await listStorefrontCoupons(req.user?._id);
   res.status(HTTP_STATUS.OK).json({
     success: true,
     coupons,
@@ -36,6 +36,7 @@ export const applyCoupon = asyncHandler(async (req, res) => {
     code: req.body.code,
     items: selectedItems,
     subtotalSale: selectedSubtotalSale,
+    userId: req.user._id,
   });
 
   res.status(HTTP_STATUS.OK).json({

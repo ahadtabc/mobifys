@@ -4,6 +4,11 @@ import asyncHandler from '../../../utils/asyncHandler.js';
 import HTTP_STATUS from '../../../constants/httpStatus.js';
 import { AUTH_MESSAGES, USER_MESSAGES } from '../../../constants/messages.js';
 import { sanitizeUser } from '../../../utils/serializers.js';
+import { clearAuthCookies } from '../../../services/auth/tokenService.js';
+import {
+  requestAccountDeleteOtp,
+  confirmAccountDeleteWithOtp,
+} from '../../../services/account/accountDeletionService.js';
 import { requireFields, validatePasswordPair } from '../../../validators/authValidator.js';
 import issueAuthTokens from '../../../services/auth/tokenService.js';
 import {
@@ -133,5 +138,41 @@ export const verifyEmailChange = asyncHandler(async (req, res) => {
     message: USER_MESSAGES.EMAIL_UPDATED_VERIFIED,
     email: updatedAccount.email,
     user: sanitizeUser(updatedAccount),
+  });
+});
+
+// --- Delete Account (OTP Verified -> 30-Day Recycle Bin) ---
+export const requestDeleteAccountOtp = asyncHandler(async (req, res) => {
+  const { fullName, email, password } = req.body;
+  requireFields([fullName, email], 'Full name and email are required');
+
+  const result = await requestAccountDeleteOtp({
+    userId: req.user._id,
+    fullName,
+    email,
+    password,
+  });
+
+  res.status(HTTP_STATUS.OK).json({
+    success: true,
+    ...result,
+  });
+});
+
+export const confirmDeleteAccount = asyncHandler(async (req, res) => {
+  const { otp } = req.body;
+  requireFields([otp], 'Verification OTP is required');
+
+  const result = await confirmAccountDeleteWithOtp({
+    userId: req.user._id,
+    otp,
+  });
+
+  clearAuthCookies(res, 'user');
+
+  res.status(HTTP_STATUS.OK).json({
+    success: true,
+    message: 'Your account has been deleted and moved to the 30-day recovery bin.',
+    deletedAccount: result,
   });
 });

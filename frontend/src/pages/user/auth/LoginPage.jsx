@@ -53,8 +53,10 @@ export default function UserLogin() {
   useEffect(() => {
     const error = searchParams.get('error');
     if (error === 'sso_failed') {
-      toast.error('Google sign-in failed or your account is blocked.');
-      setSearchParams({});
+      toast.error('Google sign-in failed or your account is blocked.', {
+        id: 'google-sso-failed',
+      });
+      setSearchParams({}, { replace: true });
     }
   }, [searchParams, setSearchParams]);
 
@@ -107,7 +109,12 @@ export default function UserLogin() {
     } catch (err) {
       if (err.response?.data?.needsVerification) {
         toast.error(err.response.data.message);
-        navigate('/verify-otp', { state: { email: cleanEmail } });
+        navigate('/verify-otp', {
+          state: {
+            email: cleanEmail,
+            purpose: err.response.data.purpose || 'signup',
+          },
+        });
       } else {
         toastAuthError(err, 'Sign in failed');
       }

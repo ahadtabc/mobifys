@@ -1,7 +1,7 @@
 // VerifyEmailOtpPage: 6-digit email OTP verification and resend
 
 import { useState, useEffect, useCallback } from 'react';
-import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { MailCheck, ArrowRight, ArrowLeft } from 'lucide-react';
@@ -19,8 +19,11 @@ export default function VerifyEmailOtp() {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const [searchParams] = useSearchParams();
 
-  const email = location.state?.email || '';
+  const email = location.state?.email || searchParams.get('email') || '';
+  const purpose = location.state?.purpose || searchParams.get('purpose') || 'signup';
+  const isUnblockVerify = purpose === 'unblock_verify';
   const [timer, setTimer] = useState(120);
   const [verifiedMessage, setVerifiedMessage] = useState('');
   const [verifiedUser, setVerifiedUser] = useState(null);
@@ -47,14 +50,14 @@ export default function VerifyEmailOtp() {
 
   useEffect(() => {
     if (!email) {
-      navigate('/signup', { replace: true });
+      navigate(isUnblockVerify ? '/login' : '/signup', { replace: true });
       return;
     }
     if (timer <= 0 || verifiedMessage) return;
 
     const interval = setInterval(() => setTimer((prev) => prev - 1), 1000);
     return () => clearInterval(interval);
-  }, [email, timer, verifiedMessage, navigate]);
+  }, [email, isUnblockVerify, timer, verifiedMessage, navigate]);
 
   // --- Handlers ---
   const handleContinueHome = useCallback(() => {
@@ -69,6 +72,7 @@ export default function VerifyEmailOtp() {
       const { data } = await axiosInstance.post('/user/auth/verify-signup-otp', {
         email,
         otp,
+        purpose,
       });
       setVerifiedUser(data.user);
       const successMessage = data.message || 'Account verified successfully!';
@@ -83,7 +87,7 @@ export default function VerifyEmailOtp() {
     try {
       const { data } = await axiosInstance.post('/user/auth/resend-otp', {
         email,
-        purpose: 'signup',
+        purpose,
       });
       toast.success(data.message);
       setTimer(120);
@@ -115,10 +119,20 @@ export default function VerifyEmailOtp() {
               <div className="auth-badge-square">
                 <MailCheck size={24} />
               </div>
-              <h1>Verify Your Email</h1>
+              <h1>{isUnblockVerify ? 'Unlock Your Account' : 'Verify Your Email'}</h1>
               <p>
-                We have sent a 6-digit verification code to <strong>{email}</strong>. Enter the code
-                below to proceed.
+                {isUnblockVerify ? (
+                  <>
+                    Your account was unblocked by an administrator. We have sent a 6-digit
+                    verification code to <strong>{email}</strong>. Enter the code below to unlock
+                    your account.
+                  </>
+                ) : (
+                  <>
+                    We have sent a 6-digit verification code to <strong>{email}</strong>. Enter the
+                    code below to proceed.
+                  </>
+                )}
               </p>
             </div>
 
@@ -175,8 +189,13 @@ export default function VerifyEmailOtp() {
 
             {/* Footer */}
             <div className="auth-switch-footer">
-              <Link to="/signup" className="orange-link" style={{ color: '#6b7280' }}>
-                <ArrowLeft size={13} style={{ verticalAlign: 'middle' }} /> Back to registration
+              <Link
+                to={isUnblockVerify ? '/login' : '/signup'}
+                className="orange-link"
+                style={{ color: '#6b7280' }}
+              >
+                <ArrowLeft size={13} style={{ verticalAlign: 'middle' }} />{' '}
+                {isUnblockVerify ? 'Back to sign in' : 'Back to registration'}
               </Link>
             </div>
           </form>

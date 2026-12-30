@@ -18,6 +18,7 @@ import {
 } from '@/redux/slices/authSlice';
 import { RouteFallback } from '@/routes/RouteGuards';
 import RouteErrorPage from '@/routes/RouteErrorPage';
+import ServerErrorPage from '@/pages/shared/ServerErrorPage';
 import { userRouteConfig } from '@/routes/userRoutes';
 import { adminRouteConfig } from '@/routes/adminRoutes';
 
@@ -35,43 +36,10 @@ class AppErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div
-          style={{
-            minHeight: '100vh',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '12px',
-            padding: '24px',
-            textAlign: 'center',
-            fontFamily: 'Inter, system-ui, sans-serif',
-          }}
-        >
-          <h1 style={{ fontSize: '22px', fontWeight: 800, color: '#111827' }}>
-            Something went wrong
-          </h1>
-          <p style={{ fontSize: '13.5px', color: '#6b7280', maxWidth: '380px' }}>
-            We hit an unexpected rendering issue. Reload the page to continue.
-          </p>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            style={{
-              height: '40px',
-              padding: '0 20px',
-              borderRadius: '10px',
-              border: 'none',
-              backgroundColor: '#ff5722',
-              color: '#ffffff',
-              fontSize: '13px',
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
-          >
-            Reload Page
-          </button>
-        </div>
+        <ServerErrorPage
+          useAnchorLinks
+          onRetry={() => window.location.reload()}
+        />
       );
     }
 

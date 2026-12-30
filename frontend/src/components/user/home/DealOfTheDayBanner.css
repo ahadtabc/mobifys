@@ -236,7 +236,6 @@
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
-  box-shadow: 0 10px 24px -6px rgba(255, 87, 34, 0.45);
   transition: background-color 0.18s ease, transform 0.18s ease;
 }
 

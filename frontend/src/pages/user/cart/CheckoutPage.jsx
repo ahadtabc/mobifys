@@ -48,13 +48,31 @@ export default function CheckoutPage() {
   const [walletBalance, setWalletBalance] = useState(0);
   const activeRef = useRef(true);
   const currentCouponCodeRef = useRef(initialCouponCode);
+  const userCancelledWelcomeRef = useRef(false);
   const selectedItemIdsRef = useRef(initialSelectedItemIds);
 
+  const getNormalizedAppliedCodes = useCallback(() => {
+    const raw =
+      Array.isArray(verifiedData?.coupon?.codes) && verifiedData.coupon.codes.length > 0
+        ? verifiedData.coupon.codes
+        : String(verifiedData?.coupon?.code || currentCouponCodeRef.current || '')
+            .split(/[,+]/)
+            .map((c) => c.trim())
+            .filter(Boolean);
+    return Array.from(new Set(raw.map((c) => c.toUpperCase())));
+  }, [verifiedData]);
+
   useEffect(() => {
-    if (verifiedData?.coupon?.code !== undefined) {
-      currentCouponCodeRef.current = verifiedData.coupon.code || '';
+    if (verifiedData?.coupon !== undefined) {
+      const codes = Array.isArray(verifiedData?.coupon?.codes)
+        ? verifiedData.coupon.codes
+        : String(verifiedData?.coupon?.code || '')
+            .split(/[,+]/)
+            .map((c) => c.trim())
+            .filter(Boolean);
+      currentCouponCodeRef.current = codes.join(',');
     }
-  }, [verifiedData?.coupon?.code]);
+  }, [verifiedData?.coupon]);
 
   const revalidateCheckout = useCallback(
     ({ silent = false } = {}) => {
@@ -70,11 +88,37 @@ export default function CheckoutPage() {
         axiosInstance.get('/user/coupons/available').catch(() => ({ data: { coupons: [] } })),
         axiosInstance.get('/user/wallet').catch(() => ({ data: { balance: 0 } })),
       ])
-        .then(([checkoutRes, addrRes, couponRes, walletRes]) => {
+        .then(async ([checkoutRes, addrRes, couponRes, walletRes]) => {
           if (!activeRef.current) return;
-          dispatch(setCartData(checkoutRes.data.fullCart || checkoutRes.data.cart));
-          setVerifiedData(checkoutRes.data);
-          setAvailableCoupons(couponRes?.data?.coupons || []);
+          const couponsList = couponRes?.data?.coupons || [];
+          let finalCheckoutData = checkoutRes.data;
+
+          // Auto-apply WEL05 on first load if eligible and not manually cancelled
+          const canAutoApplyWelcome =
+            !currentCouponCodeRef.current &&
+            !userCancelledWelcomeRef.current &&
+            couponsList.some((c) => c.code === 'WEL05');
+
+          if (canAutoApplyWelcome) {
+            try {
+              const { data: welValidated } = await axiosInstance.post(
+                '/user/cart/validate-checkout',
+                {
+                  couponCode: 'WEL05',
+                  ...selectedPayload,
+                }
+              );
+              if (!activeRef.current) return;
+              finalCheckoutData = welValidated;
+              currentCouponCodeRef.current = welValidated?.coupon?.code || 'WEL05';
+            } catch {
+              // Ignore auto-apply failure if WEL05 cannot be applied to current items
+            }
+          }
+
+          dispatch(setCartData(finalCheckoutData.fullCart || finalCheckoutData.cart));
+          setVerifiedData(finalCheckoutData);
+          setAvailableCoupons(couponsList);
           setWalletBalance(Number(walletRes?.data?.balance || 0));
           const list = addrRes.data.addresses || [];
           setAddresses(list);
@@ -115,6 +159,19 @@ export default function CheckoutPage() {
     const cleanCode = String(code || '').trim().toUpperCase();
     if (!cleanCode) return toast.error('Enter a coupon code');
 
+    const currentCodes = getNormalizedAppliedCodes();
+    let nextCodes;
+    if (cleanCode === 'WEL05') {
+      userCancelledWelcomeRef.current = false;
+      const nonWelcome = currentCodes.find((c) => c !== 'WEL05');
+      nextCodes = nonWelcome ? ['WEL05', nonWelcome] : ['WEL05'];
+    } else if (currentCodes.includes('WEL05')) {
+      nextCodes = ['WEL05', cleanCode];
+    } else {
+      nextCodes = [cleanCode];
+    }
+    const combinedCodeParam = nextCodes.join(',');
+
     const selectedPayload = Array.isArray(selectedItemIdsRef.current)
       ? { selectedItemIds: selectedItemIdsRef.current }
       : {};
@@ -122,17 +179,22 @@ export default function CheckoutPage() {
     try {
       setApplyingCoupon(true);
       const { data: couponRes } = await axiosInstance.post('/user/coupons/apply', {
-        code: cleanCode,
+        code: combinedCodeParam,
         ...selectedPayload,
       });
       const { data: validated } = await axiosInstance.post('/user/cart/validate-checkout', {
-        couponCode: couponRes.coupon?.code || cleanCode,
+        couponCode: combinedCodeParam,
         ...selectedPayload,
       });
+      currentCouponCodeRef.current = combinedCodeParam;
       dispatch(setCartData(validated.fullCart || validated.cart));
       setVerifiedData(validated);
       setCouponModalOpen(false);
-      toast.success(couponRes.message || 'Coupon applied');
+      toast.success(
+        couponRes.isCappedAt25Percent
+          ? 'Coupons applied (capped at 25% max discount on sale price)'
+          : couponRes.message || 'Coupon applied'
+      );
     } catch (err) {
       toast.error(err.response?.data?.message || 'Could not apply coupon');
     } finally {
@@ -140,19 +202,35 @@ export default function CheckoutPage() {
     }
   };
 
-  const handleRemoveCoupon = async () => {
+  const handleRemoveCoupon = async (codeToRemove = null) => {
     const selectedPayload = Array.isArray(selectedItemIdsRef.current)
       ? { selectedItemIds: selectedItemIdsRef.current }
       : {};
+    const currentCodes = getNormalizedAppliedCodes();
+    const targetUpper =
+      typeof codeToRemove === 'string' ? codeToRemove.trim().toUpperCase() : '';
+
+    const nextCodes = targetUpper
+      ? currentCodes.filter((c) => c !== targetUpper)
+      : [];
+    if (
+      (targetUpper && targetUpper === 'WEL05') ||
+      (!targetUpper && currentCodes.includes('WEL05'))
+    ) {
+      userCancelledWelcomeRef.current = true;
+    }
+
+    const nextCodeParam = nextCodes.join(',');
+    currentCouponCodeRef.current = nextCodeParam;
     try {
       setApplyingCoupon(true);
       const { data: validated } = await axiosInstance.post('/user/cart/validate-checkout', {
-        couponCode: '',
+        couponCode: nextCodeParam,
         ...selectedPayload,
       });
       dispatch(setCartData(validated.fullCart || validated.cart));
       setVerifiedData(validated);
-      toast.success('Coupon removed');
+      toast.success(targetUpper ? `${targetUpper} removed` : 'Coupon removed');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Could not remove coupon');
     } finally {
@@ -228,7 +306,7 @@ export default function CheckoutPage() {
       setPlacingOrder(true);
       const { data } = await axiosInstance.post('/user/orders', {
         addressId: selectedAddressId,
-        couponCode: verifiedData?.coupon?.code || '',
+        couponCode: currentCouponCodeRef.current || '',
         paymentMethod,
         ...selectedPayload,
       });

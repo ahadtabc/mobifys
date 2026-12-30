@@ -29,6 +29,7 @@ export const createAdminOffer = async (payload) => {
     discountPercentage,
     startDate,
     endDate,
+    usageLimit = 0,
     isActive = true,
   } = payload;
 
@@ -58,6 +59,14 @@ export const createAdminOffer = async (payload) => {
     if (!exists) throw new ApiError(HTTP_STATUS.NOT_FOUND, 'Category not found');
   }
 
+  const parsedUsageLimit =
+    usageLimit === '' || usageLimit === null || usageLimit === undefined
+      ? 0
+      : Number(usageLimit);
+  if (!Number.isInteger(parsedUsageLimit) || parsedUsageLimit < 0) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, 'Usage limit must be 0 or a positive whole number');
+  }
+
   const offer = await Offer.create({
     title: String(title || '').trim(),
     type: cleanType,
@@ -66,6 +75,7 @@ export const createAdminOffer = async (payload) => {
     discountPercentage: pct,
     startDate: start,
     endDate: end,
+    usageLimit: parsedUsageLimit,
     isActive: Boolean(isActive),
   });
 
@@ -107,6 +117,9 @@ export const getActiveOffersMap = async () => {
   const categoryOffers = new Map();
 
   for (const offer of activeOffers) {
+    if ((offer.usageLimit || 0) > 0 && (offer.usageCount || 0) >= offer.usageLimit) {
+      continue;
+    }
     if (offer.type === 'PRODUCT' && offer.product) {
       const key = String(offer.product);
       const prev = productOffers.get(key);

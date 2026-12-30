@@ -74,7 +74,6 @@ export function SplitStudioBotPanel({
                 transform="rotate(24 55 146)"
                 fill="url(#splitBotShell)"
               />
-              <circle cx="47" cy="126" r="7" fill="url(#splitBotOrange)" />
             </g>
 
             {/* Right Arm */}

@@ -27,6 +27,8 @@ export const AUTH_MESSAGES = Object.freeze({
   ADMIN_SESSION_REFRESHED: 'Admin session refreshed',
   ADMIN_LOGGED_OUT: 'Logged out from Admin Console',
   VERIFY_EMAIL_BEFORE_LOGIN: 'Please verify your email via OTP before signing in.',
+  UNBLOCK_OTP_REQUIRED:
+    'Your account was unblocked by Admin. Please enter the verification OTP sent to your email to unlock your account.',
   EMAIL_ALREADY_REGISTERED: 'Email is already registered',
   ACCOUNT_NOT_FOUND: 'Account not found',
   ACCOUNT_NOT_FOUND_EMAIL: 'No account found with this email',

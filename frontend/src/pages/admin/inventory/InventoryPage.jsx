@@ -173,7 +173,7 @@ export default function InventoryPage() {
       if (data?.product) {
         applyUpdatedProduct(data.product, data.summary);
       } else {
-        await fetchInventory({ silent: true });
+        await fetchInventory({ silent: true }).catch(() => {});
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update stock');

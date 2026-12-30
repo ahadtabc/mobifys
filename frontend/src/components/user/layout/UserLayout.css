@@ -900,7 +900,6 @@
 .categories-pill.active {
   background-color: var(--primary-dark);
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(255, 87, 34, 0.28);
 }
 
 .subnav-link {
@@ -928,7 +927,6 @@
   background-color: var(--primary-dark);
   color: #ffffff;
   font-weight: 600;
-  box-shadow: 0 4px 12px rgba(255, 87, 34, 0.25);
 }
 
 .subnav-right .subnav-link {

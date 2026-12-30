@@ -21,6 +21,7 @@ import {
   authenticateUser,
   resendUserOtpCode,
   resetUserPasswordWithOtp,
+  sendLoginVerificationOtp,
   sendUserForgotPasswordOtp,
   signupUserAccount,
   verifyUserForgotPasswordOtp,
@@ -54,10 +55,10 @@ export const signupUser = asyncHandler(async (req, res) => {
 });
 
 export const verifySignupOtp = asyncHandler(async (req, res) => {
-  const { email, otp } = req.body;
+  const { email, otp, purpose } = req.body;
   requireFields([email, otp], AUTH_MESSAGES.EMAIL_AND_OTP_REQUIRED);
 
-  const user = await verifyUserSignupOtp({ email, otp });
+  const user = await verifyUserSignupOtp({ email, otp, purpose });
   await issueAuthTokens({ req, res, user, keepSignedIn: false });
 
   res.status(HTTP_STATUS.OK).json({
@@ -168,6 +169,19 @@ export const logoutUser = asyncHandler(async (req, res) => {
 });
 
 export const googleAuthCallback = asyncHandler(async (req, res) => {
+  const clientBaseUrl = resolveClientBaseUrl(req);
+  if (req.user?.requiresUnblockOtp || req.user?.status === 'unverified') {
+    const purpose = req.user.requiresUnblockOtp ? 'unblock_verify' : 'signup';
+    await sendLoginVerificationOtp({
+      email: req.user.email,
+      purpose,
+      userId: req.user._id,
+    });
+    return res.redirect(
+      `${clientBaseUrl}/verify-otp?email=${encodeURIComponent(req.user.email)}&purpose=${purpose}`
+    );
+  }
+
   await issueAuthTokens({ req, res, user: req.user, keepSignedIn: true });
-  res.redirect(`${resolveClientBaseUrl(req)}/`);
+  res.redirect(`${clientBaseUrl}/`);
 });

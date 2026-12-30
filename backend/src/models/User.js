@@ -60,6 +60,10 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: userOnlyDefault(false),
     },
+    requiresUnblockOtp: {
+      type: Boolean,
+      default: userOnlyDefault(false),
+    },
     passwordChangedAt: {
       type: Date,
       default: null,
@@ -91,9 +95,37 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: userOnlyDefault(false),
     },
+    referralRewardStatus: {
+      type: String,
+      enum: ['none', 'pending', 'credited', 'forfeited'],
+      default: userOnlyDefault('pending'),
+    },
     googleId: {
       type: String,
       default: userOnlyDefault(null),
+    },
+    isDeleted: {
+      type: Boolean,
+      default: userOnlyDefault(false),
+      index: true,
+    },
+    deletedAt: {
+      type: Date,
+      default: userOnlyDefault(null),
+    },
+    scheduledPermanentDeleteAt: {
+      type: Date,
+      default: userOnlyDefault(null),
+      index: true,
+    },
+    deletedReviewsSnapshot: {
+      type: [
+        {
+          productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
+          review: { type: mongoose.Schema.Types.Mixed, required: true },
+        },
+      ],
+      default: userOnlyDefault([]),
     },
   },
   { timestamps: true }
@@ -115,11 +147,17 @@ userSchema.pre('save', async function () {
   this.referralCode = undefined;
   this.referredBy = undefined;
   this.referralWelcomeGiftUsed = undefined;
+  this.referralRewardStatus = undefined;
   this.emailVerified = undefined;
   this.isBlocked = undefined;
+  this.requiresUnblockOtp = undefined;
   this.walletBalance = undefined;
   this.wishlist = undefined;
   this.googleId = undefined;
+  this.isDeleted = undefined;
+  this.deletedAt = undefined;
+  this.scheduledPermanentDeleteAt = undefined;
+  this.deletedReviewsSnapshot = undefined;
 });
 
 const User = mongoose.model('User', userSchema);

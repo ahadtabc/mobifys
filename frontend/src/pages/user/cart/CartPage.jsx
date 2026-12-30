@@ -1,4 +1,4 @@
-// CartPage: orchestrates cart data loading, quantity updates, coupons, and checkout validation
+// CartPage: orchestrates cart data loading, quantity updates, and checkout validation
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -20,7 +20,6 @@ import { useLiveCatalogRefresh } from '@/hooks/useLiveCatalogRefresh';
 import CartItemCard from './components/CartItemCard';
 import CartOrderSummary from './components/CartOrderSummary';
 import CartTrustStrip from './components/CartTrustStrip';
-import CouponPickerModal from './components/CouponPickerModal';
 import './cartShared.css';
 
 export default function CartPage() {
@@ -31,74 +30,28 @@ export default function CartPage() {
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
   const [updatingSelection, setUpdatingSelection] = useState(false);
-
-  const [availableCoupons, setAvailableCoupons] = useState([]);
-  const [appliedCoupon, setAppliedCoupon] = useState(null);
-  const [couponDiscount, setCouponDiscount] = useState(0);
-  const [applyingCoupon, setApplyingCoupon] = useState(false);
-  const [couponModalOpen, setCouponModalOpen] = useState(false);
   const [checkingOut, setCheckingOut] = useState(false);
 
   const activeRef = useRef(true);
-  const appliedCouponCodeRef = useRef('');
-
-  useEffect(() => {
-    appliedCouponCodeRef.current = appliedCoupon?.code || '';
-  }, [appliedCoupon?.code]);
-
-  const revalidateAppliedCoupon = useCallback(async (activeCode, nextCart) => {
-    if (!activeCode) return;
-    const nextSelected = (nextCart?.items || []).filter(
-      (item) => item.isSelected !== false
-    );
-    const nextSelectedSale = nextSelected.reduce(
-      (sum, item) => (item.isOutOfStock ? sum : sum + (Number(item.lineSale) || 0)),
-      0
-    );
-    if (!nextSelected.length || nextSelectedSale <= 0) {
-      setAppliedCoupon(null);
-      setCouponDiscount(0);
-      return;
-    }
-    try {
-      const { data } = await axiosInstance.post('/user/coupons/apply', {
-        code: activeCode,
-        selectedItemIds: nextSelected.map((item) => item._id).filter(Boolean),
-      });
-      setAppliedCoupon(data.coupon);
-      setCouponDiscount(data.discountAmount || 0);
-    } catch {
-      setAppliedCoupon(null);
-      setCouponDiscount(0);
-    }
-  }, []);
 
   const loadCartState = useCallback(
     ({ silent = false } = {}) => {
       Promise.allSettled([
         axiosInstance.get('/user/cart'),
         axiosInstance.get('/user/addresses'),
-        axiosInstance.get('/user/coupons/available'),
-      ]).then(([cartRes, addrRes, couponRes]) => {
+      ]).then(([cartRes, addrRes]) => {
         if (!activeRef.current) return;
         if (cartRes.status === 'fulfilled') {
-          const nextCart = cartRes.value.data.cart;
-          dispatch(setCartData(nextCart));
-          if (appliedCouponCodeRef.current) {
-            revalidateAppliedCoupon(appliedCouponCodeRef.current, nextCart);
-          }
+          dispatch(setCartData(cartRes.value.data.cart));
         }
         if (addrRes.status === 'fulfilled') {
           const list = addrRes.value.data.addresses || [];
           setDefaultAddress(list.find((a) => a.isDefault) || list[0] || null);
         }
-        if (couponRes.status === 'fulfilled') {
-          setAvailableCoupons(couponRes.value.data.coupons || []);
-        }
         if (!silent) setLoading(false);
       });
     },
-    [dispatch, revalidateAppliedCoupon]
+    [dispatch]
   );
 
   useEffect(() => {
@@ -148,7 +101,6 @@ export default function CartPage() {
         action,
       });
       dispatch(setCartData(data.cart));
-      await revalidateAppliedCoupon(appliedCoupon?.code, data.cart);
 
       if (action === 'increment') {
         const updatedItem = data.cart?.items?.find((entry) =>
@@ -177,7 +129,6 @@ export default function CartPage() {
       const refresh = await axiosInstance.get('/user/cart').catch(() => null);
       if (refresh?.data?.cart) {
         dispatch(setCartData(refresh.data.cart));
-        await revalidateAppliedCoupon(appliedCoupon?.code, refresh.data.cart);
       }
     } finally {
       setUpdatingId(null);
@@ -197,7 +148,6 @@ export default function CartPage() {
         : `/user/cart/remove/${productId}`;
       const { data } = await axiosInstance.delete(endpoint);
       dispatch(setCartData(data.cart));
-      await revalidateAppliedCoupon(appliedCoupon?.code, data.cart);
       toast.success(data.message || 'Item removed');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Could not remove item');
@@ -268,7 +218,6 @@ export default function CartPage() {
         selected: nextSelected,
       });
       dispatch(setCartData(data.cart));
-      await revalidateAppliedCoupon(appliedCoupon?.code, data.cart);
     } catch (err) {
       dispatch(setCartData({ ...cart, items: prevItems }));
       toast.error(err.response?.data?.message || 'Could not update item selection');
@@ -293,7 +242,6 @@ export default function CartPage() {
         selectAll: nextSelectAll,
       });
       dispatch(setCartData(data.cart));
-      await revalidateAppliedCoupon(appliedCoupon?.code, data.cart);
     } catch (err) {
       dispatch(setCartData({ ...cart, items: prevItems }));
       toast.error(err.response?.data?.message || 'Could not update cart selection');
@@ -313,7 +261,6 @@ export default function CartPage() {
         data: { itemIds: targetIds },
       });
       dispatch(setCartData(data.cart));
-      await revalidateAppliedCoupon(appliedCoupon?.code, data.cart);
       toast.success(
         `Removed ${targetIds.length} selected ${targetIds.length === 1 ? 'item' : 'items'}`
       );
@@ -324,32 +271,6 @@ export default function CartPage() {
     }
   };
 
-  const handleApplyCoupon = async (code) => {
-    const codeToApply = String(code || '').trim().toUpperCase();
-    if (!codeToApply) return toast.error('Enter a coupon code');
-    try {
-      setApplyingCoupon(true);
-      const { data } = await axiosInstance.post('/user/coupons/apply', {
-        code: codeToApply,
-        selectedItemIds: selectedSummary.items.map((item) => item._id).filter(Boolean),
-      });
-      setAppliedCoupon(data.coupon);
-      setCouponDiscount(data.discountAmount || 0);
-      setCouponModalOpen(false);
-      toast.success(data.message || 'Coupon applied');
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not apply coupon');
-    } finally {
-      setApplyingCoupon(false);
-    }
-  };
-
-  const handleRemoveCoupon = () => {
-    setAppliedCoupon(null);
-    setCouponDiscount(0);
-    toast.success('Coupon removed');
-  };
-
   const handleProceedToCheckout = async () => {
     if (!selectedSummary.canCheckout || checkingOut) return;
     const selectedItemIds = selectedSummary.items
@@ -358,14 +279,11 @@ export default function CartPage() {
     try {
       setCheckingOut(true);
       const { data } = await axiosInstance.post('/user/cart/validate-checkout', {
-        couponCode: appliedCoupon?.code || '',
         selectedItemIds,
       });
       dispatch(setCartData(data.fullCart || data.cart));
       navigate('/checkout', {
         state: {
-          coupon: data.coupon || null,
-          couponDiscount: data.couponDiscount || 0,
           finalTotal: data.finalTotal ?? data.cart.subtotalSale,
           selectedItemIds,
         },
@@ -382,7 +300,7 @@ export default function CartPage() {
     }
   };
 
-  const grandTotal = Math.max(0, (selectedSummary.subtotalSale || 0) - couponDiscount);
+  const grandTotal = Math.max(0, selectedSummary.subtotalSale || 0);
 
   if (loading) {
     return (
@@ -535,30 +453,12 @@ export default function CartPage() {
 
           <CartOrderSummary
             cart={selectedSummary}
-            availableCoupons={availableCoupons}
-            appliedCoupon={appliedCoupon}
-            couponDiscount={couponDiscount}
-            applyingCoupon={applyingCoupon}
             checkingOut={checkingOut}
             grandTotal={grandTotal}
-            onOpenCouponModal={() => setCouponModalOpen(true)}
-            onRemoveCoupon={handleRemoveCoupon}
             onProceedToCheckout={handleProceedToCheckout}
           />
         </div>
       )}
-
-      <CouponPickerModal
-        key={couponModalOpen ? 'cart-coupon-open' : 'cart-coupon-closed'}
-        isOpen={couponModalOpen}
-        cart={selectedSummary}
-        availableCoupons={availableCoupons}
-        appliedCoupon={appliedCoupon}
-        applyingCoupon={applyingCoupon}
-        onApplyCoupon={handleApplyCoupon}
-        onRemoveCoupon={handleRemoveCoupon}
-        onClose={() => setCouponModalOpen(false)}
-      />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import crypto from 'crypto';
 import Address from '../../models/Address.js';
 import Cart from '../../models/Cart.js';
 import Coupon from '../../models/Coupon.js';
+import Offer from '../../models/Offer.js';
 import Order from '../../models/Order.js';
 import User from '../../models/User.js';
 import ApiError from '../../utils/ApiError.js';
@@ -181,6 +182,14 @@ export const recalculateOrderTotalsAfterItemCancel = (
   order,
   remainingActive = []
 ) => {
+  const prevSubtotalMrp = Number(order.subtotalMrp) || 0;
+  const prevSubtotalSale = Number(order.subtotalSale) || 0;
+  const prevOfferDiscount = Math.max(0, prevSubtotalMrp - prevSubtotalSale);
+  const prevReferralDiscount = Math.max(
+    0,
+    (Number(order.totalDiscount) || 0) - prevOfferDiscount
+  );
+
   const subtotalMrp = remainingActive.reduce(
     (sum, item) =>
       sum + (Number(item.regularPrice) || 0) * item.quantity,
@@ -192,21 +201,27 @@ export const recalculateOrderTotalsAfterItemCancel = (
     0
   );
 
+  const ratio = prevSubtotalSale > 0 ? subtotalSale / prevSubtotalSale : 0;
   const totalDiscount = Math.max(0, subtotalMrp - subtotalSale);
   const couponDiscount = Math.min(
-    Number(order.couponDiscount) || 0,
-    subtotalSale
+    subtotalSale,
+    Math.round((Number(order.couponDiscount) || 0) * ratio)
+  );
+  const referralDiscount = Math.min(
+    Math.max(0, subtotalSale - couponDiscount),
+    Math.round(prevReferralDiscount * ratio)
   );
 
   order.subtotalMrp = subtotalMrp;
   order.subtotalSale = subtotalSale;
-  order.totalDiscount = totalDiscount;
+  order.totalDiscount = totalDiscount + referralDiscount;
   order.couponDiscount = couponDiscount;
 
   order.finalTotal = Math.max(
     0,
     subtotalSale -
-      couponDiscount +
+      couponDiscount -
+      referralDiscount +
       (order.taxAmount || 0) +
       (order.shippingFee || 0)
   );
@@ -311,11 +326,21 @@ export const placeUserOrder = async ({
   // Order + stock deduction + coupon usage + cart clear
   // commit atomically where MongoDB transactions are supported.
 
+  const appliedOfferIds = [
+    ...new Set(
+      (cart.items || [])
+        .map((item) => item.appliedOffer?._id)
+        .filter(Boolean)
+        .map(String)
+    ),
+  ];
+
   const order = await runInTransaction(async (session) => {
     const options = session ? { session } : undefined;
 
     let createdOrder = null;
     let couponCounted = false;
+    let offerCounted = false;
 
     try {
       [createdOrder] = await Order.create([orderDoc], options);
@@ -329,9 +354,15 @@ export const placeUserOrder = async ({
     session,
   });
 }
-      if (coupon?._id) {
-        await Coupon.updateOne(
-          { _id: coupon._id },
+      const couponIdsToIncrement =
+        Array.isArray(coupon?._ids) && coupon._ids.length > 0
+          ? coupon._ids
+          : coupon?._id
+            ? [coupon._id]
+            : [];
+      if (couponIdsToIncrement.length > 0) {
+        await Coupon.updateMany(
+          { _id: { $in: couponIdsToIncrement } },
           { $inc: { usageCount: 1 } },
           options
         );
@@ -339,12 +370,14 @@ export const placeUserOrder = async ({
         couponCounted = true;
       }
 
-      if (referralDiscount > 0) {
-        await User.updateOne(
-          { _id: userId },
-          { $set: { referralWelcomeGiftUsed: true } },
+      if (appliedOfferIds.length > 0) {
+        await Offer.updateMany(
+          { _id: { $in: appliedOfferIds } },
+          { $inc: { usageCount: 1 } },
           options
         );
+
+        offerCounted = true;
       }
 
       if (normalizedMethod !== 'RAZORPAY') {
@@ -383,9 +416,22 @@ export const placeUserOrder = async ({
           }).catch(() => {});
         }
 
-        if (couponCounted && coupon?._id) {
-          await Coupon.updateOne(
-            { _id: coupon._id },
+        const couponIdsToRollback =
+          Array.isArray(coupon?._ids) && coupon._ids.length > 0
+            ? coupon._ids
+            : coupon?._id
+              ? [coupon._id]
+              : [];
+        if (couponCounted && couponIdsToRollback.length > 0) {
+          await Coupon.updateMany(
+            { _id: { $in: couponIdsToRollback } },
+            { $inc: { usageCount: -1 } }
+          ).catch(() => {});
+        }
+
+        if (offerCounted && appliedOfferIds.length > 0) {
+          await Offer.updateMany(
+            { _id: { $in: appliedOfferIds } },
             { $inc: { usageCount: -1 } }
           ).catch(() => {});
         }

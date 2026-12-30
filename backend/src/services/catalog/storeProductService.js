@@ -657,6 +657,8 @@ export const addStorefrontProductReview = async ({
     existingReview.rating = numericRating;
     existingReview.comment = String(comment).trim();
     existingReview.userName = user.name;
+    existingReview.isEdited = true;
+    existingReview.editedAt = new Date();
 
     existingReview.images =
       keepImages !== null

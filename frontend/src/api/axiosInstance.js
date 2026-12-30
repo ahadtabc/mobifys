@@ -71,6 +71,7 @@ const CATALOG_MUTATION_PREFIXES = [
   '/admin/categories',
   '/admin/deals',
   '/admin/coupons',
+  '/admin/offers',
   '/admin/orders',
   '/admin/returns',
   '/user/orders',

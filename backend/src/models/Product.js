@@ -29,6 +29,9 @@ const reviewSchema = new mongoose.Schema(
     rating: { type: Number, min: 1, max: 5, required: true },
     comment: { type: String, trim: true, default: '' },
     images: { type: [String], default: [] },
+    isEdited: { type: Boolean, default: false },
+    editedAt: { type: Date, default: null },
+    isDeletedUser: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

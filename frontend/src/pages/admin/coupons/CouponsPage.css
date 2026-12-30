@@ -529,3 +529,55 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Coupons & Offers Section Tabs + Action Button Polish */
+.coupons-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  width: fit-content;
+}
+
+.coupons-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.coupons-tab-btn:hover {
+  color: var(--text-dark);
+  background: #f8fafc;
+}
+
+.coupons-tab-btn.active {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.coupons-create-btn {
+  background: var(--primary);
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.coupons-create-btn:hover {
+  background: var(--primary-hover);
+  transform: translateY(-1px);
+}
+
+.coupons-create-btn:active {
+  transform: translateY(0);
+}

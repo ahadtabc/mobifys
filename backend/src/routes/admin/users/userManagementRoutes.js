@@ -7,6 +7,9 @@ import {
   getUserById,
   toggleBlockUser,
   toggleVerificationUser,
+  softDeleteUser,
+  restoreUser,
+  permanentDeleteUser,
 } from '../../../controllers/admin/users/userManagementController.js';
 import { protectAdmin, adminOnly } from '../../../middlewares/authMiddleware.js';
 
@@ -19,8 +22,11 @@ router.get('/', getAllUsers);
 router.get('/referrals', getReferralsOverview);
 router.get('/:id', getUserById);
 
-// --- Update ---
+// --- Update & Recycle Bin ---
 router.patch('/:id/toggle-block', toggleBlockUser);
 router.patch('/:id/toggle-verification', toggleVerificationUser);
+router.delete('/:id', softDeleteUser);
+router.patch('/:id/restore', restoreUser);
+router.delete('/:id/permanent', permanentDeleteUser);
 
 export default router;

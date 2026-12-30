@@ -8,6 +8,8 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .timeless-loader.is-inline {
@@ -18,15 +20,15 @@
 .timeless-loader.is-full-page {
   display: flex;
   width: 100%;
-  min-height: calc(100vh - 120px);
-  padding: 48px 24px;
+  min-height: clamp(260px, 60dvh, calc(100vh - 120px));
+  padding: clamp(24px, 5vw, 48px) clamp(14px, 4vw, 24px);
 }
 
 .timeless-loader.is-section {
   display: flex;
   width: 100%;
-  min-height: 280px;
-  padding: 48px 24px;
+  min-height: clamp(160px, 32dvh, 280px);
+  padding: clamp(20px, 4vw, 48px) clamp(12px, 3vw, 24px);
 }
 
 .timeless-loader.tone-dark {
@@ -57,6 +59,24 @@
   font-size: 13px;
   font-weight: 500;
   color: #6b7280;
+  text-align: center;
+  max-width: min(360px, 90vw);
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.timeless-loader-hint {
+  font-size: 12px;
+  font-weight: 500;
+  color: #9ca3af;
+  text-align: center;
+  max-width: min(360px, 90vw);
+  line-height: 1.45;
+}
+
+.timeless-loader-hint.is-offline {
+  color: #dc2626;
+  font-weight: 600;
 }
 
 .timeless-loader.is-inline .timeless-loader-label {
@@ -81,6 +101,35 @@
 .tl-svg {
   display: block;
   overflow: visible;
+  width: var(--tl-px, 44px);
+  height: var(--tl-px, 44px);
+  max-width: 100%;
+  flex-shrink: 0;
+}
+
+.timeless-loader.is-lite .tl-liquid-group {
+  filter: none;
+}
+
+@media (max-width: 640px) {
+  .timeless-loader:not(.is-inline) .tl-svg {
+    width: clamp(22px, calc(var(--tl-px, 44px) * 0.82), 72px);
+    height: clamp(22px, calc(var(--tl-px, 44px) * 0.82), 72px);
+  }
+
+  .timeless-loader-label {
+    font-size: 12px;
+  }
+
+  .timeless-loader-hint {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timeless-loader {
+    --tl-speed: 2;
+  }
 }
 
 .tl-liquid-arc {

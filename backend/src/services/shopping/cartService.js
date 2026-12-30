@@ -2,7 +2,6 @@
 // Cart Service: manage user cart items and checkout validation
 
 import Cart from '../../models/Cart.js';
-import Order from '../../models/Order.js';
 import Product from '../../models/Product.js';
 import User from '../../models/User.js';
 import ApiError from '../../utils/ApiError.js';
@@ -917,6 +916,7 @@ export const validateCartForCheckout = async ({
       code: couponCode,
       items: checkoutCart.items,
       subtotalSale: checkoutCart.subtotalSale,
+      userId,
     });
 
     appliedCoupon = couponResult.coupon;
@@ -924,23 +924,9 @@ export const validateCartForCheckout = async ({
     discountedSubtotal = couponResult.finalTotal;
   }
 
-  // --- Referral Welcome Gift (₹100 on First Order Only) ---
-  let referralDiscount = 0;
-  const userDoc = await User.findById(userId)
-    .select('referredBy referralWelcomeGiftUsed')
-    .lean();
-
-  if (userDoc?.referredBy && !userDoc.referralWelcomeGiftUsed && discountedSubtotal > 0) {
-    const existingValidOrders = await Order.countDocuments({
-      user: userId,
-      status: { $ne: 'Cancelled' },
-      paymentStatus: { $ne: 'Failed' },
-    });
-    if (existingValidOrders === 0) {
-      referralDiscount = Math.min(100, discountedSubtotal);
-      discountedSubtotal = Math.max(0, discountedSubtotal - referralDiscount);
-    }
-  }
+  // Referral rewards (₹100 for new user, ₹200 for referrer) are credited to wallet
+  // after the first order is delivered and completes the 7-day return period.
+  const referralDiscount = 0;
 
   // --- Final Checkout Amount ---
 

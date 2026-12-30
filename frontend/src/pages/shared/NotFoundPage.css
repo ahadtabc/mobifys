@@ -166,7 +166,6 @@
   border: 1px solid var(--primary);
   background-color: var(--primary-dark);
   color: #ffffff;
-  box-shadow: 0 10px 24px rgba(255, 87, 34, 0.22);
 }
 
 .not-found-btn-primary:hover {

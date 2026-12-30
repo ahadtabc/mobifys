@@ -63,7 +63,7 @@ export default function ManageAddresses() {
       toast.success(data.message);
       setDeleteTarget(null);
       window.dispatchEvent(new Event('addresses-updated'));
-      await fetchAddresses();
+      await fetchAddresses().catch(() => {});
     } catch (err) {
       toast.error(err.response?.data?.message || 'Delete failed');
     } finally {

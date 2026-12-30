@@ -155,7 +155,7 @@ export default function AdminReviewsPage() {
       toast.success(data.message || 'Review deleted');
       setDeleteTarget(null);
       if (activeReview?._id === deleteTarget._id) setActiveReview(null);
-      await reloadReviews();
+      await reloadReviews().catch(() => {});
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to delete review');
     } finally {
@@ -178,97 +178,93 @@ export default function AdminReviewsPage() {
       <ReviewsStatsCards stats={stats} />
 
       <div className="reviews-toolbar">
-        <div className="reviews-search-row">
-          <div className="categories-search-group">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setPage(1);
-                setAppliedSearch(searchInput.trim());
-              }}
-              className="categories-search-box"
-            >
-              <Search className="categories-search-icon" size={16} />
-              <input
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search by reviewer, comment, product name, or SKU..."
-                className="categories-search-input"
-              />
-              {(searchInput || appliedSearch) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchInput('');
-                    setAppliedSearch('');
-                    setPage(1);
-                  }}
-                  title="Clear search"
-                  className="categories-clear-btn"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </form>
-            <button
-              type="button"
-              onClick={() => {
-                setPage(1);
-                setAppliedSearch(searchInput.trim());
-              }}
-              className="btn-search-submit"
-            >
-              Search
-            </button>
-          </div>
+        <div className="categories-search-group reviews-search-group">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setPage(1);
+              setAppliedSearch(searchInput.trim());
+            }}
+            className="categories-search-box"
+          >
+            <Search className="categories-search-icon" size={16} />
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Search by reviewer, comment, product name, or SKU..."
+              className="categories-search-input"
+            />
+            {(searchInput || appliedSearch) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchInput('');
+                  setAppliedSearch('');
+                  setPage(1);
+                }}
+                title="Clear search"
+                className="categories-clear-btn"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </form>
           <button
             type="button"
-            onClick={handleResetFilters}
-            className="btn-reset-filters"
-            title="Reset all filters"
+            onClick={() => {
+              setPage(1);
+              setAppliedSearch(searchInput.trim());
+            }}
+            className="btn-search-submit"
           >
-            <RotateCcw size={14} /> Reset Filters
+            Search
           </button>
         </div>
 
-        <div className="reviews-filters-grid">
-          <div className="reviews-filter-field">
-            <span className="reviews-filter-label">Category</span>
-            <MobifysSelect
-              id="review-category-filter"
-              variant="field"
-              value={categoryFilter}
-              onChange={handleCategoryChange}
-              options={categoryOptions}
-            />
-          </div>
-          <div className="reviews-filter-field">
-            <span className="reviews-filter-label">Rating</span>
-            <MobifysSelect
-              id="review-rating-filter"
-              variant="field"
-              value={ratingFilter}
-              onChange={(val) => {
-                setRatingFilter(val);
-                setPage(1);
-              }}
-              options={RATING_OPTIONS}
-            />
-          </div>
-          <div className="reviews-filter-field">
-            <span className="reviews-filter-label">Sort By</span>
-            <MobifysSelect
-              id="review-sort-filter"
-              variant="field"
-              value={sortBy}
-              onChange={(val) => {
-                setSortBy(val);
-                setPage(1);
-              }}
-              options={SORT_OPTIONS}
-            />
-          </div>
+        <div className="reviews-filters-inline">
+          <MobifysSelect
+            id="review-category-filter"
+            label="Category"
+            value={categoryFilter}
+            onChange={handleCategoryChange}
+            options={categoryOptions}
+          />
+          <MobifysSelect
+            id="review-rating-filter"
+            label="Rating"
+            value={ratingFilter}
+            onChange={(val) => {
+              setRatingFilter(val);
+              setPage(1);
+            }}
+            options={RATING_OPTIONS}
+          />
+          <MobifysSelect
+            id="review-sort-filter"
+            label="Sort"
+            value={sortBy}
+            onChange={(val) => {
+              setSortBy(val);
+              setPage(1);
+            }}
+            options={SORT_OPTIONS}
+          />
+          {(searchInput.trim() ||
+            appliedSearch ||
+            categoryFilter !== 'all' ||
+            ratingFilter !== 'all' ||
+            sortBy !== 'newest') && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="btn-reset-filters reviews-reset-icon-btn"
+              title="Reset all filters"
+              aria-label="Reset all filters"
+            >
+              <RotateCcw size={15} />
+            </button>
+          )}
         </div>
       </div>
 

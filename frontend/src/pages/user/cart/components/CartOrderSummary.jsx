@@ -1,18 +1,11 @@
-// Cart Order Summary: modal coupon trigger, pricing breakdown, savings badge, and checkout CTA
+// Cart Order Summary: pricing breakdown, savings badge, and checkout CTA
 
 import { ArrowRight } from 'lucide-react';
-import { CouponSummaryTrigger } from './CouponPickerModal';
 
 export default function CartOrderSummary({
   cart,
-  availableCoupons,
-  appliedCoupon,
-  couponDiscount,
-  applyingCoupon,
   checkingOut,
   grandTotal,
-  onOpenCouponModal,
-  onRemoveCoupon,
   onProceedToCheckout,
 }) {
   return (
@@ -26,20 +19,9 @@ export default function CartOrderSummary({
         </span>
       </div>
 
-      <CouponSummaryTrigger
-        appliedCoupon={appliedCoupon}
-        couponDiscount={couponDiscount}
-        availableCount={availableCoupons.length}
-        disabled={!cart.canCheckout}
-        applying={applyingCoupon}
-        onOpenModal={onOpenCouponModal}
-        onRemoveCoupon={onRemoveCoupon}
-      />
-
-      {cart.totalDiscount + couponDiscount > 0 && (
+      {cart.totalDiscount > 0 && (
         <div className="cart-savings-banner">
-          🎉 You are saving ₹{(cart.totalDiscount + couponDiscount).toLocaleString('en-IN')} on this
-          order!
+          🎉 You are saving ₹{cart.totalDiscount.toLocaleString('en-IN')} on this order!
         </div>
       )}
 
@@ -54,15 +36,6 @@ export default function CartOrderSummary({
           −₹{cart.totalDiscount.toLocaleString('en-IN')}
         </strong>
       </div>
-
-      {couponDiscount > 0 && (
-        <div className="cart-summary-row">
-          <span>Coupon Discount ({appliedCoupon?.code})</span>
-          <strong style={{ color: '#059669' }}>
-            −₹{couponDiscount.toLocaleString('en-IN')}
-          </strong>
-        </div>
-      )}
 
       <div className="cart-summary-row">
         <span>Taxes (18% GST)</span>

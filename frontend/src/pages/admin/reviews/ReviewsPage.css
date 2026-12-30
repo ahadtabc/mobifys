@@ -75,39 +75,35 @@
 
 .reviews-toolbar {
   background-color: #ffffff;
-  padding: 18px 20px;
+  padding: 14px 18px;
   border-radius: 16px;
   border: 1px solid var(--border-color);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.reviews-search-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 10px 14px;
 }
 
-.reviews-filters-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.reviews-filter-field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+.reviews-search-group {
+  flex: 1 1 300px;
   min-width: 0;
 }
 
-.reviews-filter-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-muted);
+.reviews-filters-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.reviews-reset-icon-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .reviews-product-cell {

@@ -21,7 +21,7 @@ const SORT_STAGE_MAP = {
 // has not been cancelled/returned) may review it.
 export const hasDeliveredOrderItem = async (userId, productId) => {
   if (!userId || !productId) return false;
-  const order = await Order.findOne({
+  const orders = await Order.find({
     user: userId,
     'items.product': productId,
     $or: [{ status: 'Delivered' }, { 'items.fulfillmentStatus': 'Delivered' }],
@@ -29,7 +29,7 @@ export const hasDeliveredOrderItem = async (userId, productId) => {
     .select('status items.product items.status items.fulfillmentStatus')
     .lean();
 
-  return Boolean(
+  return orders.some((order) =>
     order?.items?.some(
       (item) =>
         String(item.product) === String(productId) &&

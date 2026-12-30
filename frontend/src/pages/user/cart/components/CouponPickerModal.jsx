@@ -116,7 +116,7 @@ export function CouponSummaryTrigger({
           <button
             type="button"
             disabled={applying}
-            onClick={onRemoveCoupon}
+            onClick={() => onRemoveCoupon?.()}
             aria-label="Remove applied coupon"
             title="Remove coupon"
             className="mobifys-coupon-remove-btn"
@@ -201,7 +201,17 @@ export default function CouponPickerModal({
 
   const subtotal = Number(cart?.subtotalSale || 0);
   const unlockedCount = evaluatedCoupons.filter((entry) => entry.isEligible).length;
-  const appliedUpper = String(appliedCoupon?.code || '').toUpperCase();
+  const appliedCodesSet = new Set(
+    (
+      Array.isArray(appliedCoupon?.codes) && appliedCoupon.codes.length > 0
+        ? appliedCoupon.codes
+        : String(appliedCoupon?.code || '')
+            .split(/[,+]/)
+            .map((c) => c.trim())
+            .filter(Boolean)
+    ).map((c) => c.toUpperCase())
+  );
+  const isWelcomeApplied = appliedCodesSet.has('WEL05');
 
   const handleManualSubmit = (e) => {
     e.preventDefault();
@@ -280,6 +290,25 @@ export default function CouponPickerModal({
             </button>
           </form>
 
+          {/* Welcome stacking info */}
+          {isWelcomeApplied && (
+            <div
+              style={{
+                padding: '9px 12px',
+                borderRadius: '10px',
+                background: '#fff7ed',
+                border: '1px solid #fed7aa',
+                color: '#9a3412',
+                fontSize: '12px',
+                lineHeight: 1.45,
+                marginBottom: '10px',
+              }}
+            >
+              <strong>WEL05 (5% off)</strong> is active — you can stack 1 more promo coupon
+              (combined discount capped at <strong>25%</strong> of product sale price).
+            </div>
+          )}
+
           {/* Perforated Voucher Stub List */}
           {evaluatedCoupons.length === 0 ? (
             <div className="mobifys-coupon-empty">
@@ -292,7 +321,7 @@ export default function CouponPickerModal({
               {evaluatedCoupons.map(({ coupon, isEligible, savings, lockReason }) => {
                 const couponKey = String(coupon._id || coupon.code);
                 const codeUpper = String(coupon.code || '').toUpperCase();
-                const isApplied = Boolean(appliedUpper) && appliedUpper === codeUpper;
+                const isApplied = appliedCodesSet.has(codeUpper);
                 const isBest = isEligible && couponKey === bestCouponId && !isApplied;
 
                 const discountHeadline =
@@ -331,7 +360,7 @@ export default function CouponPickerModal({
                           <button
                             type="button"
                             disabled={applyingCoupon}
-                            onClick={onRemoveCoupon}
+                            onClick={() => onRemoveCoupon(codeUpper)}
                             className="mobifys-coupon-stub-remove"
                           >
                             Remove

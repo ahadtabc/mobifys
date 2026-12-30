@@ -131,16 +131,57 @@ export const listAdminReturns = async ({
 };
 
 // --- Calculate Proportional Refund for Returned Items ---
+// Refunds only what the buyer actually paid after item-level offers (already
+// reflected in item.lineTotal) and order-level discounts (coupon + referral).
 const calculateRefundAmount = (order, returnedItems) => {
+  const nonCancelledItems = (order.items || []).filter(
+    (item) => item.status !== 'Cancelled'
+  );
+  const totalNonCancelledSale = nonCancelledItems.reduce(
+    (sum, item) => sum + (Number(item.lineTotal) || 0),
+    0
+  );
+
+  const offerDiscount = Math.max(
+    0,
+    Number(order.subtotalMrp || 0) - Number(order.subtotalSale || 0)
+  );
+  const referralDiscount = Math.max(
+    0,
+    Number(order.totalDiscount || 0) - offerDiscount
+  );
+  const orderLevelDiscount =
+    Number(order.couponDiscount || 0) + referralDiscount;
+
+  const alreadyReturnedItems = nonCancelledItems.filter(
+    (item) => item.status === 'Returned'
+  );
+  const hasCancelledItems = (order.items || []).some(
+    (item) => item.status === 'Cancelled'
+  );
+
+  // When no items were cancelled, order.refundAmount tracks exact return refunds.
+  // When items were cancelled, order.finalTotal was already reduced by cancel refunds,
+  // so only subtract previously returned items' proportional share.
+  const alreadyReturnedAmount = hasCancelledItems
+    ? alreadyReturnedItems.reduce((sum, item) => {
+        const line = Number(item.lineTotal) || 0;
+        const share =
+          totalNonCancelledSale > 0
+            ? orderLevelDiscount * (line / totalNonCancelledSale)
+            : 0;
+        return sum + Math.max(0, Math.round(line - share));
+      }, 0)
+    : Number(order.refundAmount || 0);
+
   const remainingRefundable = Math.max(
     0,
-    Number(order.finalTotal || 0) - Number(order.refundAmount || 0)
+    Number(order.finalTotal || 0) - alreadyReturnedAmount
   );
   if (remainingRefundable <= 0) return 0;
 
-  const nonCancelledLeft = (order.items || []).filter(
+  const nonCancelledLeft = nonCancelledItems.filter(
     (item) =>
-      item.status !== 'Cancelled' &&
       item.status !== 'Returned' &&
       !returnedItems.some((ret) => String(ret._id) === String(item._id))
   );
@@ -153,15 +194,12 @@ const calculateRefundAmount = (order, returnedItems) => {
     (sum, item) => sum + (Number(item.lineTotal) || 0),
     0
   );
-  const totalNonCancelledSale = (order.items || [])
-    .filter((item) => item.status !== 'Cancelled')
-    .reduce((sum, item) => sum + (Number(item.lineTotal) || 0), 0);
 
   if (totalNonCancelledSale <= 0) return 0;
 
-  const couponRatio =
-    Number(order.couponDiscount || 0) * (itemsSaleSum / totalNonCancelledSale);
-  const computed = Math.max(0, Math.round(itemsSaleSum - couponRatio));
+  const discountRatio =
+    orderLevelDiscount * (itemsSaleSum / totalNonCancelledSale);
+  const computed = Math.max(0, Math.round(itemsSaleSum - discountRatio));
   return Math.min(remainingRefundable, computed);
 };
 
@@ -271,6 +309,10 @@ export const processAdminReturnAction = async ({
   if (cleanNote) order.returnAdminNote = cleanNote;
   order.returnReviewedAt = order.returnReviewedAt || now;
 
+  const hasRemainingActive = order.items.some((item) =>
+    ['Active', 'Return Requested', 'Return Approved'].includes(item.status)
+  );
+
   if (refundNow > 0) {
     await creditWallet({
       userId: order.user,
@@ -281,12 +323,11 @@ export const processAdminReturnAction = async ({
     });
     order.refundAmount = Number(order.refundAmount || 0) + refundNow;
     order.refundCredited = true;
-    order.paymentStatus = 'Refunded';
+    if (!hasRemainingActive) {
+      order.paymentStatus = 'Refunded';
+    }
   }
 
-  const hasRemainingActive = order.items.some((item) =>
-    ['Active', 'Return Requested', 'Return Approved'].includes(item.status)
-  );
   if (!hasRemainingActive) {
     order.status = 'Returned';
     order.returnedAt = now;

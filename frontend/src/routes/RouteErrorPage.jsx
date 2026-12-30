@@ -3,7 +3,8 @@
 // the whole app behind the root error boundary.
 
 import { useEffect } from 'react';
-import { Link, useRouteError } from 'react-router-dom';
+import { useRouteError } from 'react-router-dom';
+import ServerErrorPage from '@/pages/shared/ServerErrorPage';
 
 const CHUNK_RELOAD_FLAG = 'mobifys_chunk_reload_attempted';
 
@@ -44,6 +45,15 @@ export default function RouteErrorPage() {
     window.location.reload();
   };
 
+  if (!chunkError) {
+    return (
+      <ServerErrorPage
+        onRetry={handleReload}
+        homePath={isAdminPath ? '/admin/dashboard' : '/'}
+      />
+    );
+  }
+
   return (
     <div
       style={{
@@ -59,12 +69,10 @@ export default function RouteErrorPage() {
       }}
     >
       <h1 style={{ fontSize: '22px', fontWeight: 800, color: '#111827', margin: 0 }}>
-        {chunkError ? 'A new version is available' : 'Something went wrong'}
+        A new version is available
       </h1>
       <p style={{ fontSize: '13.5px', color: '#6b7280', maxWidth: '400px', margin: 0 }}>
-        {chunkError
-          ? 'The app was updated while this page was open. Reload to get the latest version.'
-          : 'This page hit an unexpected error. Reload to continue, or head back home.'}
+        The app was updated while this page was open. Reload to get the latest version.
       </p>
       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
         <button
@@ -84,23 +92,6 @@ export default function RouteErrorPage() {
         >
           Reload Page
         </button>
-        <Link
-          to={isAdminPath ? '/admin/dashboard' : '/'}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            height: '40px',
-            padding: '0 18px',
-            borderRadius: '10px',
-            border: '1px solid #e5e7eb',
-            color: '#374151',
-            fontSize: '13px',
-            fontWeight: 700,
-            textDecoration: 'none',
-          }}
-        >
-          Go Home
-        </Link>
       </div>
     </div>
   );

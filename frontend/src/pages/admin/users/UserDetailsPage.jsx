@@ -1,8 +1,8 @@
 // their avatar, account status, contact details, wallet balance, and saved
 
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Ban, CheckCircle, MapPin, Mail, Phone } from 'lucide-react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Ban, CheckCircle, MapPin, Mail, Phone, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import BlockConfirmModal from '@/components/admin/modals/BlockConfirmModal';
@@ -10,15 +10,18 @@ import ImagePreviewModal from '@/components/admin/modals/ImagePreviewModal';
 import TimelessLoader from '@/components/common/TimelessLoader';
 import useAdminBreadcrumb from '@/components/admin/layout/useAdminBreadcrumb';
 import UserAvatar from './UserAvatar';
+import '@/styles/adminConfirmModal.css';
 import './UserDetailsPage.css';
 
 export default function UserDetails() {
   // --- Component State & Hooks ---
   const { id } = useParams();
+  const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [addresses, setAddresses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
@@ -59,11 +62,27 @@ export default function UserDetails() {
       const { data } = await axiosInstance.patch(`/admin/users/${id}/toggle-block`);
       toast.success(data.message);
       setShowModal(false);
-      const refreshed = await loadDetails();
-      setUser(refreshed.user);
-      setAddresses(refreshed.addresses);
+      const refreshed = await loadDetails().catch(() => null);
+      if (refreshed) {
+        setUser(refreshed.user);
+        setAddresses(refreshed.addresses);
+      }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Action failed');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleDeleteUser = async () => {
+    try {
+      setActionLoading(true);
+      const { data } = await axiosInstance.delete(`/admin/users/${id}`);
+      toast.success(data.message || 'User moved to Trash');
+      setShowDeleteModal(false);
+      navigate('/admin/users');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to delete user');
     } finally {
       setActionLoading(false);
     }
@@ -102,6 +121,14 @@ export default function UserDetails() {
           >
             {user.isBlocked ? <CheckCircle size={14} /> : <Ban size={14} />}
             {user.isBlocked ? 'Unblock User' : 'Block User'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowDeleteModal(true)}
+            className="btn-delete-user"
+          >
+            <Trash2 size={14} />
+            Delete User
           </button>
         </div>
       </div>
@@ -149,6 +176,43 @@ export default function UserDetails() {
         onClose={() => setShowModal(false)}
         onConfirm={handleToggleBlock}
       />
+
+      {showDeleteModal && (
+        <div
+          className="block-modal-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !actionLoading) setShowDeleteModal(false);
+          }}
+        >
+          <div className="block-modal-card" role="dialog" aria-modal="true">
+            <div className="block-modal-icon">
+              <Trash2 size={22} />
+            </div>
+            <h2>Move {user.name} to Trash?</h2>
+            <p>
+              The account will be deactivated and recoverable from Trash for 30 days.
+            </p>
+            <div className="block-modal-actions">
+              <button
+                type="button"
+                className="block-modal-cancel"
+                onClick={() => setShowDeleteModal(false)}
+                disabled={actionLoading}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="block-modal-confirm"
+                onClick={handleDeleteUser}
+                disabled={actionLoading}
+              >
+                {actionLoading ? 'Deleting...' : 'Move to Trash'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <ImagePreviewModal
         imageUrl={previewOpen ? user.profileImage : ''}

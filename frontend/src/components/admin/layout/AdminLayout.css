@@ -300,20 +300,23 @@
 }
 
 .btn-admin-logout {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  background-color: #b91c1c;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #dc2626 0%, #f43f5e 100%);
   color: #ffffff;
   border: none;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
 }
 
 .btn-admin-logout:hover {
-  background-color: #991b1b;
+  background: linear-gradient(90deg, #b91c1c 0%, #e11d48 100%);
+  transform: translateY(-1px);
 }
 
 .admin-content-area {

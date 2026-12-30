@@ -7,6 +7,7 @@ import axiosInstance from '@/api/axiosInstance';
 import TimelessLoader from '@/components/common/TimelessLoader';
 import { AnimatedRevenueChart } from './AnimatedCharts';
 import CategoryShareCard from './CategoryShareCard';
+import RecentOrdersSection from './RecentOrdersSection';
 import Top10Section from './Top10Section';
 import './DashboardPage.css';
 
@@ -146,6 +147,13 @@ export default function DashboardPage() {
 
         <CategoryShareCard categories={data?.topCategories || []} />
       </div>
+
+      {/* Recent Orders & Operational Options Below Sales Revenue & Category Share */}
+      <RecentOrdersSection
+        recentOrders={data?.recentOrders}
+        lowStockProducts={data?.lowStockProducts}
+        orderStatusSummary={data?.orderStatusSummary}
+      />
 
       {/* Top 10 Section Below Graphs (20 Variants Preview) */}
       <Top10Section

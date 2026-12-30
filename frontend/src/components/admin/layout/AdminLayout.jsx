@@ -59,7 +59,7 @@ const navSections = [
     label: 'Customers & Growth',
     items: [
       { name: 'Users', path: '/admin/users', icon: Users },
-      { name: 'Coupons & Deals', path: '/admin/coupons', icon: Ticket },
+      { name: 'Coupons & Offers', path: '/admin/coupons', icon: Ticket },
       { name: 'Referrals', path: '/admin/referrals', icon: Gift },
       { name: 'Reports', path: '/admin/reports', icon: BarChart3 },
     ],

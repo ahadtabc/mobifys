@@ -1,12 +1,13 @@
 // Admin Coupons & Deals Page: modal-based coupon creation/editing + table management
 
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, Search, X } from 'lucide-react';
+import { Percent, Plus, Search, Ticket, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import CouponsTable from './components/CouponsTable';
 import CouponFormModal from './components/CouponFormModal';
 import CouponDeleteModal from './components/CouponDeleteModal';
+import OffersSection from './components/OffersSection';
 import '@/styles/adminConfirmModal.css';
 import '@/styles/adminList.css';
 import '@/styles/adminForm.css';
@@ -24,6 +25,9 @@ const EMPTY_FORM = {
 };
 
 export default function AdminCoupons() {
+  const [activeTab, setActiveTab] = useState('coupons');
+  const [showOfferModal, setShowOfferModal] = useState(false);
+
   const [coupons, setCoupons] = useState([]);
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
@@ -203,7 +207,7 @@ export default function AdminCoupons() {
       const { data } = await axiosInstance.delete(`/admin/coupons/${deleteTarget._id}`);
       toast.success(data.message);
       setDeleteTarget(null);
-      await reloadCoupons();
+      await reloadCoupons().catch(() => {});
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to delete coupon');
     } finally {
@@ -215,91 +219,133 @@ export default function AdminCoupons() {
     <div className="categories-page">
       <div className="categories-header-row">
         <div>
-          <h1>Coupons &amp; Deals</h1>
-          <p>Manage promotional coupon codes displayed on product pages and applied in cart</p>
+          <h1>Coupons &amp; Offers</h1>
+          <p>
+            {activeTab === 'coupons'
+              ? 'Manage promotional coupon codes displayed on product pages and applied in cart'
+              : 'Create product-specific and category-wide percentage offers'}
+          </p>
         </div>
-        <button type="button" onClick={openCreateModal} className="btn-add-category">
-          <Plus size={15} /> Create Coupon
+        <button
+          type="button"
+          onClick={() =>
+            activeTab === 'coupons' ? openCreateModal() : setShowOfferModal(true)
+          }
+          className="btn-add-category coupons-create-btn"
+        >
+          <Plus size={16} /> {activeTab === 'coupons' ? 'Create Coupon' : 'Create Offer'}
         </button>
       </div>
 
-      <div className="categories-toolbar">
-        <div className="categories-search-group">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setPage(1);
-              setAppliedSearch(searchInput.trim());
-            }}
-            className="categories-search-box"
-          >
-            <Search className="categories-search-icon" size={16} />
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search coupons by code or name..."
-              className="categories-search-input"
-            />
-            {(searchInput || appliedSearch) && (
+      <div className="coupons-tabs" role="tablist" aria-label="Coupons and Offers sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'coupons'}
+          onClick={() => setActiveTab('coupons')}
+          className={`coupons-tab-btn ${activeTab === 'coupons' ? 'active' : ''}`}
+        >
+          <Ticket size={15} />
+          Coupons
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'offers'}
+          onClick={() => setActiveTab('offers')}
+          className={`coupons-tab-btn ${activeTab === 'offers' ? 'active' : ''}`}
+        >
+          <Percent size={15} />
+          Offers
+        </button>
+      </div>
+
+      {activeTab === 'offers' ? (
+        <OffersSection
+          showCreateModal={showOfferModal}
+          onCloseCreateModal={() => setShowOfferModal(false)}
+        />
+      ) : (
+        <>
+          <div className="categories-toolbar">
+            <div className="categories-search-group">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setPage(1);
+                  setAppliedSearch(searchInput.trim());
+                }}
+                className="categories-search-box"
+              >
+                <Search className="categories-search-icon" size={16} />
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Search coupons by code or name..."
+                  className="categories-search-input"
+                />
+                {(searchInput || appliedSearch) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchInput('');
+                      setAppliedSearch('');
+                      setPage(1);
+                    }}
+                    title="Clear search"
+                    className="categories-clear-btn"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </form>
               <button
                 type="button"
                 onClick={() => {
-                  setSearchInput('');
-                  setAppliedSearch('');
                   setPage(1);
+                  setAppliedSearch(searchInput.trim());
                 }}
-                title="Clear search"
-                className="categories-clear-btn"
+                className="btn-search-submit"
               >
-                <X size={14} />
+                Search
               </button>
-            )}
-          </form>
-          <button
-            type="button"
-            onClick={() => {
-              setPage(1);
-              setAppliedSearch(searchInput.trim());
-            }}
-            className="btn-search-submit"
-          >
-            Search
-          </button>
-        </div>
-      </div>
+            </div>
+          </div>
 
-      <CouponsTable
-        coupons={coupons}
-        loading={loading}
-        togglingId={togglingId}
-        page={page}
-        setPage={setPage}
-        limit={limit}
-        setLimit={setLimit}
-        pagination={pagination}
-        onToggle={handleToggle}
-        onEdit={openEditModal}
-        onDeleteRequest={setDeleteTarget}
-      />
+          <CouponsTable
+            coupons={coupons}
+            loading={loading}
+            togglingId={togglingId}
+            page={page}
+            setPage={setPage}
+            limit={limit}
+            setLimit={setLimit}
+            pagination={pagination}
+            onToggle={handleToggle}
+            onEdit={openEditModal}
+            onDeleteRequest={setDeleteTarget}
+          />
 
-      <CouponFormModal
-        isOpen={showModal}
-        editingCoupon={editingCoupon}
-        form={form}
-        setForm={setForm}
-        saving={saving}
-        onClear={() => setForm(EMPTY_FORM)}
-        onClose={() => setShowModal(false)}
-        onSubmit={handleSaveCoupon}
-      />
+          <CouponFormModal
+            isOpen={showModal}
+            editingCoupon={editingCoupon}
+            form={form}
+            setForm={setForm}
+            saving={saving}
+            onClear={() => setForm(EMPTY_FORM)}
+            onClose={() => setShowModal(false)}
+            onSubmit={handleSaveCoupon}
+          />
 
-      <CouponDeleteModal
-        deleteTarget={deleteTarget}
-        deleting={deleting}
-        onClose={() => setDeleteTarget(null)}
-        onConfirm={handleDelete}
-      />
+          <CouponDeleteModal
+            deleteTarget={deleteTarget}
+            deleting={deleting}
+            onClose={() => setDeleteTarget(null)}
+            onConfirm={handleDelete}
+          />
+        </>
+      )}
     </div>
   );
 }

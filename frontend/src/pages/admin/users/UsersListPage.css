@@ -18,7 +18,7 @@
 
 .user-stats-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -87,6 +87,12 @@
   font-weight: 800;
   color: var(--text-dark);
   line-height: 1.2;
+}
+
+@media (max-width: 1024px) {
+  .user-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 768px) {
@@ -169,7 +175,7 @@
 .btn-search-submit {
   height: 38px;
   padding: 0 18px;
-  background-color: var(--primary-dark);
+  background-color: var(--primary);
   color: #ffffff;
   border: none;
   border-radius: 10px;
@@ -179,10 +185,16 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
 .btn-search-submit:hover {
-  background-color: var(--primary-dark);
+  background-color: var(--primary-hover);
+  transform: translateY(-1px);
+}
+
+.btn-search-submit:active {
+  transform: translateY(0);
 }
 
 .status-select {
@@ -452,7 +464,7 @@
 }
 
 .page-btn.active {
-  background-color: var(--primary-dark);
+  background-color: var(--primary);
   color: #ffffff;
 }
 

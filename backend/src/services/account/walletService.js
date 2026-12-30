@@ -9,6 +9,7 @@ import {
   fetchRazorpayOrder,
   verifyRazorpaySignature,
 } from '../shopping/razorpayService.js';
+import { processMatureReferralRewards } from './referralRewardService.js';
 
 // Ensure Wallet document exists and stays synced with User.walletBalance
 export const getOrCreateWallet = async (userId, session = null) => {
@@ -30,6 +31,7 @@ export const getOrCreateWallet = async (userId, session = null) => {
 
 // Get Wallet summary & sorted transaction history (latest first)
 export const getUserWallet = async (userId) => {
+  await processMatureReferralRewards().catch(() => {});
   const wallet = await getOrCreateWallet(userId);
   const transactions = [...(wallet.transactions || [])].sort(
     (a, b) => new Date(b.createdAt) - new Date(a.createdAt)

@@ -40,6 +40,16 @@ const createProtectMiddleware = (scope) => async (req, res, next) => {
       });
     }
 
+    if (user.isDeleted) {
+      await revokeAllUserTokens(user._id, scope);
+      clearAuthCookies(res, scope);
+      return res.status(HTTP_STATUS.FORBIDDEN).json({
+        success: false,
+        code: 'ACCOUNT_DELETED',
+        message: 'This account has been deleted. Contact support within 30 days to restore it.',
+      });
+    }
+
     if (user.isBlocked || user.status === 'blocked') {
       await revokeAllUserTokens(user._id, scope);
       clearAuthCookies(res, scope);

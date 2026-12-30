@@ -548,7 +548,6 @@
 .catalog-btn-primary:hover {
   background-color: var(--primary-dark);
   border-color: var(--primary-dark);
-  box-shadow: 0 6px 16px rgba(255, 87, 34, 0.24);
 }
 
 .catalog-btn-secondary {
@@ -702,10 +701,9 @@
 }
 
 .catalog-page-btn.active {
-  background-color: var(--primary-dark);
-  border-color: var(--primary-dark);
+  background-color: var(--primary);
+  border-color: var(--primary);
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(255, 87, 34, 0.28);
 }
 
 .catalog-page-nav-btn:focus-visible,

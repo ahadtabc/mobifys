@@ -140,7 +140,7 @@ export default function ProductsList() {
       toast.success(data.message);
       setDeleteTarget(null);
       setConfirmDeleteChecked(false);
-      await reloadProducts();
+      await reloadProducts().catch(() => {});
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to delete product');
     } finally {

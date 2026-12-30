@@ -674,7 +674,6 @@
 
 .mobifys-coupon-trigger:hover:not(:disabled) {
   border-color: var(--primary-dark);
-  box-shadow: 0 6px 16px -8px rgba(255, 87, 34, 0.35);
   transform: translateY(-1px);
 }
 
