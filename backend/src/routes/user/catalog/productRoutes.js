@@ -24,6 +24,6 @@ router.get('/filters', noStoreCacheControl(), getCatalogFilters);
 router.get('/:idOrSlug', noStoreCacheControl(), getCatalogProductBySlugOrId);
 
 // --- Create Review ---
-router.post('/:idOrSlug/reviews', protectUser, upload.array('images', 5), postProductReview);
+router.post('/:idOrSlug/reviews', protectUser, upload.array('images', 4), postProductReview);
 
 export default router;

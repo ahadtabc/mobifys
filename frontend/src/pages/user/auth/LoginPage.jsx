@@ -9,8 +9,14 @@ import toast from 'react-hot-toast';
 import axiosInstance, { API_BASE_URL } from '@/api/axiosInstance';
 import { setUser } from '@/redux/slices/authSlice';
 import TimelessLoader from '@/components/common/TimelessLoader';
-import { emailRules, toastAuthError, toastFirstFormError } from '@/utils/formValidation';
+import {
+  emailRules,
+  minLengthPasswordRules,
+  toastAuthError,
+  toastFirstFormError,
+} from '@/utils/formValidation';
 import { SplitStudioBotPanel } from './LoginMascots';
+import { useBgParticles } from '@/utils/useBgParticles';
 import './LoginPage.css';
 
 export default function UserLogin() {
@@ -19,6 +25,7 @@ export default function UserLogin() {
   const [focusedField, setFocusedField] = useState(null);
   const stageRef = useRef(null);
   const rafRef = useRef(0);
+  const { particleHandlers } = useBgParticles(stageRef);
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -123,7 +130,7 @@ export default function UserLogin() {
   }
 
   const emailRegister = register('email', emailRules());
-  const passwordRegister = register('password', { required: 'Password is required' });
+  const passwordRegister = register('password', minLengthPasswordRules());
 
   const emailLookX = Math.min((watchedEmail?.length || 0) / 26, 1) * 1.4 - 0.7;
   const cardTrackStyle =
@@ -135,9 +142,15 @@ export default function UserLogin() {
   return (
     <section
       ref={stageRef}
-      className="auth-split-stage"
-      onMouseMove={handleStageMouseMove}
-      onMouseLeave={handleStageMouseLeave}
+      className="auth-split-stage bg-particle-surface"
+      onPointerMove={(event) => {
+        particleHandlers.onPointerMove(event);
+        handleStageMouseMove(event);
+      }}
+      onPointerLeave={() => {
+        particleHandlers.onPointerLeave();
+        handleStageMouseLeave();
+      }}
     >
       <div className="auth-split-card" style={cardTrackStyle}>
         {/* Left side: interactive robot mascot */}

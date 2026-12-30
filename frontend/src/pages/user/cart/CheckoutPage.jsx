@@ -2,29 +2,32 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   ArrowLeft,
   Banknote,
-  CheckCircle2,
   ChevronRight,
   Edit3,
-  Lock,
   MapPin,
   Plus,
   ShieldCheck,
+  ShoppingBag,
   Star,
+  CreditCard,
+  Wallet
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import { setCartData } from '@/redux/slices/cartSlice';
 import TimelessLoader from '@/components/common/TimelessLoader';
 import { useLiveCatalogRefresh } from '@/hooks/useLiveCatalogRefresh';
+import { openRazorpayPayment, RAZORPAY_MAX_AMOUNT_INR } from '@/utils/razorpayCheckout';
 import CouponPickerModal, { CouponSummaryTrigger } from './components/CouponPickerModal';
 import './cartShared.css';
 
 export default function CheckoutPage() {
   const dispatch = useDispatch();
+  const { user } = useSelector((state) => state.auth);
   const navigate = useNavigate();
   const location = useLocation();
   const initialCouponCode = location.state?.coupon?.code || '';
@@ -41,7 +44,8 @@ export default function CheckoutPage() {
   const [selectedAddressId, setSelectedAddressId] = useState('');
   const [settingDefaultId, setSettingDefaultId] = useState('');
   const [placingOrder, setPlacingOrder] = useState(false);
-
+  const [paymentMethod, setPaymentMethod] = useState('');
+  const [walletBalance, setWalletBalance] = useState(0);
   const activeRef = useRef(true);
   const currentCouponCodeRef = useRef(initialCouponCode);
   const selectedItemIdsRef = useRef(initialSelectedItemIds);
@@ -64,12 +68,14 @@ export default function CheckoutPage() {
         }),
         axiosInstance.get('/user/addresses'),
         axiosInstance.get('/user/coupons/available').catch(() => ({ data: { coupons: [] } })),
+        axiosInstance.get('/user/wallet').catch(() => ({ data: { balance: 0 } })),
       ])
-        .then(([checkoutRes, addrRes, couponRes]) => {
+        .then(([checkoutRes, addrRes, couponRes, walletRes]) => {
           if (!activeRef.current) return;
           dispatch(setCartData(checkoutRes.data.fullCart || checkoutRes.data.cart));
           setVerifiedData(checkoutRes.data);
           setAvailableCoupons(couponRes?.data?.coupons || []);
+          setWalletBalance(Number(walletRes?.data?.balance || 0));
           const list = addrRes.data.addresses || [];
           setAddresses(list);
           setSelectedAddressId((prev) => {
@@ -175,8 +181,46 @@ export default function CheckoutPage() {
     }
   };
 
+  const openRazorpayCheckout = (order, razorpayOrder) => {
+    openRazorpayPayment({
+      order,
+      razorpayOrder,
+      userEmail: user?.email || '',
+      description: `Order ${order.orderNumber}`,
+      onSdkMissing: (msg) => toast.error(msg),
+      onVerified: (verifiedOrder) => {
+        toast.success('Payment successful!');
+        navigate(`/order-success/${order._id}`, {
+          replace: true,
+          state: { order: verifiedOrder },
+        });
+      },
+      onFailed: (reason) => {
+        toast.error(reason);
+        navigate(`/payment-failed/${order._id}`, {
+          replace: true,
+          state: { order, reason },
+        });
+      },
+      onDismiss: (reason) => {
+        navigate(`/payment-failed/${order._id}`, {
+          replace: true,
+          state: { order, reason },
+        });
+      },
+    });
+  };
+
   const handlePlaceOrder = async () => {
-    if (!selectedAddressId || placingOrder) return;
+    if (placingOrder) return;
+    if (!selectedAddressId) {
+      toast.error('Please select a delivery address');
+      return;
+    }
+    if (!paymentMethod) {
+      toast.error('Please select a payment method to continue');
+      return;
+    }
     const selectedPayload = Array.isArray(selectedItemIdsRef.current)
       ? { selectedItemIds: selectedItemIdsRef.current }
       : {};
@@ -185,12 +229,18 @@ export default function CheckoutPage() {
       const { data } = await axiosInstance.post('/user/orders', {
         addressId: selectedAddressId,
         couponCode: verifiedData?.coupon?.code || '',
-        paymentMethod: 'COD',
+        paymentMethod,
         ...selectedPayload,
       });
       if (data.cart) {
         dispatch(setCartData(data.cart));
       }
+
+      if (paymentMethod === 'RAZORPAY' && data.razorpayOrder) {
+        openRazorpayCheckout(data.order, data.razorpayOrder);
+        return;
+      }
+
       toast.success(data.message || 'Order placed successfully');
       navigate(`/order-success/${data.order._id}`, {
         replace: true,
@@ -223,6 +273,7 @@ export default function CheckoutPage() {
     cart,
     coupon,
     couponDiscount = 0,
+    referralDiscount = 0,
     taxAmount = 0,
     shippingFee = 0,
     finalTotal,
@@ -420,7 +471,7 @@ export default function CheckoutPage() {
             )}
           </div>
 
-          {/* Payment Method (COD) */}
+                    {/* Payment Method Selection */}
           <div
             className="cart-address-banner"
             style={{ flexDirection: 'column', alignItems: 'stretch', gap: '8px' }}
@@ -429,6 +480,7 @@ export default function CheckoutPage() {
               <Banknote size={16} color="#ff5722" />
               <strong style={{ fontSize: '14px' }}>Payment Method</strong>
             </div>
+
             <label
               style={{
                 display: 'flex',
@@ -436,22 +488,91 @@ export default function CheckoutPage() {
                 gap: '10px',
                 padding: '10px 12px',
                 borderRadius: '10px',
-                border: '1px solid #ff5722',
-                backgroundColor: '#fff7f2',
+                border: paymentMethod === 'COD' ? '1px solid #ff5722' : '1px solid #e5e7eb',
+                backgroundColor: paymentMethod === 'COD' ? '#fff7f2' : '#ffffff',
                 fontSize: '12.5px',
+                cursor: 'pointer',
               }}
             >
               <input
                 type="radio"
                 name="payment-method"
-                checked
-                readOnly
+                checked={paymentMethod === 'COD'}
+                onChange={() => setPaymentMethod('COD')}
                 style={{ accentColor: '#ff5722' }}
               />
               <div>
                 <strong>Cash on Delivery (COD)</strong>
                 <div style={{ color: '#6b7280', fontSize: '11.5px', marginTop: '2px' }}>
                   Pay in cash or UPI upon delivery of your order.
+                </div>
+              </div>
+            </label>
+
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '10px 12px',
+                borderRadius: '10px',
+                border: paymentMethod === 'RAZORPAY' ? '1px solid #ff5722' : '1px solid #e5e7eb',
+                backgroundColor: paymentMethod === 'RAZORPAY' ? '#fff7f2' : '#ffffff',
+                fontSize: '12.5px',
+                cursor: Number(finalTotal || 0) > RAZORPAY_MAX_AMOUNT_INR ? 'not-allowed' : 'pointer',
+                opacity: Number(finalTotal || 0) > RAZORPAY_MAX_AMOUNT_INR ? 0.6 : 1,
+              }}
+            >
+              <input
+                type="radio"
+                name="payment-method"
+                checked={paymentMethod === 'RAZORPAY'}
+                disabled={Number(finalTotal || 0) > RAZORPAY_MAX_AMOUNT_INR}
+                onChange={() => setPaymentMethod('RAZORPAY')}
+                style={{ accentColor: '#ff5722' }}
+              />
+              <CreditCard size={16} color="#ff5722" />
+              <div>
+                <strong>Online Payment (Razorpay)</strong>
+                <div style={{ color: '#6b7280', fontSize: '11.5px', marginTop: '2px' }}>
+                  {Number(finalTotal || 0) > RAZORPAY_MAX_AMOUNT_INR
+                    ? `Razorpay online payments are limited to ₹${RAZORPAY_MAX_AMOUNT_INR.toLocaleString('en-IN')} per order.`
+                    : 'Pay securely via UPI, Cards, or Netbanking (Test Mode).'}
+                </div>
+              </div>
+            </label>
+
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '10px 12px',
+                borderRadius: '10px',
+                border: paymentMethod === 'WALLET' ? '1px solid #ff5722' : '1px solid #e5e7eb',
+                backgroundColor: paymentMethod === 'WALLET' ? '#fff7f2' : '#ffffff',
+                fontSize: '12.5px',
+                cursor: walletBalance >= Number(finalTotal || 0) ? 'pointer' : 'not-allowed',
+                opacity: walletBalance >= Number(finalTotal || 0) ? 1 : 0.6,
+              }}
+            >
+              <input
+                type="radio"
+                name="payment-method"
+                checked={paymentMethod === 'WALLET'}
+                disabled={walletBalance < Number(finalTotal || 0)}
+                onChange={() => setPaymentMethod('WALLET')}
+                style={{ accentColor: '#ff5722' }}
+              />
+              <Wallet size={16} color="#ff5722" />
+              <div>
+                <strong>
+                  Mobifys Wallet (Available: ₹{walletBalance.toLocaleString('en-IN')})
+                </strong>
+                <div style={{ color: '#6b7280', fontSize: '11.5px', marginTop: '2px' }}>
+                  {walletBalance >= Number(finalTotal || 0)
+                    ? 'Pay instantly using your wallet balance.'
+                    : 'Insufficient wallet balance for this order.'}
                 </div>
               </div>
             </label>
@@ -471,11 +592,8 @@ export default function CheckoutPage() {
                     {item.product.category?.name || item.product.brand || 'ROBOTICS'}
                   </span>
                   <span className="cart-stock-badge success">
-                    <CheckCircle2
-                      size={11}
-                      style={{ verticalAlign: '-1px', marginRight: '3px' }}
-                    />
-                    Qty: {item.quantity} • Stock Verified
+                    
+                    Qty: {item.quantity}
                   </span>
                 </div>
                 <div className="cart-item-title">{item.product.name}</div>
@@ -547,6 +665,14 @@ export default function CheckoutPage() {
                 </strong>
               </div>
             )}
+            {referralDiscount > 0 && (
+              <div className="cart-summary-row">
+                <span>Referral Welcome Gift (First Order)</span>
+                <strong className="cart-text-success">
+                  −₹{referralDiscount.toLocaleString('en-IN')}
+                </strong>
+              </div>
+            )}
             <div className="cart-summary-row">
               <span>Taxes (18% GST)</span>
               <strong className={taxAmount === 0 ? 'cart-text-success' : ''}>
@@ -564,7 +690,16 @@ export default function CheckoutPage() {
           <div className="cart-grand-total-row">
             <div>
               <strong className="cart-grand-total-label">Payable Total</strong>
-              <div className="cart-grand-total-note">Cash on Delivery • Incl. 18% GST</div>
+              <div className="cart-grand-total-note">
+                {paymentMethod === 'COD'
+                  ? 'Cash on Delivery'
+                  : paymentMethod === 'RAZORPAY'
+                    ? 'Online Payment'
+                    : paymentMethod === 'WALLET'
+                      ? 'Mobifys Wallet'
+                      : 'Select Payment Method'}{' '}
+                • Incl. 18% GST
+              </div>
             </div>
             <span className="cart-grand-total-value">
               ₹{Number(finalTotal ?? cart.subtotalSale).toLocaleString('en-IN')}
@@ -573,12 +708,12 @@ export default function CheckoutPage() {
 
           <button
             type="button"
-            disabled={!selectedAddressId || placingOrder}
+            disabled={placingOrder}
             onClick={handlePlaceOrder}
             className="btn-checkout-primary"
           >
-            <Lock size={14} />{' '}
-            {placingOrder ? 'Placing Order...' : 'Place Order (Cash on Delivery)'}
+            <ShoppingBag size={15} />{' '}
+            {placingOrder ? 'Placing Order...' : 'Place Order'}
           </button>
 
           <Link

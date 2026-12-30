@@ -164,3 +164,22 @@
   justify-content: flex-end;
   gap: 10px;
 }
+
+
+@media (max-width: 520px) {
+  .crop-modal-backdrop {
+    padding: 12px;
+  }
+
+  .crop-modal-header {
+    padding: 14px 16px;
+  }
+
+  .crop-stage-wrap {
+    padding: 14px;
+  }
+
+  .crop-easy-stage {
+    height: 260px;
+  }
+}

@@ -1,54 +1,83 @@
-// 404 Not Found Page: Mobifys Empty Parcel variant
+// 404 Not Found Page: Mobifys Squircle Pod (Droopy Ears + Sleeping Zzz animation)
 
+import { useId } from 'react';
 import { Link } from 'react-router-dom';
-import { Home, Package } from 'lucide-react';
 import './NotFoundPage.css';
 
-function EmptyParcelIllustration() {
+function SleepingMobifysPod() {
+  const uid = useId().replace(/:/g, '');
+
   return (
-    <svg
-      className="not-found-parcel-svg"
-      viewBox="0 0 210 135"
-      fill="none"
-      aria-hidden="true"
-    >
-      <ellipse cx="105" cy="122" rx="52" ry="6" fill="#f1dfd4" />
-      <polygon
-        points="60,54 105,36 150,54 105,72"
-        fill="#fff3ed"
-        stroke="#ff5722"
-        strokeWidth="2"
-      />
-      <polygon
-        points="60,54 105,72 105,114 60,96"
-        fill="#ffe4d6"
-        stroke="#ff5722"
-        strokeWidth="2"
-      />
-      <polygon
-        points="105,72 150,54 150,96 105,114"
-        fill="#ffd5c2"
-        stroke="#ff5722"
-        strokeWidth="2"
-      />
-      <polygon
-        points="60,54 44,38 89,22 105,36"
-        fill="#ffffff"
-        stroke="#ff5722"
-        strokeWidth="2"
-      />
-      <polygon
-        points="150,54 166,38 121,22 105,36"
-        fill="#ffffff"
-        stroke="#ff5722"
-        strokeWidth="2"
-      />
-      <text x="98" y="24" fill="#ff5722" fontSize="22" fontWeight="900">
-        ?
-      </text>
-      <circle cx="72" cy="24" r="3" fill="#fb923c" />
-      <circle cx="140" cy="26" r="2.5" fill="#fb923c" />
-    </svg>
+    <div className="mf-art mf-v5-sleep" aria-hidden="true">
+      <svg
+        viewBox="-12 -8 72 64"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="mf-svg"
+      >
+        <defs>
+          <linearGradient
+            id={`${uid}-body`}
+            x1="10"
+            y1="13"
+            x2="38"
+            y2="41"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop offset="0%" stopColor="#ff5722" />
+            <stop offset="100%" stopColor="#ea580c" />
+          </linearGradient>
+        </defs>
+
+        <text className="mf-z1" x="39" y="10" fill="#ff5722" fontSize="6.5" fontWeight="900">
+          Z
+        </text>
+        <text className="mf-z2" x="45" y="4" fill="#fb923c" fontSize="5.2" fontWeight="900">
+          z
+        </text>
+        <text className="mf-z3" x="49" y="-1" fill="#fdba74" fontSize="4.2" fontWeight="900">
+          z
+        </text>
+
+        <g className="mf-breathe">
+          <rect x="21" y="5.5" width="6" height="4.2" rx="2.1" fill="#ff5722" />
+          <rect
+            className="mf-ear-l"
+            x="6"
+            y="21.5"
+            width="5.5"
+            height="11"
+            rx="2.75"
+            fill="#c2410c"
+          />
+          <rect
+            className="mf-ear-r"
+            x="36.5"
+            y="21.5"
+            width="5.5"
+            height="11"
+            rx="2.75"
+            fill="#c2410c"
+          />
+          <rect x="9.5" y="13.5" width="29" height="27" rx="12" fill={`url(#${uid}-body)`} />
+          <rect x="14" y="21" width="20" height="12" rx="6" fill="#ffffff" />
+          <path
+            d="M17 27 Q19.5 29.5 22 27"
+            stroke="#ff5722"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            fill="none"
+          />
+          <path
+            d="M26 27 Q28.5 29.5 31 27"
+            stroke="#ff5722"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            fill="none"
+          />
+        </g>
+      </svg>
+    </div>
   );
 }
 
@@ -56,23 +85,20 @@ export default function NotFoundPage() {
   return (
     <section className="not-found-page" aria-labelledby="not-found-heading">
       <div className="not-found-content" role="status">
-        <EmptyParcelIllustration />
+        <SleepingMobifysPod />
 
-        <span className="not-found-pill">
-          <Package size={12} aria-hidden="true" />
-          <span>OOPS! EMPTY PARCEL • 404</span>
-        </span>
+        <span className="not-found-pill">ERROR 404</span>
 
-        <h1 id="not-found-heading">Nothing inside this box!</h1>
+        <h1 id="not-found-heading">Page not found</h1>
 
         <p className="not-found-subtitle">
-         Page not found. Return home to explore Mobifys.
+          The page you are looking for might have been moved, removed, or does not exist.
         </p>
 
         <div className="not-found-actions">
           <Link to="/" className="not-found-btn-primary">
-            <Home size={15} />
-            <span>Home</span>
+         
+            <span>Back to Home</span>
           </Link>
         </div>
       </div>

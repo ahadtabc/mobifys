@@ -160,7 +160,7 @@ export const confirmUserEmailChange = async ({ userId, currentEmail, newEmail, o
   const user = await User.findByIdAndUpdate(
     userId,
     { $set: { email: cleanNewEmail } },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   await Otp.deleteMany({ userId, purpose: 'current_email_verify' });
@@ -194,4 +194,37 @@ export const changeAccountPassword = async ({ userId, currentPassword, newPasswo
   await revokeAllUserTokens(user._id, getScopeForRole(user.role));
 
   return user;
+};
+
+export const getUserReferralsSummary = async (userId) => {
+  const referredUsers = await User.find({
+    role: 'user',
+    referredBy: userId,
+  })
+    .select('name email status emailVerified createdAt')
+    .sort({ createdAt: -1 })
+    .lean();
+
+  const verifiedReferrals = referredUsers.filter(
+    (u) => u.emailVerified || u.status === 'active'
+  ).length;
+
+  return {
+    referrerBonus: 200,
+    refereeWelcomeGift: 100,
+    totalReferredUsers: referredUsers.length,
+    verifiedReferrals,
+    totalEarned: verifiedReferrals * 200,
+    referredUsers: referredUsers.map((u) => {
+      const isVerified = Boolean(u.emailVerified || u.status === 'active');
+      return {
+        _id: u._id,
+        name: u.name,
+        email: u.email,
+        status: isVerified ? 'Active' : 'Pending',
+        rewardEarned: isVerified ? 200 : 0,
+        createdAt: u.createdAt,
+      };
+    }),
+  };
 };

@@ -28,6 +28,7 @@ import { logoutAdminState } from '@/redux/slices/authSlice';
 import TimelessLoader from '@/components/common/TimelessLoader';
 import MobifysLogo from '@/components/common/MobifysLogo';
 import './AdminLayout.css';
+import './sidebarVariants.css';
 
 // --- Config ---
 const navSections = [
@@ -196,7 +197,7 @@ export default function AdminLayout() {
       )}
 
       {/* Sidebar */}
-      <aside className={`admin-sidebar ${isMobileNavOpen ? 'is-open' : ''}`}>
+      <aside className={`admin-sidebar sb-v3 ${isMobileNavOpen ? 'is-open' : ''}`}>
         <div className="sidebar-brand">
           <div className="admin-brand-icon">
             <MobifysLogo surface="dark" title="Mobifys" />
@@ -308,7 +309,9 @@ export default function AdminLayout() {
 
         <main className="admin-content-area">
           <Suspense fallback={<TimelessLoader section delayMs={150} />}>
-            <Outlet context={{ setBreadcrumbDetail }} />
+            <div key={pathname} className="admin-page-transition">
+              <Outlet context={{ setBreadcrumbDetail }} />
+            </div>
           </Suspense>
 
           <footer className="admin-console-footer">

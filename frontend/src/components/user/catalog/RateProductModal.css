@@ -495,3 +495,31 @@
   font-weight: 700;
   text-decoration: none;
 }
+
+
+@media (max-width: 520px) {
+  .rate-modal-backdrop {
+    padding: 12px;
+  }
+
+  .rate-modal-header,
+  .rate-modal-body,
+  .rate-modal-footer {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .rate-product-strip {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .rate-photos-head {
+    flex-wrap: wrap;
+  }
+
+  .rate-modal-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}

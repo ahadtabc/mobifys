@@ -103,6 +103,10 @@ export const validateCouponForCartItems = async ({ code, items = [], subtotalSal
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, COUPON_MESSAGES.EXPIRED);
   }
 
+  if (coupon.usageLimit > 0 && (coupon.usageCount || 0) >= coupon.usageLimit) {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, 'This coupon has reached its usage limit');
+  }
+
   const availableItems = items.filter((item) => !item.isOutOfStock && item.isAvailable);
   if (availableItems.length === 0 || subtotalSale <= 0) {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, COUPON_MESSAGES.ADD_ITEMS_FIRST);
@@ -253,6 +257,14 @@ const validateCouponPayload = (body = {}, { partial = false } = {}) => {
       throw new ApiError(HTTP_STATUS.BAD_REQUEST, COUPON_MESSAGES.MAX_DISCOUNT_NEGATIVE);
     }
     cleaned.maxDiscountAmount = maxAmt;
+  }
+
+  if (body.usageLimit !== undefined) {
+    const limit = Number(body.usageLimit);
+    if (!Number.isFinite(limit) || limit < 0) {
+      throw new ApiError(HTTP_STATUS.BAD_REQUEST, 'Usage limit cannot be negative');
+    }
+    cleaned.usageLimit = Math.floor(limit);
   }
 
   if (body.applicableCategories !== undefined) {

@@ -20,7 +20,7 @@ import { invalidateApiCache } from '@/utils/apiCache';
 import { getSentimentMeta } from '@/pages/user/catalog/components/rateVariants';
 import './RateProductModal.css';
 
-const MAX_NEW_PHOTOS = 5;
+const MAX_NEW_PHOTOS = 4;
 
 function findUserReview(product, user) {
   if (!product || !user) return null;

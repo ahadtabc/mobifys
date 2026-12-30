@@ -198,15 +198,32 @@ const orderSchema = new mongoose.Schema(
       required: true,
       min: 0,
     },
-    paymentMethod: {
+       paymentMethod: {
       type: String,
-      enum: ['COD'],
+      enum: ['COD', 'RAZORPAY', 'WALLET'],
       default: 'COD',
     },
     paymentStatus: {
       type: String,
-      enum: ['Pending', 'Paid'],
+      enum: ['Pending', 'Paid', 'Failed', 'Refunded'],
       default: 'Pending',
+    },
+    razorpayOrderId: {
+      type: String,
+      default: '',
+    },
+    razorpayPaymentId: {
+      type: String,
+      default: '',
+    },
+    walletAmountUsed: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    stockDeducted: {
+      type: Boolean,
+      default: true,
     },
     status: {
       type: String,

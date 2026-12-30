@@ -1,0 +1,50 @@
+/* Animated Hover-Expand Rail Admin Sidebar (Variant 3) */
+
+.admin-sidebar {
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+}
+
+.admin-sidebar .sidebar-link {
+  position: relative;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.admin-sidebar .sidebar-link svg {
+  flex-shrink: 0;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.admin-sidebar .sidebar-link:hover svg {
+  transform: scale(1.15) rotate(-4deg);
+}
+
+@media (min-width: 901px) {
+  .sb-v3 {
+    width: 76px;
+    overflow: hidden;
+  }
+  .sb-v3:hover {
+    width: 244px;
+  }
+  .sb-v3 .sidebar-brand {
+    padding: 0 18px;
+  }
+  .sb-v3 .sidebar-brand-copy,
+  .sb-v3 .sidebar-section-label,
+  .sb-v3 .sidebar-link span {
+    opacity: 0;
+    transition: opacity 0.18s ease;
+    white-space: nowrap;
+  }
+  .sb-v3:hover .sidebar-brand-copy,
+  .sb-v3:hover .sidebar-section-label,
+  .sb-v3:hover .sidebar-link span {
+    opacity: 1;
+  }
+}
+
+.sb-v3 .sidebar-link.active {
+  background: #ff5722;
+  color: #ffffff;
+}

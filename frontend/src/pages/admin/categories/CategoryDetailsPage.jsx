@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import TimelessLoader from '@/components/common/TimelessLoader';
 import useAdminBreadcrumb from '@/components/admin/layout/useAdminBreadcrumb';
+import '@/styles/adminConfirmModal.css';
 import './CategoryDetailsPage.css';
 
 export default function CategoryDetails() {

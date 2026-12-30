@@ -12,8 +12,10 @@ export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 64;
 
 const NAME_REGEX = /^[A-Za-z]+(?:[ .'-][A-Za-z]+)*$/;
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const EMAIL_REGEX =
+  /^[A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
 const INDIAN_PHONE_REGEX = /^(?:\+91|91|0)?([6-9]\d{9})$/;
+const REPEATED_CHAR_REGEX = /(.)\1{4,}/;
 
 // --- Normalization ---
 export const normalizeEmail = (email) =>
@@ -43,7 +45,7 @@ export const validateFullName = (name) => {
   if (cleanName.length > NAME_MAX_LENGTH) {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.fullNameMax(NAME_MAX_LENGTH));
   }
-  if (!NAME_REGEX.test(cleanName)) {
+  if (!NAME_REGEX.test(cleanName) || REPEATED_CHAR_REGEX.test(cleanName) || (cleanName.match(/[A-Za-z]/g) || []).length < 2) {
     throw new ApiError(
       HTTP_STATUS.BAD_REQUEST,
       VALIDATION_MESSAGES.FULL_NAME_INVALID
@@ -57,7 +59,7 @@ export const validateEmailAddress = (email) => {
   if (!cleanEmail) {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.EMAIL_REQUIRED);
   }
-  if (cleanEmail.length > 100 || !EMAIL_REGEX.test(cleanEmail)) {
+  if (cleanEmail.length > 100 || cleanEmail.includes('..') || !EMAIL_REGEX.test(cleanEmail)) {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, VALIDATION_MESSAGES.EMAIL_INVALID);
   }
   return cleanEmail;
@@ -69,7 +71,7 @@ export const validateIndianPhone = (phone) => {
   }
   const compact = phone.replace(/[\s()-]/g, '');
   const match = compact.match(INDIAN_PHONE_REGEX);
-  if (!match) {
+  if (!match || /^(\d)\1{9}$/.test(match[1])) {
     throw new ApiError(
       HTTP_STATUS.BAD_REQUEST,
       VALIDATION_MESSAGES.PHONE_INVALID

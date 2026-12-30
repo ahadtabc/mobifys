@@ -1,0 +1,345 @@
+/* OrderSuccessPage: inverse PaymentFailedPage ribbon layout with emerald confirmation theme */
+
+.os-page {
+  min-height: calc(100vh - 145px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 20px 24px 28px;
+}
+
+.os-ribbon-shell {
+  max-width: 980px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.os-ribbon-banner {
+  background: linear-gradient(120deg, #047857 0%, #10b981 100%);
+  color: #ffffff;
+  border-radius: 18px 18px 0 0;
+  padding: 28px 30px 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.os-ribbon-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.os-ribbon-eyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #d1fae5;
+  text-transform: uppercase;
+}
+
+.os-ribbon-banner h2 {
+  font-size: 21px;
+  font-weight: 800;
+  color: #ffffff;
+  margin-top: 2px;
+  line-height: 1.25;
+}
+
+.os-ribbon-banner p {
+  font-size: 13px;
+  color: #ecfdf5;
+  margin-top: 3px;
+}
+
+.os-ribbon-card {
+  margin-top: -20px;
+  background-color: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 24px 26px;
+  box-shadow: 0 10px 30px rgba(17, 24, 39, 0.08);
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(290px, 0.8fr);
+  gap: 24px;
+  align-items: stretch;
+}
+
+.os-ribbon-main-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+}
+
+.os-tracker-box {
+  background-color: #f9fafb;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.os-tracker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: #374151;
+}
+
+.os-tracker-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: #059669;
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.os-tracker-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.os-tracker-step {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.os-tracker-bar {
+  height: 5px;
+  border-radius: 999px;
+  background-color: #e5e7eb;
+}
+
+.os-tracker-bar.is-active {
+  background: linear-gradient(90deg, #059669 0%, #10b981 100%);
+}
+
+.os-tracker-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #9ca3af;
+}
+
+.os-tracker-label.is-active {
+  color: #059669;
+  font-weight: 700;
+}
+
+.os-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.os-item-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  background-color: #ffffff;
+}
+
+.os-item-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.os-item-thumb {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid #e5e7eb;
+  background-color: #ecfdf5;
+  color: #059669;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.os-item-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #111827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.os-item-meta {
+  font-size: 11.5px;
+  color: #6b7280;
+  margin-top: 2px;
+}
+
+.os-item-price {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #111827;
+  flex-shrink: 0;
+}
+
+.os-ribbon-side-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+}
+
+.os-section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.os-info-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 14px;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  background-color: #ffffff;
+  font-size: 13px;
+}
+
+.os-info-card.is-highlighted {
+  border-color: #a7f3d0;
+  background-color: #ecfdf5;
+}
+
+.os-info-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background-color: #ecfdf5;
+  color: #059669;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.os-info-desc {
+  color: #6b7280;
+  font-size: 11.5px;
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+.os-summary-panel {
+  background-color: #f9fafb;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  justify-content: center;
+}
+
+.os-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: #4b5563;
+}
+
+.os-summary-row strong {
+  color: #111827;
+}
+
+.os-status-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: #ecfdf5;
+  color: #059669;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.os-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.os-actions-secondary-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* Confirmed Seal Icon */
+.cs-logo {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cs-svg {
+  width: 60px;
+  height: 60px;
+  overflow: visible;
+}
+
+@media (max-width: 820px) {
+  .os-ribbon-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+@media (max-width: 540px) {
+  .os-ribbon-banner {
+    padding: 20px 18px 34px;
+  }
+
+  .os-ribbon-banner-left {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .os-ribbon-card {
+    padding: 18px 16px;
+  }
+
+  .os-tracker-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .os-item-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

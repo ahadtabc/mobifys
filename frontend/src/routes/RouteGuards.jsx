@@ -1,10 +1,8 @@
 // Route Guards & Layout Shells (`RouteGuards.jsx`)
 
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { useDispatch, useSelector } from 'react-redux';
-import axiosInstance from '@/api/axiosInstance';
-import { logoutUserState, setUser } from '@/redux/slices/authSlice';
+import { useSelector } from 'react-redux';
 import TimelessLoader from '@/components/common/TimelessLoader';
 import MobifysLogo from '@/components/common/MobifysLogo';
 
@@ -17,51 +15,13 @@ export function RouteFallback() {
 
 // --- Protected User Route Guard ---
 export function ProtectedUserRoute() {
-  // --- Component State & Hooks ---
   const { user, initialized } = useSelector((state) => state.auth);
-  const dispatch = useDispatch();
   const location = useLocation();
-
-  const userId = user?._id;
 
   const isBlockedUser = Boolean(
     user && (user.isBlocked || user.status === 'blocked')
   );
 
-  // --- Load Data on Mount / Navigation (useEffect) ---
-  useEffect(() => {
-    if (!initialized || !userId || isBlockedUser) {
-      return undefined;
-    }
-
-    let active = true;
-
-    axiosInstance
-      .get('/user/auth/me')
-      .then(({ data }) => {
-        if (!active) return;
-
-        if (data?.user?.isBlocked || data?.user?.status === 'blocked') {
-          dispatch(logoutUserState());
-          return;
-        }
-
-        if (data?.user) {
-          dispatch(setUser(data.user));
-        }
-      })
-      .catch(() => {});
-
-    return () => {
-      active = false;
-    };
-    // Intentionally NOT re-run on every navigation (no path/search dep):
-    // AuthInitializer already established the session, the axios interceptor
-    // handles refresh/blocked forced-logout, and SessionMonitor re-verifies
-    // on window focus. This effect only needs to run when the identity changes.
-  }, [initialized, userId, isBlockedUser, dispatch]);
-
-  // --- UI Render / Guard Redirects ---
   if (!initialized) {
     return <RouteFallback />;
   }

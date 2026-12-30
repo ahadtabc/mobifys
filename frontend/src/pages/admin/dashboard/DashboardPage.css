@@ -1,0 +1,579 @@
+/* Mobifys Admin Dashboard — 20 Layout & Animated Graph Styles */
+
+.dash-shell {
+  padding: 0 0 20px;
+  min-height: 100%;
+  color: #0f172a;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.dash-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+  padding: 16px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  animation: dashFadeUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.dash-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 26px rgba(15, 23, 42, 0.08);
+}
+
+/* Variant Switcher Bar */
+.dash-variant-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+.dash-variant-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dash-variant-pills {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.dash-variant-pill {
+  flex: 0 0 auto;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  transition: all 0.15s ease;
+}
+
+.dash-variant-pill.active {
+  background: #ff5722;
+  border-color: #ff5722;
+  color: #ffffff;
+}
+
+/* KPI Modes — Inspired by Admin User Management Stat Cards */
+.dash-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.dash-stat-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  background-color: #ffffff;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 16px;
+  text-align: left;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  animation: dashFadeUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.dash-stat-card:hover {
+  border-color: #d1d5db;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+}
+
+.dash-stat-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dash-stat-icon.revenue {
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #059669;
+}
+
+.dash-stat-icon.orders {
+  background-color: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #ff5722;
+}
+
+.dash-stat-icon.customers {
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #2563eb;
+}
+
+.dash-stat-icon.products {
+  background-color: #f5f3ff;
+  border: 1px solid #ddd6fe;
+  color: #7c3aed;
+}
+
+.dash-stat-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dash-stat-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted, #64748b);
+}
+
+.dash-stat-value {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-dark, #0f172a);
+  line-height: 1.2;
+}
+
+@media (max-width: 1024px) {
+  .dash-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .dash-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dash-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(150px, 1fr));
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+.dash-kpi-strip-item {
+  padding: 16px 18px;
+  border-right: 1px solid #f1f5f9;
+}
+
+.dash-kpi-strip-item:last-child {
+  border-right: none;
+}
+
+.dash-hero-banner {
+  display: grid;
+  grid-template-columns: minmax(260px, 1.3fr) repeat(3, minmax(140px, 1fr));
+  gap: 14px;
+}
+
+/* Layout Grids */
+.dash-charts-bento {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: 16px;
+}
+
+.dash-charts-mosaic {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
+  gap: 16px;
+}
+
+.dash-charts-stack {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.dash-left-rail-wrap {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.dash-top-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.top10-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 18px 14px;
+  border: 1px solid #e5e7eb;
+  border-top: 3px solid var(--top10-accent, #0f172a);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.top10-card:hover {
+  transform: none;
+  border-color: #d1d5db;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+}
+
+.top10-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.top10-card-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.top10-card-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.top10-card-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.top10-count-pill {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.top10-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 12px;
+  font-size: 12.5px;
+  color: #94a3b8;
+}
+
+.top10-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.top10-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 8px;
+  margin: 0 -8px;
+  border-radius: 10px;
+  transition: background-color 0.15s ease;
+}
+
+.top10-row + .top10-row {
+  border-top: 1px solid #f8fafc;
+}
+
+.top10-row:hover {
+  background-color: #f8fafc;
+}
+
+.top10-row.is-leader {
+  background-color: #fafafa;
+  border: 1px solid #e2e8f0;
+  margin: 2px -8px 4px;
+  padding: 10px 10px;
+}
+
+.top10-row.is-leader + .top10-row {
+  border-top: none;
+}
+
+.top10-row-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.top10-rank {
+  width: 24px;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #94a3b8;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.top10-rank-top {
+  width: 24px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.top10-rank-1 {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.top10-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.top10-item-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.top10-item-name {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #1e293b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.top10-row.is-leader .top10-item-name {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.top10-leader-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #fff3ed;
+  border: 1px solid #fed7aa;
+  color: #c2410c;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  flex-shrink: 0;
+}
+
+.top10-bar-track {
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  overflow: hidden;
+}
+
+.top10-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.top10-metrics {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.top10-revenue {
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.top10-sold {
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: #64748b;
+  line-height: 1.25;
+}
+
+@media (max-width: 1100px) {
+  .dash-top-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 1024px) {
+  .dash-kpi-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .dash-hero-banner,
+  .dash-charts-bento,
+  .dash-charts-mosaic,
+  .dash-left-rail-wrap,
+  .dash-top-grid.three-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Animations */
+@keyframes dashFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dashBarGrow {
+  from {
+    transform: scaleY(0);
+    opacity: 0.2;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes dashBarGrowX {
+  from {
+    transform: scaleX(0);
+    opacity: 0.2;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes dashLineDraw {
+  from {
+    stroke-dashoffset: 1800;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes dashAreaFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dashDotPop {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes dashDonutSweep {
+  from {
+    stroke-dashoffset: 440;
+  }
+}
+
+.dash-anim-bar {
+  transform-origin: bottom center;
+  animation: dashBarGrow 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dash-anim-bar-x {
+  transform-origin: left center;
+  animation: dashBarGrowX 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dash-anim-line {
+  stroke-dasharray: 1800;
+  stroke-dashoffset: 0;
+  animation: dashLineDraw 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dash-anim-area {
+  animation: dashAreaFade 0.85s ease-out both;
+}
+
+.dash-anim-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dashDotPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.dash-anim-donut {
+  animation: dashDonutSweep 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}

@@ -300,7 +300,7 @@ export const rotateRefreshToken = async ({ req, res, scope }) => {
   const revokedRecord = await RefreshToken.findOneAndUpdate(
     { _id: existingRecord._id, revokedAt: null },
     { $set: { revokedAt: new Date() } },
-    { new: true }
+    { returnDocument: 'after' }
   ).lean();
 
   if (!revokedRecord) {

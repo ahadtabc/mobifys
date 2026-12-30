@@ -11,11 +11,13 @@ import { setAdmin } from '@/redux/slices/authSlice';
 import TimelessLoader from '@/components/common/TimelessLoader';
 import MobifysLogo from '@/components/common/MobifysLogo';
 import { EMAIL_MAX_LENGTH, emailRules, toastFirstFormError } from '@/utils/formValidation';
+import { useBgParticles } from '@/utils/useBgParticles';
 import './adminAuth.css';
 
 export default function AdminLogin() {
   // --- State ---
   const [showPassword, setShowPassword] = useState(false);
+  const { ref: particleStageRef, particleHandlers } = useBgParticles();
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -65,7 +67,11 @@ export default function AdminLogin() {
         <span className="admin-brand-subtitle">ADMIN CONSOLE</span>
       </header>
 
-      <main className="admin-auth-main">
+      <main
+        ref={particleStageRef}
+        className="admin-auth-main bg-particle-surface"
+        {...particleHandlers}
+      >
         <div className="admin-auth-card">
           <div className="admin-auth-heading">
             <h1>Sign In</h1>

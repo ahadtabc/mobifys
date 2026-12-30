@@ -452,7 +452,12 @@ export default function ProductDetailsPage() {
   };
 
   const handleScrollToReviews = () => {
-    document.getElementById('pdp-details-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const target = document.getElementById('pdp-details-tabs');
+    if (!target) return;
+    const stickyHeader = document.querySelector('.user-header, header');
+    const headerOffset = stickyHeader ? stickyHeader.getBoundingClientRect().height + 16 : 128;
+    const top = target.getBoundingClientRect().top + window.scrollY - headerOffset;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   };
 
   const handleCopyCoupon = async (code) => {

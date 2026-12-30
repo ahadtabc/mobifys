@@ -140,6 +140,10 @@ export const userRouteConfig = {
           path: 'checkout',
           Component: lazy(() => import('@/pages/user/cart/CheckoutPage')),
         },
+         {
+          path: 'payment-failed/:id',
+          Component: lazy(() => import('@/pages/user/cart/PaymentFailedPage')),
+        },
         {
           path: 'order-success/:id',
           Component: lazy(() => import('@/pages/user/cart/OrderSuccessPage')),

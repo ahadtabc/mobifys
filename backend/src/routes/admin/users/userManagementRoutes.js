@@ -3,6 +3,7 @@
 import express from 'express';
 import {
   getAllUsers,
+  getReferralsOverview,
   getUserById,
   toggleBlockUser,
   toggleVerificationUser,
@@ -15,6 +16,7 @@ router.use(protectAdmin, adminOnly);
 
 // --- Get Users ---
 router.get('/', getAllUsers);
+router.get('/referrals', getReferralsOverview);
 router.get('/:id', getUserById);
 
 // --- Update ---

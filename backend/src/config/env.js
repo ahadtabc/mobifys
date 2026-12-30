@@ -79,6 +79,10 @@ export const env = {
         ? '/api/user/auth/google/callback'
         : `http://localhost:${port}/api/user/auth/google/callback`),
   },
+    razorpay: {
+    keyId: process.env.RAZORPAY_KEY_ID || '',
+    keySecret: process.env.RAZORPAY_KEY_SECRET || '',
+  },
 };
 
 // --- Origin Resolution ---

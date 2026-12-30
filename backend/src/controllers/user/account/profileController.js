@@ -11,6 +11,7 @@ import {
   confirmCurrentEmailVerification,
   confirmUserEmailChange,
   fetchUserProfile,
+  getUserReferralsSummary,
   requestCurrentEmailVerification,
   requestUserEmailChange,
   updateProfileDetails,
@@ -20,6 +21,11 @@ import {
 export const getUserProfile = asyncHandler(async (req, res) => {
   const { user, addresses } = await fetchUserProfile(req.user._id);
   res.status(HTTP_STATUS.OK).json({ success: true, user, addresses });
+});
+
+export const getMyReferrals = asyncHandler(async (req, res) => {
+  const data = await getUserReferralsSummary(req.user._id);
+  res.status(HTTP_STATUS.OK).json({ success: true, ...data });
 });
 
 export const updateUserProfile = asyncHandler(async (req, res) => {

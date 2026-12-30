@@ -3,6 +3,7 @@
 import { assertAuthEnv, env } from './src/config/env.js';
 import connectDB, { disconnectDB } from './src/config/db.js';
 import app from './src/app.js';
+import { cancelExpiredUnpaidRazorpayOrders } from './src/services/shopping/orderService.js';
 
 // --- Startup ---
 // Await the DB connection before listening so /api/health never reports
@@ -13,6 +14,16 @@ await connectDB();
 const server = app.listen(env.port, () => {
   console.log(`Server running on http://localhost:${env.port}`);
 });
+
+cancelExpiredUnpaidRazorpayOrders().catch((err) => {
+  console.error('Failed to cancel expired unpaid orders on startup:', err.message);
+});
+
+setInterval(() => {
+  cancelExpiredUnpaidRazorpayOrders().catch((err) => {
+    console.error('Scheduled unpaid order cleanup failed:', err.message);
+  });
+}, 15 * 60 * 1000).unref();
 
 // --- Graceful Shutdown ---
 let shuttingDown = false;

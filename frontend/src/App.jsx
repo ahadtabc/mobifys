@@ -195,7 +195,7 @@ function SessionMonitor() {
     const verifyActiveUser = () => {
       const now = Date.now();
 
-      if (now - lastCheckRef.current < 30000) {
+      if (now - lastCheckRef.current < 120000) {
         return;
       }
 
@@ -244,18 +244,36 @@ function SessionMonitor() {
 }
 
 // --- Initial Auth Check on App Startup ---
+const GUEST_ONLY_PATHS = new Set([
+  '/login',
+  '/signup',
+  '/verify-otp',
+  '/forgot-password',
+  '/forgot-password/verify-otp',
+  '/reset-password',
+  '/admin/login',
+  '/admin/forgot-password',
+]);
+
 function AuthInitializer({ children }) {
   const dispatch = useDispatch();
   const location = useLocation();
   const { initialized } = useSelector((state) => state.auth);
+  const initialPathRef = useRef(location.pathname);
 
-  // --- Load Current Session on Mount (useEffect) ---
+  // --- Load Current Session Once on Mount (useEffect) ---
   useEffect(() => {
     if (initialized) return undefined;
 
+    const pathname = initialPathRef.current;
+    if (GUEST_ONLY_PATHS.has(pathname)) {
+      dispatch(setAuthInitialized());
+      return undefined;
+    }
+
     const controller = new AbortController();
 
-    const isAdminPath = location.pathname.startsWith('/admin');
+    const isAdminPath = pathname.startsWith('/admin');
 
     const endpoint = isAdminPath
       ? '/admin/auth/me'
@@ -282,7 +300,7 @@ function AuthInitializer({ children }) {
       });
 
     return () => controller.abort();
-  }, [dispatch, initialized, location.pathname]);
+  }, [dispatch, initialized]);
 
   return children;
 }

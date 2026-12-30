@@ -23,6 +23,7 @@ import TimelessLoader from '@/components/common/TimelessLoader';
 import PageLimitInput from '@/components/common/PageLimitInput';
 import StatusSegmentedToggle from '@/components/common/StatusSegmentedToggle';
 import useAdminListLoader from '@/hooks/useAdminListLoader';
+import '@/styles/adminConfirmModal.css';
 import '@/styles/adminList.css';
 import './ProductsListPage.css';
 
@@ -443,7 +444,10 @@ export default function ProductsList() {
           }}
         >
           <div className="block-modal-card" style={{ maxWidth: '420px' }} role="dialog" aria-modal="true">
-            <div className="block-modal-icon">
+            <div
+              className="block-modal-icon"
+              style={{ color: '#dc2626', backgroundColor: '#fef2f2', borderColor: '#fecaca' }}
+            >
               <Trash2 size={22} />
             </div>
             <h2>Delete Product Unit</h2>

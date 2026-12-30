@@ -63,17 +63,16 @@ export const adminRouteConfig = [
           },
           {
             path: 'dashboard',
-            element: createElement('div', null, 'Dashboard Overview'),
+            Component: lazy(() => import('@/pages/admin/dashboard/DashboardPage')),
           },
           {
             path: 'referrals',
-            element: createElement('div', null, 'Referrals Overview'),
+            Component: lazy(() => import('@/pages/admin/referrals/ReferralsPage')),
           },
-          {
+                    {
             path: 'reports',
-            element: createElement('div', null, 'Reports Overview'),
+            Component: lazy(() => import('@/pages/admin/reports/ReportsPage')),
           },
-
           // User Management
           {
             path: 'users',

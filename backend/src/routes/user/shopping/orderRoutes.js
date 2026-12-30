@@ -4,6 +4,7 @@ import express from 'express';
 import { protectUser } from '../../../middlewares/authMiddleware.js';
 import { checkoutLimiter } from '../../../middlewares/securityMiddleware.js';
 import {
+  verifyRazorpayPayment, failRazorpayPayment, retryRazorpayPayment, retryOrderPaymentMethod,
   cancelOrder,
   cancelOrderItem,
   createOrder,
@@ -18,7 +19,10 @@ import {
 const router = express.Router();
 
 router.use(protectUser);
-
+router.post('/razorpay/verify', verifyRazorpayPayment);
+router.post('/razorpay/fail', failRazorpayPayment);
+router.post('/:id/razorpay/retry', retryRazorpayPayment);
+router.post('/:id/payment-method', retryOrderPaymentMethod);
 router.get('/', getMyOrders);
 router.post('/', checkoutLimiter, createOrder);
 router.get('/:id', getOrderDetails);

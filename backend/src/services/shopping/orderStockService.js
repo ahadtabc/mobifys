@@ -39,56 +39,92 @@ export const deductStockForCartItems = async (cartItems = [], session = null) =>
   const touchedProductIds = new Set();
   try {
     for (const item of cartItems) {
+      const productId = item.product?._id || item.product;
+      const productName = item.product?.name || item.name || 'Product';
+      const qty = Number(item.quantity) || 0;
+      if (qty <= 0) continue;
+
       if (item.variantId) {
         const updatedVariant = await Variant.findOneAndUpdate(
           {
             _id: item.variantId,
             isDeleted: false,
             isActive: { $ne: false },
-            stock: { $gte: item.quantity },
+            stock: { $gte: qty },
           },
-          { $inc: { stock: -item.quantity } },
+          { $inc: { stock: -qty } },
           { returnDocument: 'after', ...(session ? { session } : {}) }
         );
 
         if (!updatedVariant) {
           throw new ApiError(
             HTTP_STATUS.CONFLICT,
-            ORDER_MESSAGES.insufficientStock(item.product.name)
+            ORDER_MESSAGES.insufficientStock(productName)
           );
         }
 
-        touchedProductIds.add(String(item.product._id));
+        touchedProductIds.add(String(productId));
 
         decremented.push({
           type: 'variant',
           variantId: item.variantId,
-          productId: item.product._id,
-          quantity: item.quantity,
+          productId,
+          quantity: qty,
+        });
+      } else if (item.selectedTier || item.selectedColor) {
+        const variantFilter = {
+          product: productId,
+          isDeleted: false,
+          isActive: { $ne: false },
+          stock: { $gte: qty },
+        };
+        if (item.selectedTier) variantFilter.tier = item.selectedTier;
+        if (item.selectedColor) variantFilter.color = item.selectedColor;
+
+        const updatedVariant = await Variant.findOneAndUpdate(
+          variantFilter,
+          { $inc: { stock: -qty } },
+          { returnDocument: 'after', ...(session ? { session } : {}) }
+        );
+
+        if (!updatedVariant) {
+          throw new ApiError(
+            HTTP_STATUS.CONFLICT,
+            ORDER_MESSAGES.insufficientStock(productName)
+          );
+        }
+
+        touchedProductIds.add(String(productId));
+
+        decremented.push({
+          type: 'variant',
+          variantId: updatedVariant._id,
+          productId,
+          quantity: qty,
         });
       } else {
         const updatedProduct = await Product.findOneAndUpdate(
           {
-            _id: item.product._id,
+            _id: productId,
             isDeleted: false,
             isListed: true,
-            stock: { $gte: item.quantity },
+            stock: { $gte: qty },
           },
-          { $inc: { stock: -item.quantity } },
+          { $inc: { stock: -qty } },
           { returnDocument: 'after', ...(session ? { session } : {}) }
         );
 
         if (!updatedProduct) {
           throw new ApiError(
             HTTP_STATUS.CONFLICT,
-            ORDER_MESSAGES.insufficientStock(item.product.name)
+            ORDER_MESSAGES.insufficientStock(productName)
           );
         }
 
         decremented.push({
           type: 'product',
-          productId: item.product._id,
-          quantity: item.quantity,
+          productId,
+          quantity: qty,
         });
       }
     }
@@ -96,11 +132,20 @@ export const deductStockForCartItems = async (cartItems = [], session = null) =>
     for (const productId of touchedProductIds) {
       await syncProductSummaryFromVariants(productId, session);
     }
+
+    if (touchedProductIds.size > 0 || decremented.length > 0) {
+      invalidateStorefrontCatalogCache({
+        scope: 'order',
+        productIds: [...new Set(decremented.map((d) => String(d.productId)).filter(Boolean))],
+      });
+    }
   } catch (err) {
     await rollbackStockDecrements(decremented, session);
     throw err;
   }
 };
+
+export const deductStockForOrderItems = deductStockForCartItems;
 
 export const restoreStockForOrderItems = async (items = []) => {
   const touchedVariantProducts = new Set();

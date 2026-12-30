@@ -180,3 +180,26 @@ export const toggleUserVerificationStatus = async (userId) => {
     emailVerified: user.emailVerified,
   };
 };
+
+// --- Get Referral Overview ---
+export const getAdminReferralOverview = async () => {
+  const referrals = await User.find({
+    role: 'user',
+    referredBy: { $ne: null },
+  })
+    .select('name email status emailVerified createdAt referredBy')
+    .populate('referredBy', 'name email referralCode')
+    .sort({ createdAt: -1 })
+    .lean();
+
+  const verifiedReferrals = referrals.filter((u) => u.emailVerified || u.status === 'active').length;
+
+  return {
+    summary: {
+      totalReferredUsers: referrals.length,
+      verifiedReferrals,
+      totalRewardsCredited: verifiedReferrals * 300,
+    },
+    referrals,
+  };
+};

@@ -83,18 +83,24 @@ export function OrderItemsSection({
           gap: '10px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap' }}>
           <h2>Ordered Items ({order.items?.length || 0})</h2>
           {showWindowBadge && (
             <span
-              className={`order-return-window-pill ${
-                returnEligibility.isWithinWindow ? 'is-open' : 'is-closed'
-              }`}
+              style={{
+                fontSize: '12px',
+                fontWeight: 500,
+                color: returnEligibility.isWithinWindow ? '#64748b' : '#94a3b8',
+              }}
             >
-              <Clock size={12} />
-              {returnEligibility.isWithinWindow
-                ? `Return window open until ${deadlineLabel}`
-                : '7-day return window closed'}
+              {returnEligibility.isWithinWindow ? (
+                <>
+                  Eligible for return until{' '}
+                  <strong style={{ color: '#ea580c', fontWeight: 700 }}>{deadlineLabel}</strong>
+                </>
+              ) : (
+                `Return window closed${deadlineLabel ? ` on ${deadlineLabel}` : ''}`
+              )}
             </span>
           )}
           {!canCancel && isOutForDelivery && (
