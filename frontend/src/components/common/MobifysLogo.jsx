@@ -14,7 +14,7 @@ export default function MobifysLogo({
 
   const bodyStart = '#ff5722';
   const bodyEnd = isDark ? '#e64a19' : '#ea580c';
-  const earFill = '#c2410c';
+  const earFill = '#ff5722';
   const visorFill = '#ffffff';
   const eyeFill = '#ff5722';
 

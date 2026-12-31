@@ -21,7 +21,7 @@ export default function useAdminListLoader({
       applyData(data);
       return data;
     } catch (err) {
-      toast.error(err?.response?.data?.message || errorMessage);
+      toast.error(err?.response?.data?.message || errorMessage, { id: errorMessage });
       return null;
     } finally {
       setLoading(false);
@@ -36,7 +36,7 @@ export default function useAdminListLoader({
       })
       .catch((err) => {
         if (active) {
-          toast.error(err?.response?.data?.message || errorMessage);
+          toast.error(err?.response?.data?.message || errorMessage, { id: errorMessage });
         }
       })
       .finally(() => {

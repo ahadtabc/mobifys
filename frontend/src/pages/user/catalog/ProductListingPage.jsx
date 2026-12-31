@@ -166,7 +166,9 @@ export default function ProductListingPage() {
         });
       })
       .catch(() => {
-        if (isMountedRef.current) toast.error('Failed to load filters');
+        if (isMountedRef.current) {
+          toast.error('Failed to load filters', { id: 'filters-load-error' });
+        }
       })
       .finally(() => {
         if (isMountedRef.current) setFiltersLoaded(true);
@@ -196,7 +198,9 @@ export default function ProductListingPage() {
         })
         .catch((err) => {
           if (isMountedRef.current && !force) {
-            toast.error(err.response?.data?.message || 'Failed to load products');
+            toast.error(err.response?.data?.message || 'Failed to load products', {
+              id: 'products-load-error',
+            });
           }
         })
         .finally(() => {

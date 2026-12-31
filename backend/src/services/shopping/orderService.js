@@ -737,10 +737,18 @@ export const retryOrderWithPaymentMethod = async ({
 // LIST USER ORDERS
 // ======================================================
 
+const USER_ORDER_SORT_MAP = {
+  newest: { createdAt: -1 },
+  oldest: { createdAt: 1 },
+  amount_desc: { finalTotal: -1, createdAt: -1 },
+  amount_asc: { finalTotal: 1, createdAt: -1 },
+};
+
 export const listUserOrders = async ({
   userId,
   search = '',
   status = '',
+  sort = 'newest',
   page = 1,
   limit = 10,
 }) => {
@@ -757,9 +765,11 @@ export const listUserOrders = async ({
     skip,
   } = parsePagination(page, limit, 50);
 
+  const sortQuery = USER_ORDER_SORT_MAP[sort] || USER_ORDER_SORT_MAP.newest;
+
   const [orders, total] = await Promise.all([
     Order.find(filter)
-      .sort({ createdAt: -1 })
+      .sort(sortQuery)
       .skip(skip)
       .limit(perPage)
       .lean(),

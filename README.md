@@ -138,21 +138,20 @@ mobifys/
 │       ├── assets/                   # Static assets
 │       ├── components/               # Shared, admin, and user UI/layout/modal components
 │       ├── pages/
-│       │   ├── admin/                # Admin auth, dashboard & Top 10 leaderboards, reports, catalog, offers, orders, users
-│       │   └── user/                 # Storefront, auth/OTP, profile, addresses, wallet, cart, checkout, orders
+│       │   ├── admin/                # Admin auth, dashboard, recent orders & Top 10, reports, catalog, offers, orders, users
+│       │   ├── shared/               # 404 Not Found & 500 Internal Server Error Mobifys Pod pages
+│       │   └── user/                 # Storefront, auth/OTP, profile, addresses, wallet, referrals, cart, checkout, orders
 │       ├── redux/                    # Redux store and auth slice
 │       ├── styles/                   # Global Houdini surface & modal styling
-│       └── utils/                    # Hooks, API cache, live SSE sync, Razorpay, formatters
-│   └── tests/                        # Node --test unit tests (formatters.test.js)
+│       └── utils/                    # Hooks, API cache, live SSE sync, Razorpay, strict form validation, formatters
 ├── backend/                          # Express API (MVC + Service Layer)
-│   ├── server.js                     # Entry point
+│   ├── server.js                     # Entry point & 12-hour unpaid order cleanup scheduler
 │   ├── seedAdmin.js                  # Default super-admin seeder
 │   ├── .env.example                  # Environment variable template
 │   ├── README.md                     # Backend architecture notes
-│   ├── tests/                        # Node --test unit tests (coreUtils.test.js)
 │   └── src/
 │       ├── app.js                    # Express app & middleware wiring
-│       ├── config/                   # Persistent DB, env, Passport, and Cloudflare R2 setup
+│       ├── config/                   # Mongoose DB, env, Passport, and Cloudflare R2 setup
 │       ├── controllers/              # admin/ and user/ HTTP handlers
 │       ├── middlewares/              # Auth guards, error handler, Multer upload
 │       ├── models/                   # Mongoose schemas (User, Product, Variant, Order, Wallet, Offer, Coupon, DealOfTheDay, etc.)
@@ -170,29 +169,35 @@ mobifys/
 
 ### User Storefront & Account
 - **Authentication & Interactive UI**:
-  - Email/password signup with real-time validation and 6-digit email OTP verification.
+  - Email/password signup, login, and address forms with strict frontend + backend validation (email format, Indian phone/PIN, repeated-char & digit-only guards).
   - Login with **Remember Me** support, **Google OAuth 2.0** single sign-on, and OTP-based forgot/reset password.
   - Interactive CSS Houdini PaintWorklet (`bg-particles`) dot-grid hover effect on auth stages paired with a pointer-tracking studio mascot.
-- **Profile, Wallet & Referrals**:
+- **Profile, Wallet, Referrals & Account Recovery**:
   - View and edit profile details, upload/crop avatar (Cloudflare R2 or local `/uploads` fallback), change password, and perform a 2-step OTP email update.
-  - Wallet balance tracking, transaction history, and referral code rewards.
+  - **My Wallet**: Razorpay wallet recharge, balance tracking, and transaction history with full timestamps.
+  - **Refer & Earn**: Referral code copy, native Web Share API link sharing, and standardized referred-user status badges.
+  - **30-Day Recycle Bin**: Self-service soft delete with a 30-day recovery window; accounts restored by an admin require **first-login OTP verification** (`requiresUnblockOtp`) before resuming normal access.
 - **Address Book**: Create, edit, and delete Indian delivery addresses with `india-pincode` validation and confirmation dialogs.
 
 ### Catalog, Offers & Checkout
 - **Storefront Catalog & Reviews**: Browse by category or brand, search/filter/sort/paginate products, view multi-variant product details (color/tier), interactive image zoom, and verified customer reviews (up to **4 review images** per review). Real-time catalog updates stream via SSE (`/api/products/events`).
 - **Cart, Wishlist, Coupons & Offers**: Stock-aware cart management, wishlist toggling, product/category-scoped coupons (with min-order, discount caps, and automatic **MongoDB TTL expiry deletion** + `purgeExpiredCoupons`), category/product offers, and **Deal of the Day** promotions.
-- **Checkout, Payment Failed Recovery & Orders**: Address-based **Cash on Delivery (COD)**, **Razorpay** online checkout, and **Mobifys Wallet** payments with atomic stock deduction and coupon-usage tracking. Failed Razorpay payments land on a responsive single-viewport **Payment Failed** screen where users can retry Razorpay or switch directly to **COD** or **Wallet** (`POST /api/user/orders/:id/payment-method`), alongside order history/details, item/full cancellation, 7-day returns, and downloadable **PDF invoices**.
-- **Responsive UI & Brand Polish**: Fully responsive across mobile, tablet, and desktop viewports; Mobifys-styled confirmation modals (including unsaved-changes guards), `TimelessLoader` (`mono` tone default), and an animated sleeping Mobifys Squircle Pod **404** page.
+- **Checkout, Payment Recovery & Orders**:
+  - Address-based **Cash on Delivery (COD)**, **Razorpay** online checkout (guarded at Razorpay's ₹5,00,000 per-order limit), and **Mobifys Wallet** payments.
+  - **Payment-Confirmed Stock Deduction**: Exact variant/color stock is deducted only when payment succeeds (`stockDeducted` tracking), and unpaid Razorpay orders are **automatically cancelled after 12 hours**.
+  - **Order Confirmation & History**: Inverse emerald **Order Success** page with Ordered Products & 4-step fulfillment tracker, **Payment Failed** recovery (retry Razorpay or switch to COD/Wallet), Split Header & Footer **My Orders** cards, compact Return Window indicator, 7-day returns, and downloadable **PDF invoices**.
+- **Responsive UI & Brand Polish**: Fully responsive across mobile, tablet, and desktop viewports; Mobifys-styled confirmation modals, `TimelessLoader`, and matching animated Mobifys Squircle Pod **404** (`/404` / `*`) and **500** (`/500` + error boundaries) pages.
 
 ### Admin Console & Analytics
-- **Admin Auth**: Dedicated admin login (with the `bg-particles` interactive background) and OTP password reset flow isolated from customer sessions.
+- **Admin Auth**: Dedicated admin login (with `bg-particles` background), OTP password reset, and a gradient crimson pill Log Out button in the navbar.
 - **Analytics Dashboard & Reports**:
   - Animated revenue/order charts and category share breakdown.
+  - Full-width **Recent Orders** table and a 3-column operational grid (**Order Pipeline**, **Low Stock Alerts**, and **Quick Actions**) below the charts.
   - Colored **Top 10 Leaderboards** for Best Selling Products, Categories, and Brands with relative revenue bars.
   - Downloadable sales reports in **PDF** and **Excel** formats.
-- **User Management**: Searchable, filterable users table with status counts, detailed account inspection, and block/unblock actions.
-- **Catalog, Inventory & Marketing**: Manage categories, brands (with logos), products with variants/gallery/pricing, inventory stock levels, review moderation, coupons, offers, and Deal of the Day.
-- **Orders & Returns**: Full order fulfillment lifecycle with per-item status updates and cancel/return review queues.
+- **User Management**: Searchable, filterable users table with status counts, **30-day Trash** view (Restore / Permanent Delete), and **User Details** page with block/unblock and delete actions.
+- **Catalog, Inventory & Marketing**: Manage categories, brands (with logos), products with variants/gallery/pricing, inventory stock levels, review moderation, coupons, offers (with search, type filter, and active toggle), and Deal of the Day.
+- **Orders & Returns**: Full order fulfillment lifecycle (`Single Product` / `Multiple Products` filter & pills) with per-item status updates and cancel/return review queues.
 
 ---
 
@@ -205,7 +210,7 @@ mobifys/
 - **Security Headers & Upload Safety**:
   - Helmet security headers (`default-src 'none'` CSP for API responses, frame/referrer policies, `X-Content-Type-Options`).
   - Image uploads accept raster formats only (`JPG`, `PNG`, `WebP`, `GIF`; SVG excluded) and verify file signatures via magic-byte sniffing.
-- **Transactional & Connection Integrity**: Order placement (order creation, stock deduction, coupon usage, and cart clearing) runs inside a MongoDB transaction on replica sets/Atlas with automatic compensation fallback on standalone MongoDB; `db.js` maintains a persistent connection (`maxIdleTimeMS: 0`, 45s keepalive ping, and exponential-backoff auto-reconnect).
+- **Transactional Integrity**: Order placement, payment verification stock deduction, coupon usage, and cart clearing run inside MongoDB transactions on replica sets/Atlas with automatic compensation fallback on standalone MongoDB; `db.js` manages clean Mongoose startup connection (`connectDB`) and graceful shutdown (`disconnectDB`).
 - **Safe Error Handling**: Unexpected server errors return a generic message to clients while logging full diagnostics server-side.
 
 ---
@@ -250,11 +255,10 @@ All routes are mounted under `/api` (see [backend/src/routes/index.js](./backend
 
 | Command | Action |
 | --- | --- |
-| `npm run dev` | Start API with `node --watch` |
+| `npm run dev` | Start API with `node --watch server.js` |
 | `npm run start` | Start API in production mode |
 | `npm run seed` | Seed default super admin (`admin@mobifys.in`) |
 | `npm run lint` | Run ESLint across backend source |
-| `npm test` | Run backend unit tests (`node --test tests/*.test.js`) |
 
 ### Frontend (`cd frontend`)
 
@@ -264,7 +268,6 @@ All routes are mounted under `/api` (see [backend/src/routes/index.js](./backend
 | `npm run build` | Build production bundle to `frontend/dist` |
 | `npm run preview` | Preview production build locally |
 | `npm run lint` | Run ESLint across frontend source |
-| `npm test` | Run frontend unit tests (`node --test tests/*.test.js`) |
 
 ---
 
@@ -277,5 +280,5 @@ All routes are mounted under `/api` (see [backend/src/routes/index.js](./backend
 | `feature/*` | Task-scoped branches created from `develop`. |
 
 - **Current Module**: **Module 19 — Payments, Wallet, Offers & Analytics**
-- **Quality Checks**: Run `npm test` and `npm run lint` in both `backend/` and `frontend/`, plus `npm run build` in `frontend/`.
+- **Quality Checks**: Run `npm run lint` in both `backend/` and `frontend/`, plus `npm run build` in `frontend/`.
 - **Sub-Package Docs**: See [backend/README.md](./backend/README.md) for backend architecture details and [frontend/README.md](./frontend/README.md) for frontend setup notes.

@@ -47,6 +47,7 @@ export default function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState('');
   const [walletBalance, setWalletBalance] = useState(0);
   const activeRef = useRef(true);
+  const isRazorpayActiveRef = useRef(false);
   const currentCouponCodeRef = useRef(initialCouponCode);
   const userCancelledWelcomeRef = useRef(false);
   const selectedItemIdsRef = useRef(initialSelectedItemIds);
@@ -76,6 +77,7 @@ export default function CheckoutPage() {
 
   const revalidateCheckout = useCallback(
     ({ silent = false } = {}) => {
+      if (isRazorpayActiveRef.current) return;
       const selectedPayload = Array.isArray(selectedItemIdsRef.current)
         ? { selectedItemIds: selectedItemIdsRef.current }
         : {};
@@ -89,7 +91,7 @@ export default function CheckoutPage() {
         axiosInstance.get('/user/wallet').catch(() => ({ data: { balance: 0 } })),
       ])
         .then(async ([checkoutRes, addrRes, couponRes, walletRes]) => {
-          if (!activeRef.current) return;
+          if (!activeRef.current || isRazorpayActiveRef.current) return;
           const couponsList = couponRes?.data?.coupons || [];
           let finalCheckoutData = checkoutRes.data;
 
@@ -130,7 +132,7 @@ export default function CheckoutPage() {
           if (!silent) setLoading(false);
         })
         .catch((err) => {
-          if (!activeRef.current) return;
+          if (!activeRef.current || isRazorpayActiveRef.current) return;
           toast.error(
             err.response?.data?.message ||
               'Checkout blocked: please review unavailable or out-of-stock items in your cart.'
@@ -153,7 +155,10 @@ export default function CheckoutPage() {
     };
   }, [revalidateCheckout, initialCouponCode, initialSelectedItemIds]);
 
-  useLiveCatalogRefresh(() => revalidateCheckout({ silent: true }));
+  useLiveCatalogRefresh(() => {
+    if (isRazorpayActiveRef.current) return;
+    revalidateCheckout({ silent: true });
+  });
 
   const handleApplyCoupon = async (code) => {
     const cleanCode = String(code || '').trim().toUpperCase();
@@ -196,6 +201,7 @@ export default function CheckoutPage() {
           : couponRes.message || 'Coupon applied'
       );
     } catch (err) {
+      isRazorpayActiveRef.current = false;
       toast.error(err.response?.data?.message || 'Could not apply coupon');
     } finally {
       setApplyingCoupon(false);
@@ -232,6 +238,7 @@ export default function CheckoutPage() {
       setVerifiedData(validated);
       toast.success(targetUpper ? `${targetUpper} removed` : 'Coupon removed');
     } catch (err) {
+      isRazorpayActiveRef.current = false;
       toast.error(err.response?.data?.message || 'Could not remove coupon');
     } finally {
       setApplyingCoupon(false);
@@ -253,6 +260,7 @@ export default function CheckoutPage() {
       window.dispatchEvent(new Event('addresses-updated'));
       toast.success('Default delivery address updated');
     } catch (err) {
+      isRazorpayActiveRef.current = false;
       toast.error(err.response?.data?.message || 'Could not update default address');
     } finally {
       setSettingDefaultId('');
@@ -265,7 +273,10 @@ export default function CheckoutPage() {
       razorpayOrder,
       userEmail: user?.email || '',
       description: `Order ${order.orderNumber}`,
-      onSdkMissing: (msg) => toast.error(msg),
+      onSdkMissing: (msg) => {
+        isRazorpayActiveRef.current = false;
+        toast.error(msg);
+      },
       onVerified: (verifiedOrder) => {
         toast.success('Payment successful!');
         navigate(`/order-success/${order._id}`, {
@@ -304,6 +315,9 @@ export default function CheckoutPage() {
       : {};
     try {
       setPlacingOrder(true);
+      if (paymentMethod === 'RAZORPAY') {
+        isRazorpayActiveRef.current = true;
+      }
       const { data } = await axiosInstance.post('/user/orders', {
         addressId: selectedAddressId,
         couponCode: currentCouponCodeRef.current || '',
@@ -325,6 +339,7 @@ export default function CheckoutPage() {
         state: { order: data.order },
       });
     } catch (err) {
+      isRazorpayActiveRef.current = false;
       toast.error(
         err.response?.data?.message ||
           'Could not place order. Please review your cart and try again.'

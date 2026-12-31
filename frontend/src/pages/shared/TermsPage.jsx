@@ -1,8 +1,8 @@
-// header subtitle, styling, and navigation links based on whether the viewer
+// TermsPage: Mobifys storefront & admin console terms of service
 
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { ArrowLeft, FileText } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, FileText } from 'lucide-react';
 import '@/styles/infoPages.css';
 
 // --- Config / Constants (Terms Content) ---
@@ -14,20 +14,26 @@ const USER_TERMS = [
     ],
     bullets: [
       'You are responsible for maintaining the confidentiality of your password and OTP verification codes.',
-      'Mobifys reserves the right to restrict or suspend accounts involved in fraudulent orders or policy abuse.',
+      'Mobifys reserves the right to restrict or suspend accounts involved in fraudulent orders, referral abuse, or policy violations.',
     ],
   },
   {
-    title: 'Catalog Pricing, Stock & Orders',
+    title: 'Pricing, Coupons, Wallet & Payments',
     bullets: [
-      'All prices are listed in Indian Rupees (INR). Promotional sale prices and cart quantity limits apply per product policy.',
-      'Orders are subject to inventory availability and address serviceability at the time of dispatch.',
+      'All prices are listed in Indian Rupees (INR). Promotional sale prices, coupon rules, and cart quantity limits apply per product policy.',
+      'Online payments and Mobifys Wallet recharges are processed via Razorpay; Cash on Delivery (COD) and Wallet payments are subject to order eligibility.',
+      'Orders are confirmed subject to real-time inventory availability and address serviceability at the time of dispatch.',
     ],
   },
   {
-    title: 'Shipping, Returns & Hardware Warranty',
+    title: 'Shipping, Returns & Refunds',
     paragraphs: [
-      'Autonomous robotics hardware must be operated in accordance with manufacturer safety manuals. Eligible returns and replacements must include original packaging, serial identifiers, and accessories.',
+      'Autonomous robotics hardware must be operated in accordance with manufacturer safety manuals.',
+    ],
+    bullets: [
+      'Eligible delivered items may be requested for return within the active return window shown on your order.',
+      'Approved return refunds are credited to your Mobifys Wallet in accordance with our return review.',
+      'Returned hardware must include original packaging, serial identifiers, and included accessories.',
     ],
   },
   {
@@ -93,7 +99,7 @@ export default function TermsPage({ audience = 'user' }) {
             {isAdmin
               ? 'Operational responsibilities and usage terms for Mobifys Console administrators.'
               : 'Terms governing purchases, accounts, and use of the Mobifys robotics marketplace.'}{' '}
-            • Effective November 2026
+            • Effective December 2026
           </p>
         </div>
 
@@ -113,9 +119,12 @@ export default function TermsPage({ audience = 'user' }) {
               <p key={text}>{text}</p>
             ))}
             {section.bullets && (
-              <ul>
+              <ul className="legal-bullet-list">
                 {section.bullets.map((item) => (
-                  <li key={item}>{item}</li>
+                  <li key={item}>
+                    <CheckCircle2 size={14} className="legal-bullet-icon" />
+                    <span>{item}</span>
+                  </li>
                 ))}
               </ul>
             )}

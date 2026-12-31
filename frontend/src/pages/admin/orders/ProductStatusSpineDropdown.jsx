@@ -9,6 +9,7 @@ import {
 } from '@/pages/user/account/components/orderTimelineVariants';
 import { getOrderStatusBadgeStyle } from '@/utils/formatters';
 import {
+  isForwardStatusTransition,
   NEXT_STATUS_MAP,
   renderStepIcon,
   STEP_KEY_TO_STATUS,
@@ -94,7 +95,7 @@ export default function ProductStatusSpineDropdown({
   }, [isOpen, updatePosition]);
 
   const handleChooseStatus = (targetStatus) => {
-    if (!targetStatus || disabled || targetStatus === normalizedItemStatus) return;
+    if (disabled || !isForwardStatusTransition(normalizedItemStatus, targetStatus)) return;
     setIsOpen(false);
     onSelectStatus(targetStatus);
   };
@@ -133,7 +134,8 @@ export default function ProductStatusSpineDropdown({
               {itemTimeline.steps.map((step, idx) => {
                 const isLast = idx === itemTimeline.steps.length - 1;
                 const target = STEP_KEY_TO_STATUS[step.key];
-                const clickable = !disabled && Boolean(target) && target !== normalizedItemStatus;
+                const clickable =
+                  !disabled && isForwardStatusTransition(normalizedItemStatus, target);
 
                 return (
                   <div

@@ -5,6 +5,7 @@ import { BarChart3, Download, FileSpreadsheet, FileText, ShoppingBag, Tag, Ticke
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import TimelessLoader from '@/components/common/TimelessLoader';
+import MobifysDatePicker from '@/components/common/MobifysDatePicker';
 
 const formatINR = (val) => `₹${Number(val || 0).toLocaleString('en-IN')}`;
 
@@ -184,18 +185,24 @@ export default function ReportsPage() {
 
         {range === 'custom' && (
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <input
-              type="date"
+            <MobifysDatePicker
+              id="report-start-date"
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #d1d5db' }}
+              onChange={(val) => setStartDate(val)}
+              max={endDate || undefined}
+              placeholder="Start date"
+              variant="toolbar"
+              ariaLabel="Start date"
             />
-            <span>to</span>
-            <input
-              type="date"
+            <span style={{ fontSize: '12.5px', color: '#6b7280', fontWeight: 600 }}>to</span>
+            <MobifysDatePicker
+              id="report-end-date"
               value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #d1d5db' }}
+              onChange={(val) => setEndDate(val)}
+              min={startDate || undefined}
+              placeholder="End date"
+              variant="toolbar"
+              ariaLabel="End date"
             />
             <button
               type="button"

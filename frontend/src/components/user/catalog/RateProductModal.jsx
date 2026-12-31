@@ -16,7 +16,7 @@ import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import ReviewPhotoModal from '@/components/common/ReviewPhotoModal';
 import TimelessLoader from '@/components/common/TimelessLoader';
-import { invalidateApiCache } from '@/utils/apiCache';
+import { invalidateApiCache, swrGet } from '@/utils/apiCache';
 import { getSentimentMeta } from '@/pages/user/catalog/components/rateVariants';
 import './RateProductModal.css';
 
@@ -70,31 +70,58 @@ function RateProductModalBody({
   const [publishing, setPublishing] = useState(false);
   const [previewPhotoUrl, setPreviewPhotoUrl] = useState('');
   const fileInputRef = useRef(null);
+  const hasUserEditedRef = useRef(false);
 
   const [selectedColor] = useState(seededVariant?.color || '');
   const [selectedTier] = useState(seededVariant?.tier || 'Standard');
 
+  const needsFullHydration =
+    !hasMatchingInitial || !Array.isArray(initialProduct?.reviews);
+
   useEffect(() => {
-    if (hasMatchingInitial) return undefined;
+    if (!needsFullHydration) return undefined;
 
     let active = true;
-    axiosInstance
-      .get(`/products/${resolvedProductId}`)
+    swrGet(
+      `/products/${resolvedProductId}`,
+      {},
+      {
+        ttlMs: 30000,
+        onRevalidate: (freshData) => {
+          if (!active || !freshData?.product) return;
+          const p = freshData.product;
+          setProduct(p);
+          setReviewAccess(
+            freshData.reviewAccess || { canReview: true, hasReviewed: false }
+          );
+          if (!hasUserEditedRef.current) {
+            const existing = findUserReview(p, user);
+            if (existing) {
+              setRating(existing.rating || 0);
+              setComment(existing.comment || '');
+              setKeptImages(existing.images || []);
+            }
+          }
+        },
+      }
+    )
       .then(({ data }) => {
         if (!active || !data?.product) return;
         const p = data.product;
         setProduct(p);
-        setReviewAccess(data.reviewAccess || { canReview: false, hasReviewed: false });
+        setReviewAccess(data.reviewAccess || { canReview: true, hasReviewed: false });
 
-        const existing = findUserReview(p, user);
-        if (existing) {
-          setRating(existing.rating || 0);
-          setComment(existing.comment || '');
-          setKeptImages(existing.images || []);
+        if (!hasUserEditedRef.current) {
+          const existing = findUserReview(p, user);
+          if (existing) {
+            setRating(existing.rating || 0);
+            setComment(existing.comment || '');
+            setKeptImages(existing.images || []);
+          }
         }
       })
       .catch((err) => {
-        if (active) {
+        if (active && !hasMatchingInitial) {
           setLoadError(
             err.response?.data?.message || 'Could not load this product. Please try again.'
           );
@@ -107,7 +134,7 @@ function RateProductModalBody({
     return () => {
       active = false;
     };
-  }, [hasMatchingInitial, resolvedProductId, user]);
+  }, [needsFullHydration, hasMatchingInitial, resolvedProductId, user]);
 
   useEffect(() => {
     if (isStandalone) return undefined;
@@ -158,6 +185,7 @@ function RateProductModalBody({
   }, [colorGroups, activeVariant?.color, selectedColor, product]);
 
   const handleSelectStar = (star) => {
+    hasUserEditedRef.current = true;
     setRating(star);
     setHoverRating(0);
     setIsWaveActive(false);

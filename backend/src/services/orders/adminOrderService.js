@@ -25,6 +25,21 @@ export const ADMIN_ALLOWED_ORDER_STATUSES = [
   'Cancelled',
 ];
 
+const FULFILLMENT_STATUS_SEQUENCE = [
+  'Pending',
+  'Packed',
+  'Shipped',
+  'Out for Delivery',
+  'Delivered',
+];
+
+const isForwardStatusTransition = (currentStatus, nextStatus) => {
+  const currentIdx = FULFILLMENT_STATUS_SEQUENCE.indexOf(currentStatus);
+  const nextIdx = FULFILLMENT_STATUS_SEQUENCE.indexOf(nextStatus);
+  if (currentIdx === -1 || nextIdx === -1) return false;
+  return nextIdx > currentIdx;
+};
+
 const SORT_MAP = {
   newest: { createdAt: -1 },
   oldest: { createdAt: 1 },
@@ -188,6 +203,18 @@ export const updateAdminOrderStatus = async ({
       return Order.findById(orderId).populate('user', 'name email phone profileImage').lean();
     }
 
+    // Forward-only: prevent backward or same-status transitions on branched items
+    const hasInvalidTransition = targetItems.some((item) => {
+      const currentItemStatus = item.fulfillmentStatus || order.status;
+      return !isForwardStatusTransition(currentItemStatus, nextStatus);
+    });
+    if (hasInvalidTransition) {
+      throw new ApiError(
+        HTTP_STATUS.BAD_REQUEST,
+        ORDER_MESSAGES.INVALID_STATUS_TRANSITION
+      );
+    }
+
     // Update each selected product's fulfillmentStatus independently of order.status
     targetItems.forEach((item) => {
       item.fulfillmentStatus = nextStatus;
@@ -218,12 +245,11 @@ export const updateAdminOrderStatus = async ({
   }
 
   const previousOrderStatus = order.status;
-  if (
-    previousOrderStatus === nextStatus &&
-    (nextStatus !== 'Delivered' ||
-      activeItems.every((item) => (item.fulfillmentStatus || previousOrderStatus) === 'Delivered'))
-  ) {
-    return Order.findById(orderId).populate('user', 'name email phone profileImage').lean();
+  if (!isForwardStatusTransition(previousOrderStatus, nextStatus)) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      ORDER_MESSAGES.INVALID_STATUS_TRANSITION
+    );
   }
 
   order.status = nextStatus;

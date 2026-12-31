@@ -152,7 +152,7 @@ export default function Top10Section({ topProducts = [], topCategories = [], top
       items: topProducts,
       theme: {
         accent: '#ff5722',
-        accentText: '#c2410c',
+        accentText: '#ff5722',
         softBg: '#fff3ed',
         softBorder: '#fed7aa',
         leaderBg: 'linear-gradient(135deg, #fffaf6 0%, #fff3ed 100%)',

@@ -3,6 +3,7 @@
 import { useRef } from 'react';
 import { Ticket, X } from 'lucide-react';
 import MobifysSelect from '@/components/common/MobifysSelect';
+import MobifysDatePicker from '@/components/common/MobifysDatePicker';
 import useFocusTrap from '@/hooks/useFocusTrap';
 import '@/styles/adminConfirmModal.css';
 
@@ -96,11 +97,13 @@ export default function CouponFormModal({
 
             <div className="coupon-modal-field">
               <label htmlFor="coupon-expiry">EXPIRY DATE</label>
-              <input
+              <MobifysDatePicker
                 id="coupon-expiry"
-                type="date"
                 value={form.expiresAt}
-                onChange={(e) => setForm((prev) => ({ ...prev, expiresAt: e.target.value }))}
+                onChange={(val) => setForm((prev) => ({ ...prev, expiresAt: val }))}
+                placeholder="Select expiry date"
+                variant="field"
+                ariaLabel="Expiry date"
               />
             </div>
 

@@ -233,7 +233,7 @@ export default function MyWallet() {
                     fontWeight: 600,
                     border: isSelected ? '1px solid #ff5722' : '1px solid #e5e7eb',
                     backgroundColor: isSelected ? '#fff3ed' : '#ffffff',
-                    color: isSelected ? '#c2410c' : '#374151',
+                    color: isSelected ? '#ff5722' : '#374151',
                   }}
                 >
                   +₹{amt.toLocaleString('en-IN')}

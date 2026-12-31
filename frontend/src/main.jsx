@@ -1,11 +1,12 @@
 // Frontend Entry Point (React DOM Mount)
 
-import React from 'react';  
+import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { Toaster } from 'react-hot-toast';
 import { store } from './redux/store';
 import App from './App.jsx';
+import ToastDeduplicator from './components/common/ToastDeduplicator.jsx';
 import './index.css';
 import './styles/bgParticles.css';
 
@@ -13,6 +14,7 @@ import './styles/bgParticles.css';
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <Provider store={store}>
+      <ToastDeduplicator />
       <Toaster
         position="bottom-right"
         containerStyle={{

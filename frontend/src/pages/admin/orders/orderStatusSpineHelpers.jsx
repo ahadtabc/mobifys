@@ -11,6 +11,21 @@ import {
   XCircle,
 } from 'lucide-react';
 
+export const FULFILLMENT_STATUS_ORDER = [
+  'Pending',
+  'Packed',
+  'Shipped',
+  'Out for Delivery',
+  'Delivered',
+];
+
+export const isForwardStatusTransition = (currentStatus, targetStatus) => {
+  const currentIdx = FULFILLMENT_STATUS_ORDER.indexOf(currentStatus);
+  const targetIdx = FULFILLMENT_STATUS_ORDER.indexOf(targetStatus);
+  if (currentIdx === -1 || targetIdx === -1) return false;
+  return targetIdx > currentIdx;
+};
+
 export const STEP_KEY_TO_STATUS = {
   confirmed: 'Pending',
   packed: 'Packed',

@@ -1,6 +1,6 @@
 .user-account-shell {
   width: 100%;
-  max-width: 1160px;
+  max-width: 1440px;
   margin: 0 auto;
   padding: 24px 24px 56px;
   display: flex;
@@ -41,9 +41,9 @@
   width: 42px;
   height: 42px;
   flex: 0 0 42px;
-  border-radius: 50%;
+  border-radius: 12px;
   border: 2px solid #fff0e9;
-  background-color: var(--primary-dark);
+  background: linear-gradient(135deg, #ff7043 0%, var(--primary) 100%);
   color: #ffffff;
   font-size: 13px;
   font-weight: 700;
@@ -78,10 +78,25 @@
 }
 
 .account-sidebar-nav {
-  padding: 12px;
+  padding: 14px 12px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 14px;
+}
+
+.account-sidebar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.account-sidebar-section-label {
+  padding: 0 12px 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9ca3af;
 }
 
 .account-sidebar-link {
@@ -116,14 +131,15 @@
 }
 
 .account-sidebar-link.active {
-  background-color: var(--primary-light);
-  border-color: #ffe0d2;
-  color: var(--primary-dark);
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
   font-weight: 600;
+  box-shadow: none;
 }
 
 .account-sidebar-link.active svg {
-  color: var(--primary-dark);
+  color: #ffffff;
 }
 
 .account-sidebar-link-label {
@@ -144,7 +160,7 @@
 }
 
 .account-sidebar-link.active .account-sidebar-badge {
-  background-color: var(--primary-dark);
+  background-color: rgba(255, 255, 255, 0.22);
   color: #ffffff;
 }
 

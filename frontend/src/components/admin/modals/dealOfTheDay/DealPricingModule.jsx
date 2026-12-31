@@ -1,6 +1,7 @@
 // Deal Module 02: Pricing, Discount Slider, Countdown Schedule & Display Order
 
 import { Clock } from 'lucide-react';
+import MobifysDatePicker from '@/components/common/MobifysDatePicker';
 
 const DURATION_PRESETS = [
   { label: '+6h', hours: 6 },
@@ -105,28 +106,34 @@ export default function DealPricingModule({
         <div className="deal-form-grid">
           <div className="deal-field deal-col-span-2">
             <label htmlFor="deal-starts-at">Starts At</label>
-            <input
+            <MobifysDatePicker
               id="deal-starts-at"
-              type="datetime-local"
+              mode="datetime"
               value={form.startsAt}
-              onChange={(e) => {
+              onChange={(val) => {
                 setActivePresetHours(null);
-                setForm((p) => ({ ...p, startsAt: e.target.value }));
+                setForm((p) => ({ ...p, startsAt: val }));
               }}
+              placeholder="Select start date & time"
+              variant="field"
+              ariaLabel="Deal starts at"
             />
           </div>
 
           <div className="deal-field deal-col-span-2">
             <label htmlFor="deal-ends-at">Countdown Ends At</label>
-            <input
+            <MobifysDatePicker
               id="deal-ends-at"
-              type="datetime-local"
+              mode="datetime"
               value={form.endsAt}
-              onChange={(e) => {
+              onChange={(val) => {
                 setActivePresetHours(null);
-                setForm((p) => ({ ...p, endsAt: e.target.value }));
+                setForm((p) => ({ ...p, endsAt: val }));
               }}
+              placeholder="Select end date & time"
+              variant="field"
               required
+              ariaLabel="Deal countdown ends at"
             />
           </div>
 

@@ -27,6 +27,7 @@ import ProductStatusSpineDropdown from './ProductStatusSpineDropdown';
 import OrderMetaTrio from './OrderMetaTrio';
 import { getActiveItemKeys, getItemKey } from './orderDetailsHelpers';
 import {
+  isForwardStatusTransition,
   NEXT_STATUS_MAP,
   renderStepIcon,
   STEP_KEY_TO_STATUS,
@@ -265,14 +266,14 @@ export default function OrderDetailsPage() {
   const getStepActionTitle = (step) => {
     if (isFinalized) return '';
     const targetStatus = STEP_KEY_TO_STATUS[step.key];
-    if (!targetStatus || targetStatus === normalizedStatus) return '';
-    return `Set order status to ${targetStatus === 'Pending' ? 'Pending (Confirmed)' : targetStatus}`;
+    if (!isForwardStatusTransition(normalizedStatus, targetStatus)) return '';
+    return `Set order status to ${targetStatus}`;
   };
 
   const handleTimelineNodeClick = (step) => {
     if (isFinalized || saving) return;
     const targetStatus = STEP_KEY_TO_STATUS[step.key];
-    if (!targetStatus || targetStatus === normalizedStatus) return;
+    if (!isForwardStatusTransition(normalizedStatus, targetStatus)) return;
 
     if (targetStatus === 'Delivered') {
       setConfirmDeliveryStep(true);
@@ -326,7 +327,7 @@ export default function OrderDetailsPage() {
                 const isLast = idx === timelineModel.steps.length - 1;
                 const target = STEP_KEY_TO_STATUS[step.key];
                 const clickable =
-                  !isFinalized && Boolean(target) && target !== normalizedStatus;
+                  !isFinalized && isForwardStatusTransition(normalizedStatus, target);
                 const title = getStepActionTitle(step);
 
                 return (

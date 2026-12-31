@@ -3,6 +3,7 @@
 import { useMemo, useRef } from 'react';
 import { Percent, X } from 'lucide-react';
 import MobifysSelect from '@/components/common/MobifysSelect';
+import MobifysDatePicker from '@/components/common/MobifysDatePicker';
 import useFocusTrap from '@/hooks/useFocusTrap';
 import '@/styles/adminConfirmModal.css';
 
@@ -150,23 +151,29 @@ export default function OfferFormModal({
 
             <div className="coupon-modal-field">
               <label htmlFor="offer-start">START DATE</label>
-              <input
+              <MobifysDatePicker
                 id="offer-start"
-                type="date"
                 value={form.startDate}
-                onChange={(e) => setForm((prev) => ({ ...prev, startDate: e.target.value }))}
+                onChange={(val) => setForm((prev) => ({ ...prev, startDate: val }))}
+                max={form.endDate || undefined}
+                placeholder="Select start date"
+                variant="field"
                 required
+                ariaLabel="Offer start date"
               />
             </div>
 
             <div className="coupon-modal-field">
               <label htmlFor="offer-end">END DATE</label>
-              <input
+              <MobifysDatePicker
                 id="offer-end"
-                type="date"
                 value={form.endDate}
-                onChange={(e) => setForm((prev) => ({ ...prev, endDate: e.target.value }))}
+                onChange={(val) => setForm((prev) => ({ ...prev, endDate: val }))}
+                min={form.startDate || undefined}
+                placeholder="Select end date"
+                variant="field"
                 required
+                ariaLabel="Offer end date"
               />
             </div>
 

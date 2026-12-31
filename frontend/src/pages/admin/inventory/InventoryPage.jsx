@@ -249,7 +249,7 @@ export default function InventoryPage() {
     <div className="categories-page">
       <div className="categories-header-row">
         <div>
-          <h1>Inventory &amp; Stock Management</h1>
+          <h1>Inventory</h1>
           <p>
             Monitor stock levels across products and variants, and adjust availability in real time.
           </p>

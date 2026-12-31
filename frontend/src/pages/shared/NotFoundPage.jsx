@@ -1,6 +1,6 @@
 // 404 Not Found Page: Mobifys Squircle Pod (Droopy Ears + Sleeping Zzz animation)
 
-import { useId } from 'react';
+import { useEffect, useId } from 'react';
 import { Link } from 'react-router-dom';
 import './NotFoundPage.css';
 
@@ -48,7 +48,7 @@ function SleepingMobifysPod() {
             width="5.5"
             height="11"
             rx="2.75"
-            fill="#c2410c"
+            fill="#ff5722"
           />
           <rect
             className="mf-ear-r"
@@ -57,7 +57,7 @@ function SleepingMobifysPod() {
             width="5.5"
             height="11"
             rx="2.75"
-            fill="#c2410c"
+            fill="#ff5722"
           />
           <rect x="9.5" y="13.5" width="29" height="27" rx="12" fill={`url(#${uid}-body)`} />
           <rect x="14" y="21" width="20" height="12" rx="6" fill="#ffffff" />
@@ -82,6 +82,10 @@ function SleepingMobifysPod() {
 }
 
 export default function NotFoundPage() {
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, []);
+
   return (
     <section className="not-found-page" aria-labelledby="not-found-heading">
       <div className="not-found-content" role="status">

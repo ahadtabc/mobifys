@@ -211,24 +211,26 @@ export default function ReferAndEarn() {
                 </span>
                 Personal Invite Code
               </span>
-
-              {profile?.referralCode && (
-                <button
-                  type="button"
-                  className="btn-account-primary"
-                  onClick={handleCopyReferralCode}
-                  aria-label="Copy referral code"
-                >
-                  {copiedCode ? <Check size={14} /> : <Copy size={14} />}
-                  {copiedCode ? 'Copied' : 'Copy Code'}
-                </button>
-              )}
             </div>
 
             <div className="account-referral-row">
-              <span className="account-referral-code">
-                {profile?.referralCode || 'Unavailable'}
-              </span>
+              {profile?.referralCode ? (
+                <button
+                  type="button"
+                  className={`account-referral-code-pill ${copiedCode ? 'is-copied' : ''}`}
+                  onClick={handleCopyReferralCode}
+                  aria-label="Copy referral code"
+                  title="Click to copy referral code"
+                >
+                  <span className="account-referral-code">{profile.referralCode}</span>
+                  <span className="account-referral-copy-chip">
+                    {copiedCode ? <Check size={14} /> : <Copy size={14} />}
+                    <span>{copiedCode ? 'Copied' : 'Copy'}</span>
+                  </span>
+                </button>
+              ) : (
+                <span className="account-referral-code">Unavailable</span>
+              )}
             </div>
 
             <p className="account-summary-note">

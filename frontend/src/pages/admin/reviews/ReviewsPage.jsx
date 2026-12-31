@@ -167,7 +167,7 @@ export default function AdminReviewsPage() {
     <div className="categories-page">
       <div className="categories-header-row">
         <div>
-          <h1>Product Reviews</h1>
+          <h1>Reviews</h1>
           <p>
             Inspect customer feedback across products, filter by category or rating, and moderate
             reviews

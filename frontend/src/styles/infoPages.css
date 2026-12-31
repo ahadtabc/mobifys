@@ -98,10 +98,10 @@
   align-items: center;
   gap: 6px;
   width: fit-content;
-  padding: 4px 10px;
+  padding: 5px 12px;
   border-radius: 999px;
   background-color: var(--primary-light);
-  color: var(--primary-dark);
+  color: var(--primary);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -147,15 +147,17 @@
   padding: 10px 18px;
   border-radius: 10px;
   border: none;
-  background-color: var(--primary-dark);
+  background-color: var(--primary);
   color: #ffffff;
-  font-size: 12px;
-  font-weight: 600;
-  transition: background-color 0.15s ease;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
 .info-btn-primary:hover:not(:disabled) {
-  background-color: var(--primary-dark);
+  background-color: var(--primary-hover);
+  transform: translateY(-1px);
 }
 
 .info-btn-primary:disabled {
@@ -179,7 +181,9 @@
 }
 
 .info-btn-secondary:hover {
-  background-color: #f9fafb;
+  background-color: var(--primary-light);
+  border-color: #fed7aa;
+  color: var(--primary);
 }
 
 .info-grid-2 {
@@ -202,6 +206,11 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  transition: border-color 0.16s ease;
+}
+
+.info-card:hover {
+  border-color: #fed7aa;
 }
 
 .info-card h2 {
@@ -227,7 +236,7 @@
   height: 42px;
   border-radius: 12px;
   background-color: var(--primary-light);
-  color: var(--primary-dark);
+  color: var(--primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -237,7 +246,7 @@
 .info-stat-value {
   font-size: 26px;
   font-weight: 800;
-  color: var(--text-dark);
+  color: var(--primary);
   line-height: 1.1;
 }
 
@@ -260,8 +269,13 @@
   gap: 14px;
   padding: 16px;
   border-radius: 14px;
-  background-color: #f9fafb;
-  border: 1px solid #f3f4f6;
+  background-color: #ffffff;
+  border: 1px solid var(--border-color);
+  transition: border-color 0.15s ease;
+}
+
+.contact-channel-item:hover {
+  border-color: #fed7aa;
 }
 
 .contact-channel-item strong {
@@ -280,7 +294,7 @@
 }
 
 .contact-channel-item a:hover {
-  color: var(--primary-dark);
+  color: var(--primary);
 }
 
 .contact-form {
@@ -331,7 +345,8 @@
 .info-field select:focus,
 .info-field textarea:focus {
   outline: none;
-  border-color: var(--primary-dark);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-light);
   background-color: #ffffff;
 }
 
@@ -392,17 +407,19 @@
   color: #374151;
   font-size: 12px;
   font-weight: 600;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .legal-back-link:hover {
-  background-color: #f9fafb;
+  background-color: var(--primary-light);
+  border-color: #fed7aa;
+  color: var(--primary);
 }
 
 .legal-sections-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .legal-section-card {
@@ -413,6 +430,11 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  transition: border-color 0.16s ease;
+}
+
+.legal-section-card:hover {
+  border-color: #fed7aa;
 }
 
 .legal-section-head {
@@ -422,12 +444,12 @@
 }
 
 .legal-section-num {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 8px;
   background-color: var(--primary-light);
-  color: var(--primary-dark);
-  font-size: 11px;
+  color: var(--primary);
+  font-size: 11.5px;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
@@ -436,23 +458,36 @@
 }
 
 .legal-section-card h2 {
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
   color: var(--text-dark);
 }
 
 .legal-section-card p,
 .legal-section-card li {
-  font-size: 13px;
+  font-size: 13.5px;
   color: #4b5563;
   line-height: 1.7;
 }
 
-.legal-section-card ul {
-  padding-left: 18px;
+.legal-section-card ul.legal-bullet-list {
+  list-style: none;
+  padding-left: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+}
+
+.legal-section-card ul.legal-bullet-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.legal-bullet-icon {
+  color: var(--primary);
+  margin-top: 4px;
+  flex-shrink: 0;
 }
 
 .legal-cross-links {
@@ -465,13 +500,13 @@
   border-radius: 14px;
   background-color: #ffffff;
   border: 1px solid var(--border-color);
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--text-muted);
 }
 
 .legal-cross-links a {
-  color: var(--primary-dark);
-  font-weight: 600;
+  color: var(--primary);
+  font-weight: 700;
 }
 
 .legal-cross-links a:hover {

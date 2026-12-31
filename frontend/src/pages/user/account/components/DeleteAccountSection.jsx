@@ -1,6 +1,6 @@
 // Delete Account Section: red Delete button -> Caution ("delete"/"DELETE") modal -> Identity + OTP modal -> Success dialog
 
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -38,6 +38,54 @@ export default function DeleteAccountSection() {
   const [showPassword, setShowPassword] = useState(false);
   const [otp, setOtp] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // Hold-to-delete button state
+  const HOLD_DURATION_MS = 1500;
+  const [isHoldingDelete, setIsHoldingDelete] = useState(false);
+  const [holdProgress, setHoldProgress] = useState(0);
+  const holdRafRef = useRef(null);
+  const holdStartRef = useRef(0);
+
+  const cancelHoldDelete = useCallback(() => {
+    if (holdRafRef.current) {
+      cancelAnimationFrame(holdRafRef.current);
+      holdRafRef.current = null;
+    }
+    setIsHoldingDelete(false);
+    setHoldProgress(0);
+  }, []);
+
+  const startHoldDelete = useCallback(() => {
+    if (holdRafRef.current || modalStep !== 'closed') return;
+    setIsHoldingDelete(true);
+    holdStartRef.current = performance.now();
+
+    const step = (now) => {
+      const elapsed = now - holdStartRef.current;
+      const pct = Math.min(100, (elapsed / HOLD_DURATION_MS) * 100);
+      setHoldProgress(pct);
+
+      if (pct >= 100) {
+        holdRafRef.current = null;
+        setIsHoldingDelete(false);
+        setHoldProgress(0);
+        setConfirmWord('');
+        setModalStep('caution');
+        return;
+      }
+      holdRafRef.current = requestAnimationFrame(step);
+    };
+
+    holdRafRef.current = requestAnimationFrame(step);
+  }, [modalStep]);
+
+  useEffect(() => {
+    return () => {
+      if (holdRafRef.current) {
+        cancelAnimationFrame(holdRafRef.current);
+      }
+    };
+  }, []);
 
   const resetAndClose = () => {
     if (submitting) return;
@@ -117,28 +165,39 @@ export default function DeleteAccountSection() {
           </div>
           <button
             type="button"
-            onClick={() => {
-              setConfirmWord('');
-              setModalStep('caution');
+            className={`hold-delete-btn ${isHoldingDelete ? 'is-holding' : ''}`}
+            onPointerDown={(e) => {
+              if (e.pointerType === 'mouse' && e.button !== 0) return;
+              startHoldDelete();
             }}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              height: '38px',
-              padding: '0 18px',
-              borderRadius: '10px',
-              border: 'none',
-              background: '#dc2626',
-              color: '#ffffff',
-              fontSize: '13px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              flexShrink: 0,
+            onPointerUp={cancelHoldDelete}
+            onPointerLeave={cancelHoldDelete}
+            onPointerCancel={cancelHoldDelete}
+            onKeyDown={(e) => {
+              if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+                e.preventDefault();
+                startHoldDelete();
+              }
             }}
+            onKeyUp={(e) => {
+              if (e.key === ' ' || e.key === 'Enter') {
+                cancelHoldDelete();
+              }
+            }}
+            onBlur={cancelHoldDelete}
+            onContextMenu={(e) => e.preventDefault()}
+            aria-label="Hold for 1.5 seconds to delete account"
+            title="Press and hold to delete account"
           >
-            <Trash2 size={15} />
-            Delete Account
+            <span
+              className="hold-delete-fill"
+              style={{ width: `${holdProgress}%` }}
+              aria-hidden="true"
+            />
+            <span className="hold-delete-content">
+              <Trash2 size={15} className="hold-delete-icon" />
+              <span>{isHoldingDelete ? 'Holding...' : 'Hold to Delete'}</span>
+            </span>
           </button>
         </div>
       </div>

@@ -43,6 +43,7 @@ export const getMyOrders = asyncHandler(async (req, res) => {
     userId: req.user._id,
     search: req.query.search,
     status: req.query.status,
+    sort: req.query.sort,
     page: req.query.page,
     limit: req.query.limit,
   });

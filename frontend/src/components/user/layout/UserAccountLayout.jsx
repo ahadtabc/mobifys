@@ -20,14 +20,29 @@ import TimelessLoader from '@/components/common/TimelessLoader';
 import './UserAccountLayout.css';
 
 // --- Config & Helpers ---
-const accountNavItems = [
-  { name: 'My Profile', path: '/profile', icon: User, end: true },
-  { name: 'Addresses', path: '/profile/addresses', icon: MapPin },
-  { name: 'Account Security', path: '/profile/security', icon: ShieldCheck },
-  { name: 'My Wallet', path: '/profile/wallet', icon: Wallet },
-  { name: 'Refer & Earn', path: '/profile/referral', icon: Gift },
-  { name: 'My Orders', path: '/profile/orders', icon: Package },
-  { name: 'My Wishlist', path: '/profile/wishlist', icon: Heart },
+const accountNavSections = [
+  {
+    label: 'Account',
+    items: [
+      { name: 'My Profile', path: '/profile', icon: User, end: true },
+      { name: 'Addresses', path: '/profile/addresses', icon: MapPin },
+      { name: 'Account Security', path: '/profile/security', icon: ShieldCheck },
+    ],
+  },
+  {
+    label: 'Orders & Shopping',
+    items: [
+      { name: 'My Orders', path: '/profile/orders', icon: Package },
+      { name: 'My Wishlist', path: '/profile/wishlist', icon: Heart },
+    ],
+  },
+  {
+    label: 'Wallet & Rewards',
+    items: [
+      { name: 'My Wallet', path: '/profile/wallet', icon: Wallet },
+      { name: 'Refer & Earn', path: '/profile/referral', icon: Gift },
+    ],
+  },
 ];
 
 function getPageTitle(pathname) {
@@ -67,9 +82,12 @@ export default function UserAccountLayout() {
   const userInitials = getInitials(userName);
   const wishlistCount = user?.wishlist?.length || 0;
   const isGoogleUser = Boolean(user?.isGoogleUser);
-  const visibleNavItems = isGoogleUser
-    ? accountNavItems.filter((item) => item.path !== '/profile/security')
-    : accountNavItems;
+  const visibleNavSections = accountNavSections.map((section) => ({
+    ...section,
+    items: isGoogleUser
+      ? section.items.filter((item) => item.path !== '/profile/security')
+      : section.items,
+  }));
 
   // --- Effects ---
   useEffect(() => {
@@ -129,26 +147,31 @@ export default function UserAccountLayout() {
 
         {/* Navigation */}
         <nav className="account-sidebar-nav" aria-label="Account navigation">
-          {visibleNavItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                end={item.end}
-                onClick={() => setIsMobileNavOpen(false)}
-                className={({ isActive }) =>
-                  isActive ? 'account-sidebar-link active' : 'account-sidebar-link'
-                }
-              >
-                <Icon size={17} />
-                <span className="account-sidebar-link-label">{item.name}</span>
-                {item.path === '/profile/wishlist' && wishlistCount > 0 && (
-                  <span className="account-sidebar-badge">{wishlistCount}</span>
-                )}
-              </NavLink>
-            );
-          })}
+          {visibleNavSections.map((section) => (
+            <div key={section.label} className="account-sidebar-section">
+              <div className="account-sidebar-section-label">{section.label}</div>
+              {section.items.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink
+                    key={item.path}
+                    to={item.path}
+                    end={item.end}
+                    onClick={() => setIsMobileNavOpen(false)}
+                    className={({ isActive }) =>
+                      isActive ? 'account-sidebar-link active' : 'account-sidebar-link'
+                    }
+                  >
+                    <Icon size={17} />
+                    <span className="account-sidebar-link-label">{item.name}</span>
+                    {item.path === '/profile/wishlist' && wishlistCount > 0 && (
+                      <span className="account-sidebar-badge">{wishlistCount}</span>
+                    )}
+                  </NavLink>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
         {/* Sign Out */}

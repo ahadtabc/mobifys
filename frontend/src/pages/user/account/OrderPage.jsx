@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import {
   ArrowRight,
+  ArrowUpDown,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -18,6 +19,7 @@ import {
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import TimelessLoader from '@/components/common/TimelessLoader';
+import MobifysSelect from '@/components/common/MobifysSelect';
 import RateProductModal from '@/components/user/catalog/RateProductModal';
 import { downloadOrderInvoice } from '@/utils/invoiceDownload';
 import { canUserRetryPayment, openRazorpayPayment } from '@/utils/razorpayCheckout';
@@ -37,6 +39,7 @@ export default function OrdersPage() {
   const [loading, setLoading] = useState(true);
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState('newest');
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
   const [downloadingId, setDownloadingId] = useState('');
@@ -44,7 +47,7 @@ export default function OrdersPage() {
   const [downloadingItemKey, setDownloadingItemKey] = useState('');
   const [actionModal, setActionModal] = useState(null);
   const [submittingCancel, setSubmittingCancel] = useState(false);
-  const [rateProductId, setRateProductId] = useState('');
+  const [rateTarget, setRateTarget] = useState(null);
 
   const fetchOrders = useCallback(async () => {
     try {
@@ -54,6 +57,7 @@ export default function OrdersPage() {
           page,
           limit: 8,
           search: searchQuery,
+          sort: sortBy,
         },
       });
       setOrders(data.orders || []);
@@ -65,7 +69,7 @@ export default function OrdersPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, searchQuery]);
+  }, [page, searchQuery, sortBy]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -83,6 +87,7 @@ export default function OrdersPage() {
   const handleClearSearch = () => {
     setSearchInput('');
     setSearchQuery('');
+    setSortBy('newest');
     setPage(1);
   };
 
@@ -209,72 +214,100 @@ export default function OrdersPage() {
       <div className="account-card" style={{ padding: '16px', gap: '12px' }}>
         <form
           onSubmit={handleSearchSubmit}
-          style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '8px',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
         >
-          <div style={{ position: 'relative', flex: '1 1 240px' }}>
-            <Search
-              size={15}
-              style={{
-                position: 'absolute',
-                left: '12px',
-                top: '50%',
-                transform: 'translateY(-50%)',
-                color: '#9ca3af',
-              }}
-            />
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search by Orders or Products"
-              style={{
-                width: '100%',
-                padding: '9px 34px 9px 36px',
-                borderRadius: '10px',
-                border: '1px solid #e5e7eb',
-                fontSize: '12.5px',
-                outline: 'none',
-              }}
-            />
-            {searchInput && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchInput('');
-                  if (searchQuery) {
-                    setSearchQuery('');
-                    setPage(1);
-                  }
-                }}
-                aria-label="Clear search"
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: '1 1 320px', minWidth: 0 }}>
+            <div style={{ position: 'relative', flex: '1 1 200px', maxWidth: '360px' }}>
+              <Search
+                size={15}
                 style={{
                   position: 'absolute',
-                  right: '10px',
+                  left: '12px',
                   top: '50%',
                   transform: 'translateY(-50%)',
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
                   color: '#9ca3af',
                 }}
+              />
+              <input
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Search by Orders or Products"
+                style={{
+                  width: '100%',
+                  height: '38px',
+                  padding: '0 34px 0 36px',
+                  borderRadius: '10px',
+                  border: '1px solid #e5e7eb',
+                  fontSize: '12.5px',
+                  outline: 'none',
+                }}
+              />
+              {searchInput && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInput('');
+                    if (searchQuery) {
+                      setSearchQuery('');
+                      setPage(1);
+                    }
+                  }}
+                  aria-label="Clear search"
+                  style={{
+                    position: 'absolute',
+                    right: '10px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    color: '#9ca3af',
+                  }}
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+            <button type="submit" className="btn-account-primary" style={{ height: '38px', padding: '0 16px' }}>
+              Search
+            </button>
+            {(searchQuery || sortBy !== 'newest') && (
+              <button
+                type="button"
+                onClick={handleClearSearch}
+                className="btn-account-outline"
+                style={{ height: '38px', padding: '0 14px' }}
               >
-                <X size={14} />
+                Reset
               </button>
             )}
           </div>
-          <button type="submit" className="btn-account-primary" style={{ padding: '9px 16px' }}>
-            Search
-          </button>
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={handleClearSearch}
-              className="btn-account-outline"
-              style={{ padding: '9px 14px' }}
-            >
-              Reset
-            </button>
-          )}
+
+          <MobifysSelect
+            value={sortBy}
+            onChange={(nextSort) => {
+              setSortBy(nextSort);
+              setPage(1);
+            }}
+            leadingIcon={ArrowUpDown}
+            prefix="Sort"
+            align="right"
+            variant="toolbar"
+            ariaLabel="Sort orders"
+            options={[
+              { value: 'newest', label: 'Newest First' },
+              { value: 'oldest', label: 'Oldest First' },
+              { value: 'amount_desc', label: 'Amount: High to Low' },
+              { value: 'amount_asc', label: 'Amount: Low to High' },
+            ]}
+          />
         </form>
       </div>
 
@@ -426,7 +459,28 @@ export default function OrdersPage() {
                                         typeof item.product === 'object'
                                           ? item.product?._id
                                           : item.product;
-                                      if (pid) setRateProductId(String(pid));
+                                      if (pid) {
+                                        setRateTarget({
+                                          productId: String(pid),
+                                          initialProduct: {
+                                            _id: String(pid),
+                                            name: item.name,
+                                            images: item.image ? [item.image] : [],
+                                            variants: [
+                                              {
+                                                color: item.selectedColor || item.variantColor || '',
+                                                tier: item.selectedTier || item.variantTier || 'Standard',
+                                                sku: item.sku || '',
+                                                isFeatured: true,
+                                              },
+                                            ],
+                                          },
+                                          initialReviewAccess: {
+                                            canReview: true,
+                                            hasReviewed: false,
+                                          },
+                                        });
+                                      }
                                     }}
                                     className="rate-this-product-btn"
                                   >
@@ -553,8 +607,10 @@ export default function OrdersPage() {
       )}
 
       <RateProductModal
-        productId={rateProductId}
-        onClose={() => setRateProductId('')}
+        productId={rateTarget?.productId || ''}
+        initialProduct={rateTarget?.initialProduct || null}
+        initialReviewAccess={rateTarget?.initialReviewAccess || null}
+        onClose={() => setRateTarget(null)}
       />
     </div>
   );

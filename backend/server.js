@@ -17,6 +17,14 @@ const server = app.listen(env.port, () => {
   console.log(`Server running on http://localhost:${env.port}`);
 });
 
+server.on('error', (error) => {
+  if (error.code === 'EADDRINUSE') {
+    console.error(`Port ${env.port} is already in use. Stop the other process and retry.`);
+    process.exit(1);
+  }
+  console.error('Server error:', error);
+});
+
 cancelExpiredUnpaidRazorpayOrders().catch((err) => {
   console.error('Failed to cancel expired unpaid orders on startup:', err.message);
 });
@@ -51,6 +59,9 @@ const shutdown = async (signal) => {
     await disconnectDB();
     process.exit(0);
   });
+  // Immediately close open keep-alive and SSE (/api/products/events) sockets so
+  // `node --watch` restarts cleanly without waiting for the 10s force-exit timeout.
+  server.closeAllConnections?.();
   // Force-exit if connections hang.
   setTimeout(() => process.exit(1), 10000).unref();
 };

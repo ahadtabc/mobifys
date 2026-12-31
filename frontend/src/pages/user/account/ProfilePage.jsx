@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { User, Phone, Save, Upload, Trash2, Edit3, X } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
-import { User, Phone, Save, Upload, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import GoogleBadge from '@/components/common/GoogleBadge';
@@ -51,6 +51,7 @@ export default function UserProfile() {
   const [showSaveProfileModal, setShowSaveProfileModal] = useState(false);
   const [pendingProfileValues, setPendingProfileValues] = useState(null);
   const [savingProfile, setSavingProfile] = useState(false);
+  const [isEditingPersonal, setIsEditingPersonal] = useState(false);
 
   const objectUrlRef = useRef('');
   const fileInputRef = useRef(null);
@@ -201,6 +202,7 @@ export default function UserProfile() {
         name: data.user.name || '',
         phone: data.user.phone || '',
       });
+      setIsEditingPersonal(false);
       toast.success(data.message);
       setShowSaveProfileModal(false);
     } catch (err) {
@@ -233,20 +235,9 @@ export default function UserProfile() {
         </div>
       </div>
 
-      {/* Avatar & Personal Information */}
-      <form
-        onSubmit={profileForm.handleSubmit(onSaveProfileSubmit, toastFirstFormError)}
-        className="account-card"
-        noValidate
-      >
-        <div>
-          <h2>Avatar &amp; Personal Information</h2>
-          <p className="account-card-sub">
-            Update your profile image and personal contact details.
-          </p>
-        </div>
-
-        <div className="account-identity-box">
+      {/* Bento Identity Hero */}
+      <div className="account-card profile-bento-hero">
+        <div className="account-identity-box profile-bento-identity">
           <div className="account-avatar-preview-wrap">
             {previewUrl ? (
               <button
@@ -305,6 +296,39 @@ export default function UserProfile() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Personal Information Form */}
+      <form
+        onSubmit={profileForm.handleSubmit(onSaveProfileSubmit, toastFirstFormError)}
+        className="account-card profile-personal-form"
+        noValidate
+      >
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+          }}
+        >
+          <div>
+            <h2>Personal Information</h2>
+            <p className="account-card-sub">
+              Update your name and personal contact details.
+            </p>
+          </div>
+          {!isEditingPersonal && (
+            <button
+              type="button"
+              className="btn-account-outline"
+              onClick={() => setIsEditingPersonal(true)}
+            >
+              <Edit3 size={14} /> Edit
+            </button>
+          )}
+        </div>
 
         {/* Editable Name & Phone Fields */}
         <div className="account-two-col">
@@ -314,6 +338,7 @@ export default function UserProfile() {
               className={`account-field-input ${
                 profileForm.formState.errors.name ? 'has-error' : ''
               }`}
+              style={!isEditingPersonal ? { backgroundColor: '#f9fafb' } : undefined}
             >
               <User className="account-field-icon" size={15} />
               <input
@@ -321,7 +346,9 @@ export default function UserProfile() {
                 type="text"
                 maxLength={NAME_MAX_LENGTH}
                 placeholder="Enter your full name"
+                readOnly={!isEditingPersonal}
                 className="no-right-pad"
+                style={!isEditingPersonal ? { cursor: 'default', color: '#4b5563' } : undefined}
                 aria-invalid={Boolean(profileForm.formState.errors.name)}
                 {...profileForm.register('name', nameRules('Name cannot be empty'))}
               />
@@ -337,13 +364,16 @@ export default function UserProfile() {
               className={`account-field-input ${
                 profileForm.formState.errors.phone ? 'has-error' : ''
               }`}
+              style={!isEditingPersonal ? { backgroundColor: '#f9fafb' } : undefined}
             >
               <Phone className="account-field-icon" size={15} />
               <input
                 id="user-profile-phone"
                 type="tel"
                 placeholder="Enter 10-digit mobile number"
+                readOnly={!isEditingPersonal}
                 className="no-right-pad"
+                style={!isEditingPersonal ? { cursor: 'default', color: '#4b5563' } : undefined}
                 aria-invalid={Boolean(profileForm.formState.errors.phone)}
                 {...profileForm.register('phone', optionalProfilePhoneRules())}
               />
@@ -354,12 +384,30 @@ export default function UserProfile() {
           </div>
         </div>
 
-        <div className="account-card-actions">
-          <button type="submit" disabled={savingProfile} className="btn-account-primary">
-            <Save size={15} />
-            {savingProfile ? 'Saving...' : 'Save Profile Changes'}
-          </button>
-        </div>
+        {(isEditingPersonal || imageFile || removeProfileImage) && (
+          <div className="account-card-actions">
+            {isEditingPersonal && (
+              <button
+                type="button"
+                className="btn-account-outline"
+                disabled={savingProfile}
+                onClick={() => {
+                  resetProfileForm({
+                    name: profile.name || '',
+                    phone: profile.phone || '',
+                  });
+                  setIsEditingPersonal(false);
+                }}
+              >
+                <X size={14} /> Cancel
+              </button>
+            )}
+            <button type="submit" disabled={savingProfile} className="btn-account-primary">
+              <Save size={15} />
+              {savingProfile ? 'Saving...' : 'Save Profile Changes'}
+            </button>
+          </div>
+        )}
       </form>
 
       {/* Confirmation Modal: Remove Profile Photo */}

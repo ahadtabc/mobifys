@@ -57,7 +57,7 @@ export function OrderItemsSection({
   onDownloadItemInvoice,
   onOpenModal,
 }) {
-  const [rateProductId, setRateProductId] = useState('');
+  const [rateTarget, setRateTarget] = useState(null);
   const showWindowBadge =
     returnEligibility?.isDelivered &&
     (order.items || []).some(
@@ -213,7 +213,28 @@ export function OrderItemsSection({
                         onClick={() => {
                           const pid =
                             typeof item.product === 'object' ? item.product?._id : item.product;
-                          if (pid) setRateProductId(String(pid));
+                          if (pid) {
+                            setRateTarget({
+                              productId: String(pid),
+                              initialProduct: {
+                                _id: String(pid),
+                                name: item.name,
+                                images: item.image ? [item.image] : [],
+                                variants: [
+                                  {
+                                    color: item.selectedColor || item.variantColor || '',
+                                    tier: item.selectedTier || item.variantTier || 'Standard',
+                                    sku: item.sku || '',
+                                    isFeatured: true,
+                                  },
+                                ],
+                              },
+                              initialReviewAccess: {
+                                canReview: true,
+                                hasReviewed: false,
+                              },
+                            });
+                          }
                         }}
                         className="rate-this-product-btn"
                       >
@@ -229,8 +250,10 @@ export function OrderItemsSection({
       </div>
 
       <RateProductModal
-        productId={rateProductId}
-        onClose={() => setRateProductId('')}
+        productId={rateTarget?.productId || ''}
+        initialProduct={rateTarget?.initialProduct || null}
+        initialReviewAccess={rateTarget?.initialReviewAccess || null}
+        onClose={() => setRateTarget(null)}
       />
     </div>
   );
@@ -368,7 +391,6 @@ export function OrderActionModal({
     isReturnModal ? RETURN_REASONS[0] : ''
   );
   const [notes, setNotes] = useState('');
-  const [openAccordion, setOpenAccordion] = useState('reason');
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -411,19 +433,15 @@ export function OrderActionModal({
 
     if (isReturnModal) {
       if (!selectedReason) {
-        setOpenAccordion('reason');
         return toast.error('Please select a return reason');
       }
       if (isOtherReason && trimmedNotes.length < 5) {
-        setOpenAccordion('notes');
         return toast.error('Please describe your return reason (at least 5 characters)');
       }
       if (combinedReturnReason.length < 5) {
-        setOpenAccordion('reason');
         return toast.error('Please provide a valid return reason');
       }
       if (combinedReturnReason.length > 500) {
-        setOpenAccordion('notes');
         return toast.error('Return reason must be 500 characters or fewer');
       }
       onSubmit(combinedReturnReason);
@@ -532,167 +550,64 @@ export function OrderActionModal({
         <div className="order-modal-body">
           {isReturnModal ? (
             <>
-              {/* Accordion 1: Item(s) to Return */}
               {targetItems.length > 0 && (
-                <div className={`order-modal-acc-item ${openAccordion === 'items' ? 'is-open' : ''}`}>
-                  <button
-                    type="button"
-                    aria-expanded={openAccordion === 'items'}
-                    onClick={() => setOpenAccordion(openAccordion === 'items' ? '' : 'items')}
-                    className="order-modal-acc-trigger"
-                  >
-                    <span className="order-modal-acc-left">
-                      <span className="order-modal-acc-step">1</span>
-                      <span>
-                        {targetItems.length === 1
-                          ? 'Item to Return'
-                          : `Items to Return (${targetItems.length})`}
-                      </span>
-                    </span>
-                    <span className="order-modal-acc-right">
-                      <span className="order-modal-acc-pill">{formatINR(refundEstimate)}</span>
-                      <ChevronDown size={14} className="order-modal-acc-chevron" />
-                    </span>
-                  </button>
-
-                  {openAccordion === 'items' && (
-                    <div className="order-modal-acc-panel">{renderTargetItemsList()}</div>
-                  )}
+                <div className="order-modal-items-box">
+                  <div className="order-modal-section-title">
+                    {targetItems.length === 1
+                      ? 'Item to Return'
+                      : `Items to Return (${targetItems.length})`}
+                  </div>
+                  {renderTargetItemsList()}
                 </div>
               )}
 
-              {/* Accordion 2: Return Reason */}
-              <div className={`order-modal-acc-item ${openAccordion === 'reason' ? 'is-open' : ''}`}>
-                <button
-                  type="button"
-                  aria-expanded={openAccordion === 'reason'}
-                  onClick={() => setOpenAccordion(openAccordion === 'reason' ? '' : 'reason')}
-                  className="order-modal-acc-trigger"
-                >
-                  <span className="order-modal-acc-left">
-                    <span className="order-modal-acc-step is-done">2</span>
-                    <span>Return Reason *</span>
-                  </span>
-                  <span className="order-modal-acc-right">
-                    <span className="order-modal-acc-summary">{selectedReason}</span>
-                    <ChevronDown size={14} className="order-modal-acc-chevron" />
-                  </span>
-                </button>
-
-                {openAccordion === 'reason' && (
-                  <div className="order-modal-acc-panel">
-                    <div className="order-modal-reasons-grid">
-                      {RETURN_REASONS.map((preset) => {
-                        const selected = selectedReason === preset;
-                        return (
-                          <button
-                            key={preset}
-                            type="button"
-                            onClick={() => setSelectedReason(preset)}
-                            className={`order-modal-reason-btn ${selected ? 'is-selected' : ''}`}
-                          >
-                            <span className="order-modal-reason-dot" aria-hidden="true">
-                              {selected && <CheckCircle2 size={13} />}
-                            </span>
-                            <span>{preset}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    {isOtherReason && (
-                      <div className="order-modal-other-callout">
-                        <span>Please describe the issue in Step 3 before submitting.</span>
-                        <button
-                          type="button"
-                          onClick={() => setOpenAccordion('notes')}
-                          className="order-modal-other-jump"
-                        >
-                          Add Details
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
+              <div className="order-modal-field-group">
+                <div className="order-modal-section-title">Return Reason *</div>
+                <div className="order-modal-reasons-grid">
+                  {RETURN_REASONS.map((preset) => {
+                    const selected = selectedReason === preset;
+                    return (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setSelectedReason(preset)}
+                        className={`order-modal-reason-btn ${selected ? 'is-selected' : ''}`}
+                      >
+                        <span className="order-modal-reason-dot" aria-hidden="true">
+                          {selected && <CheckCircle2 size={13} />}
+                        </span>
+                        <span>{preset}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              {/* Accordion 3: Notes & Pickup Policy */}
-              <div className={`order-modal-acc-item ${openAccordion === 'notes' ? 'is-open' : ''}`}>
-                <button
-                  type="button"
-                  aria-expanded={openAccordion === 'notes'}
-                  onClick={() => setOpenAccordion(openAccordion === 'notes' ? '' : 'notes')}
-                  className="order-modal-acc-trigger"
-                >
-                  <span className="order-modal-acc-left">
-                    <span className={`order-modal-acc-step ${trimmedNotes ? 'is-done' : ''}`}>3</span>
-                    <span>Notes &amp; Pickup Policy</span>
+              <div className="order-modal-field-group">
+                <div className="order-modal-textarea-head">
+                  <label htmlFor="order-return-notes" className="order-modal-section-title">
+                    {isOtherReason
+                      ? 'Describe Issue (Required) *'
+                      : 'Additional Details (Optional)'}
+                  </label>
+                  <span className="order-modal-char-count">
+                    {combinedReturnReason.length}/500
                   </span>
-                  <span className="order-modal-acc-right">
-                    <span
-                      className={
-                        isOtherReason && trimmedNotes.length < 5
-                          ? 'order-modal-acc-required'
-                          : undefined
-                      }
-                    >
-                      {trimmedNotes
-                        ? `${trimmedNotes.length} chars`
-                        : isOtherReason
-                          ? 'Required'
-                          : 'Optional'}
-                    </span>
-                    <ChevronDown size={14} className="order-modal-acc-chevron" />
-                  </span>
-                </button>
-
-                {openAccordion === 'notes' && (
-                  <div className="order-modal-acc-panel">
-                    <div className="order-modal-field-group">
-                      <div className="order-modal-textarea-head">
-                        <label htmlFor="order-return-notes" className="order-modal-section-title">
-                          {isOtherReason
-                            ? 'Describe Issue (Required) *'
-                            : 'Additional Details (Optional)'}
-                        </label>
-                        <span className="order-modal-char-count">
-                          {combinedReturnReason.length}/500
-                        </span>
-                      </div>
-                      <textarea
-                        id="order-return-notes"
-                        rows={3}
-                        maxLength={440}
-                        value={notes}
-                        onChange={(e) => setNotes(e.target.value)}
-                        required={isOtherReason}
-                        placeholder={
-                          isOtherReason
-                            ? 'Please explain what happened with this item...'
-                            : 'Add helpful context (e.g., damaged corner, missing cable)...'
-                        }
-                        className="order-modal-textarea"
-                      />
-                    </div>
-
-                    <div className="order-modal-flow-card">
-                      <div className="order-modal-steps-strip">
-                        <div className="order-modal-step-pill">
-                          <Clock size={12} /> 1. Request Review
-                        </div>
-                        <div className="order-modal-step-pill">
-                          <Truck size={12} /> 2. Pickup &amp; Check
-                        </div>
-                        <div className="order-modal-step-pill">
-                          <Wallet size={12} /> 3. Wallet Credit
-                        </div>
-                      </div>
-
-                      <p className="order-modal-policy-note">
-                        Keep the product, accessories, and original packaging ready for doorstep pickup.
-                      </p>
-                    </div>
-                  </div>
-                )}
+                </div>
+                <textarea
+                  id="order-return-notes"
+                  rows={3}
+                  maxLength={440}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  required={isOtherReason}
+                  placeholder={
+                    isOtherReason
+                      ? 'Please explain what happened with this item...'
+                      : 'Add any quick details (optional)...'
+                  }
+                  className="order-modal-textarea"
+                />
               </div>
             </>
           ) : (

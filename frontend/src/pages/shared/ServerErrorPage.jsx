@@ -1,6 +1,6 @@
 // 500 Internal Server Error Page: Mobifys Squircle Pod (Dizzy X-Eyes + Sparking Antenna)
 
-import { useId } from 'react';
+import { useEffect, useId } from 'react';
 import { Link } from 'react-router-dom';
 import './NotFoundPage.css';
 
@@ -48,7 +48,7 @@ function DizzyMobifysPod() {
             width="5.5"
             height="11"
             rx="2.75"
-            fill="#c2410c"
+            fill="#ff5722"
           />
           <rect
             className="mf-ear-r"
@@ -57,7 +57,7 @@ function DizzyMobifysPod() {
             width="5.5"
             height="11"
             rx="2.75"
-            fill="#c2410c"
+            fill="#ff5722"
           />
           <rect x="9.5" y="13.5" width="29" height="27" rx="12" fill={`url(#${uid}-body)`} />
           <rect x="14" y="21" width="20" height="12" rx="6" fill="#ffffff" />
@@ -85,6 +85,10 @@ export default function ServerErrorPage({
   homePath = '/',
   useAnchorLinks = false,
 }) {
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, []);
+
   const handleRetry = () => {
     if (onRetry) {
       onRetry();

@@ -1,8 +1,8 @@
-// policy sections, styling, and navigation links depending on whether it is
+// PrivacyPolicyPage: Mobifys storefront & admin console privacy policy
 
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { ArrowLeft, Shield } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Shield } from 'lucide-react';
 import '@/styles/infoPages.css';
 
 // --- Config / Constants (Policy Content) ---
@@ -10,33 +10,36 @@ const USER_SECTIONS = [
   {
     title: 'Information We Collect',
     paragraphs: [
-      'When you create a Mobifys account, browse our robotics storefront, or place an order, we collect the minimum details required to deliver your hardware safely and securely.',
+      'When you create a Mobifys account, browse our robotics storefront, or place an order, we collect only the details needed to deliver your hardware and support your account.',
     ],
     bullets: [
-      'Identity & contact details: full name, verified email address, mobile number, and optional profile avatar.',
-      'Delivery information: saved shipping addresses, PIN codes, and delivery preferences.',
-      'Order & wallet records: purchase history, return requests, referral codes, and Mobifys wallet transactions.',
+      'Identity & contact details: full name, verified email address, mobile number, and optional profile photo.',
+      'Delivery information: saved shipping addresses, PIN codes, and recipient contact details.',
+      'Orders, payments & wallet: purchase history, Razorpay payment references, Mobifys Wallet balance/recharges, return requests, and referral activity.',
+      'Reviews & media: ratings, review comments, and optional product photos you upload.',
     ],
   },
   {
     title: 'How We Use Your Data',
     bullets: [
       'Authenticate your account via password, one-time verification codes (OTP), or Google Sign-In.',
-      'Process orders, arrange insured robotics shipping, and provide warranty or support assistance.',
-      'Send essential security alerts, OTP verifications, and order status updates.',
+      'Process orders, Razorpay transactions, wallet credits, insured robotics shipping, and return or refund requests.',
+      'Send essential security alerts, OTP verifications, and real-time order status updates.',
     ],
   },
   {
-    title: 'Security, Cookies & Retention',
+    title: 'Payments, Security & Retention',
     paragraphs: [
-      'Session authentication uses HTTP-only cookies and rotated refresh tokens. Passwords are stored exclusively as salted cryptographic hashes, and uploaded media is stored securely.',
-      'You may update your profile details, change your verified email, or manage saved addresses directly from your account settings at any time.',
+      'Online payments and wallet recharges are processed securely through Razorpay; Mobifys does not store your card, UPI, or banking credentials.',
+      'Sessions use HTTP-only cookies and rotated refresh tokens. Passwords are stored exclusively as salted cryptographic hashes.',
+      'If you deactivate your account, your orders, reviews, wallet, and referrals are hidden and can be recovered within 30 days through support.',
     ],
   },
   {
-    title: 'Contact & Privacy Requests',
+    title: 'Your Controls & Privacy Requests',
     paragraphs: [
-      'For data access, correction, or deletion inquiries, contact our privacy desk at support@mobifys.in or visit our Contact page.',
+      'You can update your profile details, manage saved addresses, or request account deactivation directly from your Account settings.',
+      'For data access, correction, or recovery inquiries, contact our privacy desk at support@mobifys.in or visit our Contact page.',
     ],
   },
 ];
@@ -96,7 +99,7 @@ export default function PrivacyPolicyPage({ audience = 'user' }) {
             {isAdmin
               ? 'Data protection and operational privacy standards for Mobifys administrators.'
               : 'How Mobifys collects, uses, and protects your personal information.'}{' '}
-            • Effective November 2026
+            • Effective December 2026
           </p>
         </div>
 
@@ -116,9 +119,12 @@ export default function PrivacyPolicyPage({ audience = 'user' }) {
               <p key={text}>{text}</p>
             ))}
             {section.bullets && (
-              <ul>
+              <ul className="legal-bullet-list">
                 {section.bullets.map((item) => (
-                  <li key={item}>{item}</li>
+                  <li key={item}>
+                    <CheckCircle2 size={14} className="legal-bullet-icon" />
+                    <span>{item}</span>
+                  </li>
                 ))}
               </ul>
             )}

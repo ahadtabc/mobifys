@@ -383,7 +383,7 @@ export default function UsersList() {
                             fontSize: '12px',
                             fontWeight: 600,
                             background: user.daysRemaining <= 5 ? '#fef2f2' : '#fff7ed',
-                            color: user.daysRemaining <= 5 ? '#dc2626' : '#c2410c',
+                            color: user.daysRemaining <= 5 ? '#dc2626' : '#ff5722',
                           }}
                         >
                           {user.daysRemaining} {user.daysRemaining === 1 ? 'day' : 'days'} left

@@ -1,8 +1,11 @@
 // Environment Config: load env variables, origin helpers, and secret validation
 
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 
-dotenv.config();
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 // --- Helpers ---
 const MIN_SECRET_LENGTH = 32;
