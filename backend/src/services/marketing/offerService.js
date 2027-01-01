@@ -8,15 +8,58 @@ import HTTP_STATUS from '../../constants/httpStatus.js';
 import { validateObjectId } from '../../validators/authValidator.js';
 import { invalidateStorefrontCatalogCache } from '../../utils/memoryCache.js';
 
-// --- Admin: List All Offers ---
-export const listAdminOffers = async () => {
-  const offers = await Offer.find()
-    .populate('product', 'name sku salePrice')
-    .populate('category', 'name')
-    .sort({ createdAt: -1 })
-    .lean();
+// --- Auto-Inactivate Expired or Limit-Reached Offers ---
+export const syncExpiredOffers = async () => {
+  const now = new Date();
+  const result = await Offer.updateMany(
+    {
+      isActive: true,
+      $or: [
+        { endDate: { $lte: now } },
+        {
+          usageLimit: { $gt: 0 },
+          $expr: { $gte: ['$usageCount', '$usageLimit'] },
+        },
+      ],
+    },
+    { $set: { isActive: false } }
+  );
+  if (result.modifiedCount > 0) {
+    invalidateStorefrontCatalogCache({ scope: 'offer' });
+  }
+  return result.modifiedCount;
+};
 
-  return { offers };
+// --- Admin: List All Offers ---
+export const listAdminOffers = async ({ status = 'all' } = {}) => {
+  await syncExpiredOffers();
+  const cleanStatus = String(status || 'all').toLowerCase();
+  const query = {};
+  if (cleanStatus === 'active') {
+    query.isActive = true;
+  } else if (cleanStatus === 'inactive') {
+    query.isActive = false;
+  }
+
+  const [totalAll, totalActive, totalInactive, offers] = await Promise.all([
+    Offer.countDocuments(),
+    Offer.countDocuments({ isActive: true }),
+    Offer.countDocuments({ isActive: false }),
+    Offer.find(query)
+      .populate('product', 'name sku salePrice')
+      .populate('category', 'name')
+      .sort({ createdAt: -1 })
+      .lean(),
+  ]);
+
+  return {
+    offers,
+    stats: {
+      total: totalAll,
+      active: totalActive,
+      inactive: totalInactive,
+    },
+  };
 };
 
 // --- Admin: Create Offer ---
@@ -89,6 +132,22 @@ export const toggleAdminOfferStatus = async (offerId) => {
   const offer = await Offer.findById(offerId);
   if (!offer) throw new ApiError(HTTP_STATUS.NOT_FOUND, 'Offer not found');
 
+  if (!offer.isActive) {
+    const now = new Date();
+    if (offer.endDate && offer.endDate <= now) {
+      throw new ApiError(
+        HTTP_STATUS.BAD_REQUEST,
+        'Cannot activate an expired offer.'
+      );
+    }
+    if ((offer.usageLimit || 0) > 0 && (offer.usageCount || 0) >= offer.usageLimit) {
+      throw new ApiError(
+        HTTP_STATUS.BAD_REQUEST,
+        'Cannot activate an offer that has reached its usage limit.'
+      );
+    }
+  }
+
   offer.isActive = !offer.isActive;
   await offer.save();
   invalidateStorefrontCatalogCache({ scope: 'offer' });
@@ -106,6 +165,7 @@ export const deleteAdminOffer = async (offerId) => {
 
 // --- Storefront & Cart Helper: Pick Largest Discount (Product vs Category) ---
 export const getActiveOffersMap = async () => {
+  await syncExpiredOffers();
   const now = new Date();
   const activeOffers = await Offer.find({
     isActive: true,

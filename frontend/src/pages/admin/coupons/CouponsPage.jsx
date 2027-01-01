@@ -1,7 +1,7 @@
 // Admin Coupons & Deals Page: modal-based coupon creation/editing + table management
 
 import { useCallback, useEffect, useState } from 'react';
-import { Percent, Plus, Search, Ticket, X } from 'lucide-react';
+import { Ban, CheckCircle2, Percent, Plus, Search, Ticket, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import CouponsTable from './components/CouponsTable';
@@ -31,6 +31,8 @@ export default function AdminCoupons() {
   const [coupons, setCoupons] = useState([]);
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [stats, setStats] = useState({ total: 0, active: 0, inactive: 0 });
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [pagination, setPagination] = useState({
@@ -52,10 +54,10 @@ export default function AdminCoupons() {
 
   const fetchCoupons = useCallback(async () => {
     const { data } = await axiosInstance.get('/admin/coupons', {
-      params: { search: appliedSearch, page, limit },
+      params: { search: appliedSearch, page, limit, status: statusFilter },
     });
     return data;
-  }, [appliedSearch, page, limit]);
+  }, [appliedSearch, page, limit, statusFilter]);
 
   useEffect(() => {
     let active = true;
@@ -64,6 +66,7 @@ export default function AdminCoupons() {
         if (!active) return;
         setCoupons(data.coupons || []);
         setPagination(data.pagination);
+        if (data.stats) setStats(data.stats);
       })
       .catch((err) => {
         if (active) toast.error(err.response?.data?.message || 'Failed to load coupons');
@@ -81,6 +84,7 @@ export default function AdminCoupons() {
     const data = await fetchCoupons();
     setCoupons(data.coupons || []);
     setPagination(data.pagination);
+    if (data.stats) setStats(data.stats);
   };
 
   const openCreateModal = () => {
@@ -190,6 +194,7 @@ export default function AdminCoupons() {
     try {
       const { data } = await axiosInstance.patch(`/admin/coupons/${coupon._id}/toggle-status`);
       toast.success(data.message);
+      await reloadCoupons().catch(() => {});
     } catch (err) {
       setCoupons((prev) =>
         prev.map((c) => (c._id === coupon._id ? { ...c, isActive: previous } : c))
@@ -267,6 +272,59 @@ export default function AdminCoupons() {
         />
       ) : (
         <>
+          <div className="promo-stats-grid" role="group" aria-label="Filter coupons by status">
+            <button
+              type="button"
+              onClick={() => {
+                setStatusFilter('all');
+                setPage(1);
+              }}
+              className={`promo-stat-card ${statusFilter === 'all' ? 'is-selected' : ''}`}
+            >
+              <div className="promo-stat-icon total">
+                <Ticket size={18} />
+              </div>
+              <div className="promo-stat-content">
+                <span className="promo-stat-label">Total Coupons</span>
+                <strong className="promo-stat-value">{stats.total.toLocaleString('en-IN')}</strong>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setStatusFilter('active');
+                setPage(1);
+              }}
+              className={`promo-stat-card ${statusFilter === 'active' ? 'is-selected' : ''}`}
+            >
+              <div className="promo-stat-icon active">
+                <CheckCircle2 size={18} />
+              </div>
+              <div className="promo-stat-content">
+                <span className="promo-stat-label">Active Coupons</span>
+                <strong className="promo-stat-value">{stats.active.toLocaleString('en-IN')}</strong>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setStatusFilter('inactive');
+                setPage(1);
+              }}
+              className={`promo-stat-card ${statusFilter === 'inactive' ? 'is-selected' : ''}`}
+            >
+              <div className="promo-stat-icon inactive">
+                <Ban size={18} />
+              </div>
+              <div className="promo-stat-content">
+                <span className="promo-stat-label">Inactive Coupons</span>
+                <strong className="promo-stat-value">{stats.inactive.toLocaleString('en-IN')}</strong>
+              </div>
+            </button>
+          </div>
+
           <div className="categories-toolbar">
             <div className="categories-search-group">
               <form

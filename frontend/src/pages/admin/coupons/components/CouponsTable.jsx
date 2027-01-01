@@ -90,7 +90,7 @@ export default function CouponsTable({
                     <td>
                       <StatusSegmentedToggle
                         isOn={c.isActive}
-                        offLabel="Paused"
+                        offLabel="Inactive"
                         disabled={togglingId === c._id}
                         onToggle={() => onToggle(c)}
                         ariaLabel={`Status for coupon ${c.code}`}

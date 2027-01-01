@@ -366,6 +366,15 @@ export const placeUserOrder = async ({
           { $inc: { usageCount: 1 } },
           options
         );
+        await Coupon.updateMany(
+          {
+            _id: { $in: couponIdsToIncrement },
+            usageLimit: { $gt: 0 },
+            $expr: { $gte: ['$usageCount', '$usageLimit'] },
+          },
+          { $set: { isActive: false } },
+          options
+        );
 
         couponCounted = true;
       }
@@ -374,6 +383,15 @@ export const placeUserOrder = async ({
         await Offer.updateMany(
           { _id: { $in: appliedOfferIds } },
           { $inc: { usageCount: 1 } },
+          options
+        );
+        await Offer.updateMany(
+          {
+            _id: { $in: appliedOfferIds },
+            usageLimit: { $gt: 0 },
+            $expr: { $gte: ['$usageCount', '$usageLimit'] },
+          },
+          { $set: { isActive: false } },
           options
         );
 

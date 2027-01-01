@@ -10,7 +10,7 @@ import {
 } from '../../../services/marketing/offerService.js';
 
 export const getOffers = asyncHandler(async (req, res) => {
-  const result = await listAdminOffers();
+  const result = await listAdminOffers({ status: req.query.status });
   res.status(HTTP_STATUS.OK).json({ success: true, ...result });
 });
 

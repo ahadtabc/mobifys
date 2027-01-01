@@ -18,7 +18,10 @@ const buildActiveCouponFilter = () => {
   return {
     isDeleted: false,
     isActive: true,
-    $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
+    $and: [
+      { $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] },
+      { $or: [{ usageLimit: 0 }, { $expr: { $lt: ['$usageCount', '$usageLimit'] } }] },
+    ],
   };
 };
 
@@ -128,6 +131,7 @@ const isUserEligibleForWelcomeCoupon = async (userId, welcomeCreatedAt = null) =
 export const getAvailableCouponsForProduct = async (product) => {
   if (!product?._id) return [];
 
+  await syncExpiredCoupons();
   const categoryId = product.category?._id || product.category;
   const activeCoupons = await Coupon.find(buildActiveCouponFilter())
     .sort({ createdAt: -1 })
@@ -142,6 +146,7 @@ export const getAvailableCouponsForProduct = async (product) => {
 };
 
 export const listStorefrontCoupons = async (userId = null) => {
+  await syncExpiredCoupons();
   const welcomeCoupon = await ensureWelcomeCouponExists();
 
   const coupons = await Coupon.find(buildActiveCouponFilter())
@@ -489,30 +494,51 @@ const validateCouponPayload = (body = {}, { partial = false } = {}) => {
   return cleaned;
 };
 
-// --- Expired Coupon Cleanup ---
-export const purgeExpiredCoupons = async () => {
-  const result = await Coupon.deleteMany({
-    expiresAt: { $ne: null, $lte: new Date() },
-  });
-  if (result.deletedCount > 0) {
+// --- Auto-Inactivate Expired or Limit-Reached Coupons ---
+export const syncExpiredCoupons = async () => {
+  const now = new Date();
+  const result = await Coupon.updateMany(
+    {
+      isDeleted: false,
+      isActive: true,
+      $or: [
+        { expiresAt: { $ne: null, $lte: now } },
+        {
+          usageLimit: { $gt: 0 },
+          $expr: { $gte: ['$usageCount', '$usageLimit'] },
+        },
+      ],
+    },
+    { $set: { isActive: false } }
+  );
+  if (result.modifiedCount > 0) {
     invalidateStorefrontCatalogCache();
   }
-  return result.deletedCount;
+  return result.modifiedCount;
 };
 
 // --- Admin List ---
-export const listAdminCoupons = async ({ page = 1, limit = 10, search = '' }) => {
-  await purgeExpiredCoupons();
+export const listAdminCoupons = async ({ page = 1, limit = 10, search = '', status = 'all' }) => {
+  await syncExpiredCoupons();
   const { page: parsedPage, limit: parsedLimit, skip } = parsePagination(page, limit, 100);
   const cleanSearch = typeof search === 'string' ? search.trim() : '';
+  const cleanStatus = String(status || 'all').toLowerCase();
 
   const query = { isDeleted: false };
   if (cleanSearch) {
     const regex = { $regex: escapeRegex(cleanSearch), $options: 'i' };
     query.$or = [{ code: regex }, { title: regex }, { description: regex }];
   }
+  if (cleanStatus === 'active') {
+    query.isActive = true;
+  } else if (cleanStatus === 'inactive') {
+    query.isActive = false;
+  }
 
-  const [totalCoupons, coupons] = await Promise.all([
+  const [totalAll, totalActive, totalInactive, totalCoupons, coupons] = await Promise.all([
+    Coupon.countDocuments({ isDeleted: false }),
+    Coupon.countDocuments({ isDeleted: false, isActive: true }),
+    Coupon.countDocuments({ isDeleted: false, isActive: false }),
     Coupon.countDocuments(query),
     Coupon.find(query)
       .populate('applicableCategories', 'name slug')
@@ -525,6 +551,11 @@ export const listAdminCoupons = async ({ page = 1, limit = 10, search = '' }) =>
 
   return {
     coupons,
+    stats: {
+      total: totalAll,
+      active: totalActive,
+      inactive: totalInactive,
+    },
     pagination: {
       currentPage: parsedPage,
       totalPages: Math.ceil(totalCoupons / parsedLimit) || 1,
@@ -538,7 +569,7 @@ export const listAdminCoupons = async ({ page = 1, limit = 10, search = '' }) =>
 
 // --- Admin Create & Update ---
 export const createAdminCoupon = async (body) => {
-  await purgeExpiredCoupons();
+  await syncExpiredCoupons();
   const validated = validateCouponPayload(body, { partial: false });
   await ensureValidScopeRefs(validated);
   const exists = await Coupon.findOne({ code: validated.code, isDeleted: false }).lean();
@@ -583,6 +614,21 @@ export const toggleAdminCouponStatus = async (couponId) => {
   const coupon = await Coupon.findOne({ _id: couponId, isDeleted: false });
   if (!coupon) {
     throw new ApiError(HTTP_STATUS.NOT_FOUND, COUPON_MESSAGES.NOT_FOUND);
+  }
+  if (!coupon.isActive) {
+    const now = new Date();
+    if (coupon.expiresAt && coupon.expiresAt <= now) {
+      throw new ApiError(
+        HTTP_STATUS.BAD_REQUEST,
+        'Cannot activate an expired coupon. Extend its expiry date first.'
+      );
+    }
+    if ((coupon.usageLimit || 0) > 0 && (coupon.usageCount || 0) >= coupon.usageLimit) {
+      throw new ApiError(
+        HTTP_STATUS.BAD_REQUEST,
+        'Cannot activate a coupon that has reached its usage limit.'
+      );
+    }
   }
   coupon.isActive = !coupon.isActive;
   await coupon.save();

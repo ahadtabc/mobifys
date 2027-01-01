@@ -34,20 +34,16 @@ export const listUsers = async ({
   search = '',
   status = 'all',
   sort = 'latest',
-  view = 'active',
 }) => {
   const { page: parsedPage, limit: parsedLimit, skip } = parsePagination(page, limit, 100);
   const cleanSearch = search.trim();
   const cleanStatus = status.toLowerCase();
   const cleanSort = typeof sort === 'string' ? sort.toLowerCase() : 'latest';
-  const isTrashView = String(view || 'active').toLowerCase() === 'trash';
-  const sortOrder = isTrashView
-    ? { deletedAt: -1, createdAt: -1 }
-    : USER_SORT_OPTIONS[cleanSort] || USER_SORT_OPTIONS.latest;
+  const sortOrder = USER_SORT_OPTIONS[cleanSort] || USER_SORT_OPTIONS.latest;
 
   const query = {
     role: 'user',
-    isDeleted: isTrashView ? true : { $ne: true },
+    isDeleted: { $ne: true },
   };
 
   if (cleanSearch) {
@@ -76,31 +72,19 @@ export const listUsers = async ({
     usersQuery.collation({ locale: 'en', strength: 2 });
   }
 
-  const [totalUsers, users, totalAllUsers, activeUsers, blockedUsers, trashUsers] =
+  const [totalUsers, users, totalAllUsers, activeUsers, blockedUsers] =
     await Promise.all([
       User.countDocuments(query),
       usersQuery,
       User.countDocuments({ role: 'user', isDeleted: { $ne: true } }),
       User.countDocuments({ role: 'user', isDeleted: { $ne: true }, isBlocked: false }),
       User.countDocuments({ role: 'user', isDeleted: { $ne: true }, isBlocked: true }),
-      User.countDocuments({ role: 'user', isDeleted: true }),
     ]);
 
   const totalPages = Math.ceil(totalUsers / parsedLimit) || 1;
-  const nowMs = Date.now();
 
   return {
-    users: users.map((u) => {
-      const base = withDerivedEmailVerified(u);
-      if (!isTrashView) return base;
-      const deadlineMs = u.scheduledPermanentDeleteAt
-        ? new Date(u.scheduledPermanentDeleteAt).getTime()
-        : 0;
-      const daysRemaining = deadlineMs
-        ? Math.max(0, Math.ceil((deadlineMs - nowMs) / (24 * 60 * 60 * 1000)))
-        : 0;
-      return { ...base, daysRemaining };
-    }),
+    users: users.map(withDerivedEmailVerified),
     pagination: {
       currentPage: parsedPage,
       totalPages,
@@ -113,7 +97,6 @@ export const listUsers = async ({
       total: totalAllUsers,
       active: activeUsers,
       blocked: blockedUsers,
-      trash: trashUsers,
     },
   };
 };

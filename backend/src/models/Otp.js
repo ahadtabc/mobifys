@@ -29,7 +29,6 @@ const otpSchema = new mongoose.Schema(
         'email_change',
         'current_email_verify',
         'admin_reset',
-        'account_delete',
       ],
       required: true,
     },

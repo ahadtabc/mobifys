@@ -86,7 +86,7 @@ couponSchema.index(
   { unique: true, partialFilterExpression: { isDeleted: false } }
 );
 couponSchema.index({ isDeleted: 1, isActive: 1, createdAt: -1 });
-couponSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+couponSchema.index({ isDeleted: 1, isActive: 1, expiresAt: 1 });
 
 const Coupon = mongoose.model('Coupon', couponSchema);
 export default Coupon;

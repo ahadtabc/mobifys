@@ -33,10 +33,6 @@ const OTP_CONTENT = {
     subject: 'Verify Your Current Mobifys Email',
     subtitle: 'Confirm your current email address before switching to a new one.',
   },
-  account_delete: {
-    subject: 'Confirm Your Account Deletion',
-    subtitle: 'Enter this verification code to move your Mobifys account to the 30-day Recycle Bin.',
-  },
   admin_reset: {
     subject: 'Mobifys Admin Password Recovery Code',
     subtitle: 'Use this one-time recovery code to reset your Admin Console password.',

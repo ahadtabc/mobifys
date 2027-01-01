@@ -18,6 +18,7 @@ export const getCoupons = asyncHandler(async (req, res) => {
     page: req.query.page,
     limit: req.query.limit,
     search: req.query.search,
+    status: req.query.status,
   });
 
   res.status(HTTP_STATUS.OK).json({

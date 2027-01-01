@@ -11,11 +11,6 @@ import {
   toggleUserBlockStatus,
   toggleUserVerificationStatus,
 } from '../../../services/account/userManagementService.js';
-import {
-  softDeleteUserAccount,
-  restoreDeletedUserAccount,
-  permanentlyDeleteUserAccount,
-} from '../../../services/account/accountDeletionService.js';
 
 // --- Get Users ---
 export const getAllUsers = asyncHandler(async (req, res) => {
@@ -25,7 +20,6 @@ export const getAllUsers = asyncHandler(async (req, res) => {
     search: req.query.search,
     status: req.query.status,
     sort: req.query.sort,
-    view: req.query.view,
   });
 
   res.status(HTTP_STATUS.OK).json({
@@ -78,35 +72,4 @@ export const toggleVerificationUser = asyncHandler(async (req, res) => {
   });
 });
 
-// --- Recycle Bin (Soft Delete, Restore, Permanent Delete) ---
-export const softDeleteUser = asyncHandler(async (req, res) => {
-  validateObjectId(req.params.id, 'User');
-  const deleted = await softDeleteUserAccount(req.params.id);
 
-  res.status(HTTP_STATUS.OK).json({
-    success: true,
-    message: `${deleted.name} moved to 30-day Recycle Bin`,
-    user: deleted,
-  });
-});
-
-export const restoreUser = asyncHandler(async (req, res) => {
-  validateObjectId(req.params.id, 'User');
-  const restored = await restoreDeletedUserAccount(req.params.id);
-
-  res.status(HTTP_STATUS.OK).json({
-    success: true,
-    message: `${restored.name}'s account has been restored`,
-    user: restored,
-  });
-});
-
-export const permanentDeleteUser = asyncHandler(async (req, res) => {
-  validateObjectId(req.params.id, 'User');
-  await permanentlyDeleteUserAccount(req.params.id);
-
-  res.status(HTTP_STATUS.OK).json({
-    success: true,
-    message: 'User account and all associated data permanently deleted',
-  });
-});

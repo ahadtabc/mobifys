@@ -10,7 +10,6 @@ import GoogleBadge from '@/components/common/GoogleBadge';
 import TimelessLoader from '@/components/common/TimelessLoader';
 import VerifiedBadge from '@/components/common/VerifiedBadge';
 import ImagePreviewModal from '@/components/admin/modals/ImagePreviewModal';
-import DeleteAccountSection from './components/DeleteAccountSection';
 import { setUser } from '@/redux/slices/authSlice';
 import {
   NAME_MAX_LENGTH,
@@ -502,8 +501,6 @@ export default function UserProfile() {
         subtitle={profile.email}
         onClose={() => setShowImagePreview(false)}
       />
-
-      <DeleteAccountSection />
     </div>
   );
 }

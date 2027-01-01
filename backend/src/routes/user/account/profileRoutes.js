@@ -10,8 +10,6 @@ import {
   verifyCurrentEmail,
   requestEmailChangeOtp,
   verifyEmailChange,
-  requestDeleteAccountOtp,
-  confirmDeleteAccount,
 } from '../../../controllers/user/account/profileController.js';
 import { protectUser } from '../../../middlewares/authMiddleware.js';
 import upload from '../../../middlewares/uploadMiddleware.js';
@@ -33,9 +31,5 @@ router.post('/verify-email-change', verifyEmailChange);
 
 // --- Password ---
 router.put('/change-password', changeUserPassword);
-
-// --- Account Deletion ---
-router.post('/delete-account/request-otp', requestDeleteAccountOtp);
-router.post('/delete-account/confirm', confirmDeleteAccount);
 
 export default router;

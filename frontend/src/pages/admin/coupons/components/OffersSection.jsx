@@ -1,7 +1,7 @@
 // Offers Section: embedded inside Admin Coupons & Deals page to manage product & category offers
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { Ban, CheckCircle2, Percent, Search, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import MobifysSelect from '@/components/common/MobifysSelect';
@@ -38,6 +38,8 @@ export default function OffersSection({ showCreateModal, onCloseCreateModal }) {
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [stats, setStats] = useState({ total: 0, active: 0, inactive: 0 });
   const [loading, setLoading] = useState(true);
   const [togglingId, setTogglingId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -47,9 +49,11 @@ export default function OffersSection({ showCreateModal, onCloseCreateModal }) {
   const [saving, setSaving] = useState(false);
 
   const fetchOffers = useCallback(async () => {
-    const { data } = await axiosInstance.get('/admin/offers');
-    return data.offers || [];
-  }, []);
+    const { data } = await axiosInstance.get('/admin/offers', {
+      params: { status: statusFilter },
+    });
+    return data;
+  }, [statusFilter]);
 
   useEffect(() => {
     let active = true;
@@ -58,9 +62,10 @@ export default function OffersSection({ showCreateModal, onCloseCreateModal }) {
       axiosInstance.get('/admin/products', { params: { limit: 200 } }),
       axiosInstance.get('/admin/categories', { params: { limit: 200 } }),
     ])
-      .then(([offerList, prodRes, catRes]) => {
+      .then(([offerRes, prodRes, catRes]) => {
         if (!active) return;
-        setOffers(offerList);
+        setOffers(offerRes?.offers || []);
+        if (offerRes?.stats) setStats(offerRes.stats);
         setProducts(prodRes.data?.products || []);
         setCategories(catRes.data?.categories || []);
       })
@@ -77,8 +82,9 @@ export default function OffersSection({ showCreateModal, onCloseCreateModal }) {
   }, [fetchOffers]);
 
   const reloadOffers = async () => {
-    const list = await fetchOffers();
-    setOffers(list);
+    const data = await fetchOffers();
+    setOffers(data?.offers || []);
+    if (data?.stats) setStats(data.stats);
   };
 
   const filteredOffers = useMemo(() => {
@@ -171,11 +177,7 @@ export default function OffersSection({ showCreateModal, onCloseCreateModal }) {
     try {
       const { data } = await axiosInstance.patch(`/admin/offers/${offer._id}/toggle`);
       toast.success(data.message || 'Offer status updated');
-      setOffers((prev) =>
-        prev.map((item) =>
-          item._id === offer._id ? { ...item, isActive: data.offer.isActive } : item
-        )
-      );
+      await reloadOffers().catch(() => {});
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update offer status');
     } finally {
@@ -204,6 +206,50 @@ export default function OffersSection({ showCreateModal, onCloseCreateModal }) {
 
   return (
     <>
+      <div className="promo-stats-grid" role="group" aria-label="Filter offers by status">
+        <button
+          type="button"
+          onClick={() => setStatusFilter('all')}
+          className={`promo-stat-card ${statusFilter === 'all' ? 'is-selected' : ''}`}
+        >
+          <div className="promo-stat-icon total">
+            <Percent size={18} />
+          </div>
+          <div className="promo-stat-content">
+            <span className="promo-stat-label">Total Offers</span>
+            <strong className="promo-stat-value">{stats.total.toLocaleString('en-IN')}</strong>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('active')}
+          className={`promo-stat-card ${statusFilter === 'active' ? 'is-selected' : ''}`}
+        >
+          <div className="promo-stat-icon active">
+            <CheckCircle2 size={18} />
+          </div>
+          <div className="promo-stat-content">
+            <span className="promo-stat-label">Active Offers</span>
+            <strong className="promo-stat-value">{stats.active.toLocaleString('en-IN')}</strong>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('inactive')}
+          className={`promo-stat-card ${statusFilter === 'inactive' ? 'is-selected' : ''}`}
+        >
+          <div className="promo-stat-icon inactive">
+            <Ban size={18} />
+          </div>
+          <div className="promo-stat-content">
+            <span className="promo-stat-label">Inactive Offers</span>
+            <strong className="promo-stat-value">{stats.inactive.toLocaleString('en-IN')}</strong>
+          </div>
+        </button>
+      </div>
+
       <div className="categories-toolbar">
         <div className="categories-search-group">
           <form
