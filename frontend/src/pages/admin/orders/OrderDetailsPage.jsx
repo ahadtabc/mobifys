@@ -8,9 +8,6 @@ import {
   Check,
   Minus,
   Package,
-  PackageCheck,
-  Receipt,
-  Split,
   XCircle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -21,9 +18,11 @@ import {
 } from '@/pages/user/account/components/orderTimelineVariants';
 import { formatDateTime, formatINR, getOrderStatusBadgeStyle } from '@/utils/formatters';
 import AdminOrderCancelModal from './AdminOrderCancelModal';
+import AdminOrderItemRow from './AdminOrderItemRow';
+import AdminOrderPriceSummary from './AdminOrderPriceSummary';
+import AdminConfirmDeliveryModal from './AdminConfirmDeliveryModal';
 import TimelessLoader from '@/components/common/TimelessLoader';
 import useAdminBreadcrumb from '@/components/admin/layout/useAdminBreadcrumb';
-import ProductStatusSpineDropdown from './ProductStatusSpineDropdown';
 import OrderMetaTrio from './OrderMetaTrio';
 import { getActiveItemKeys, getItemKey } from './orderDetailsHelpers';
 import {
@@ -552,255 +551,37 @@ export default function OrderDetailsPage() {
                   )}
                 </div>
                 <div className="aos-items-list">
-                  {(order.items || []).map((item, idx) => {
-                    const itemKey = getItemKey(item);
-                    const isItemCancelled =
-                      order.status === 'Cancelled' || item.status === 'Cancelled';
-                    const canCancelThisItem = !isFinalized && !isItemCancelled;
-                    const isItemSelected =
-                      !isItemCancelled && selectedItemIds.includes(itemKey);
-                    const effectiveItemStatus = normalizeOrderStatus(
-                      item.fulfillmentStatus || order.status
-                    );
-                    const isSeparateStage =
-                      !isItemCancelled && effectiveItemStatus !== normalizedStatus;
-
-                    return (
-                      <div
-                        key={item._id || `${item.product}-${idx}`}
-                        className={`aos-item-row has-select ${isItemCancelled ? 'is-cancelled' : ''} ${
-                          isPartialSelection && isItemSelected ? 'is-selected-partial' : ''
-                        } ${isSeparateStage ? 'has-branch-cap' : ''}`}
-                      >
-                        {isSeparateStage && (
-                          <span className="aos-branch-cap-badge">
-                            <Split size={10} />
-                            Branched Order
-                          </span>
-                        )}
-                        <div className="aos-item-thumb">
-                          {item.image ? (
-                            <img src={item.image} alt={item.name} loading="lazy" />
-                          ) : (
-                            <Package size={16} />
-                          )}
-                        </div>
-                        <div className="aos-item-copy">
-                          <strong title={item.name}>{item.name}</strong>
-                          <span>
-                            {[item.selectedColor, item.selectedTier].filter(Boolean).join(' • ') ||
-                              'Standard'}
-                          </span>
-                          {item.sku && (
-                            <span className="aos-item-sku">
-                              {item.sku}
-                            </span>
-                          )}
-                          {item.cancellationReason && (
-                            <span style={{ color: '#dc2626', marginTop: '2px' }}>
-                              Reason: {item.cancellationReason}
-                            </span>
-                          )}
-                          {item.returnReason && (
-                            <span style={{ color: '#7c3aed', marginTop: '2px' }}>
-                              Return reason: {item.returnReason}
-                            </span>
-                          )}
-                        </div>
-                        {!isItemCancelled && (
-                          <div className="aos-item-stage-col">
-                            {!isFinalized && isItemSelected ? (
-                              <ProductStatusSpineDropdown
-                                order={order}
-                                item={item}
-                                effectiveStatus={effectiveItemStatus}
-                                disabled={saving}
-                                onSelectStatus={(nextVal) =>
-                                  applyItemStatusUpdate(nextVal, [itemKey])
-                                }
-                              />
-                            ) : (
-                              <span
-                                className="aos-status-pill"
-                                style={{
-                                  ...getOrderStatusBadgeStyle(effectiveItemStatus),
-                                  padding: '3px 9px',
-                                  fontSize: '10.5px',
-                                }}
-                              >
-                                {effectiveItemStatus}
-                              </span>
-                            )}
-                          </div>
-                        )}
-                        <div className="aos-item-qty" aria-label={`Quantity ${item.quantity}`}>
-                          <span className="aos-qty-label">QTY</span>
-                          <strong className="aos-qty-val">{item.quantity}</strong>
-                        </div>
-                        <div className="aos-item-total">
-                          <strong>
-                            {isItemCancelled ? '₹0' : formatINR(item.lineTotal)}
-                          </strong>
-                          <small>
-                            {item.quantity > 1
-                              ? `${item.quantity} × ${formatINR(item.salePrice)}`
-                              : `${formatINR(item.salePrice)} each`}
-                          </small>
-                        </div>
-                        <div className="aos-item-action">
-                          {canCancelThisItem ? (
-                            <button
-                              type="button"
-                              disabled={saving}
-                              onClick={() => setCancelModal({ mode: 'item', item })}
-                              className="aos-item-cancel-btn"
-                              title={`Cancel ${item.name}`}
-                            >
-                              <XCircle size={12} /> Cancel
-                            </button>
-                          ) : (isItemCancelled || (item.status && item.status !== 'Active')) ? (
-                            <span
-                              className="aos-status-pill"
-                              style={{
-                                ...getOrderStatusBadgeStyle(
-                                  item.status && item.status !== 'Active' ? item.status : 'Cancelled'
-                                ),
-                                padding: '4px 10px',
-                                fontSize: '11px',
-                              }}
-                            >
-                              {item.status && item.status !== 'Active' ? item.status : 'Cancelled'}
-                            </span>
-                          ) : null}
-                        </div>
-                        <div className="aos-item-check">
-                          <label
-                            className={`aos-check-label ${
-                              isFinalized || isItemCancelled ? 'is-disabled' : ''
-                            }`}
-                          >
-                            <input
-                              type="checkbox"
-                              className="aos-check-native"
-                              checked={isItemSelected}
-                              disabled={isFinalized || isItemCancelled}
-                              onChange={() => toggleSelectItem(itemKey)}
-                              aria-label={
-                                isItemCancelled
-                                  ? `${item.name} is cancelled`
-                                  : `Select ${item.name}`
-                              }
-                            />
-                            <span
-                              className={`aos-check-box ${isItemSelected ? 'is-checked' : ''} ${
-                                isFinalized || isItemCancelled ? 'is-disabled' : ''
-                              }`}
-                              aria-hidden="true"
-                            >
-                              {isItemSelected && <Check size={12} strokeWidth={3} />}
-                            </span>
-                          </label>
-                        </div>
-                      </div>
-                    );
-                  })}
+                  {(order.items || []).map((item, idx) => (
+                    <AdminOrderItemRow
+                      key={item._id || `${item.product}-${idx}`}
+                      order={order}
+                      item={item}
+                      normalizedStatus={normalizedStatus}
+                      isFinalized={isFinalized}
+                      isPartialSelection={isPartialSelection}
+                      selectedItemIds={selectedItemIds}
+                      saving={saving}
+                      onToggleSelectItem={toggleSelectItem}
+                      onApplyItemStatusUpdate={applyItemStatusUpdate}
+                      onRequestCancelItem={(target) => setCancelModal({ mode: 'item', item: target })}
+                    />
+                  ))}
                 </div>
               </div>
             </div>
 
-            {/* Price Summary */}
-            <div className="aos-panel aos-panel--balanced">
-              <div className="aos-info-title" style={{ marginBottom: '2px' }}>
-                <Receipt size={14} /> Price Summary
-              </div>
-              <div className="aos-summary-block">
-                <div className="aos-summary-row">
-                  <span>Subtotal (MRP)</span>
-                  <span>{formatINR(order.subtotalMrp)}</span>
-                </div>
-                <div className="aos-summary-row is-green">
-                  <span>Catalog Discount</span>
-                  <span>−{formatINR(order.totalDiscount)}</span>
-                </div>
-                {(order.couponDiscount || 0) > 0 && (
-                  <div className="aos-summary-row is-green">
-                    <span>Coupon ({order.coupon?.code})</span>
-                    <span>−{formatINR(order.couponDiscount)}</span>
-                  </div>
-                )}
-                <div className="aos-summary-row">
-                  <span>Taxes (18% GST) / Shipping</span>
-                  <span>
-                    {(order.taxAmount || 0) > 0
-                      ? formatINR((order.taxAmount || 0) + (order.shippingFee || 0))
-                      : (order.shippingFee || 0) > 0
-                        ? `Included / ${formatINR(order.shippingFee)}`
-                        : 'Included / FREE'}
-                  </span>
-                </div>
-                <div className="aos-summary-total">
-                  <span>Grand Total</span>
-                  <strong>{formatINR(order.finalTotal)}</strong>
-                </div>
-              </div>
-            </div>
+            <AdminOrderPriceSummary order={order} />
           </div>
         </div>
       </div>
 
-      {/* Delivered Confirmation Dialog */}
       {confirmDeliveryStep && !isFinalized && (
-        <div
-          className="block-modal-backdrop"
-          onClick={(event) => {
-            if (event.target === event.currentTarget && !saving) {
-              setConfirmDeliveryStep(false);
-            }
-          }}
-        >
-          <div
-            className="block-modal-card"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="deliver-confirm-title"
-            aria-describedby="deliver-confirm-desc"
-          >
-            <div
-              className="block-modal-icon"
-              style={{
-                background: '#ecfdf5',
-                borderColor: '#a7f3d0',
-                color: '#059669',
-              }}
-            >
-              <PackageCheck size={23} />
-            </div>
-            <h2 id="deliver-confirm-title">Mark Order as Delivered?</h2>
-            <p id="deliver-confirm-desc">
-              This will finalize order <strong>{order.orderNumber}</strong> and mark{' '}
-              {order.paymentMethod || 'COD'} payment as Paid. This action cannot be undone.
-            </p>
-            <div className="block-modal-actions">
-              <button
-                type="button"
-                className="block-modal-cancel"
-                onClick={() => setConfirmDeliveryStep(false)}
-                disabled={saving}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="block-modal-confirm"
-                style={{ background: '#059669', borderColor: '#059669' }}
-                onClick={() => applyOrderStatusUpdate('Delivered')}
-                disabled={saving}
-              >
-                {saving ? 'Confirming...' : 'Confirm Delivered'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <AdminConfirmDeliveryModal
+          order={order}
+          saving={saving}
+          onCancel={() => setConfirmDeliveryStep(false)}
+          onConfirm={() => applyOrderStatusUpdate('Delivered')}
+        />
       )}
       {/* Admin Cancel Order / Item Dialog */}
       {cancelModal && !isFinalized && (

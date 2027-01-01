@@ -3,8 +3,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
-  ChevronDown,
-  Clock,
   Download,
   MapPin,
   Package,

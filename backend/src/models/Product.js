@@ -31,7 +31,6 @@ const reviewSchema = new mongoose.Schema(
     images: { type: [String], default: [] },
     isEdited: { type: Boolean, default: false },
     editedAt: { type: Date, default: null },
-    isDeletedUser: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

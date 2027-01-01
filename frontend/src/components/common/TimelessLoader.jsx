@@ -192,17 +192,15 @@ export default function TimelessLoader({
   const defaultDelay = fullPage || section ? (tier === 'fast' ? 350 : 0) : 0;
   const resolvedDelayMs = delayMs > 0 ? delayMs : defaultDelay;
   const [visible, setVisible] = useState(resolvedDelayMs <= 0);
+  const isVisible = resolvedDelayMs <= 0 || visible;
 
   useEffect(() => {
-    if (resolvedDelayMs <= 0) {
-      setVisible(true);
-      return undefined;
-    }
+    if (resolvedDelayMs <= 0) return undefined;
     const timer = setTimeout(() => setVisible(true), resolvedDelayMs);
     return () => clearTimeout(timer);
   }, [resolvedDelayMs]);
 
-  if (!visible) {
+  if (!isVisible) {
     if (fullPage || section) {
       const placeholderClass = [
         'timeless-loader',
