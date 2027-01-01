@@ -18,7 +18,7 @@ import { openRazorpayPayment } from '@/utils/razorpayCheckout';
 import CouponPickerModal, { CouponSummaryTrigger } from './components/CouponPickerModal';
 import CheckoutAddressSection from './components/CheckoutAddressSection';
 import CheckoutPaymentSection from './components/CheckoutPaymentSection';
-import './cartShared.css';
+import '@/styles/pages/user/cart/cartShared.css';
 
 export default function CheckoutPage() {
   const dispatch = useDispatch();
@@ -387,11 +387,11 @@ export default function CheckoutPage() {
         <h1>Delivery &amp; Checkout Verification</h1>
         <div className="cart-stepper">
           <span>1 Cart</span>
-          <span>—</span>
+          <span>â€”</span>
           <span className="cart-step-active">
             <span className="cart-step-num">2</span> Delivery &amp; Payment
           </span>
-          <span>—</span>
+          <span>â€”</span>
           <span>3 Confirmation</span>
         </div>
       </div>
@@ -456,9 +456,9 @@ export default function CheckoutPage() {
                   </div>
                 )}
                 <div className="cart-item-price" style={{ display: 'flex', gap: '10px', alignItems: 'baseline' }}>
-                  <span>₹{Number(item.lineSale).toLocaleString('en-IN')}</span>
+                  <span>â‚¹{Number(item.lineSale).toLocaleString('en-IN')}</span>
                   <span style={{ fontSize: '11.5px', color: '#6b7280', fontWeight: 500 }}>
-                    (₹{Number(item.product.salePrice).toLocaleString('en-IN')} × {item.quantity})
+                    (â‚¹{Number(item.product.salePrice).toLocaleString('en-IN')} Ã— {item.quantity})
                   </span>
                 </div>
               </div>
@@ -485,19 +485,19 @@ export default function CheckoutPage() {
           <div className="cart-summary-rows">
             <div className="cart-summary-row">
               <span>Subtotal (MRP)</span>
-              <strong>₹{cart.subtotalMrp.toLocaleString('en-IN')}</strong>
+              <strong>â‚¹{cart.subtotalMrp.toLocaleString('en-IN')}</strong>
             </div>
             <div className="cart-summary-row">
               <span>Catalog Discount</span>
               <strong className="cart-text-success">
-                −₹{cart.totalDiscount.toLocaleString('en-IN')}
+                âˆ’â‚¹{cart.totalDiscount.toLocaleString('en-IN')}
               </strong>
             </div>
             {couponDiscount > 0 && (
               <div className="cart-summary-row">
                 <span>Coupon ({coupon?.code})</span>
                 <strong className="cart-text-success">
-                  −₹{couponDiscount.toLocaleString('en-IN')}
+                  âˆ’â‚¹{couponDiscount.toLocaleString('en-IN')}
                 </strong>
               </div>
             )}
@@ -505,20 +505,20 @@ export default function CheckoutPage() {
               <div className="cart-summary-row">
                 <span>Referral Welcome Gift (First Order)</span>
                 <strong className="cart-text-success">
-                  −₹{referralDiscount.toLocaleString('en-IN')}
+                  âˆ’â‚¹{referralDiscount.toLocaleString('en-IN')}
                 </strong>
               </div>
             )}
             <div className="cart-summary-row">
               <span>Taxes (18% GST)</span>
               <strong className={taxAmount === 0 ? 'cart-text-success' : ''}>
-                {taxAmount > 0 ? `₹${taxAmount.toLocaleString('en-IN')}` : 'Included'}
+                {taxAmount > 0 ? `â‚¹${taxAmount.toLocaleString('en-IN')}` : 'Included'}
               </strong>
             </div>
             <div className="cart-summary-row">
               <span>Shipping</span>
               <strong className={shippingFee === 0 ? 'cart-text-success' : ''}>
-                {shippingFee === 0 ? 'FREE' : `₹${shippingFee.toLocaleString('en-IN')}`}
+                {shippingFee === 0 ? 'FREE' : `â‚¹${shippingFee.toLocaleString('en-IN')}`}
               </strong>
             </div>
           </div>
@@ -534,11 +534,11 @@ export default function CheckoutPage() {
                     : paymentMethod === 'WALLET'
                       ? 'Mobifys Wallet'
                       : 'Select Payment Method'}{' '}
-                • Incl. 18% GST
+                â€¢ Incl. 18% GST
               </div>
             </div>
             <span className="cart-grand-total-value">
-              ₹{Number(finalTotal ?? cart.subtotalSale).toLocaleString('en-IN')}
+              â‚¹{Number(finalTotal ?? cart.subtotalSale).toLocaleString('en-IN')}
             </span>
           </div>
 

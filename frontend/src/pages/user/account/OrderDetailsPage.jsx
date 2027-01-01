@@ -3,13 +3,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { ArrowLeft, Download, RefreshCw } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Download, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import TimelessLoader from '@/components/common/TimelessLoader';
 import { formatDateTime } from '@/utils/formatters';
 import { downloadOrderInvoice } from '@/utils/invoiceDownload';
-import { canUserRetryPayment, openRazorpayPayment } from '@/utils/razorpayCheckout';
+import {
+  canUserRetryPayment,
+  getUnavailableRetryWarning,
+  getUnpaidOrderWarning,
+  openRazorpayPayment,
+} from '@/utils/razorpayCheckout';
 import {
   OrderActionModal,
   OrderAddressAndSummary,
@@ -20,7 +25,7 @@ import {
   canUserCancelOrder,
   normalizeOrderStatus,
 } from './components/orderTimelineVariants';
-import './accountShared.css';
+import '@/styles/pages/user/account/accountShared.css';
 
 export default function OrderDetailsPage() {
   const { id } = useParams();
@@ -209,7 +214,8 @@ export default function OrderDetailsPage() {
   const canReturn =
     normalizedOrderStatus === 'Delivered' &&
     returnEligibility.isWithinWindow &&
-    hasActiveItems;
+    hasActiveItems &&
+    !['Requested', 'Approved', 'Completed'].includes(order.returnStatus);
   const hasReturnInfo =
     order.status === 'Returned' ||
     (order.returnStatus && order.returnStatus !== 'None') ||
@@ -258,6 +264,36 @@ export default function OrderDetailsPage() {
         </div>
       </div>
 
+      {(canRetry || order.isRetryStockUnavailable) && (
+        <div
+          className="account-card"
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: '10px',
+            padding: '12px 16px',
+            backgroundColor: order.isRetryStockUnavailable ? '#fef2f2' : '#fffbeb',
+            borderColor: order.isRetryStockUnavailable ? '#fecaca' : '#fde68a',
+            color: order.isRetryStockUnavailable ? '#b91c1c' : '#92400e',
+            fontSize: '12.5px',
+            fontWeight: 500,
+          }}
+        >
+          <AlertTriangle
+            size={16}
+            style={{
+              flexShrink: 0,
+              color: order.isRetryStockUnavailable ? '#dc2626' : '#d97706',
+            }}
+          />
+          <span>
+            {order.isRetryStockUnavailable
+              ? getUnavailableRetryWarning(order)
+              : getUnpaidOrderWarning(order)}
+          </span>
+        </div>
+      )}
+
       {(order.cancellationReason || hasReturnInfo) && (
         <div
           className="account-card"
@@ -289,7 +325,7 @@ export default function OrderDetailsPage() {
           )}
           {order.refundCredited && order.refundAmount > 0 && (
             <span style={{ fontSize: '12px', fontWeight: 700, color: '#059669' }}>
-              ₹{Number(order.refundAmount).toLocaleString('en-IN')} credited to your Mobifys Wallet
+              â‚¹{Number(order.refundAmount).toLocaleString('en-IN')} credited to your Mobifys Wallet
             </span>
           )}
         </div>

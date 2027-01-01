@@ -32,6 +32,15 @@ const RETURN_REASONS = [
   'Other reason',
 ];
 
+const CANCEL_REASONS = [
+  'Ordered by mistake',
+  'Changed my mind / no longer needed',
+  'Found a better price elsewhere',
+  'Delivery taking too long',
+  'Wrong address or payment method',
+  'Other reason',
+];
+
 const PAYMENT_METHOD_LABELS = {
   COD: 'Cash on Delivery (COD)',
   UPI: 'UPI',
@@ -298,8 +307,17 @@ export function OrderAddressAndSummary({ order }) {
             </div>
             <div>
               <span>Status</span>
-              <span className={`order-payment-status-pill ${isPaid ? 'is-paid' : 'is-pending'}`}>
-                {isPaid ? 'Paid' : 'Pending'}
+              <span
+                className={`order-payment-status-pill ${isPaid ? 'is-paid' : 'is-pending'}`}
+                style={
+                  order.paymentStatus === 'Failed'
+                    ? { backgroundColor: '#fef2f2', color: '#dc2626', borderColor: '#fecaca' }
+                    : order.paymentStatus === 'Refunded'
+                      ? { backgroundColor: '#eff6ff', color: '#2563eb', borderColor: '#bfdbfe' }
+                      : undefined
+                }
+              >
+                {order.paymentStatus || 'Pending'}
               </span>
             </div>
             <div>
@@ -384,10 +402,9 @@ export function OrderActionModal({
 }) {
   const isReturnModal =
     actionModal?.type === 'return' || actionModal?.type === 'return-item';
+  const reasonPresets = isReturnModal ? RETURN_REASONS : CANCEL_REASONS;
 
-  const [selectedReason, setSelectedReason] = useState(
-    isReturnModal ? RETURN_REASONS[0] : ''
-  );
+  const [selectedReason, setSelectedReason] = useState(reasonPresets[0]);
   const [notes, setNotes] = useState('');
 
   useEffect(() => {
@@ -419,7 +436,7 @@ export function OrderActionModal({
 
   const isOtherReason = selectedReason === 'Other reason';
   const trimmedNotes = notes.trim();
-  const combinedReturnReason = isOtherReason
+  const combinedReason = isOtherReason
     ? trimmedNotes
     : trimmedNotes
       ? `${selectedReason} — ${trimmedNotes}`
@@ -429,24 +446,24 @@ export function OrderActionModal({
     e.preventDefault();
     if (submitting) return;
 
-    if (isReturnModal) {
-      if (!selectedReason) {
-        return toast.error('Please select a return reason');
-      }
-      if (isOtherReason && trimmedNotes.length < 5) {
-        return toast.error('Please describe your return reason (at least 5 characters)');
-      }
-      if (combinedReturnReason.length < 5) {
-        return toast.error('Please provide a valid return reason');
-      }
-      if (combinedReturnReason.length > 500) {
-        return toast.error('Return reason must be 500 characters or fewer');
-      }
-      onSubmit(combinedReturnReason);
-      return;
+    const actionLabel = isReturnModal ? 'return' : 'cancellation';
+    if (!selectedReason) {
+      return toast.error(`Please select a ${actionLabel} reason`);
     }
-
-    onSubmit(trimmedNotes);
+    if (isOtherReason && trimmedNotes.length < 5) {
+      return toast.error(
+        `Please describe your ${actionLabel} reason (at least 5 characters)`
+      );
+    }
+    if (combinedReason.length < 5) {
+      return toast.error(`Please provide a valid ${actionLabel} reason`);
+    }
+    if (combinedReason.length > 500) {
+      return toast.error(
+        `${isReturnModal ? 'Return' : 'Cancellation'} reason must be 500 characters or fewer`
+      );
+    }
+    onSubmit(combinedReason);
   };
 
   const modalTitle =
@@ -546,99 +563,84 @@ export function OrderActionModal({
         </div>
 
         <div className="order-modal-body">
-          {isReturnModal ? (
-            <>
-              {targetItems.length > 0 && (
-                <div className="order-modal-items-box">
-                  <div className="order-modal-section-title">
-                    {targetItems.length === 1
-                      ? 'Item to Return'
-                      : `Items to Return (${targetItems.length})`}
-                  </div>
-                  {renderTargetItemsList()}
-                </div>
-              )}
-
-              <div className="order-modal-field-group">
-                <div className="order-modal-section-title">Return Reason *</div>
-                <div className="order-modal-reasons-grid">
-                  {RETURN_REASONS.map((preset) => {
-                    const selected = selectedReason === preset;
-                    return (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => setSelectedReason(preset)}
-                        className={`order-modal-reason-btn ${selected ? 'is-selected' : ''}`}
-                      >
-                        <span className="order-modal-reason-dot" aria-hidden="true">
-                          {selected && <CheckCircle2 size={13} />}
-                        </span>
-                        <span>{preset}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+          {targetItems.length > 0 && (
+            <div className="order-modal-items-box">
+              <div className="order-modal-section-title">
+                {isReturnModal
+                  ? targetItems.length === 1
+                    ? 'Item to Return'
+                    : `Items to Return (${targetItems.length})`
+                  : targetItems.length === 1
+                    ? 'Selected Product'
+                    : `Products Included (${targetItems.length})`}
               </div>
-
-              <div className="order-modal-field-group">
-                <div className="order-modal-textarea-head">
-                  <label htmlFor="order-return-notes" className="order-modal-section-title">
-                    {isOtherReason
-                      ? 'Describe Issue (Required) *'
-                      : 'Additional Details (Optional)'}
-                  </label>
-                  <span className="order-modal-char-count">
-                    {combinedReturnReason.length}/500
-                  </span>
-                </div>
-                <textarea
-                  id="order-return-notes"
-                  rows={3}
-                  maxLength={440}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  required={isOtherReason}
-                  placeholder={
-                    isOtherReason
-                      ? 'Please explain what happened with this item...'
-                      : 'Add any quick details (optional)...'
-                  }
-                  className="order-modal-textarea"
-                />
-              </div>
-            </>
-          ) : (
-            <>
-              {targetItems.length > 0 && (
-                <div className="order-modal-items-box">
-                  <div className="order-modal-section-title">
-                    {targetItems.length === 1
-                      ? 'Selected Product'
-                      : `Products Included (${targetItems.length})`}
-                  </div>
-                  {renderTargetItemsList()}
-                </div>
-              )}
-
-              <div className="order-modal-field-group">
-                <p className="order-modal-cancel-note">
-                  Item stock will be restored immediately and eligible paid amounts will be refunded.
-                </p>
-                <label htmlFor="order-cancel-notes" className="order-modal-section-title">
-                  Cancellation Reason (Optional)
-                </label>
-                <textarea
-                  id="order-cancel-notes"
-                  rows={3}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Optional reason for cancellation..."
-                  className="order-modal-textarea"
-                />
-              </div>
-            </>
+              {renderTargetItemsList()}
+            </div>
           )}
+
+          {!isReturnModal && (
+            <p className="order-modal-cancel-note">
+              Item stock will be restored immediately and eligible paid amounts will be refunded.
+            </p>
+          )}
+
+          <div className="order-modal-field-group">
+            <div className="order-modal-section-title">
+              {isReturnModal ? 'Return Reason *' : 'Cancellation Reason *'}
+            </div>
+            <div className="order-modal-reasons-grid">
+              {reasonPresets.map((preset) => {
+                const selected = selectedReason === preset;
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setSelectedReason(preset)}
+                    className={`order-modal-reason-btn ${selected ? 'is-selected' : ''}`}
+                  >
+                    <span className="order-modal-reason-dot" aria-hidden="true">
+                      {selected && <CheckCircle2 size={13} />}
+                    </span>
+                    <span>{preset}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="order-modal-field-group">
+            <div className="order-modal-textarea-head">
+              <label
+                htmlFor={isReturnModal ? 'order-return-notes' : 'order-cancel-notes'}
+                className="order-modal-section-title"
+              >
+                {isOtherReason
+                  ? isReturnModal
+                    ? 'Describe Issue (Required) *'
+                    : 'Describe Reason (Required) *'
+                  : 'Additional Details (Optional)'}
+              </label>
+              <span className="order-modal-char-count">
+                {combinedReason.length}/500
+              </span>
+            </div>
+            <textarea
+              id={isReturnModal ? 'order-return-notes' : 'order-cancel-notes'}
+              rows={3}
+              maxLength={440}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              required={isOtherReason}
+              placeholder={
+                isOtherReason
+                  ? isReturnModal
+                    ? 'Please explain what happened with this item...'
+                    : 'Please explain why you are cancelling...'
+                  : 'Add any quick details (optional)...'
+              }
+              className="order-modal-textarea"
+            />
+          </div>
         </div>
 
         <div className={`order-modal-footer ${isReturnModal ? 'is-return' : ''}`}>

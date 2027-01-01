@@ -28,8 +28,8 @@ import {
   streetRules,
   toastFirstFormError,
 } from '@/utils/formValidation';
-import '../accountShared.css';
-import './AddressFormPage.css';
+import '@/styles/pages/user/account/accountShared.css';
+import '@/styles/pages/user/account/addresses/AddressFormPage.css';
 
 // --- State ---
 export default function AddressFormPage() {

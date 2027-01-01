@@ -33,7 +33,7 @@ import {
 } from './returnHelpers';
 import '@/styles/adminList.css';
 import '@/styles/adminConfirmModal.css';
-import './OrdersPage.css';
+import '@/styles/pages/admin/orders/OrdersPage.css';
 
 const RETURN_STATUS_TONE = {
   Requested: 'pending',
@@ -199,7 +199,7 @@ export default function ReturnDetailsPage() {
         <div>
           <h1>Return {order.orderNumber}</h1>
           <p>
-            Requested on {formatDateTime(order.returnRequestedAt || order.updatedAt)} • Order
+            Requested on {formatDateTime(order.returnRequestedAt || order.updatedAt)} â€¢ Order
             placed {formatDateTime(order.createdAt)}
           </p>
         </div>
@@ -226,7 +226,7 @@ export default function ReturnDetailsPage() {
               </span>
             </div>
             <p className="aos-subtitle" style={{ marginTop: '-6px' }}>
-              {order.orderNumber} • {spineHeadline}
+              {order.orderNumber} â€¢ {spineHeadline}
             </p>
 
             <div className="aos-vspine-list">
@@ -333,7 +333,7 @@ export default function ReturnDetailsPage() {
                 </span>
                 {order.returnAdminNote && (
                   <span style={{ fontSize: '12px', color: '#6b7280', fontStyle: 'italic' }}>
-                    • Admin note: {order.returnAdminNote}
+                    â€¢ Admin note: {order.returnAdminNote}
                   </span>
                 )}
                 {order.refundCredited && order.refundAmount > 0 && (
@@ -396,11 +396,11 @@ export default function ReturnDetailsPage() {
                     </div>
                     <div>
                       <span>Email</span>
-                      <strong>{order.user?.email || '—'}</strong>
+                      <strong>{order.user?.email || 'â€”'}</strong>
                     </div>
                     <div>
                       <span>Phone</span>
-                      <strong>{order.user?.phone || addr.phone || '—'}</strong>
+                      <strong>{order.user?.phone || addr.phone || 'â€”'}</strong>
                     </div>
                   </div>
                 </div>
@@ -426,10 +426,10 @@ export default function ReturnDetailsPage() {
                       </strong>
                       {addr.label && <span className="aos-addr-tag">{addr.label}</span>}
                     </div>
-                    <p>{[addr.address, addr.street].filter(Boolean).join(', ') || '—'}</p>
-                    <p>{[addr.city, addr.state, addr.pin].filter(Boolean).join(', ') || '—'}</p>
+                    <p>{[addr.address, addr.street].filter(Boolean).join(', ') || 'â€”'}</p>
+                    <p>{[addr.city, addr.state, addr.pin].filter(Boolean).join(', ') || 'â€”'}</p>
                     <div className="aos-address-phone">
-                      <Phone size={11} /> {addr.phone || '—'}
+                      <Phone size={11} /> {addr.phone || 'â€”'}
                     </div>
                   </div>
                 </div>
@@ -454,10 +454,14 @@ export default function ReturnDetailsPage() {
                           fontSize: '10.5px',
                           ...(order.paymentStatus === 'Paid'
                             ? { backgroundColor: '#ecfdf5', color: '#059669' }
-                            : { backgroundColor: '#fffbeb', color: '#d97706' }),
+                            : order.paymentStatus === 'Failed'
+                              ? { backgroundColor: '#fef2f2', color: '#dc2626' }
+                              : order.paymentStatus === 'Refunded'
+                                ? { backgroundColor: '#eff6ff', color: '#2563eb' }
+                                : { backgroundColor: '#fffbeb', color: '#d97706' }),
                         }}
                       >
-                        {order.paymentStatus === 'Paid' ? 'Paid' : 'Pending'}
+                        {order.paymentStatus || 'Pending'}
                       </span>
                     </div>
                     <div>
@@ -481,7 +485,7 @@ export default function ReturnDetailsPage() {
             <div className="aos-panel aos-panel--balanced">
               <div className="aos-items-wrap">
                 <div className="aos-info-title">
-                  <Package size={14} /> Order Items ({order.items?.length || 0} • {totalUnits}{' '}
+                  <Package size={14} /> Order Items ({order.items?.length || 0} â€¢ {totalUnits}{' '}
                   {totalUnits === 1 ? 'unit' : 'units'})
                 </div>
                 <div className="aos-items-list">
@@ -527,9 +531,9 @@ export default function ReturnDetailsPage() {
                             )}
                           </div>
                           <span>
-                            {[item.selectedColor, item.selectedTier].filter(Boolean).join(' • ') ||
+                            {[item.selectedColor, item.selectedTier].filter(Boolean).join(' â€¢ ') ||
                               'Standard'}
-                            {item.sku ? ` • ${item.sku}` : ''}
+                            {item.sku ? ` â€¢ ${item.sku}` : ''}
                           </span>
                           {item.returnReason && (
                             <span style={{ color: '#7c3aed', marginTop: '2px' }}>
@@ -544,10 +548,10 @@ export default function ReturnDetailsPage() {
                           {item.returnedReview && (
                             <span style={{ color: '#6b7280', marginTop: '2px' }}>
                               Removed customer review:{' '}
-                              {'★'.repeat(item.returnedReview.rating || 0)} (
+                              {'â˜…'.repeat(item.returnedReview.rating || 0)} (
                               {item.returnedReview.rating}/5)
                               {item.returnedReview.comment
-                                ? ` — "${item.returnedReview.comment}"`
+                                ? ` â€” "${item.returnedReview.comment}"`
                                 : ''}
                             </span>
                           )}
@@ -598,11 +602,11 @@ export default function ReturnDetailsPage() {
                         </div>
                         <div className="aos-item-total">
                           <strong>
-                            {item.status === 'Cancelled' ? '₹0' : formatINR(item.lineTotal)}
+                            {item.status === 'Cancelled' ? 'â‚¹0' : formatINR(item.lineTotal)}
                           </strong>
                           <small>
                             {item.quantity > 1
-                              ? `${item.quantity} × ${formatINR(item.salePrice)}`
+                              ? `${item.quantity} Ã— ${formatINR(item.salePrice)}`
                               : `${formatINR(item.salePrice)} each`}
                           </small>
                         </div>
@@ -625,12 +629,12 @@ export default function ReturnDetailsPage() {
                 </div>
                 <div className="aos-summary-row is-green">
                   <span>Catalog Discount</span>
-                  <span>−{formatINR(order.totalDiscount)}</span>
+                  <span>âˆ’{formatINR(order.totalDiscount)}</span>
                 </div>
                 {(order.couponDiscount || 0) > 0 && (
                   <div className="aos-summary-row is-green">
                     <span>Coupon ({order.coupon?.code})</span>
-                    <span>−{formatINR(order.couponDiscount)}</span>
+                    <span>âˆ’{formatINR(order.couponDiscount)}</span>
                   </div>
                 )}
                 <div className="aos-summary-row">

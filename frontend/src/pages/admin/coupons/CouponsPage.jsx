@@ -11,7 +11,7 @@ import OffersSection from './components/OffersSection';
 import '@/styles/adminConfirmModal.css';
 import '@/styles/adminList.css';
 import '@/styles/adminForm.css';
-import './CouponsPage.css';
+import '@/styles/pages/admin/coupons/CouponsPage.css';
 
 const EMPTY_FORM = {
   title: '',
@@ -126,7 +126,7 @@ export default function AdminCoupons() {
       return;
     }
     if (cleanCode.length < 3 || cleanCode.length > 24) {
-      toast.error('Coupon code must be 3–24 alphanumeric characters');
+      toast.error('Coupon code must be 3â€“24 alphanumeric characters');
       return;
     }
     if (!Number.isFinite(discountVal) || discountVal <= 0) {

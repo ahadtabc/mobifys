@@ -20,7 +20,7 @@ import ProductBuyPanel from './components/ProductBuyPanel';
 import ProductSpecsSpotlight from './components/ProductSpecsSpotlight';
 import ProductDetailsTabs from './components/ProductDetailsTabs';
 import ProductLightboxModal from './components/ProductLightboxModal';
-import './ProductDetailsPage.css';
+import '@/styles/pages/user/catalog/ProductDetailsPage.css';
 
 export default function ProductDetailsPage() {
   const { idOrSlug } = useParams();

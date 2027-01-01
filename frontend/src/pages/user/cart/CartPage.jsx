@@ -20,7 +20,7 @@ import { useLiveCatalogRefresh } from '@/hooks/useLiveCatalogRefresh';
 import CartItemCard from './components/CartItemCard';
 import CartOrderSummary from './components/CartOrderSummary';
 import CartTrustStrip from './components/CartTrustStrip';
-import './cartShared.css';
+import '@/styles/pages/user/cart/cartShared.css';
 
 export default function CartPage() {
   const dispatch = useDispatch();
@@ -115,12 +115,12 @@ export default function CartPage() {
             `You have reached the available stock limit (${updatedStock} unit${
               updatedStock === 1 ? '' : 's'
             }).`,
-            { icon: '⚠️', id: `cart-limit-reached-${itemKey}` }
+            { icon: 'âš ï¸', id: `cart-limit-reached-${itemKey}` }
           );
         } else if (updatedItem && updatedItem.quantity >= updatedMaxOrder) {
           toast(
             `You have reached the maximum order limit (${updatedMaxOrder} units).`,
-            { icon: '⚠️', id: `cart-limit-reached-${itemKey}` }
+            { icon: 'âš ï¸', id: `cart-limit-reached-${itemKey}` }
           );
         }
       }
@@ -329,9 +329,9 @@ export default function CartPage() {
           <span className="cart-step-active">
             <span className="cart-step-num">1</span> Cart
           </span>
-          <span>—</span>
+          <span>â€”</span>
           <span>2 Delivery &amp; Payment</span>
-          <span>—</span>
+          <span>â€”</span>
           <span>3 Confirmation</span>
         </div>
       </div>
@@ -364,7 +364,7 @@ export default function CartPage() {
                         {defaultAddress.city} {defaultAddress.pin}
                       </strong>
                       <div style={{ color: '#059669', fontSize: '11px' }}>
-                        ⚡ Free Express Delivery available
+                        âš¡ Free Express Delivery available
                       </div>
                     </>
                   ) : (

@@ -1,4 +1,4 @@
-// ProductCard.jsx — React Component (Catalog)
+// ProductCard.jsx â€” React Component (Catalog)
 
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -12,7 +12,7 @@ import { setCartData } from '@/redux/slices/cartSlice';
 import { prefetchProduct } from '@/utils/prefetch';
 import { getAvailableProductStock } from '@/utils/productHelpers';
 
-import './ProductCard.css';
+import '@/styles/components/user/catalog/ProductCard.css';
 
 const ProductCard = ({
   product,
@@ -279,12 +279,12 @@ const ProductCard = ({
         <div className="product-card-footer">
           <div className="product-card-price-wrapper">
             <span className="product-card-price">
-              ₹{productPrice.toLocaleString('en-IN')}
+              â‚¹{productPrice.toLocaleString('en-IN')}
             </span>
 
             {originalPrice > productPrice && (
               <span className="product-card-original-price">
-                ₹{originalPrice.toLocaleString('en-IN')}
+                â‚¹{originalPrice.toLocaleString('en-IN')}
               </span>
             )}
           </div>

@@ -2,7 +2,7 @@
 
 import { useEffect, useId } from 'react';
 import { Link } from 'react-router-dom';
-import './NotFoundPage.css';
+import '@/styles/pages/shared/NotFoundPage.css';
 
 function DizzyMobifysPod() {
   const uid = useId().replace(/:/g, '');

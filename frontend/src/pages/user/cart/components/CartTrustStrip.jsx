@@ -1,7 +1,7 @@
 // CartTrustStrip: Floating Icon Badges (#10) order guarantees strip
 
 import { Award, RotateCcw, ShieldCheck, Truck } from 'lucide-react';
-import './CartTrustStrip.css';
+import '@/styles/pages/user/cart/components/CartTrustStrip.css';
 
 const CART_TRUST_ITEMS = [
   { key: 'oem', label: '100% OEM', Icon: ShieldCheck },

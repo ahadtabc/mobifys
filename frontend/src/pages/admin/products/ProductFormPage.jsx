@@ -28,7 +28,7 @@ import {
 import useProductFormOptions from './components/useProductFormOptions';
 import useUnsavedChangesGuard from '@/hooks/useUnsavedChangesGuard';
 import '@/styles/adminForm.css';
-import './ProductFormPage.css';
+import '@/styles/pages/admin/products/ProductFormPage.css';
 
 export default function ProductFormPage() {
   // --- Route & Form State ---
@@ -619,10 +619,10 @@ export default function ProductFormPage() {
         return toast.error('Max Qty Per Order must be a whole number between 1 and 20');
       }
       if (!Number.isFinite(baseRegularPrice) || baseRegularPrice <= 0) {
-        return toast.error('Base MRP / Original Price must be greater than ₹0');
+        return toast.error('Base MRP / Original Price must be greater than â‚¹0');
       }
       if (!Number.isFinite(baseSalePrice) || baseSalePrice <= 0) {
-        return toast.error('Base Sale / Offer Price must be greater than ₹0');
+        return toast.error('Base Sale / Offer Price must be greater than â‚¹0');
       }
       if (baseSalePrice > baseRegularPrice) {
         return toast.error('Selling price cannot be greater than MRP');
@@ -691,7 +691,7 @@ export default function ProductFormPage() {
           <div>
             <h1>{isEdit ? 'Edit Product' : 'Add Product'}</h1>
             <p>
-              5 simple steps: Info → Colors &amp; Tiers → Photos by Color → Inventory &amp; Prices → Description
+              5 simple steps: Info â†’ Colors &amp; Tiers â†’ Photos by Color â†’ Inventory &amp; Prices â†’ Description
             </p>
           </div>
 
@@ -801,8 +801,8 @@ export default function ProductFormPage() {
         <div className="cat-form-footer">
           <span style={{ fontSize: '11px', color: '#6b7280' }}>
             {gallery.length} image{gallery.length === 1 ? '' : 's'} uploaded (min 3)
-            {colorOptions.length > 0 ? ` • ${colorOptions.length} colors` : ''}
-            {sortedTierOptions.length > 0 ? ` • ${sortedTierOptions.length} tiers` : ''}
+            {colorOptions.length > 0 ? ` â€¢ ${colorOptions.length} colors` : ''}
+            {sortedTierOptions.length > 0 ? ` â€¢ ${sortedTierOptions.length} tiers` : ''}
           </span>
           <div className="cat-form-footer-actions">
             <Link to={returnPath} className="btn-secondary-outline">

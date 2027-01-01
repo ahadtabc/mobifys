@@ -15,7 +15,10 @@ import { validateObjectId } from '../../validators/authValidator.js';
 import { getUserCart, validateCartForCheckout } from './cartService.js';
 import { buildPaginationMeta, parsePagination } from '../../utils/queryHelpers.js';
 import { invalidateStorefrontCatalogCache } from '../../utils/memoryCache.js';
-import { deductStockForCartItems } from './orderStockService.js';
+import {
+  deductStockForCartItems,
+  findUnavailableOrderItems,
+} from './orderStockService.js';
 import { runInTransaction } from '../../utils/transaction.js';
 import {
   createRazorpayOrder,
@@ -113,6 +116,11 @@ export const placeUserOrder = async ({
     );
   }
 
+  const couponIds = getCouponIdsToTrack(coupon);
+  const appliedOfferIds = [
+    ...new Set((cart.items || []).map((item) => item.appliedOffer?._id).filter(Boolean).map(String)),
+  ];
+
   const orderNumber = generateOrderNumber();
   const orderDoc = {
     orderNumber,
@@ -127,6 +135,7 @@ export const placeUserOrder = async ({
     subtotalSale: cart.subtotalSale,
     totalDiscount: cart.totalDiscount + referralDiscount,
     couponDiscount,
+    appliedOfferIds,
     taxAmount,
     shippingFee,
     finalTotal,
@@ -137,11 +146,6 @@ export const placeUserOrder = async ({
     stockDeducted: normalizedMethod !== 'RAZORPAY',
     razorpayOrderId: '',
   };
-
-  const couponIds = getCouponIdsToTrack(coupon);
-  const appliedOfferIds = [
-    ...new Set((cart.items || []).map((item) => item.appliedOffer?._id).filter(Boolean).map(String)),
-  ];
 
   // Commit order + stock deduction + coupon/offer usage + cart cleanup atomically
   const order = await runInTransaction(async (session) => {
@@ -164,10 +168,9 @@ export const placeUserOrder = async ({
         });
       }
 
-      couponCounted = await incrementUsageAndDeactivateIfMaxed(Coupon, couponIds, options);
-      offerCounted = await incrementUsageAndDeactivateIfMaxed(Offer, appliedOfferIds, options);
-
       if (normalizedMethod !== 'RAZORPAY') {
+        couponCounted = await incrementUsageAndDeactivateIfMaxed(Coupon, couponIds, options);
+        offerCounted = await incrementUsageAndDeactivateIfMaxed(Offer, appliedOfferIds, options);
         await deductStockForCartItems(cart.items, session);
       }
 
@@ -216,6 +219,32 @@ export const placeUserOrder = async ({
   return { order, cart: emptyCart, razorpayOrder };
 };
 
+const isUnpaidRetryCandidate = (order) =>
+  Boolean(
+    order &&
+      order.paymentMethod === 'RAZORPAY' &&
+      order.paymentStatus !== 'Paid' &&
+      order.status !== 'Cancelled' &&
+      !(order.status === 'Returned' && order.paymentStatus === 'Refunded') &&
+      order.stockDeducted === false
+  );
+
+const annotateUnpaidRetryStock = async (orders = []) => {
+  if (!Array.isArray(orders) || orders.length === 0) return orders;
+
+  return Promise.all(
+    orders.map(async (order) => {
+      if (!isUnpaidRetryCandidate(order)) return order;
+      const unavailable = await findUnavailableOrderItems(order.items);
+      return {
+        ...order,
+        isRetryStockUnavailable: unavailable.length > 0,
+        unavailableItems: unavailable.map((entry) => entry.name),
+      };
+    })
+  );
+};
+
 /**
  * List paginated orders for a user with optional status filter, search, and sort.
  */
@@ -238,8 +267,10 @@ export const listUserOrders = async ({
     Order.countDocuments(filter),
   ]);
 
+  const annotatedOrders = await annotateUnpaidRetryStock(orders);
+
   return {
-    orders,
+    orders: annotatedOrders,
     pagination: buildPaginationMeta(total, currentPage, perPage),
   };
 };
@@ -255,5 +286,6 @@ export const getUserOrderById = async ({ userId, orderId }) => {
   if (!order) {
     throw new ApiError(HTTP_STATUS.NOT_FOUND, ORDER_MESSAGES.NOT_FOUND);
   }
-  return order;
+  const [annotatedOrder] = await annotateUnpaidRetryStock([order]);
+  return annotatedOrder;
 };

@@ -28,7 +28,7 @@ import {
 } from './components/ReviewsBlocks';
 import '@/styles/adminConfirmModal.css';
 import '@/styles/adminList.css';
-import './ReviewsPage.css';
+import '@/styles/pages/admin/reviews/ReviewsPage.css';
 
 const RATING_OPTIONS = [
   { value: 'all', label: 'All Ratings' },
@@ -444,11 +444,11 @@ export default function AdminReviewsPage() {
         <div className="categories-footer">
           <div className="categories-footer-left">
             <div>
-              Showing <strong>{pagination.showingFrom}</strong>–
+              Showing <strong>{pagination.showingFrom}</strong>â€“
               <strong>{pagination.showingTo}</strong> of{' '}
               <strong>{pagination.totalReviews}</strong> reviews
             </div>
-            <span className="footer-limit-dot" aria-hidden="true">•</span>
+            <span className="footer-limit-dot" aria-hidden="true">â€¢</span>
             <PageLimitInput
               id="reviews-page-limit"
               value={limit}

@@ -6,6 +6,7 @@ import { creditWallet } from '../account/walletService.js';
 import { ORDER_MESSAGES } from '../../constants/messages.js';
 import { restoreStockForOrderItems } from './orderStockService.js';
 import {
+  decrementOrderCouponAndOfferUsage,
   findUserOrderOrThrow,
   recalculateOrderTotalsAfterItemCancel,
 } from './orderHelpers.js';
@@ -84,6 +85,7 @@ export const cancelUserOrder = async ({ userId, orderId, reason = '' }) => {
 
   if (order.stockDeducted !== false) {
     await restoreStockForOrderItems(activeItems);
+    await decrementOrderCouponAndOfferUsage(order);
   }
 
   order.items.forEach((item) => {
@@ -165,6 +167,9 @@ export const cancelUserOrderItem = async ({
     order.status = 'Cancelled';
     order.cancellationReason = cleanReason;
     order.cancelledAt = now;
+    if (order.stockDeducted !== false) {
+      await decrementOrderCouponAndOfferUsage(order);
+    }
   } else {
     recalculateOrderTotalsAfterItemCancel(order, remainingActive);
   }

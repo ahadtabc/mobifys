@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import {
+  AlertTriangle,
   ArrowRight,
   ArrowUpDown,
   ChevronLeft,
@@ -22,7 +23,12 @@ import TimelessLoader from '@/components/common/TimelessLoader';
 import MobifysSelect from '@/components/common/MobifysSelect';
 import RateProductModal from '@/components/user/catalog/RateProductModal';
 import { downloadOrderInvoice } from '@/utils/invoiceDownload';
-import { canUserRetryPayment, openRazorpayPayment } from '@/utils/razorpayCheckout';
+import {
+  canUserRetryPayment,
+  getUnavailableRetryWarning,
+  getUnpaidOrderWarning,
+  openRazorpayPayment,
+} from '@/utils/razorpayCheckout';
 import { OrderActionModal } from './components/OrderDetailBlocks';
 import {
   canUserCancelItem,
@@ -30,7 +36,7 @@ import {
   normalizeOrderStatus,
 } from './components/orderTimelineVariants';
 import OrderTimelineSpotlight from './components/OrderTimelineSpotlight';
-import './accountShared.css';
+import '@/styles/pages/user/account/accountShared.css';
 
 export default function OrdersPage() {
   const navigate = useNavigate();
@@ -349,7 +355,7 @@ export default function OrdersPage() {
               order.paymentStatus || 'Pending',
             ]
               .filter(Boolean)
-              .join(' • ');
+              .join(' â€¢ ');
 
             return (
               <div
@@ -374,7 +380,7 @@ export default function OrdersPage() {
                     <div>
                       <span className="account-order-v2-meta-label">Total</span>
                       <span className="account-order-v2-meta-value">
-                        ₹{Number(order.finalTotal || 0).toLocaleString('en-IN')}
+                        â‚¹{Number(order.finalTotal || 0).toLocaleString('en-IN')}
                       </span>
                     </div>
                     <div>
@@ -498,6 +504,37 @@ export default function OrdersPage() {
                 </div>
 
                 {/* Variant 2 Footer Action Bar */}
+                {(canRetry || order.isRetryStockUnavailable) && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      padding: '8px 16px',
+                      backgroundColor: order.isRetryStockUnavailable ? '#fef2f2' : '#fffbeb',
+                      borderTop: `1px solid ${
+                        order.isRetryStockUnavailable ? '#fecaca' : '#fde68a'
+                      }`,
+                      color: order.isRetryStockUnavailable ? '#b91c1c' : '#92400e',
+                      fontSize: '12px',
+                      fontWeight: 500,
+                    }}
+                  >
+                    <AlertTriangle
+                      size={14}
+                      style={{
+                        flexShrink: 0,
+                        color: order.isRetryStockUnavailable ? '#dc2626' : '#d97706',
+                      }}
+                    />
+                    <span>
+                      {order.isRetryStockUnavailable
+                        ? getUnavailableRetryWarning(order)
+                        : getUnpaidOrderWarning(order)}
+                    </span>
+                  </div>
+                )}
+
                 <div className="account-order-v2-footer">
                   {canRetry && (
                     <button

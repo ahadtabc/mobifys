@@ -147,6 +147,85 @@ export const deductStockForCartItems = async (cartItems = [], session = null) =>
 
 export const deductStockForOrderItems = deductStockForCartItems;
 
+/**
+ * Check current live stock for order items without mutating inventory.
+ * Returns a list of items that no longer have enough stock or are unavailable.
+ */
+export const findUnavailableOrderItems = async (items = []) => {
+  const unavailable = [];
+
+  for (const item of items) {
+    if (item?.status === 'Cancelled') continue;
+    const productId = item.product?._id || item.product;
+    const productName = item.product?.name || item.name || 'Product';
+    const qty = Number(item.quantity) || 0;
+    if (qty <= 0) continue;
+
+    if (item.variantId) {
+      const variant = await Variant.findOne({
+        _id: item.variantId,
+        isDeleted: false,
+        isActive: { $ne: false },
+      })
+        .select('stock')
+        .lean();
+
+      if (!variant || (Number(variant.stock) || 0) < qty) {
+        unavailable.push({
+          name: productName,
+          availableStock: Math.max(0, Number(variant?.stock) || 0),
+          requestedQty: qty,
+        });
+      }
+    } else if (item.selectedTier || item.selectedColor) {
+      const variantFilter = {
+        product: productId,
+        isDeleted: false,
+        isActive: { $ne: false },
+      };
+      if (item.selectedTier) variantFilter.tier = item.selectedTier;
+      if (item.selectedColor) variantFilter.color = item.selectedColor;
+
+      const variant = await Variant.findOne(variantFilter).select('stock').lean();
+      if (!variant || (Number(variant.stock) || 0) < qty) {
+        unavailable.push({
+          name: productName,
+          availableStock: Math.max(0, Number(variant?.stock) || 0),
+          requestedQty: qty,
+        });
+      }
+    } else {
+      const product = await Product.findOne({
+        _id: productId,
+        isDeleted: false,
+        isListed: true,
+      })
+        .select('stock')
+        .lean();
+
+      if (!product || (Number(product.stock) || 0) < qty) {
+        unavailable.push({
+          name: productName,
+          availableStock: Math.max(0, Number(product?.stock) || 0),
+          requestedQty: qty,
+        });
+      }
+    }
+  }
+
+  return unavailable;
+};
+
+export const assertStockAvailableForOrderItems = async (items = []) => {
+  const unavailable = await findUnavailableOrderItems(items);
+  if (unavailable.length > 0) {
+    throw new ApiError(
+      HTTP_STATUS.CONFLICT,
+      ORDER_MESSAGES.insufficientStock(unavailable[0].name)
+    );
+  }
+};
+
 export const restoreStockForOrderItems = async (items = []) => {
   const touchedVariantProducts = new Set();
   const touchedProductIds = new Set();

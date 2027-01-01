@@ -18,7 +18,7 @@ import {
   optionalProfilePhoneRules,
   toastFirstFormError,
 } from '@/utils/formValidation';
-import './accountShared.css';
+import '@/styles/pages/user/account/accountShared.css';
 
 // --- Constants & Helpers ---
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -291,7 +291,7 @@ export default function UserProfile() {
                   style={{ display: 'none' }}
                 />
               </label>
-              <span className="account-avatar-size-hint">JPG, PNG, or WebP • Max 2MB</span>
+              <span className="account-avatar-size-hint">JPG, PNG, or WebP â€¢ Max 2MB</span>
             </div>
           </div>
         </div>

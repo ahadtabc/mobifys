@@ -9,7 +9,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { getSpecsVariantConfig } from './specsVariants';
-import './ProductSpecsSpotlight.css';
+import '@/styles/pages/user/catalog/components/ProductSpecsSpotlight.css';
 
 const TOP_RIBBON_VARIANTS = new Set(['duotone-ribbon', 'compact-matrix', 'magazine-spread']);
 const BOTTOM_DOCK_VARIANTS = new Set(['pill-dock']);
@@ -32,7 +32,7 @@ export default function ProductSpecsSpotlight({
 }) {
   const config = getSpecsVariantConfig(variant);
   const configurationText =
-    [selectedColor, selectedTier].filter(Boolean).join(' • ') || 'Standard';
+    [selectedColor, selectedTier].filter(Boolean).join(' â€¢ ') || 'Standard';
 
   const specs = [
     { label: 'Brand', value: brand || 'Mobifys OEM', Icon: ShieldCheck, mono: false },

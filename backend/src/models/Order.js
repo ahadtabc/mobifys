@@ -183,6 +183,12 @@ const orderSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    appliedOfferIds: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Offer',
+      },
+    ],
     taxAmount: {
       type: Number,
       default: 0,

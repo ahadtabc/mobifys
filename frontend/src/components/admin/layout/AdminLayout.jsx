@@ -27,8 +27,8 @@ import axiosInstance from '@/api/axiosInstance';
 import { logoutAdminState } from '@/redux/slices/authSlice';
 import TimelessLoader from '@/components/common/TimelessLoader';
 import MobifysLogo from '@/components/common/MobifysLogo';
-import './AdminLayout.css';
-import './sidebarVariants.css';
+import '@/styles/components/admin/layout/AdminLayout.css';
+import '@/styles/components/admin/layout/sidebarVariants.css';
 
 // --- Config ---
 const navSections = [
@@ -315,7 +315,7 @@ export default function AdminLayout() {
           </Suspense>
 
           <footer className="admin-console-footer">
-            © 2027 mobifys. All rights reserved.
+            Â© 2027 mobifys. All rights reserved.
           </footer>
         </main>
       </div>

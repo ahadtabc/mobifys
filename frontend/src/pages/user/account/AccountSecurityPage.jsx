@@ -11,7 +11,7 @@ import { setUser } from '@/redux/slices/authSlice';
 import { getPasswordChecks } from '@/utils/formValidation';
 import EmailChangeModal from './components/EmailChangeModal';
 import ChangePasswordCard from './components/ChangePasswordCard';
-import './accountShared.css';
+import '@/styles/pages/user/account/accountShared.css';
 
 export default function AccountSecurity() {
   const { user } = useSelector((state) => state.auth);

@@ -10,12 +10,12 @@ import { getVariantImage } from '@/utils/productHelpers';
 import InventorySummaryCards from './components/InventorySummaryCards';
 import InventoryTable from './components/InventoryTable';
 import '@/styles/adminList.css';
-import './InventoryPage.css';
+import '@/styles/pages/admin/inventory/InventoryPage.css';
 
 const STOCK_FILTER_OPTIONS = [
   { value: 'all', label: 'All Stock Levels' },
   { value: 'in-stock', label: 'In Stock (> 5)' },
-  { value: 'low-stock', label: 'Low Stock (1–5)' },
+  { value: 'low-stock', label: 'Low Stock (1â€“5)' },
   { value: 'out-of-stock', label: 'Out of Stock (0)' },
 ];
 
@@ -23,8 +23,8 @@ const SORT_OPTIONS = [
   { value: 'stock_asc', label: 'Stock: Low to High' },
   { value: 'stock_desc', label: 'Stock: High to Low' },
   { value: 'latest', label: 'Newest First' },
-  { value: 'name_asc', label: 'Name: A–Z' },
-  { value: 'name_desc', label: 'Name: Z–A' },
+  { value: 'name_asc', label: 'Name: Aâ€“Z' },
+  { value: 'name_desc', label: 'Name: Zâ€“A' },
   { value: 'price_asc', label: 'Price: Low to High' },
   { value: 'price_desc', label: 'Price: High to Low' },
 ];
@@ -202,8 +202,8 @@ export default function InventoryPage() {
           rowImage: getVariantImage(product, variant),
           colorHex: variant.hex || (variant.color ? resolveColorHex(variant.color) : ''),
           stockValue: variant.stock ?? 0,
-          skuLabel: variant.sku || product.sku || '—',
-          variantLabel: [variant.color, variant.tier].filter(Boolean).join(' • '),
+          skuLabel: variant.sku || product.sku || 'â€”',
+          variantLabel: [variant.color, variant.tier].filter(Boolean).join(' â€¢ '),
         }))
       : [
           {
@@ -213,7 +213,7 @@ export default function InventoryPage() {
             rowImage: product.images?.[0] || '',
             colorHex: '',
             stockValue: product.stock ?? 0,
-            skuLabel: product.sku || '—',
+            skuLabel: product.sku || 'â€”',
             variantLabel: 'Base Product',
           },
         ];

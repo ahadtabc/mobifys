@@ -17,7 +17,7 @@ import {
 } from '@/utils/formValidation';
 import { SplitStudioBotPanel } from './LoginMascots';
 import { useBgParticles } from '@/utils/useBgParticles';
-import './LoginPage.css';
+import '@/styles/pages/user/auth/LoginPage.css';
 
 export default function UserLogin() {
   // --- Component State, Hooks & Form Setup ---

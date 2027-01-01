@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import TimelessLoader from '@/components/common/TimelessLoader';
 import { setUser } from '@/redux/slices/authSlice';
-import './accountShared.css';
+import '@/styles/pages/user/account/accountShared.css';
 
 const QUICK_RECHARGE_AMOUNTS = [500, 1000, 2000, 5000];
 const MIN_RECHARGE_AMOUNT = 10;
@@ -67,7 +67,7 @@ export default function MyWallet() {
       amount > MAX_RECHARGE_AMOUNT
     ) {
       toast.error(
-        `Enter an amount between ₹${MIN_RECHARGE_AMOUNT} and ₹${MAX_RECHARGE_AMOUNT.toLocaleString('en-IN')}`
+        `Enter an amount between â‚¹${MIN_RECHARGE_AMOUNT} and â‚¹${MAX_RECHARGE_AMOUNT.toLocaleString('en-IN')}`
       );
       return;
     }
@@ -194,7 +194,7 @@ export default function MyWallet() {
           </div>
 
           <div className="account-summary-value">
-            ₹{walletBalance.toLocaleString('en-IN')}.00
+            â‚¹{walletBalance.toLocaleString('en-IN')}.00
           </div>
 
           <p className="account-summary-note">
@@ -236,7 +236,7 @@ export default function MyWallet() {
                     color: isSelected ? '#ff5722' : '#374151',
                   }}
                 >
-                  +₹{amt.toLocaleString('en-IN')}
+                  +â‚¹{amt.toLocaleString('en-IN')}
                 </button>
               );
             })}
@@ -255,7 +255,7 @@ export default function MyWallet() {
                   color: '#6b7280',
                 }}
               >
-                ₹
+                â‚¹
               </span>
               <input
                 type="number"
@@ -352,7 +352,7 @@ export default function MyWallet() {
                     <div>
                       <div style={{ fontSize: '13px', fontWeight: 600, color: '#111827' }}>
                         {tx.description
-                          ?.replace(/\s*\(₹[^)]+\)\s*$/, '')
+                          ?.replace(/\s*\(â‚¹[^)]+\)\s*$/, '')
                           .replace(/^Wallet recharge via Razorpay$/i, 'Wallet recharged')}
                       </div>
                       <div style={{ fontSize: '11.5px', color: '#6b7280', marginTop: '2px' }}>
@@ -372,7 +372,7 @@ export default function MyWallet() {
                         color: isCredit ? '#16a34a' : '#dc2626',
                       }}
                     >
-                      {isCredit ? '+' : '−'}₹{Number(tx.amount || 0).toLocaleString('en-IN')}
+                      {isCredit ? '+' : 'âˆ’'}â‚¹{Number(tx.amount || 0).toLocaleString('en-IN')}
                     </strong>
                   </div>
                 );

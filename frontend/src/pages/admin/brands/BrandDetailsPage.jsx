@@ -20,7 +20,7 @@ import TimelessLoader from '@/components/common/TimelessLoader';
 import useAdminBreadcrumb from '@/components/admin/layout/useAdminBreadcrumb';
 import '@/styles/adminConfirmModal.css';
 import '@/styles/adminList.css';
-import '../categories/CategoryDetailsPage.css';
+import '@/styles/pages/admin/categories/CategoryDetailsPage.css';
 
 const getSafeExternalUrl = (url = '') => {
   const trimmed = String(url || '').trim();
@@ -139,7 +139,7 @@ export default function BrandDetailsPage() {
               </span>
             </div>
             <p className="cat-details-meta">
-              Created {new Date(brand.createdAt).toLocaleDateString('en-IN')} •{' '}
+              Created {new Date(brand.createdAt).toLocaleDateString('en-IN')} â€¢{' '}
               {brand.productCount || 0} Items Linked
             </p>
           </div>
@@ -306,13 +306,13 @@ export default function BrandDetailsPage() {
                       </Link>
                     </td>
                     <td>
-                      <span className="slug-pill">{prod.sku || '—'}</span>
+                      <span className="slug-pill">{prod.sku || 'â€”'}</span>
                     </td>
                     <td style={{ textDecoration: 'line-through', color: '#9ca3af' }}>
-                      ₹{prod.regularPrice?.toLocaleString('en-IN')}
+                      â‚¹{prod.regularPrice?.toLocaleString('en-IN')}
                     </td>
                     <td>
-                      <strong>₹{prod.salePrice?.toLocaleString('en-IN')}</strong>
+                      <strong>â‚¹{prod.salePrice?.toLocaleString('en-IN')}</strong>
                     </td>
                     <td>{prod.stock} units</td>
                     <td>

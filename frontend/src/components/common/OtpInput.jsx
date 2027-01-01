@@ -1,7 +1,7 @@
-// React Component: OtpInput — A 6-box numeric One-Time Password (OTP) input field with...
+// React Component: OtpInput â€” A 6-box numeric One-Time Password (OTP) input field with...
 
 import { useRef } from 'react';
-import './OtpInput.css';
+import '@/styles/components/common/OtpInput.css';
 
 // --- Component State & Derived Values ---
 export default function OtpInput({ value = '', onChange, disabled = false, label }) {

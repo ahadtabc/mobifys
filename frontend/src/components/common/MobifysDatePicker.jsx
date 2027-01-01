@@ -1,9 +1,9 @@
-// React Component: MobifysDatePicker — Branded Mobifys calendar & date/datetime picker
+// React Component: MobifysDatePicker â€” Branded Mobifys calendar & date/datetime picker
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar as CalendarIcon, ChevronDown, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
-import './MobifysDatePicker.css';
+import '@/styles/components/common/MobifysDatePicker.css';
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const MONTHS = [

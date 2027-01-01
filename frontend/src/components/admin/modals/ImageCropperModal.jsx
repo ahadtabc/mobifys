@@ -5,7 +5,7 @@ import Cropper from 'react-easy-crop';
 import 'react-easy-crop/react-easy-crop.css';
 import { X, Check, ZoomIn, Maximize2, Minimize2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import './ImageCropperModal.css';
+import '@/styles/components/admin/modals/ImageCropperModal.css';
 
 // --- Helper Functions ---
 const createImageElement = (src) =>
@@ -222,7 +222,7 @@ function ImageCropperDialog({ file, queueCount, onCancel, onCropped }) {
         <div className="crop-modal-header">
           <div>
             <h3>
-              Crop &amp; Resize Image ({aspectRatio === '4:3' ? '1000×750' : '1000×1000'})
+              Crop &amp; Resize Image ({aspectRatio === '4:3' ? '1000Ã—750' : '1000Ã—1000'})
             </h3>
             {queueCount > 1 && (
               <span className="crop-queue-badge">{queueCount} images remaining in queue</span>
@@ -267,7 +267,7 @@ function ImageCropperDialog({ file, queueCount, onCancel, onCropped }) {
           </div>
 
           <span className="crop-stage-hint">
-            Drag to position • Scroll or use slider to zoom
+            Drag to position â€¢ Scroll or use slider to zoom
           </span>
         </div>
 

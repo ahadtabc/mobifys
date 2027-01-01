@@ -136,9 +136,25 @@ const drawInvoiceMetadata = (doc, order, { item = null } = {}) => {
   const metaValueX = 420;
   const metaValueW = pageRight - metaValueX;
 
+  const isReturnedRefunded =
+    order.status === 'Returned' && order.paymentStatus === 'Refunded';
+  const orderStatusLabel = isReturnedRefunded
+    ? 'Returned & Refunded'
+    : order.status === 'Cancelled'
+      ? 'Cancelled'
+      : order.status === 'Returned'
+        ? 'Returned'
+        : '';
+
+  const paymentLabel =
+    order.paymentStatus && order.paymentStatus !== 'Pending'
+      ? `${order.paymentMethod || 'COD'} (${order.paymentStatus})`
+      : order.paymentMethod || 'COD';
+
   const metaRows = [
     ['Date', formatDate(order.createdAt)],
-    ['Payment', order.paymentMethod || 'COD'],
+    ['Payment', paymentLabel],
+    ...(orderStatusLabel ? [['Status', orderStatusLabel]] : []),
     ...(item
       ? [
           [
@@ -151,15 +167,18 @@ const drawInvoiceMetadata = (doc, order, { item = null } = {}) => {
   ];
 
   for (const [label, val] of metaRows) {
+    const isNoticeStatus =
+      label === 'Status' &&
+      (order.status === 'Cancelled' || order.status === 'Returned');
     doc
       .font('Helvetica-Bold')
       .fontSize(9.5)
       .fillColor('#111827')
       .text(label, metaLabelX, rightY, { width: metaLabelW, align: 'left' });
     doc
-      .font('Helvetica')
+      .font(isNoticeStatus ? 'Helvetica-Bold' : 'Helvetica')
       .fontSize(9.5)
-      .fillColor('#4B5563')
+      .fillColor(isNoticeStatus ? '#DC2626' : '#4B5563')
       .text(val, metaValueX, rightY, { width: metaValueW, align: 'right' });
     rightY += 17;
   }
@@ -267,6 +286,9 @@ const drawInvoiceItemsTable = (doc, items, startY) => {
       : 0;
     const rowHeight = Math.max(24, nameHeight + variantHeight + skuHeight) + 14;
 
+    const isCancelledOrReturned =
+      item.status === 'Cancelled' || item.status === 'Returned';
+
     if (y + rowHeight > 700) {
       doc.addPage();
       y = drawItemsTableHeader(doc, 48);
@@ -275,7 +297,7 @@ const drawInvoiceItemsTable = (doc, items, startY) => {
     doc
       .font('Helvetica-Bold')
       .fontSize(9.5)
-      .fillColor(item.status === 'Cancelled' ? '#9CA3AF' : '#111827')
+      .fillColor(isCancelledOrReturned ? '#9CA3AF' : '#111827')
       .text(item.name || 'Item', pageLeft, y, { width: colItemW });
 
     let subY = y + nameHeight + 3;
@@ -292,7 +314,7 @@ const drawInvoiceItemsTable = (doc, items, startY) => {
       doc
         .font('Helvetica')
         .fontSize(8.5)
-        .fillColor(item.status === 'Cancelled' ? '#DC2626' : '#6B7280')
+        .fillColor(isCancelledOrReturned ? '#DC2626' : '#6B7280')
         .text(skuLine, pageLeft, subY, { width: colItemW });
     }
 
@@ -393,6 +415,27 @@ const drawInvoiceTotals = (doc, order, startY) => {
       width: valueW,
       align: 'right',
     });
+
+  const statusNote =
+    order.status === 'Returned' && order.paymentStatus === 'Refunded'
+      ? 'This order has been returned and refunded.'
+      : order.status === 'Returned'
+        ? 'This order has been returned.'
+        : order.status === 'Cancelled'
+          ? 'This order has been cancelled.'
+          : '';
+
+  if (statusNote) {
+    y += 22;
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(9)
+      .fillColor('#DC2626')
+      .text(statusNote, summaryX, y, {
+        width: labelW + valueW,
+        align: 'right',
+      });
+  }
 };
 
 const drawInvoiceFooter = (doc) => {

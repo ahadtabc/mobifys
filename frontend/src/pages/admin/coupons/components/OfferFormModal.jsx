@@ -101,6 +101,7 @@ export default function OfferFormModal({
               <MobifysSelect
                 id="offer-type"
                 value={form.type}
+                menuInPortal
                 onChange={(val) =>
                   setForm((prev) => ({
                     ...prev,
@@ -123,6 +124,7 @@ export default function OfferFormModal({
               <MobifysSelect
                 id="offer-target"
                 value={isProduct ? form.productId : form.categoryId}
+                menuInPortal
                 onChange={(val) =>
                   setForm((prev) =>
                     isProduct ? { ...prev, productId: val } : { ...prev, categoryId: val }

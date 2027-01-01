@@ -1,8 +1,8 @@
-// React Component: OtpVerifiedPanel — Displays an animated checkmark confirmation panel with...
+// React Component: OtpVerifiedPanel â€” Displays an animated checkmark confirmation panel with...
 
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import './userAuth.css';
+import '@/styles/pages/user/auth/userAuth.css';
 
 export default function OtpVerifiedPanel({
   title = 'OTP Verified!',

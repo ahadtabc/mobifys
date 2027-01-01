@@ -6,6 +6,7 @@ import HTTP_STATUS from '../../constants/httpStatus.js';
 import { debitWallet } from '../account/walletService.js';
 import { runInTransaction } from '../../utils/transaction.js';
 import {
+  assertStockAvailableForOrderItems,
   deductStockForOrderItems,
   restoreStockForOrderItems,
 } from './orderStockService.js';
@@ -13,7 +14,10 @@ import {
   createRazorpayOrder,
   verifyRazorpaySignature,
 } from './razorpayService.js';
-import { findUserOrderOrThrow } from './orderHelpers.js';
+import {
+  findUserOrderOrThrow,
+  incrementOrderCouponAndOfferUsage,
+} from './orderHelpers.js';
 
 const UNPAID_RAZORPAY_EXPIRY_MS = 12 * 60 * 60 * 1000;
 const AUTO_CANCEL_UNPAID_REASON =
@@ -77,6 +81,13 @@ export const verifyRazorpayOrderPayment = async ({
   // Prevent duplicate payment verification.
   if (order.paymentStatus === 'Paid') return order;
 
+  if (order.status === 'Cancelled') {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      'Cancelled order cannot be paid or verified'
+    );
+  }
+
   const expectedRazorpayOrderId = order.razorpayOrderId;
   const receivedRazorpayOrderId = razorpayOrderId || expectedRazorpayOrderId;
 
@@ -103,6 +114,7 @@ export const verifyRazorpayOrderPayment = async ({
     const options = session ? { session } : undefined;
     if (order.stockDeducted === false) {
       await deductStockForOrderItems(order.items, session);
+      await incrementOrderCouponAndOfferUsage(order, options);
       order.stockDeducted = true;
     }
 
@@ -122,7 +134,11 @@ export const verifyRazorpayOrderPayment = async ({
 export const markRazorpayPaymentFailed = async ({ userId, orderId }) => {
   const order = await findUserOrderOrThrow(userId, orderId);
 
-  if (order.paymentStatus !== 'Paid') {
+  if (
+    order.paymentStatus !== 'Paid' &&
+    order.paymentStatus !== 'Refunded' &&
+    order.status !== 'Cancelled'
+  ) {
     order.paymentStatus = 'Failed';
     await order.save();
   }
@@ -145,6 +161,12 @@ export const retryRazorpayOrderPayment = async ({ userId, orderId }) => {
   }
   if (order.status === 'Cancelled') {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, 'Cancelled order cannot be paid');
+  }
+  if (order.status === 'Returned' && order.paymentStatus === 'Refunded') {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, 'Returned and refunded order cannot be paid');
+  }
+  if (order.stockDeducted === false) {
+    await assertStockAvailableForOrderItems(order.items);
   }
 
   const razorpayOrder = await createRazorpayOrder({
@@ -193,12 +215,19 @@ export const retryOrderWithPaymentMethod = async ({
   if (order.status === 'Cancelled') {
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, 'Cancelled order cannot be paid');
   }
+  if (order.status === 'Returned' && order.paymentStatus === 'Refunded') {
+    throw new ApiError(HTTP_STATUS.BAD_REQUEST, 'Returned and refunded order cannot be paid');
+  }
+  if (order.stockDeducted === false) {
+    await assertStockAvailableForOrderItems(order.items);
+  }
 
   if (normalizedMethod === 'COD') {
     const updatedOrder = await runInTransaction(async (session) => {
       const options = session ? { session } : undefined;
       if (order.stockDeducted === false) {
         await deductStockForOrderItems(order.items, session);
+        await incrementOrderCouponAndOfferUsage(order, options);
         order.stockDeducted = true;
       }
       order.paymentMethod = 'COD';

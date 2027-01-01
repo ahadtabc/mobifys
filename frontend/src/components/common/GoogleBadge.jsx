@@ -1,4 +1,4 @@
-import './GoogleBadge.css';
+import '@/styles/components/common/GoogleBadge.css';
 
 /**
  * Compact badge indicating an account authenticated via Google Sign-In.

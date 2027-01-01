@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Bot, ChevronLeft, ChevronRight } from 'lucide-react';
 import { resolveColorHex } from '@/utils/colorSwatches';
-import './DealOfTheDayBanner.css';
+import '@/styles/components/user/home/DealOfTheDayBanner.css';
 
 // --- Helpers ---
 const getRemainingParts = (endsAt, nowMs) => {
@@ -151,7 +151,7 @@ export default function DealOfTheDayBanner({
                       aria-hidden="true"
                     />
                   )}
-                  <span>{[variantColor, variantTier].filter(Boolean).join(' • ')}</span>
+                  <span>{[variantColor, variantTier].filter(Boolean).join(' â€¢ ')}</span>
                 </span>
               )}
             </div>
@@ -178,11 +178,11 @@ export default function DealOfTheDayBanner({
 
               <div className="deal-price-block">
                 <span className="deal-sale-price">
-                  ₹{dealPrice.toLocaleString('en-IN')}
+                  â‚¹{dealPrice.toLocaleString('en-IN')}
                 </span>
                 {regularPrice > dealPrice && (
                   <span className="deal-mrp-price">
-                    ₹{regularPrice.toLocaleString('en-IN')}
+                    â‚¹{regularPrice.toLocaleString('en-IN')}
                   </span>
                 )}
               </div>

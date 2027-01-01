@@ -142,7 +142,7 @@ mobifys/
 │       │   ├── shared/               # 404 Not Found & 500 Internal Server Error Mobifys Pod pages
 │       │   └── user/                 # Storefront, auth/OTP, profile, addresses, wallet, referrals, cart, checkout, orders
 │       ├── redux/                    # Redux store and auth slice
-│       ├── styles/                   # Global Houdini surface & modal styling
+│       ├── styles/                   # Centralized CSS stylesheets (index.css, components/, pages/, shared/)
 │       └── utils/                    # Hooks, API cache, live SSE sync, Razorpay, strict form validation, formatters
 ├── backend/                          # Express API (MVC + Service Layer)
 │   ├── server.js                     # Entry point & 12-hour unpaid order cleanup scheduler
@@ -172,16 +172,16 @@ mobifys/
   - Email/password signup, login, and address forms with strict frontend + backend validation (email format, Indian phone/PIN, repeated-char & digit-only guards).
   - Login with **Remember Me** support, **Google OAuth 2.0** single sign-on, and OTP-based forgot/reset password.
   - Interactive CSS Houdini PaintWorklet (`bg-particles`) dot-grid hover effect on auth stages paired with a pointer-tracking studio mascot.
-- **Profile, Wallet, Referrals & Account Recovery**:
+- **Profile, Wallet & Referrals**:
   - View and edit profile details, upload/crop avatar (Cloudflare R2 or local `/uploads` fallback), change password, and perform a 2-step OTP email update.
   - **My Wallet**: Razorpay wallet recharge, balance tracking, and transaction history with full timestamps.
   - **Refer & Earn**: Referral code copy, native Web Share API link sharing, and standardized referred-user status badges.
-  - **30-Day Recycle Bin**: Self-service soft delete with a 30-day recovery window; accounts restored by an admin require **first-login OTP verification** (`requiresUnblockOtp`) before resuming normal access.
+  - **Unblock Verification**: Accounts unblocked by an admin require **first-login OTP verification** (`requiresUnblockOtp`) before resuming normal access.
 - **Address Book**: Create, edit, and delete Indian delivery addresses with `india-pincode` validation and confirmation dialogs.
 
 ### Catalog, Offers & Checkout
 - **Storefront Catalog & Reviews**: Browse by category or brand, search/filter/sort/paginate products, view multi-variant product details (color/tier), interactive image zoom, and verified customer reviews (up to **4 review images** per review). Real-time catalog updates stream via SSE (`/api/products/events`).
-- **Cart, Wishlist, Coupons & Offers**: Stock-aware cart management, wishlist toggling, product/category-scoped coupons (with min-order, discount caps, and automatic **MongoDB TTL expiry deletion** + `purgeExpiredCoupons`), category/product offers, and **Deal of the Day** promotions.
+- **Cart, Wishlist, Coupons & Offers**: Stock-aware cart management, wishlist toggling, product/category-scoped coupons (with min-order, discount caps, and automatic expiry/usage-limit inactivation), category/product offers (auto-inactivated when expired or usage limit reached), and **Deal of the Day** promotions.
 - **Checkout, Payment Recovery & Orders**:
   - Address-based **Cash on Delivery (COD)**, **Razorpay** online checkout (guarded at Razorpay's ₹5,00,000 per-order limit), and **Mobifys Wallet** payments.
   - **Payment-Confirmed Stock Deduction**: Exact variant/color stock is deducted only when payment succeeds (`stockDeducted` tracking), and unpaid Razorpay orders are **automatically cancelled after 12 hours**.
@@ -195,8 +195,8 @@ mobifys/
   - Full-width **Recent Orders** table and a 3-column operational grid (**Order Pipeline**, **Low Stock Alerts**, and **Quick Actions**) below the charts.
   - Colored **Top 10 Leaderboards** for Best Selling Products, Categories, and Brands with relative revenue bars.
   - Downloadable sales reports in **PDF** and **Excel** formats.
-- **User Management**: Searchable, filterable users table with status counts, **30-day Trash** view (Restore / Permanent Delete), and **User Details** page with block/unblock and delete actions.
-- **Catalog, Inventory & Marketing**: Manage categories, brands (with logos), products with variants/gallery/pricing, inventory stock levels, review moderation, coupons, offers (with search, type filter, and active toggle), and Deal of the Day.
+- **User Management**: Searchable, filterable users table with status counts (`Total Users`, `Active Users`, `Blocked Users`) and **User Details** page with block/unblock actions.
+- **Catalog, Inventory & Marketing**: Manage categories, brands (with logos), products with variants/gallery/pricing, inventory stock levels, review moderation, coupons, offers (with search, type filter, `Active` / `Inactive` status filter, and active toggle), and Deal of the Day.
 - **Orders & Returns**: Full order fulfillment lifecycle (`Single Product` / `Multiple Products` filter & pills) with per-item status updates and cancel/return review queues.
 
 ---

@@ -24,7 +24,7 @@ import PageLimitInput from '@/components/common/PageLimitInput';
 import { getOrderStatusBadgeStyle } from '@/utils/formatters';
 import AdminOrderCancelModal from './AdminOrderCancelModal';
 import '@/styles/adminList.css';
-import './OrdersPage.css';
+import '@/styles/pages/admin/orders/OrdersPage.css';
 
 const STATUS_FILTER_OPTIONS = [
   { value: 'All', label: 'All Statuses' },
@@ -48,8 +48,8 @@ const ORDER_TYPE_FILTER_OPTIONS = [
 const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest First' },
   { value: 'oldest', label: 'Oldest First' },
-  { value: 'amount-high', label: 'Amount (High–Low)' },
-  { value: 'amount-low', label: 'Amount (Low–High)' },
+  { value: 'amount-high', label: 'Amount (Highâ€“Low)' },
+  { value: 'amount-low', label: 'Amount (Lowâ€“High)' },
 ];
 
 function OrderCustomerAvatar({ user, name, initials, onPreview }) {
@@ -376,7 +376,7 @@ export default function OrdersListPage() {
                           <div style={{ minWidth: 0 }}>
                             <div className="category-title">{customerName}</div>
                             <div className="category-desc">
-                              {order.user?.email || order.shippingAddress?.phone || '—'}
+                              {order.user?.email || order.shippingAddress?.phone || 'â€”'}
                             </div>
                           </div>
                         </div>
@@ -394,7 +394,7 @@ export default function OrdersListPage() {
                           </span>
                           <span className="orders-type-sub">
                             {itemCount} {itemCount === 1 ? 'product' : 'products'}
-                            {cancelledCount > 0 ? ` • ${cancelledCount} cancelled` : ''}
+                            {cancelledCount > 0 ? ` â€¢ ${cancelledCount} cancelled` : ''}
                           </span>
                         </div>
                       </td>
@@ -410,10 +410,10 @@ export default function OrdersListPage() {
                           </div>
                           <div>
                             <div className="orders-total-val">
-                              ₹{Number(order.finalTotal || 0).toLocaleString('en-IN')}
+                              â‚¹{Number(order.finalTotal || 0).toLocaleString('en-IN')}
                             </div>
                             <div className="orders-items-sub">
-                              {totalUnits} {totalUnits === 1 ? 'unit' : 'units'} •{' '}
+                              {totalUnits} {totalUnits === 1 ? 'unit' : 'units'} â€¢{' '}
                               {order.paymentMethod || 'COD'}
                             </div>
                           </div>
@@ -483,9 +483,9 @@ export default function OrdersListPage() {
         <div className="categories-footer">
           <div className="categories-footer-left">
             <span>
-              Showing {showingFrom}–{showingTo} of {pagination.total} orders
+              Showing {showingFrom}â€“{showingTo} of {pagination.total} orders
             </span>
-            <span className="footer-limit-dot">•</span>
+            <span className="footer-limit-dot">â€¢</span>
             <PageLimitInput
               id="admin-orders-limit"
               value={limit}

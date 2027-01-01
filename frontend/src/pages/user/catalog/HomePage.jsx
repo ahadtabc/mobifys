@@ -34,7 +34,7 @@ import {
 } from '@/utils/prefetch';
 import { useLiveCatalogRefresh } from '@/hooks/useLiveCatalogRefresh';
 
-import './HomePage.css';
+import '@/styles/pages/user/catalog/HomePage.css';
 
 // --- Constants & Response Helpers ---
 const categoryIcons = [Bot, Sparkles, Cpu, ShieldCheck];

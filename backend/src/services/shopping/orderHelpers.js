@@ -1,6 +1,8 @@
 // Pure helper functions for building, filtering, and recalculating user orders
 
 import crypto from 'crypto';
+import Coupon from '../../models/Coupon.js';
+import Offer from '../../models/Offer.js';
 import Order from '../../models/Order.js';
 import ApiError from '../../utils/ApiError.js';
 import HTTP_STATUS from '../../constants/httpStatus.js';
@@ -94,6 +96,71 @@ export const buildUserOrderFilter = ({ userId, status = '', search = '' }) => {
   }
 
   return andConditions.length === 1 ? andConditions[0] : { $and: andConditions };
+};
+
+export const parseOrderCouponCodes = (couponCode) =>
+  String(couponCode || '')
+    .split(/[,+]/)
+    .map((entry) => entry.trim().toUpperCase())
+    .filter(Boolean);
+
+export const incrementOrderCouponAndOfferUsage = async (order, options) => {
+  const codes = parseOrderCouponCodes(order?.coupon?.code);
+  if (codes.length > 0) {
+    await Coupon.updateMany(
+      { code: { $in: codes }, isDeleted: false },
+      { $inc: { usageCount: 1 } },
+      options
+    );
+    await Coupon.updateMany(
+      {
+        code: { $in: codes },
+        isDeleted: false,
+        usageLimit: { $gt: 0 },
+        $expr: { $gte: ['$usageCount', '$usageLimit'] },
+      },
+      { $set: { isActive: false } },
+      options
+    );
+  }
+
+  const offerIds = (Array.isArray(order?.appliedOfferIds) ? order.appliedOfferIds : []).filter(
+    Boolean
+  );
+  if (offerIds.length > 0) {
+    await Offer.updateMany({ _id: { $in: offerIds } }, { $inc: { usageCount: 1 } }, options);
+    await Offer.updateMany(
+      {
+        _id: { $in: offerIds },
+        usageLimit: { $gt: 0 },
+        $expr: { $gte: ['$usageCount', '$usageLimit'] },
+      },
+      { $set: { isActive: false } },
+      options
+    );
+  }
+};
+
+export const decrementOrderCouponAndOfferUsage = async (order, options) => {
+  const codes = parseOrderCouponCodes(order?.coupon?.code);
+  if (codes.length > 0) {
+    await Coupon.updateMany(
+      { code: { $in: codes }, isDeleted: false, usageCount: { $gt: 0 } },
+      { $inc: { usageCount: -1 } },
+      options
+    );
+  }
+
+  const offerIds = (Array.isArray(order?.appliedOfferIds) ? order.appliedOfferIds : []).filter(
+    Boolean
+  );
+  if (offerIds.length > 0) {
+    await Offer.updateMany(
+      { _id: { $in: offerIds }, usageCount: { $gt: 0 } },
+      { $inc: { usageCount: -1 } },
+      options
+    );
+  }
 };
 
 /**

@@ -12,7 +12,7 @@ import OtpInput from '@/components/common/OtpInput';
 import TimelessLoader from '@/components/common/TimelessLoader';
 import { otpRules, toastAuthError, toastFirstFormError } from '@/utils/formValidation';
 import OtpVerifiedPanel from './OtpVerifiedPanel';
-import './userAuth.css';
+import '@/styles/pages/user/auth/userAuth.css';
 
 export default function VerifyEmailOtp() {
   // --- State ---

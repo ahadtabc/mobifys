@@ -26,8 +26,8 @@ import {
 } from '@/utils/formValidation';
 import { SplitStudioBotPanel } from './LoginMascots';
 import { useBgParticles } from '@/utils/useBgParticles';
-import './LoginPage.css';
-import './SignupPage.css';
+import '@/styles/pages/user/auth/LoginPage.css';
+import '@/styles/pages/user/auth/SignupPage.css';
 
 export default function UserSignup() {
   // --- State ---
@@ -549,7 +549,7 @@ export default function UserSignup() {
                   const checks = [
                     {
                       key: 'len',
-                      label: '8–64 chars',
+                      label: '8â€“64 chars',
                       met: hasMinMaxLen,
                     },
                     {

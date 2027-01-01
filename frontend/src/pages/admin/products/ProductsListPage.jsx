@@ -25,7 +25,7 @@ import StatusSegmentedToggle from '@/components/common/StatusSegmentedToggle';
 import useAdminListLoader from '@/hooks/useAdminListLoader';
 import '@/styles/adminConfirmModal.css';
 import '@/styles/adminList.css';
-import './ProductsListPage.css';
+import '@/styles/pages/admin/products/ProductsListPage.css';
 
 export default function ProductsList() {
   // --- State ---
@@ -251,7 +251,7 @@ export default function ProductsList() {
             options={[
               { value: 'all', label: 'All Stock Status' },
               { value: 'in_stock', label: 'In Stock (>5)' },
-              { value: 'low_stock', label: 'Low Stock (1–5)' },
+              { value: 'low_stock', label: 'Low Stock (1â€“5)' },
               { value: 'out_of_stock', label: 'Out of Stock (0)' },
             ]}
           />
@@ -319,7 +319,7 @@ export default function ProductsList() {
 
                     <td>
                       <span className="product-brand-name">
-                        {(typeof prod.brand === 'object' ? prod.brand?.name : prod.brand) || '—'}
+                        {(typeof prod.brand === 'object' ? prod.brand?.name : prod.brand) || 'â€”'}
                       </span>
                     </td>
 
@@ -328,7 +328,7 @@ export default function ProductsList() {
                     </td>
 
                     <td>
-                      <strong>₹{prod.salePrice?.toLocaleString('en-IN')}</strong>
+                      <strong>â‚¹{prod.salePrice?.toLocaleString('en-IN')}</strong>
                       {prod.regularPrice > prod.salePrice && (
                         <div
                           style={{
@@ -337,7 +337,7 @@ export default function ProductsList() {
                             textDecoration: 'line-through',
                           }}
                         >
-                          ₹{prod.regularPrice?.toLocaleString('en-IN')}
+                          â‚¹{prod.regularPrice?.toLocaleString('en-IN')}
                         </div>
                       )}
                     </td>
@@ -387,11 +387,11 @@ export default function ProductsList() {
         <div className="categories-footer">
           <div className="categories-footer-left">
             <div>
-              Showing <strong>{pagination.showingFrom}</strong>–
+              Showing <strong>{pagination.showingFrom}</strong>â€“
               <strong>{pagination.showingTo}</strong> of{' '}
               <strong>{pagination.totalProducts}</strong> products
             </div>
-            <span className="footer-limit-dot" aria-hidden="true">•</span>
+            <span className="footer-limit-dot" aria-hidden="true">â€¢</span>
             <PageLimitInput
               id="products-page-limit"
               value={limit}

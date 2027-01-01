@@ -17,7 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import TimelessLoader from '@/components/common/TimelessLoader';
-import './UserAccountLayout.css';
+import '@/styles/components/user/layout/UserAccountLayout.css';
 
 // --- Config & Helpers ---
 const accountNavSections = [

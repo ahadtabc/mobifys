@@ -19,9 +19,19 @@ export const FULFILLMENT_STATUS_ORDER = [
   'Delivered',
 ];
 
+const normalizeAdminFulfillmentStep = (rawStatus) => {
+  const clean = String(rawStatus || '').trim();
+  if (clean === 'Placed' || clean === 'Confirmed') return 'Pending';
+  return clean;
+};
+
 export const isForwardStatusTransition = (currentStatus, targetStatus) => {
-  const currentIdx = FULFILLMENT_STATUS_ORDER.indexOf(currentStatus);
-  const targetIdx = FULFILLMENT_STATUS_ORDER.indexOf(targetStatus);
+  const currentIdx = FULFILLMENT_STATUS_ORDER.indexOf(
+    normalizeAdminFulfillmentStep(currentStatus)
+  );
+  const targetIdx = FULFILLMENT_STATUS_ORDER.indexOf(
+    normalizeAdminFulfillmentStep(targetStatus)
+  );
   if (currentIdx === -1 || targetIdx === -1) return false;
   return targetIdx > currentIdx;
 };
@@ -36,6 +46,8 @@ export const STEP_KEY_TO_STATUS = {
 
 export const NEXT_STATUS_MAP = {
   Pending: 'Packed',
+  Placed: 'Packed',
+  Confirmed: 'Packed',
   Packed: 'Shipped',
   Shipped: 'Out for Delivery',
   'Out for Delivery': 'Delivered',

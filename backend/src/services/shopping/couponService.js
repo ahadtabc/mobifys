@@ -222,6 +222,21 @@ const validateSingleCouponForCart = async ({
     throw new ApiError(HTTP_STATUS.BAD_REQUEST, 'This coupon has reached its usage limit');
   }
 
+  if (userId) {
+    const alreadyUsedByUser = await Order.exists({
+      user: userId,
+      status: { $ne: 'Cancelled' },
+      paymentStatus: { $ne: 'Failed' },
+      'coupon.code': new RegExp(`(^|[,+\\s])${escapeRegex(cleanCode)}($|[,+\\s])`, 'i'),
+    });
+    if (alreadyUsedByUser) {
+      throw new ApiError(
+        HTTP_STATUS.BAD_REQUEST,
+        `You have already used coupon ${coupon.code}`
+      );
+    }
+  }
+
   const hasProductScope =
     Array.isArray(coupon.applicableProducts) && coupon.applicableProducts.length > 0;
   const hasCategoryScope =
@@ -243,7 +258,7 @@ const validateSingleCouponForCart = async ({
     }
   }
 
-  if (subtotalSale < (coupon.minOrderAmount || 0)) {
+  if (eligibleSubtotal < (coupon.minOrderAmount || 0)) {
     throw new ApiError(
       HTTP_STATUS.BAD_REQUEST,
       COUPON_MESSAGES.minOrderRequired(coupon.minOrderAmount, coupon.code)

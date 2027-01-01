@@ -12,7 +12,7 @@ import TimelessLoader from '@/components/common/TimelessLoader';
 import MobifysLogo from '@/components/common/MobifysLogo';
 import { EMAIL_MAX_LENGTH, emailRules, toastFirstFormError } from '@/utils/formValidation';
 import { useBgParticles } from '@/utils/useBgParticles';
-import './adminAuth.css';
+import '@/styles/pages/admin/auth/adminAuth.css';
 
 export default function AdminLogin() {
   // --- State ---
@@ -150,10 +150,10 @@ export default function AdminLogin() {
         <footer className="admin-auth-footer">
           <div className="admin-auth-footer-links">
             <Link to="/admin/privacy-policy">Privacy Policy</Link>
-            <span aria-hidden="true">•</span>
+            <span aria-hidden="true">â€¢</span>
             <Link to="/admin/terms">Terms of Service</Link>
           </div>
-          <div>© 2027 mobifys. All rights reserved.</div>
+          <div>Â© 2027 mobifys. All rights reserved.</div>
         </footer>
       </main>
     </div>

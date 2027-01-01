@@ -30,10 +30,6 @@
   .admin-sidebar.sb-v3 + .admin-main-wrapper {
     margin-left: 76px;
   }
-
-  .admin-sidebar.sb-v3:hover + .admin-main-wrapper {
-    margin-left: 244px;
-  }
 }
 
 .sidebar-brand {

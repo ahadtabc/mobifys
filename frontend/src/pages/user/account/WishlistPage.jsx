@@ -11,7 +11,7 @@ import { setUser } from '@/redux/slices/authSlice';
 import { setCartData } from '@/redux/slices/cartSlice';
 import { getAvailableProductStock } from '@/utils/productHelpers';
 import { useLiveCatalogRefresh } from '@/hooks/useLiveCatalogRefresh';
-import './accountShared.css';
+import '@/styles/pages/user/account/accountShared.css';
 
 // --- State ---
 export default function WishlistPage() {
@@ -98,7 +98,7 @@ export default function WishlistPage() {
       <div className="account-page-header">
         <div>
           <h1>My Wishlist</h1>
-          <p>Saved robotics products — moving an item to cart automatically clears it here.</p>
+          <p>Saved robotics products â€” moving an item to cart automatically clears it here.</p>
         </div>
       </div>
 
@@ -166,11 +166,11 @@ export default function WishlistPage() {
                     </Link>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginTop: '4px' }}>
                       <strong style={{ fontSize: '15px', color: '#111827' }}>
-                        ₹{Number(product.salePrice || 0).toLocaleString('en-IN')}
+                        â‚¹{Number(product.salePrice || 0).toLocaleString('en-IN')}
                       </strong>
                       {product.regularPrice > product.salePrice && (
                         <span style={{ fontSize: '12px', color: '#9ca3af', textDecoration: 'line-through' }}>
-                          ₹{Number(product.regularPrice).toLocaleString('en-IN')}
+                          â‚¹{Number(product.regularPrice).toLocaleString('en-IN')}
                         </span>
                       )}
                       {outOfStock && (

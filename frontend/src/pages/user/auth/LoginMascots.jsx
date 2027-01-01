@@ -1,6 +1,6 @@
 // Renders the animated SVG robot mascot panel shown beside auth forms. Its
 
-import './LoginPage.css';
+import '@/styles/pages/user/auth/LoginPage.css';
 
 // --- Component Props & Mood Status ---
 export function SplitStudioBotPanel({

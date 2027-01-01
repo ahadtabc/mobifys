@@ -11,7 +11,7 @@ import TimelessLoader from '@/components/common/TimelessLoader';
 import useAdminBreadcrumb from '@/components/admin/layout/useAdminBreadcrumb';
 import UserAvatar from './UserAvatar';
 import '@/styles/adminConfirmModal.css';
-import './UserDetailsPage.css';
+import '@/styles/pages/admin/users/UserDetailsPage.css';
 
 export default function UserDetails() {
   // --- Component State & Hooks ---
@@ -105,7 +105,7 @@ export default function UserDetails() {
               </span>
             </div>
             <p className="details-meta">
-              Referral Code: <strong>{user.referralCode}</strong> • Joined{' '}
+              Referral Code: <strong>{user.referralCode}</strong> â€¢ Joined{' '}
               {new Date(user.createdAt).toLocaleDateString('en-IN')}
             </p>
           </div>
@@ -145,7 +145,7 @@ export default function UserDetails() {
           <div className="wallet-summary-row">
             <span>Wallet Balance:</span>
             <strong className="wallet-text">
-              ₹{(user.walletBalance || 0).toLocaleString('en-IN')}
+              â‚¹{(user.walletBalance || 0).toLocaleString('en-IN')}
             </strong>
           </div>
         </div>

@@ -13,7 +13,7 @@ import {
 } from '@/data/heroShowcases';
 import { computeShortestStepDiff } from './heroScenes/carouselMath';
 
-import './HeroCarousel.css';
+import '@/styles/components/user/home/HeroCarousel.css';
 
 // --- Constants ---
 const AUTO_SWITCH_MS = 3600;

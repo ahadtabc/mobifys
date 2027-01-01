@@ -18,8 +18,8 @@ import {
   otpRules,
   toastFirstFormError,
 } from '@/utils/formValidation';
-import './adminAuth.css';
-import './AdminForgotPasswordPage.css';
+import '@/styles/pages/admin/auth/adminAuth.css';
+import '@/styles/pages/admin/auth/AdminForgotPasswordPage.css';
 
 export default function AdminForgotPassword() {
   // --- State ---

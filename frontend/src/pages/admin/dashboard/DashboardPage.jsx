@@ -9,9 +9,9 @@ import { AnimatedRevenueChart } from './AnimatedCharts';
 import CategoryShareCard from './CategoryShareCard';
 import RecentOrdersSection from './RecentOrdersSection';
 import Top10Section from './Top10Section';
-import './DashboardPage.css';
+import '@/styles/pages/admin/dashboard/DashboardPage.css';
 
-const formatINR = (v) => `₹${Number(v || 0).toLocaleString('en-IN')}`;
+const formatINR = (v) => `â‚¹${Number(v || 0).toLocaleString('en-IN')}`;
 
 export default function DashboardPage() {
   const [filter, setFilter] = useState('monthly');

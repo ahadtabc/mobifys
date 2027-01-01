@@ -7,7 +7,7 @@ import axiosInstance from '@/api/axiosInstance';
 import TimelessLoader from '@/components/common/TimelessLoader';
 import useAdminBreadcrumb from '@/components/admin/layout/useAdminBreadcrumb';
 import '@/styles/adminConfirmModal.css';
-import './CategoryDetailsPage.css';
+import '@/styles/pages/admin/categories/CategoryDetailsPage.css';
 
 export default function CategoryDetails() {
   // --- State ---
@@ -98,7 +98,7 @@ export default function CategoryDetails() {
             </span>
           </div>
           <p className="cat-details-meta">
-            Created {new Date(category.createdAt).toLocaleDateString('en-IN')} •{' '}
+            Created {new Date(category.createdAt).toLocaleDateString('en-IN')} â€¢{' '}
             {category.productCount || 0} Items Linked
           </p>
         </div>
@@ -234,10 +234,10 @@ export default function CategoryDetails() {
                       <span className="category-slug-pill">{prod.sku}</span>
                     </td>
                     <td style={{ textDecoration: 'line-through', color: '#9ca3af' }}>
-                      ₹{prod.regularPrice?.toLocaleString('en-IN')}
+                      â‚¹{prod.regularPrice?.toLocaleString('en-IN')}
                     </td>
                     <td>
-                      <strong>₹{prod.salePrice?.toLocaleString('en-IN')}</strong>
+                      <strong>â‚¹{prod.salePrice?.toLocaleString('en-IN')}</strong>
                     </td>
                     <td>{prod.stock} units</td>
                     <td>

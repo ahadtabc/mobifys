@@ -24,16 +24,16 @@ import useAdminListLoader from '@/hooks/useAdminListLoader';
 import StatusSegmentedToggle from '@/components/common/StatusSegmentedToggle';
 import UserAvatar from './UserAvatar';
 import '@/styles/adminConfirmModal.css';
-import './UsersListPage.css';
+import '@/styles/pages/admin/users/UsersListPage.css';
 
 // --- Config / Constants ---
 const SORT_OPTIONS = [
   { value: 'latest', label: 'Latest Registered' },
   { value: 'oldest', label: 'Oldest Registered' },
-  { value: 'name_asc', label: 'Name (A–Z)' },
-  { value: 'name_desc', label: 'Name (Z–A)' },
-  { value: 'wallet_desc', label: 'Wallet (High–Low)' },
-  { value: 'wallet_asc', label: 'Wallet (Low–High)' },
+  { value: 'name_asc', label: 'Name (Aâ€“Z)' },
+  { value: 'name_desc', label: 'Name (Zâ€“A)' },
+  { value: 'wallet_desc', label: 'Wallet (Highâ€“Low)' },
+  { value: 'wallet_asc', label: 'Wallet (Lowâ€“High)' },
 ];
 
 export default function UsersList() {
@@ -292,7 +292,7 @@ export default function UsersList() {
                         <div>
                           <div className="user-name">{user.name}</div>
                           <div className="user-sub">
-                            {user.email} {user.phone ? `• ${user.phone}` : ''}
+                            {user.email} {user.phone ? `â€¢ ${user.phone}` : ''}
                           </div>
                         </div>
                       </div>
@@ -307,7 +307,7 @@ export default function UsersList() {
                     </td>
 
                     <td className="wallet-text">
-                      ₹{(user.walletBalance || 0).toLocaleString('en-IN')}
+                      â‚¹{(user.walletBalance || 0).toLocaleString('en-IN')}
                     </td>
 
                     <td>
@@ -343,11 +343,11 @@ export default function UsersList() {
         <div className="pagination-footer">
           <div className="pagination-footer-left">
             <div>
-              Showing <strong>{pagination.showingFrom}</strong>–
+              Showing <strong>{pagination.showingFrom}</strong>â€“
               <strong>{pagination.showingTo}</strong> of{' '}
               <strong>{pagination.totalUsers}</strong> registered users
             </div>
-            <span className="footer-limit-dot" aria-hidden="true">•</span>
+            <span className="footer-limit-dot" aria-hidden="true">â€¢</span>
             <PageLimitInput
               id="users-page-limit"
               value={limit}

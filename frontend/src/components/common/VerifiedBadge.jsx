@@ -1,5 +1,5 @@
 import { ShieldCheck } from 'lucide-react';
-import './VerifiedBadge.css';
+import '@/styles/components/common/VerifiedBadge.css';
 
 /**
  * Compact badge indicating an account verified via standard email/password sign-up.

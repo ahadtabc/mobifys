@@ -6,6 +6,8 @@ import ApiError from '../../utils/ApiError.js';
 import HTTP_STATUS from '../../constants/httpStatus.js';
 import { ORDER_MESSAGES } from '../../constants/messages.js';
 import { validateObjectId } from '../../validators/authValidator.js';
+import { creditWallet } from '../account/walletService.js';
+import { decrementOrderCouponAndOfferUsage } from '../shopping/orderHelpers.js';
 import {
   recalculateOrderTotalsAfterItemCancel,
   restoreStockForOrderItems,
@@ -33,9 +35,19 @@ const FULFILLMENT_STATUS_SEQUENCE = [
   'Delivered',
 ];
 
+const normalizeFulfillmentStep = (rawStatus) => {
+  const clean = String(rawStatus || '').trim();
+  if (clean === 'Placed' || clean === 'Confirmed') return 'Pending';
+  return clean;
+};
+
 const isForwardStatusTransition = (currentStatus, nextStatus) => {
-  const currentIdx = FULFILLMENT_STATUS_SEQUENCE.indexOf(currentStatus);
-  const nextIdx = FULFILLMENT_STATUS_SEQUENCE.indexOf(nextStatus);
+  const currentIdx = FULFILLMENT_STATUS_SEQUENCE.indexOf(
+    normalizeFulfillmentStep(currentStatus)
+  );
+  const nextIdx = FULFILLMENT_STATUS_SEQUENCE.indexOf(
+    normalizeFulfillmentStep(nextStatus)
+  );
   if (currentIdx === -1 || nextIdx === -1) return false;
   return nextIdx > currentIdx;
 };
@@ -181,7 +193,9 @@ export const updateAdminOrderStatus = async ({
     const now = new Date();
 
     if (nextStatus === 'Cancelled') {
-      await restoreStockForOrderItems(targetItems);
+      if (order.stockDeducted !== false) {
+        await restoreStockForOrderItems(targetItems);
+      }
 
       const cleanReason = String(reason || '').trim() || 'Cancelled by Admin';
       targetItems.forEach((item) => {
@@ -191,12 +205,39 @@ export const updateAdminOrderStatus = async ({
       });
 
       const remainingActive = order.items.filter((item) => item.status !== 'Cancelled');
+      const prevFinalTotal = Number(order.finalTotal || 0);
+
       if (remainingActive.length === 0) {
         order.status = 'Cancelled';
         order.cancellationReason = cleanReason;
         order.cancelledAt = now;
+        if (order.stockDeducted !== false) {
+          await decrementOrderCouponAndOfferUsage(order);
+        }
       } else {
         recalculateOrderTotalsAfterItemCancel(order, remainingActive);
+      }
+
+      if (order.paymentStatus === 'Paid') {
+        const refundNow =
+          remainingActive.length === 0
+            ? Math.max(0, prevFinalTotal - Number(order.refundAmount || 0))
+            : Math.max(0, prevFinalTotal - Number(order.finalTotal || 0));
+
+        if (refundNow > 0) {
+          await creditWallet({
+            userId: order.user,
+            amount: refundNow,
+            source: 'ORDER_CANCEL',
+            description: `Refund for admin-cancelled item(s) in ${order.orderNumber}`,
+            orderId: order._id,
+          });
+          order.refundAmount = Number(order.refundAmount || 0) + refundNow;
+          order.refundCredited = true;
+          if (remainingActive.length === 0) {
+            order.paymentStatus = 'Refunded';
+          }
+        }
       }
 
       await order.save();
@@ -227,7 +268,10 @@ export const updateAdminOrderStatus = async ({
   const now = new Date();
 
   if (nextStatus === 'Cancelled') {
-    await restoreStockForOrderItems(activeItems);
+    if (order.stockDeducted !== false) {
+      await restoreStockForOrderItems(activeItems);
+      await decrementOrderCouponAndOfferUsage(order);
+    }
 
     const cleanReason = String(reason || '').trim() || 'Cancelled by Admin';
     activeItems.forEach((item) => {
@@ -239,6 +283,25 @@ export const updateAdminOrderStatus = async ({
     order.status = 'Cancelled';
     order.cancellationReason = cleanReason;
     order.cancelledAt = now;
+
+    if (order.paymentStatus === 'Paid') {
+      const refundNow = Math.max(
+        0,
+        Number(order.finalTotal || 0) - Number(order.refundAmount || 0)
+      );
+      if (refundNow > 0) {
+        await creditWallet({
+          userId: order.user,
+          amount: refundNow,
+          source: 'ORDER_CANCEL',
+          description: `Refund for admin-cancelled order ${order.orderNumber}`,
+          orderId: order._id,
+        });
+        order.refundAmount = Number(order.refundAmount || 0) + refundNow;
+        order.refundCredited = true;
+        order.paymentStatus = 'Refunded';
+      }
+    }
 
     await order.save();
     return Order.findById(orderId).populate('user', 'name email phone profileImage').lean();

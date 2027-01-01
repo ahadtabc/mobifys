@@ -12,7 +12,7 @@ import {
   toastAuthError,
   toastFirstFormError,
 } from '@/utils/formValidation';
-import './userAuth.css';
+import '@/styles/pages/user/auth/userAuth.css';
 
 export default function UserForgotPassword() {
   // --- Component Hooks & Form Setup ---

@@ -9,8 +9,37 @@ export function canUserRetryPayment(order) {
   if (!order) return false;
   if (order.paymentMethod !== 'RAZORPAY') return false;
   if (order.paymentStatus === 'Paid') return false;
-  if (normalizeOrderStatus(order.status) === 'Cancelled') return false;
+  if (order.isRetryStockUnavailable) return false;
+  const normalizedStatus = normalizeOrderStatus(order.status);
+  if (normalizedStatus === 'Cancelled') return false;
+  if (normalizedStatus === 'Returned' && order.paymentStatus === 'Refunded') return false;
   return true;
+}
+
+export function getUnavailableRetryWarning(order) {
+  const items = Array.isArray(order?.unavailableItems) ? order.unavailableItems : [];
+  const itemText = items.length > 0 ? ` (${items.join(', ')})` : '';
+  return `Product unavailable / out of stock${itemText} — another customer completed the purchase. You can cancel this order or it will auto-cancel within 12 hours.`;
+}
+
+export function getUnpaidOrderWarning(order) {
+  const baseMessage =
+    'Payment incomplete — this order will be automatically cancelled within 12 hours';
+  if (!order?.createdAt) {
+    return `${baseMessage} if payment is not completed.`;
+  }
+  const createdMs = new Date(order.createdAt).getTime();
+  if (!Number.isFinite(createdMs)) {
+    return `${baseMessage} if payment is not completed.`;
+  }
+  const deadlineLabel = new Date(createdMs + 12 * 60 * 60 * 1000).toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+  return `${baseMessage} (by ${deadlineLabel}) if payment is not completed.`;
 }
 
 export function openRazorpayPayment({

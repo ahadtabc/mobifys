@@ -6,8 +6,8 @@ import { Plus, Edit3, Trash2, CheckCircle2, MapPin } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import TimelessLoader from '@/components/common/TimelessLoader';
-import '../accountShared.css';
-import './ManageAddressesPage.css';
+import '@/styles/pages/user/account/accountShared.css';
+import '@/styles/pages/user/account/addresses/ManageAddressesPage.css';
 
 export default function ManageAddresses() {
   // --- Component State & Helpers ---
@@ -136,7 +136,7 @@ export default function ManageAddresses() {
                   {[addr.address, addr.street].filter(Boolean).join(', ')}
                 </div>
                 <div className="address-city-pin">
-                  {[addr.city, addr.state].filter(Boolean).join(', ')} — {addr.pin}
+                  {[addr.city, addr.state].filter(Boolean).join(', ')} â€” {addr.pin}
                 </div>
                 <div className="address-phone">Phone: {addr.phone}</div>
               </div>

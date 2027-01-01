@@ -15,7 +15,7 @@ import axiosInstance from '@/api/axiosInstance';
 import TimelessLoader from '@/components/common/TimelessLoader';
 import { setUser } from '@/redux/slices/authSlice';
 import copyTextToClipboard from '@/utils/copyTextToClipboard';
-import './accountShared.css';
+import '@/styles/pages/user/account/accountShared.css';
 
 export default function ReferAndEarn() {
   // --- Component State & Hooks ---
@@ -108,7 +108,7 @@ export default function ReferAndEarn() {
       try {
         await navigator.share({
           title: 'Join Mobifys with my referral link',
-          text: `Use my referral code ${profile.referralCode} on Mobifys and get a ₹${referralStats.refereeWelcomeGift} welcome gift!`,
+          text: `Use my referral code ${profile.referralCode} on Mobifys and get a â‚¹${referralStats.refereeWelcomeGift} welcome gift!`,
           url: referralLink,
         });
         return;
@@ -176,7 +176,7 @@ export default function ReferAndEarn() {
               <span className="account-status-pill">ACTIVE</span>
             </div>
             <div className="account-summary-value">
-              ₹{Number(referralStats.totalEarned || 0).toLocaleString('en-IN')}
+              â‚¹{Number(referralStats.totalEarned || 0).toLocaleString('en-IN')}
             </div>
             <p className="account-summary-note">
               Credited directly to your Mobifys wallet
@@ -262,7 +262,7 @@ export default function ReferAndEarn() {
 
             <p className="account-summary-note">
               {profile?.referralCode
-                ? 'Share your invite link directly with friends—your referral code is auto-filled on signup.'
+                ? 'Share your invite link directly with friendsâ€”your referral code is auto-filled on signup.'
                 : 'Referral link unavailable.'}
             </p>
           </div>
@@ -275,11 +275,11 @@ export default function ReferAndEarn() {
               <span className="account-summary-icon">
                 <Wallet size={16} />
               </span>
-              You Earn ₹{referralStats.referrerBonus}
+              You Earn â‚¹{referralStats.referrerBonus}
             </div>
 
             <p className="account-summary-note">
-              Get ₹{referralStats.referrerBonus} credited straight to your
+              Get â‚¹{referralStats.referrerBonus} credited straight to your
               Mobifys wallet for every verified friend who joins using your
               code or link.
             </p>
@@ -290,11 +290,11 @@ export default function ReferAndEarn() {
               <span className="account-summary-icon">
                 <Gift size={16} />
               </span>
-              Friend Gets ₹{referralStats.refereeWelcomeGift} Welcome Gift
+              Friend Gets â‚¹{referralStats.refereeWelcomeGift} Welcome Gift
             </div>
 
             <p className="account-summary-note">
-              Your invited friend receives ₹{referralStats.refereeWelcomeGift}{' '}
+              Your invited friend receives â‚¹{referralStats.refereeWelcomeGift}{' '}
               instant welcome discount on their first order.
             </p>
           </div>
@@ -356,7 +356,7 @@ export default function ReferAndEarn() {
                           isCredited ? 'is-credited' : ''
                         }`}
                       >
-                        {isCredited ? `+₹${friend.rewardEarned}` : 'Pending OTP'}
+                        {isCredited ? `+â‚¹${friend.rewardEarned}` : 'Pending OTP'}
                       </span>
                     </div>
                   </div>

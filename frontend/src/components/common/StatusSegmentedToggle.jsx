@@ -2,7 +2,7 @@
 // Lever track is green when on and red when off, with a sliding knob and a
 // text label beside it. (Component name kept for existing call sites.)
 
-import './StatusSegmentedToggle.css';
+import '@/styles/components/common/StatusSegmentedToggle.css';
 
 export default function StatusSegmentedToggle({
   isOn,

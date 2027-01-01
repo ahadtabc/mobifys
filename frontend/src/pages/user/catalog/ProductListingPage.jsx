@@ -12,14 +12,14 @@ import ProductCard from '@/components/user/catalog/ProductCard';
 import CatalogFilterSidebar from './components/CatalogFilterSidebar';
 import CatalogEmptyState from './components/CatalogEmptyState';
 import CatalogPaginationBar from './components/CatalogPaginationBar';
-import './ProductListingPage.css';
+import '@/styles/pages/user/catalog/ProductListingPage.css';
 
 const SORT_OPTIONS = [
   { value: 'featured', label: 'Featured Allocations' },
   { value: 'price_asc', label: 'Price: Low to High' },
   { value: 'price_desc', label: 'Price: High to Low' },
-  { value: 'name_asc', label: 'Name: A–Z' },
-  { value: 'name_desc', label: 'Name: Z–A' },
+  { value: 'name_asc', label: 'Name: Aâ€“Z' },
+  { value: 'name_desc', label: 'Name: Zâ€“A' },
   { value: 'latest', label: 'Newest Arrivals' },
 ];
 
@@ -358,8 +358,8 @@ export default function ProductListingPage() {
       ? [
           {
             key: 'price',
-            label: `₹${minPriceParam ? Number(minPriceParam).toLocaleString('en-IN') : '0'} – ${
-              maxPriceParam ? `₹${Number(maxPriceParam).toLocaleString('en-IN')}` : 'Max'
+            label: `â‚¹${minPriceParam ? Number(minPriceParam).toLocaleString('en-IN') : '0'} â€“ ${
+              maxPriceParam ? `â‚¹${Number(maxPriceParam).toLocaleString('en-IN')}` : 'Max'
             }`,
             onRemove: () => {
               setMinPriceInput('');

@@ -1,4 +1,4 @@
-// OrderSuccessPage: inverse PaymentFailedPage ribbon layout — simple, clean Mobifys confirmation
+// OrderSuccessPage: inverse PaymentFailedPage ribbon layout â€” simple, clean Mobifys confirmation
 
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
@@ -12,8 +12,8 @@ import {
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
 import TimelessLoader from '@/components/common/TimelessLoader';
-import './cartShared.css';
-import './OrderSuccessPage.css';
+import '@/styles/pages/user/cart/cartShared.css';
+import '@/styles/pages/user/cart/OrderSuccessPage.css';
 
 export default function OrderSuccessPage() {
   const { id } = useParams();
@@ -117,7 +117,7 @@ export default function OrderSuccessPage() {
               <span className="os-ribbon-eyebrow">ORDER CONFIRMED</span>
               <h2>Thank you! Your order has been placed.</h2>
               <p>
-                Order ID: <strong>{order.orderNumber}</strong> • We have begun preparing
+                Order ID: <strong>{order.orderNumber}</strong> â€¢ We have begun preparing
                 your robotics hardware for dispatch.
               </p>
             </div>
@@ -146,7 +146,7 @@ export default function OrderSuccessPage() {
                     item.selectedTier,
                   ]
                     .filter(Boolean)
-                    .join(' • ');
+                    .join(' â€¢ ');
 
                   return (
                     <div
@@ -172,7 +172,7 @@ export default function OrderSuccessPage() {
                         </div>
                       </div>
                       <div className="os-item-price">
-                        {lineTotal > 0 ? `₹${lineTotal.toLocaleString('en-IN')}` : '—'}
+                        {lineTotal > 0 ? `â‚¹${lineTotal.toLocaleString('en-IN')}` : 'â€”'}
                       </div>
                     </div>
                   );
@@ -227,7 +227,7 @@ export default function OrderSuccessPage() {
               <div className="os-summary-row">
                 <span>Order Total</span>
                 <strong>
-                  {orderTotal > 0 ? `₹${orderTotal.toLocaleString('en-IN')}` : '—'}
+                  {orderTotal > 0 ? `â‚¹${orderTotal.toLocaleString('en-IN')}` : 'â€”'}
                 </strong>
               </div>
               <div className="os-summary-row">

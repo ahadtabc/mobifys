@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { X } from 'lucide-react';
-import './ImagePreviewModal.css';
+import '@/styles/components/admin/modals/ImagePreviewModal.css';
 
 // --- Component Definition ---
 export default function ImagePreviewModal({

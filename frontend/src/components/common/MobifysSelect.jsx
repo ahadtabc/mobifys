@@ -1,9 +1,9 @@
-// React Component: MobifysSelect — A custom, accessible dropdown select component that...
+// React Component: MobifysSelect â€” A custom, accessible dropdown select component that...
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from 'lucide-react';
-import './MobifysSelect.css';
+import '@/styles/components/common/MobifysSelect.css';
 
 // --- Component State & Hooks ---
 export default function MobifysSelect({
@@ -21,7 +21,7 @@ export default function MobifysSelect({
   disabled = false,
   ariaLabel,
   className = '',
-  menuInPortal = false,
+  menuInPortal = true,
   triggerStyle = undefined,
 }) {
   const [isOpen, setIsOpen] = useState(false);

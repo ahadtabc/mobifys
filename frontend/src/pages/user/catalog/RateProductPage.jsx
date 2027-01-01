@@ -3,7 +3,7 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import RateProductModal from '@/components/user/catalog/RateProductModal';
-import './RateProductPage.css';
+import '@/styles/pages/user/catalog/RateProductPage.css';
 
 export default function RateProductPage() {
   const { id } = useParams();

@@ -33,7 +33,7 @@ import {
 } from './orderStatusSpineHelpers';
 import '@/styles/adminList.css';
 import '@/styles/adminConfirmModal.css';
-import './OrdersPage.css';
+import '@/styles/pages/admin/orders/OrdersPage.css';
 
 export default function OrderDetailsPage() {
   const { id } = useParams();
@@ -318,7 +318,7 @@ export default function OrderDetailsPage() {
               </span>
             </div>
             <p className="aos-subtitle" style={{ marginTop: '-6px' }}>
-              {order.orderNumber} • {timelineModel.headline}
+              {order.orderNumber} â€¢ {timelineModel.headline}
             </p>
 
             <div className="aos-vspine-list">

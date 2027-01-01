@@ -1,7 +1,7 @@
 // PageLimitInput: inline numeric page-limit input with validation
 
 import { useRef, useState } from 'react';
-import './PageLimitInput.css';
+import '@/styles/components/common/PageLimitInput.css';
 
 // --- State ---
 export default function PageLimitInput({
@@ -67,7 +67,7 @@ export default function PageLimitInput({
         onKeyDown={handleKeyDown}
         className="page-limit-ghost-input"
         aria-label={`Items per page (${min} to ${max})`}
-        title={`Enter ${min}–${max} items per page`}
+        title={`Enter ${min}â€“${max} items per page`}
       />
       <label htmlFor={id} className="page-limit-ghost-suffix">
         {suffix}

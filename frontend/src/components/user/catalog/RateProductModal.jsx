@@ -18,7 +18,7 @@ import ReviewPhotoModal from '@/components/common/ReviewPhotoModal';
 import TimelessLoader from '@/components/common/TimelessLoader';
 import { invalidateApiCache, swrGet } from '@/utils/apiCache';
 import { getSentimentMeta } from '@/pages/user/catalog/components/rateVariants';
-import './RateProductModal.css';
+import '@/styles/components/user/catalog/RateProductModal.css';
 
 const MAX_NEW_PHOTOS = 4;
 

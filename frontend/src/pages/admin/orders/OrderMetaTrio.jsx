@@ -78,12 +78,17 @@ export default function OrderMetaTrio({ order, addr }) {
             className="aos-status-pill"
             style={{
               fontSize: '10.5px',
-              ...(order.paymentStatus === 'Paid'
-                ? { color: '#059669' }
-                : { color: '#d97706' }),
+              color:
+                order.paymentStatus === 'Paid'
+                  ? '#059669'
+                  : order.paymentStatus === 'Failed'
+                    ? '#dc2626'
+                    : order.paymentStatus === 'Refunded'
+                      ? '#2563eb'
+                      : '#d97706',
             }}
           >
-            {order.paymentStatus === 'Paid' ? 'Paid' : 'Pending'}
+            {order.paymentStatus || 'Pending'}
           </span>
         </div>
         <div>

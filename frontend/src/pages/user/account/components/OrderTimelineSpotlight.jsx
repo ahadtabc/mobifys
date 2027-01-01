@@ -15,7 +15,7 @@ import {
   buildOrderTimelineModel,
   getTimelineVariantConfig,
 } from './orderTimelineVariants';
-import './OrderTimelineSpotlight.css';
+import '@/styles/pages/user/account/components/OrderTimelineSpotlight.css';
 
 const renderStepIcon = (step, size = 13) => {
   if (step.state === 'cancelled') return <XCircle size={size} />;
@@ -56,8 +56,8 @@ function ProductIdentity({ item, model, compact = false }) {
         </div>
         <div className="ots-product-meta">
           <span>Qty {productMeta.qty}</span>
-          {productMeta.variantLabel && <span>• {productMeta.variantLabel}</span>}
-          {!compact && <span>• {productMeta.unitPrice} each</span>}
+          {productMeta.variantLabel && <span>â€¢ {productMeta.variantLabel}</span>}
+          {!compact && <span>â€¢ {productMeta.unitPrice} each</span>}
         </div>
       </div>
       <div className="ots-product-price">

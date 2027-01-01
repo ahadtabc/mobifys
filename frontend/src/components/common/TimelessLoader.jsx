@@ -1,7 +1,7 @@
 // TimelessLoader: bespoke liquid-arc SVG loader with adaptive throttling & responsive sizing
 
 import { useEffect, useId, useState } from 'react';
-import './TimelessLoader.css';
+import '@/styles/components/common/TimelessLoader.css';
 
 const SIZE_MAP = {
   xs: 18,
@@ -242,10 +242,10 @@ export default function TimelessLoader({
     } else if (elapsedStage >= 2) {
       adaptiveHint =
         tier === 'slow'
-          ? 'Slow connection detected — still working on it...'
+          ? 'Slow connection detected â€” still working on it...'
           : 'Taking longer than usual, please wait...';
     } else if (elapsedStage === 1 && tier === 'slow') {
-      adaptiveHint = 'Slow network detected — loading...';
+      adaptiveHint = 'Slow network detected â€” loading...';
     }
   }
 

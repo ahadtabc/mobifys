@@ -14,7 +14,7 @@ import StorefrontHeader from './blocks/StorefrontHeader';
 import MobileNavDrawer from './blocks/MobileNavDrawer';
 import UserLogoutModal from './blocks/UserLogoutModal';
 import StorefrontFooter from './blocks/StorefrontFooter';
-import './UserLayout.css';
+import '@/styles/components/user/layout/UserLayout.css';
 
 const AUTH_SUBNAV_HIDDEN_PATHS = new Set([
   '/login',
@@ -64,7 +64,7 @@ export default function UserLayout() {
       ['/terms', 'Terms of Service'],
     ];
     const match = titles.find(([prefix]) => normalizedPath.startsWith(prefix));
-    document.title = match ? `${match[1]} | Mobifys` : 'Mobifys — Robotics & Hardware Store';
+    document.title = match ? `${match[1]} | Mobifys` : 'Mobifys â€” Robotics & Hardware Store';
   }, [normalizedPath]);
   const showSubnav = !AUTH_SUBNAV_HIDDEN_PATHS.has(normalizedPath);
   const catalogSearchParams =

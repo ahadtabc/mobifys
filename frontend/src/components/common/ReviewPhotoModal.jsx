@@ -11,7 +11,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { formatDate } from '@/utils/formatters';
-import './ReviewPhotoModal.css';
+import '@/styles/components/common/ReviewPhotoModal.css';
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 4;
@@ -244,7 +244,7 @@ function ReviewPhotoModalBody({
 
   const isZoomed = zoom > MIN_ZOOM;
   const formattedDate = date ? formatDate(date) : '';
-  const metaParts = [reviewerName, formattedDate].filter(Boolean).join(' • ');
+  const metaParts = [reviewerName, formattedDate].filter(Boolean).join(' â€¢ ');
   const headline = caption || productName || 'Customer Review Photo';
 
   return (
@@ -292,7 +292,7 @@ function ReviewPhotoModalBody({
               onClick={handleImageClick}
               title={
                 isZoomed
-                  ? 'Drag to inspect any area • Click or scroll to zoom'
+                  ? 'Drag to inspect any area â€¢ Click or scroll to zoom'
                   : 'Click any spot or scroll to zoom in'
               }
             />

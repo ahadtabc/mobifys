@@ -27,7 +27,7 @@ import {
   strongPasswordRules,
   toastFirstFormError,
 } from '@/utils/formValidation';
-import './AdminProfilePage.css';
+import '@/styles/pages/admin/profile/AdminProfilePage.css';
 
 // --- Helpers ---
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -304,7 +304,7 @@ export default function AdminProfile() {
                   style={{ display: 'none' }}
                 />
               </label>
-              <span className="admin-avatar-size-hint">JPG, PNG, or WebP • Max 2MB</span>
+              <span className="admin-avatar-size-hint">JPG, PNG, or WebP â€¢ Max 2MB</span>
             </div>
           </div>
         </div>
@@ -442,10 +442,10 @@ export default function AdminProfile() {
               </button>
             </div>
             <div className="admin-password-rules-row">
-              <span className={hasMinMaxLen ? 'met' : ''}>• 8–64 chars</span>
-              <span className={hasUpperLower ? 'met' : ''}>• Upper & lower</span>
-              <span className={hasNumber ? 'met' : ''}>• Number</span>
-              <span className={hasSymbol ? 'met' : ''}>• Special char</span>
+              <span className={hasMinMaxLen ? 'met' : ''}>â€¢ 8â€“64 chars</span>
+              <span className={hasUpperLower ? 'met' : ''}>â€¢ Upper & lower</span>
+              <span className={hasNumber ? 'met' : ''}>â€¢ Number</span>
+              <span className={hasSymbol ? 'met' : ''}>â€¢ Special char</span>
             </div>
             {passwordForm.formState.errors.newPassword && (
               <p className="admin-field-error">

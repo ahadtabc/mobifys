@@ -23,7 +23,7 @@ import PageLimitInput from '@/components/common/PageLimitInput';
 import { formatDateTime, formatINR, getOrderStatusBadgeStyle } from '@/utils/formatters';
 import '@/styles/adminList.css';
 import '@/styles/adminConfirmModal.css';
-import './OrdersPage.css';
+import '@/styles/pages/admin/orders/OrdersPage.css';
 
 const RETURN_TABS = [
   { value: 'All', label: 'All Returns', key: 'all', tone: 'total', icon: RotateCcw },
@@ -327,7 +327,7 @@ export default function ReturnsPage() {
                           <div style={{ minWidth: 0 }}>
                             <div className="category-title">{customerName}</div>
                             <div className="category-desc">
-                              {order.user?.email || order.shippingAddress?.phone || '—'}
+                              {order.user?.email || order.shippingAddress?.phone || 'â€”'}
                             </div>
                           </div>
                         </div>
@@ -358,11 +358,11 @@ export default function ReturnsPage() {
                                     textOverflow: 'ellipsis',
                                   }}
                                 >
-                                  {item.name} × {item.quantity}
+                                  {item.name} Ã— {item.quantity}
                                 </div>
                                 {(item.returnReason || order.returnReason) && (
                                   <div className="orders-items-sub">
-                                    “{item.returnReason || order.returnReason}”
+                                    â€œ{item.returnReason || order.returnReason}â€
                                   </div>
                                 )}
                               </div>
@@ -471,9 +471,9 @@ export default function ReturnsPage() {
         <div className="categories-footer">
           <div className="categories-footer-left">
             <span>
-              Showing {showingFrom}–{showingTo} of {pagination.total} returns
+              Showing {showingFrom}â€“{showingTo} of {pagination.total} returns
             </span>
-            <span className="footer-limit-dot">•</span>
+            <span className="footer-limit-dot">â€¢</span>
             <PageLimitInput
               id="admin-returns-limit"
               value={limit}

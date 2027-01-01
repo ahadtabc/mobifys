@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
+  AlertTriangle,
   Banknote,
   CreditCard,
   Package,
@@ -14,9 +15,14 @@ import {
 import { useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
 import axiosInstance from '@/api/axiosInstance';
-import { openRazorpayPayment, RAZORPAY_MAX_AMOUNT_INR } from '@/utils/razorpayCheckout';
-import './cartShared.css';
-import './PaymentFailedPage.css';
+import {
+  getUnavailableRetryWarning,
+  getUnpaidOrderWarning,
+  openRazorpayPayment,
+  RAZORPAY_MAX_AMOUNT_INR,
+} from '@/utils/razorpayCheckout';
+import '@/styles/pages/user/cart/cartShared.css';
+import '@/styles/pages/user/cart/PaymentFailedPage.css';
 
 export default function PaymentFailedPage() {
   const { id } = useParams();
@@ -170,7 +176,7 @@ export default function PaymentFailedPage() {
               <p>
                 {order?.orderNumber && (
                   <>
-                    Order ID: <strong>{order.orderNumber}</strong> •{' '}
+                    Order ID: <strong>{order.orderNumber}</strong> â€¢{' '}
                   </>
                 )}
                 {reason}
@@ -220,7 +226,7 @@ export default function PaymentFailedPage() {
                 <strong>Online Payment (Razorpay)</strong>
                 <div className="pf-method-desc">
                   {exceedsRazorpayLimit
-                    ? `Razorpay online payments are limited to ₹${RAZORPAY_MAX_AMOUNT_INR.toLocaleString('en-IN')} per order. Please use COD or Wallet.`
+                    ? `Razorpay online payments are limited to â‚¹${RAZORPAY_MAX_AMOUNT_INR.toLocaleString('en-IN')} per order. Please use COD or Wallet.`
                     : 'Pay securely via UPI, Cards, or Netbanking (Test Mode).'}
                 </div>
               </div>
@@ -242,7 +248,7 @@ export default function PaymentFailedPage() {
               <Wallet size={16} color="#dc2626" />
               <div>
                 <strong>
-                  Mobifys Wallet (Available: ₹{walletBalance.toLocaleString('en-IN')})
+                  Mobifys Wallet (Available: â‚¹{walletBalance.toLocaleString('en-IN')})
                 </strong>
                 <div className="pf-method-desc">
                   {canUseWallet
@@ -275,7 +281,7 @@ export default function PaymentFailedPage() {
               <div className="pf-summary-row">
                 <span>Order Total</span>
                 <strong>
-                  {orderTotal > 0 ? `₹${orderTotal.toLocaleString('en-IN')}` : '—'}
+                  {orderTotal > 0 ? `â‚¹${orderTotal.toLocaleString('en-IN')}` : 'â€”'}
                 </strong>
               </div>
               <div className="pf-summary-row">
@@ -284,16 +290,48 @@ export default function PaymentFailedPage() {
               </div>
             </div>
 
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '8px',
+                padding: '10px 12px',
+                borderRadius: '10px',
+                backgroundColor: order?.isRetryStockUnavailable ? '#fef2f2' : '#fffbeb',
+                border: `1px solid ${
+                  order?.isRetryStockUnavailable ? '#fecaca' : '#fde68a'
+                }`,
+                color: order?.isRetryStockUnavailable ? '#b91c1c' : '#92400e',
+                fontSize: '12px',
+                lineHeight: 1.45,
+                fontWeight: 500,
+              }}
+            >
+              <AlertTriangle
+                size={15}
+                style={{
+                  flexShrink: 0,
+                  marginTop: '1px',
+                  color: order?.isRetryStockUnavailable ? '#dc2626' : '#d97706',
+                }}
+              />
+              <span>
+                {order?.isRetryStockUnavailable
+                  ? getUnavailableRetryWarning(order)
+                  : getUnpaidOrderWarning(order)}
+              </span>
+            </div>
+
             <div className="pf-actions-stack">
               <button
                 type="button"
                 className="btn-cart-browse"
                 style={{ width: '100%' }}
                 onClick={handleConfirmPayment}
-                disabled={retrying}
+                disabled={retrying || Boolean(order?.isRetryStockUnavailable)}
               >
                 <RefreshCw size={15} />
-                {actionLabel}
+                {order?.isRetryStockUnavailable ? 'Product Out of Stock' : actionLabel}
               </button>
 
               <div className="pf-actions-secondary-row">

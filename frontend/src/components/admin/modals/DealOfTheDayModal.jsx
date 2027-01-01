@@ -18,7 +18,7 @@ import {
   getAvailableImages,
   toLocalInputValue,
 } from './dealOfTheDay/dealOfTheDayHelpers';
-import './DealOfTheDayModal.css';
+import '@/styles/components/admin/modals/DealOfTheDayModal.css';
 
 export default function DealOfTheDayModal({ isOpen, onClose }) {
   const [deals, setDeals] = useState([]);
@@ -417,7 +417,7 @@ export default function DealOfTheDayModal({ isOpen, onClose }) {
                 </span>
               </div>
               <p>
-                Top Spotlight Bento Workspace — preview storefront banners at full width above 3 focused configuration modules.
+                Top Spotlight Bento Workspace â€” preview storefront banners at full width above 3 focused configuration modules.
               </p>
             </div>
           </div>
@@ -471,7 +471,7 @@ export default function DealOfTheDayModal({ isOpen, onClose }) {
                     {previewMode === 'form' && selectedProduct && (
                       <span className="deal-spotlight-edition-pill">
                         {form.variantId && (form.variantColor || form.variantTier)
-                          ? [form.variantColor, form.variantTier].filter(Boolean).join(' • ')
+                          ? [form.variantColor, form.variantTier].filter(Boolean).join(' â€¢ ')
                           : 'Base Product'}
                       </span>
                     )}
@@ -558,12 +558,12 @@ export default function DealOfTheDayModal({ isOpen, onClose }) {
                     <span className="deal-footer-dot">&bull;</span>
                     <span>
                       {form.variantId && (form.variantColor || form.variantTier)
-                        ? [form.variantColor, form.variantTier].filter(Boolean).join(' • ')
+                        ? [form.variantColor, form.variantTier].filter(Boolean).join(' â€¢ ')
                         : 'Base Product'}
                     </span>
                     <span className="deal-footer-dot">&bull;</span>
                     <strong className="deal-footer-price">
-                      ₹{Number(form.dealPrice || 0).toLocaleString('en-IN')}
+                      â‚¹{Number(form.dealPrice || 0).toLocaleString('en-IN')}
                     </strong>
                   </>
                 ) : (
